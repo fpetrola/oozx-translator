@@ -1,6 +1,6 @@
 /*
  *
- *  * Copyright (c) 2023-2025 Fernando Damian Petrola
+ *  * Copyright (c) 2023-2024 Fernando Damian Petrola
  *  *
  *  * Licensed under the Apache License, Version 2.0 (the "License");
  *  * you may not use this file except in compliance with the License.
@@ -16,12 +16,8 @@
  *
  */
 
-package com.fpetrola.z80.minizx.sync;
+package com.fpetrola.z80.bytecode.generators;
 
-public class StateSync {
-  volatile public int pc;
-
-  public StateSync(int pc) {
-    this.pc = pc;
-  }
+public enum MemoryType {
+  Sprite, Sound, Structure, Attribute
 }
