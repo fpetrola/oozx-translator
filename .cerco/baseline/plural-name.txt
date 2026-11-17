@@ -1,0 +1,6 @@
+# cerco baseline v1 plural-name: count, key
+1	routines/src/main/java/com/fpetrola/z80/routines/CodeVersions.java|CodeVersions
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/HeadOverHeels.java|HeadOverHeels
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/RainbowIslands.java|RainbowIslands
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/Zynaps.java|Zynaps
+1	translator/src/main/java/io/korhner/asciimg/utils/ArrayUtils.java|ArrayUtils

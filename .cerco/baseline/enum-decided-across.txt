@@ -1,0 +1,6 @@
+# cerco baseline v1 enum-decided-across: count, key
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/InstructionsBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.InstructionsBytecodeGenerator.visitingRet(Ret)|Exit|CONTINUATION,DISPATCH,NON_LOCAL,RETURN,SWITCH_STACK
+1	routines/src/main/java/com/fpetrola/z80/routines/CodeVersions.java|com.fpetrola.z80.routines.CodeVersions.blockIfAnyIs(List, int)|Kind|BLOCK
+1	routines/src/main/java/com/fpetrola/z80/routines/CodeVersions.java|com.fpetrola.z80.routines.CodeVersions.instructionVersions(int)|Kind|INSTRUCTION
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager.goesOnAt(int, Routine, StackAnalyzer, boolean)|Exit|SIMULATED_CALL
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager.returnsOfCallsInTakenByNonLocalReturns(Routine, StackAnalyzer)|Exit|NON_LOCAL

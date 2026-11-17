@@ -1,0 +1,2 @@
+# cerco baseline v1 flag-driven-from-outside: count, key
+1	routines/src/main/java/com/fpetrola/z80/transformations/ExecutionTracker.java|com.fpetrola.z80.transformations.ExecutionTracker.visiting(CodeBlockType)|block1.setCompleted(true)

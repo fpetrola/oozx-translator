@@ -1,0 +1,16 @@
+# cerco baseline v1 maps-keyed-alike: count, key
+1	blocks/src/main/java/com/fpetrola/z80/graph/CustomGraph.java|com.fpetrola.z80.graph.CustomGraph|maps keyed by String
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/ControlFlowStructuring.java|com.fpetrola.z80.bytecode.generators.ControlFlowStructuring|maps keyed by Integer
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/RoutineBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator|maps keyed by Integer
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/RoutineBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator|maps keyed by String
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/RoutineBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator|maps keyed by java.lang.Integer
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/helpers/BytecodeGenerationContext.java|com.fpetrola.z80.bytecode.generators.helpers.BytecodeGenerationContext|maps keyed by Integer
+1	routines/src/main/java/com/fpetrola/z80/routines/CodeVersions.java|com.fpetrola.z80.routines.CodeVersions|maps keyed by Integer
+1	routines/src/main/java/com/fpetrola/z80/routines/Routine.java|com.fpetrola.z80.routines.Routine|maps keyed by Integer
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager|maps keyed by Integer
+1	routines/src/main/java/com/fpetrola/z80/transformations/StackAnalyzer.java|com.fpetrola.z80.transformations.StackAnalyzer|maps keyed by Integer
+1	se/src/main/java/com/fpetrola/z80/se/RoutineExecutorHandler.java|com.fpetrola.z80.se.RoutineExecutorHandler|maps keyed by java.lang.Integer
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/finders/StateDelta.java|com.fpetrola.z80.minizx.emulation.finders.StateDelta|maps keyed by String
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/finders/StructureFinder.java|com.fpetrola.z80.minizx.emulation.finders.StructureFinder|maps keyed by Integer
+1	virtual/src/main/java/com/fpetrola/z80/transformations/TransformerInstructionExecutor.java|com.fpetrola.z80.transformations.TransformerInstructionExecutor|maps keyed by java.lang.Integer
+1	virtual/src/main/java/com/fpetrola/z80/transformations/VirtualRegisterFactory.java|com.fpetrola.z80.transformations.VirtualRegisterFactory|maps keyed by Register

@@ -1,0 +1,3 @@
+# cerco baseline v1 flag-argument: count, key
+1	blocks/src/main/java/com/fpetrola/z80/spy/AbstractInstructionSpy.java|com.fpetrola.z80.spy.AbstractInstructionSpy.enable(boolean)|enabled
+1	translator/src/main/java/com/fpetrola/z80/minizx/ZxColor.java|com.fpetrola.z80.minizx.ZxColor.getStateColor(boolean)|set

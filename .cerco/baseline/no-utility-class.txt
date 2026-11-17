@@ -1,0 +1,5 @@
+# cerco baseline v1 no-utility-class: count, key
+1	blocks/src/main/java/com/fpetrola/z80/blocks/BlocksManager.java|com.fpetrola.z80.blocks.BlocksManager
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/examples/SnapshotHelper.java|com.fpetrola.z80.bytecode.examples.SnapshotHelper
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager
+1	translator/src/main/java/io/korhner/asciimg/utils/ArrayUtils.java|io.korhner.asciimg.utils.ArrayUtils

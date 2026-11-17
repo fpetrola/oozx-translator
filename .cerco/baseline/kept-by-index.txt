@@ -1,0 +1,10 @@
+# cerco baseline v1 kept-by-index: count, key
+1	blocks/src/main/java/com/fpetrola/z80/blocks/BlocksManager.java|BlocksManager
+1	blocks/src/main/java/com/fpetrola/z80/spy/AbstractInstructionSpy.java|AbstractInstructionSpy
+1	routines/src/main/java/com/fpetrola/z80/routines/CodeVersions.java|CodeVersions
+1	translator/src/main/java/com/fpetrola/z80/minizx/SpectrumApplication.java|SpectrumApplication
+1	translator/src/main/java/com/fpetrola/z80/minizx/SyncSpectrumApplication.java|SyncSpectrumApplication
+1	translator/src/main/java/io/korhner/asciimg/image/matrix/TiledGrayscaleMatrix.java|TiledGrayscaleMatrix
+1	translator/src/main/java/io/korhner/asciimg/utils/GifDecoder.java|GifDecoder
+1	translator/src/main/java/io/korhner/asciimg/utils/NeuQuant.java|NeuQuant
+1	virtual/src/main/java/com/fpetrola/z80/transformations/VirtualRegister.java|VirtualRegister

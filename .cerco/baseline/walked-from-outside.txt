@@ -1,0 +1,7 @@
+# cerco baseline v1 walked-from-outside: count, key
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager.codeAddresses()|getBlocks()
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager.forgetCode(int, int)|getBlocks()
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineManager.java|com.fpetrola.z80.routines.RoutineManager.splitAtEntriesFromOutside()|getBlocks()
+1	translator/src/main/java/com/fpetrola/z80/bytecode/RealCodeBytecodeCreationBase.java|com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase.translateCodeVariants(int, int, int, CodeVersions)|blockRegions()
+1	translator/src/main/java/com/fpetrola/z80/bytecode/RealCodeBytecodeCreationBase.java|com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase.translateRewrittenRegions(CodeVersions)|blockRegions()
+1	translator/src/main/java/com/fpetrola/z80/bytecode/examples/RemoteZ80Translator.java|com.fpetrola.z80.bytecode.examples.RemoteZ80Translator.Footprint.install(Memory, int)|blockRegions()

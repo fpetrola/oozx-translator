@@ -24,6 +24,7 @@
         <groupId>com.fpetrola</groupId>
         <artifactId>oozx</artifactId>
         <version>0.0.2-alu-SNAPSHOT</version>
+        <relativePath/>
     </parent>
 
     <artifactId>translation</artifactId>

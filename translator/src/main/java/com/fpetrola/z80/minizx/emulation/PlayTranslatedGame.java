@@ -64,7 +64,7 @@ public class PlayTranslatedGame {
   private static Path configFile() {
     String name = System.getProperty("config", "translated-games.json");
     Path here = Path.of(name);
-    return Files.exists(here) ? here : Path.of("translation/translator").resolve(name);
+    return Files.exists(here) ? here : Path.of("translator").resolve(name);
   }
 
   private static Predicate<Integer> atSpeed(MiniZX game, double speed) {

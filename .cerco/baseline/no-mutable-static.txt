@@ -1,0 +1,3 @@
+# cerco baseline v1 no-mutable-static: count, key
+1	translator/src/main/java/com/fpetrola/z80/minizx/SpectrumApplication.java|com.fpetrola.z80.minizx.SpectrumApplication.io
+1	translator/src/main/java/com/fpetrola/z80/minizx/ZxColor.java|com.fpetrola.z80.minizx.ZxColor.colors

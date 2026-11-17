@@ -1,0 +1,7 @@
+# cerco baseline v1 kept-together: count, key
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/StateBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.StateBytecodeGenerator|gameData,routineManager,symbolicExecutionAdapter
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/helpers/BytecodeGenerationContext.java|com.fpetrola.z80.bytecode.generators.helpers.BytecodeGenerationContext|gameData,routineManager,symbolicExecutionAdapter
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineFinder.java|com.fpetrola.z80.routines.RoutineFinder|routineManager,stackAnalyzer,state
+1	se/src/main/java/com/fpetrola/z80/se/RoutineExecutorHandler.java|com.fpetrola.z80.se.RoutineExecutorHandler|routineManager,stackAnalyzer,state
+1	se/src/main/java/com/fpetrola/z80/se/SymbolicExecutionAdapter.java|com.fpetrola.z80.se.SymbolicExecutionAdapter|routineManager,stackAnalyzer,state
+1	translator/src/main/java/com/fpetrola/z80/bytecode/RealCodeBytecodeCreationBase.java|com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase|gameData,routineManager,symbolicExecutionAdapter

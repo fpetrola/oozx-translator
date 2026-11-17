@@ -1,0 +1,12 @@
+# cerco baseline v1 no-suppressed-warning: count, key
+1	bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/InstructionsBytecodeGenerator.java|com.fpetrola.z80.bytecode.generators.InstructionsBytecodeGenerator|@SuppressWarnings("ALL")
+1	routines/src/main/java/com/fpetrola/z80/routines/Routine.java|com.fpetrola.z80.routines.Routine|@SuppressWarnings("ALL")
+1	routines/src/main/java/com/fpetrola/z80/routines/RoutineFinder.java|com.fpetrola.z80.routines.RoutineFinder|@SuppressWarnings("ALL")
+1	translator/src/main/java/com/fpetrola/z80/base/TwoZ80Driver.java|com.fpetrola.z80.base.TwoZ80Driver|@SuppressWarnings("ALL")
+1	translator/src/main/java/com/fpetrola/z80/bytecode/RealCodeBytecodeCreationBase.java|com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase|@SuppressWarnings("ALL")
+1	translator/src/main/java/com/fpetrola/z80/minizx/MiniZX.java|com.fpetrola.z80.minizx.MiniZX.sneaky(Throwable)|@SuppressWarnings("unchecked")
+1	translator/src/main/java/com/fpetrola/z80/minizx/MiniZX.java|com.fpetrola.z80.minizx.MiniZX|@SuppressWarnings("ALL")
+1	translator/src/main/java/com/fpetrola/z80/minizx/emulation/finders/MultimapAdapter.java|com.fpetrola.z80.minizx.emulation.finders.MultimapAdapter.multimapTypeToMapType(Type)|@SuppressWarnings("unchecked")
+1	virtual/src/main/java/com/fpetrola/z80/routines/RegisterFinderInstructionVisitor.java|com.fpetrola.z80.routines.RegisterFinderInstructionVisitor|@SuppressWarnings("ALL")
+1	virtual/src/main/java/com/fpetrola/z80/transformations/InstructionActionExecutor.java|com.fpetrola.z80.transformations.InstructionActionExecutor|@SuppressWarnings("ALL")
+1	virtual/src/main/java/com/fpetrola/z80/transformations/InstructionTransformer.java|com.fpetrola.z80.transformations.InstructionTransformer|@SuppressWarnings("ALL")

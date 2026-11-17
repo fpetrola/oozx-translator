@@ -1,0 +1,3 @@
+# cerco baseline v1 named-by-text: count, key
+1	blocks/src/main/java/com/fpetrola/z80/graph/CustomGraph.java|com.fpetrola.z80.graph.CustomGraph.addVertex(String, String)|"null"
+1	blocks/src/main/java/com/fpetrola/z80/graph/CustomGraph.java|com.fpetrola.z80.graph.CustomGraph.getVertexLabel(Object)|"null"
