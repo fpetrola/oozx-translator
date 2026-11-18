@@ -5362,6 +5362,34 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aRetRightAfterThePopOfItsReturnTakesWhatItsCallerPushedForItAlsoFromAnotherMethod() {
+    // Sir Fred 92A6 (frame 6548): PUSH HL (8206); CALL 85F6; POP HL, and 85F6 ends with 8644 POP BC; 8645 RET, which drops the call and goes on at the pushed 8206; the call is in one task of the main loop and the RET in another (here a part cut by size), so the caller caught the unwinding at a RET without a label, took it for a plain return and left the loop with the word still on the stack
+    translateWithMethodBytes(70, with(listing("""
+        8000  CD 10 80  CALL 0x8010
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8010  04  INC B
+        8011  78  LD A, B
+        8012  FE 06  CP A, 0x06
+        8014  C8  RET Z
+        8015  E6 01  AND A, 0x01
+        804D  21 10 80  LD HL, 0x8010
+        8050  E5  PUSH HL
+        8051  CD 00 81  CALL 0x8100
+        8054  E1  POP HL
+        8055  0C  INC C
+        8056  C3 10 80  JP 0x8010
+        8100  A7  AND A, A
+        8101  C8  RET Z
+        8102  DD E1  POP IX
+        8104  C9  RET
+        """), at(0x8017, IntStream.range(0, 18).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray())));
+    Assert.assertEquals(0x0602, endValue("BC"));
+    Assert.assertEquals(RoutineManager.Exit.DISPATCH, routineManager.exitOf(0x8104, stackAnalyzer).kind());
+    Assert.assertNotEquals(routineManager.findRoutineAt(0x8051), routineManager.findRoutineAt(0x8104));
+  }
+
+  @Test
   public void aReturnASpyPutsBackAndAnExchangeMovesPastInlineDataIsAShiftedReturn() {
     // Emlyn 631D CALL 5D78: POP HL; PUSH HL reads the return in place, EX (SP),HL at 5D7D swaps it for the address past the inline bytes and RET goes on there (frame 2338): with the push a put-back and the exchange no taker, nobody took the return and Java returned to the inline bytes' caller
     translate(

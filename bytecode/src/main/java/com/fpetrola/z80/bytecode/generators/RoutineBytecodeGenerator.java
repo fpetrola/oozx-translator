@@ -668,7 +668,7 @@ public class RoutineBytecodeGenerator {
         loadPoppedReturnAddress(i, key);
         if (getLabel(i) != null)
           goTo(key, i);
-        else if (context.routineManager.getInstructionAt(i) instanceof Ret ret && ret.getCondition() instanceof ConditionAlwaysTrue) {
+        else if (context.routineManager.getInstructionAt(i) instanceof Ret ret && ret.getCondition() instanceof ConditionAlwaysTrue && context.routineManager.onlyReturns(i, stackAnalyzer())) {
           invokePc(i);
           returnFromMethod();
         } else if (context.routineManager.getInstructionAt(i) instanceof JP jp && jp.getCondition() instanceof ConditionAlwaysTrue && getLabel(RoutineManager.fixedJumpTarget(jp)) != null) {

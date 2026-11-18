@@ -853,6 +853,11 @@ public class RoutineManager {
     return new RetExit(Exit.RETURN, -1);
   }
 
+  /** A RET that only goes back to whoever called its routine, as a RET of no routine does: nothing on the stack is for it to take. */
+  public boolean onlyReturns(int ret, StackAnalyzer stackAnalyzer) {
+    return findRoutineAt(ret) == null || exitOf(ret, stackAnalyzer).kind() == Exit.RETURN && dataValuesTakenBy(ret, stackAnalyzer).isEmpty();
+  }
+
   public List<Routine> getRoutinesInDepth() {
     List<Routine> flat = new ArrayList<>();
     List<Routine> routines1 = routines;
