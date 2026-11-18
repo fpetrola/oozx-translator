@@ -165,6 +165,12 @@
       "recording": "/home/fernando/detodo/spectrum/rzx-top/4518/sirfred.rzx",
       "entry": "940C"
     },
+    "turboesprit": {
+      "title": "Turbo Esprit",
+      "type": "TurboEsprit",
+      "recording": "/home/fernando/detodo/spectrum/rzx-top/5461/turbo.rzx",
+      "entry": "FFFF"
+    },
     "jetsetwilly": {
       "title": "Jet Set Willy",
       "type": "JetSetWilly",
