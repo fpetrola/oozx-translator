@@ -213,9 +213,10 @@ public class RoutineManager {
     return points;
   }
 
-  /** The returns of this routine's calls that a RET leaving other frames on the way (a non-local return) goes back to. */
-  public java.util.Set<Integer> returnsOfCallsInTakenByNonLocalReturns(Routine routine, StackAnalyzer stackAnalyzer) {
-    return stackAnalyzer.returnsConsumedBy.entries().stream().filter(e -> owns(routine, e.getValue()) && instructions.get(e.getValue()) instanceof Call && findRoutineAt(e.getKey()) != null && exitOf(e.getKey(), stackAnalyzer).kind() == Exit.NON_LOCAL)
+  /** The returns of this routine's calls that a RET leaving other frames on the way (a non-local return) goes back to; {@code ofItsParts}: those of the calls its parts went out through instead, where no frame of the part is left to catch the return. */
+  public java.util.Set<Integer> returnsOfCallsInTakenByNonLocalReturns(Routine routine, StackAnalyzer stackAnalyzer, boolean ofItsParts) {
+    java.util.function.IntPredicate mine = site -> ofItsParts ? !routine.contains(site) && owns(routine, site) && outlined.get(findRoutineAt(site)).exits().stream().anyMatch(exit -> exit.from() == site) : routine.contains(site);
+    return stackAnalyzer.returnsConsumedBy.entries().stream().filter(e -> mine.test(e.getValue()) && instructions.get(e.getValue()) instanceof Call && findRoutineAt(e.getKey()) != null && exitOf(e.getKey(), stackAnalyzer).kind() == Exit.NON_LOCAL)
         .map(e -> addressAfter(e.getValue())).collect(java.util.stream.Collectors.toSet());
   }
 
@@ -612,7 +613,7 @@ public class RoutineManager {
   /** Where code that left the routine's frame comes back into it: the targets of ancestor jumps to it, the returns of its calls that a non-local return goes back to, and those of its calls that were pending when every frame was thrown away. */
   public java.util.Set<Integer> landingsOf(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
     java.util.Set<Integer> landings = new java.util.HashSet<>(ancestorJumps.landings().getOrDefault(routine, java.util.Set.of()));
-    landings.addAll(returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer));
+    landings.addAll(returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer, false));
     stackAnalyzer.callsLeftWithoutFrame.stream().filter(routine::contains).forEach(site -> landings.add(addressAfter(site)));
     return landings;
   }

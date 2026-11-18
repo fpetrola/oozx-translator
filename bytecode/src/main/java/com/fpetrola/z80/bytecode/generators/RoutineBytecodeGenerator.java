@@ -723,10 +723,11 @@ public class RoutineBytecodeGenerator {
       mm.invoke("isOwnAddress", addresses(back)).ifTrue(start::goto_);
   }
 
-  /** The routine's entries back from an unwinding and the landings in its parts, all dispatched at the body's start. */
+  /** The routine's entries back from an unwinding, the landings in its parts and the returns of the calls its parts went out through, all dispatched at the body's start. */
   private Set<Integer> reentriesFromUnwinding() {
     Set<Integer> back = entriesBackFromUnwinding();
     elsewhere().stream().filter(at -> partContaining(at) != null).forEach(back::add);
+    back.addAll(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), true));
     return back;
   }
 

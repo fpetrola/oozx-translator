@@ -5196,8 +5196,8 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aLoopComesBackAtTheReturnOfACallInOneOfItsTasksThatANonLocalReturnGoesBackTo() {
-    // Turbo Esprit A7C2 (frame 261): the call is in the task A7B0 of the loop A368 and the routine it calls puts its return back and ends in A7FB RET, a non-local return to A7C5, another task; the loop's method did not come back at A7C5 and every frame below it was lost. Here the non-local returns are Zynaps's, a stack pointer restored from where it was saved
+  public void aLoopComesBackAtTheReturnOfACallInOneOfItsTasksOnlyWhenTheTaskWentOutThroughThatCall() {
+    // Turbo Esprit A7C2 (frame 261): the task A7B0 of the loop A368 goes out through its call (the routine called pops the return and what follows is no code of the task), so no frame of the task is left when that routine puts the return back and ends in A7FB RET, a non-local return to A7C5: the loop's method has to come back there. The return of a call its task is still waiting on is caught by the task's own frame, and none of them is a landing of the loop: as landings, every call of Sir Fred's main loop (9F25) that may unwind went on at them, its method dispatched its regions many more times, grew from 22K to 56K of bytecode and the JVM rejected it. Here the non-local returns are Zynaps's, a stack pointer restored from where it was saved
     ignoresMemory(0x8041, 0x8041);
     ignoresMemory(0x8061, 0x8061);
     translate(listing("""
@@ -5231,7 +5231,8 @@ public class RecordedProgramTests {
     Routine loop = routineManager.topParent(routineManager.findRoutineAt(0x8011));
     Assert.assertNotEquals(routineManager.findRoutineAt(0x8011), routineManager.findRoutineAt(0x8015));
     Assert.assertEquals(loop, routineManager.topParent(routineManager.findRoutineAt(0x8015)));
-    Assert.assertTrue(routineManager.landingsOf(loop, stackAnalyzer, routineManager.ancestorJumps(stackAnalyzer)).containsAll(Set.of(0x8014, 0x8018)));
+    Assert.assertEquals(Set.of(0x8014), routineManager.landingsOf(loop, stackAnalyzer, routineManager.ancestorJumps(stackAnalyzer)));
+    Assert.assertEquals(Set.of(), routineManager.returnsOfCallsInTakenByNonLocalReturns(loop, stackAnalyzer, true));
   }
 
   @Test
