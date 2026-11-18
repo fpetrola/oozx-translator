@@ -41,10 +41,12 @@ public interface BytecodeGeneration {
       Map<String, byte[]> bytecode;
       try {
         bytecode = bytecodeGenerator.getBytecode();
-      } catch (IllegalStateException tooLarge) {
-        if (!"Code limit reached".equals(tooLarge.getMessage()) || attempt == 5 || !bytecodeGenerator.splitBiggestRoutine())
-          throw tooLarge;
-        System.out.println("CODE LIMIT (attempt " + attempt + "): the biggest routine is cut");
+        linked(className, bytecode.get(className));
+      } catch (IllegalStateException | VerifyError rejected) {
+        boolean cut = rejected instanceof VerifyError ? Decompiler.routinesNamedIn(rejected.getMessage()).stream().filter(bytecodeGenerator::splitRoutineAt).count() > 0 : "Code limit reached".equals(rejected.getMessage()) && bytecodeGenerator.splitBiggestRoutine();
+        if (attempt == 5 || !cut)
+          throw rejected;
+        System.out.println("CODE LIMIT (attempt " + attempt + "): " + rejected.getMessage().lines().findFirst().orElse(""));
         continue;
       }
       bytecode.forEach((key, value) -> decompiler.addClass(value, createFile(key, targetFolder, value)));
@@ -87,14 +89,21 @@ public interface BytecodeGeneration {
 
   static MiniZX translatedProgram(String className, byte[] bytecode) {
     try {
-      return (MiniZX) new ClassLoader(MiniZX.class.getClassLoader()) {
-        Class<?> define() {
-          return defineClass(className, bytecode, 0, bytecode.length);
-        }
-      }.define().getConstructor().newInstance();
+      return (MiniZX) linked(className, bytecode).getConstructor().newInstance();
     } catch (ReflectiveOperationException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  /** Asking for its constructors makes the JVM verify every method: cojen writes a frame the verifier rejects after a jump over more than 32K of bytecode. */
+  private static Class<?> linked(String className, byte[] bytecode) {
+    Class<?> translated = new ClassLoader(MiniZX.class.getClassLoader()) {
+      Class<?> define() {
+        return defineClass(className, bytecode, 0, bytecode.length);
+      }
+    }.define();
+    translated.getDeclaredConstructors();
+    return translated;
   }
 
   private StateBytecodeGenerator getBytecodeGenerator(String className, State state, boolean translation, SymbolicExecutionAdapter symbolicExecutionAdapter, String base64Memory, GameData gameData) {

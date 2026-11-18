@@ -40,7 +40,7 @@ public class Decompiler {
   private SimpleBytecodeProvider bytecodeProvider;
   /** What Fernflower reports from WARN up: why a method or the whole class could not be decompiled. */
   private final ByteArrayOutputStream log = new ByteArrayOutputStream();
-  private static final Pattern UNDECOMPILED_METHOD = Pattern.compile("Method \\$([0-9A-F]+)(?:_body)? \\(\\)[IV] couldn't be decompiled");
+  private static final Pattern FAILED_METHOD = Pattern.compile("\\$([0-9A-F]+)(?:_body)? ?\\(\\)[IV](?: couldn't be decompiled| @)");
 
   public Decompiler() {
     saver = new SimpleResultSaverFor();
@@ -117,7 +117,12 @@ public class Decompiler {
 
   /** The routines whose methods Fernflower could not decompile, from its log: it names them whether it then wrote the class with a marker or gave up. */
   public List<Integer> undecompiledMethods() {
-    return UNDECOMPILED_METHOD.matcher(log.toString()).results().map(m -> Integer.parseInt(m.group(1), 16)).distinct().toList();
+    return routinesNamedIn(log.toString());
+  }
+
+  /** The routines of the methods a report gives as failed: Fernflower's log (Method $9E0F ()V couldn't be decompiled) or the JVM's VerifyError (TurboEsprit.$AB52_body()V @16). */
+  public static List<Integer> routinesNamedIn(String report) {
+    return FAILED_METHOD.matcher(report).results().map(m -> Integer.parseInt(m.group(1), 16)).distinct().toList();
   }
 
   public String warnings() {

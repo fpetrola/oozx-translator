@@ -8629,6 +8629,18 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aMethodTheJvmRejectsIsCutAndGeneratedAgain() {
+    // XOR A; JP Z over 1600 INC A: they fit in one method, but the jump goes over more than 32K of bytecode (Turbo Esprit $AB52_body)
+    int[] program = new int[1 + 4 + 1600 + 3];
+    program[0] = START;
+    System.arraycopy(new int[]{0xAF, 0xCA, 0x44, 0x86}, 0, program, 1, 4);
+    Arrays.fill(program, 5, 1605, 0x3C);
+    System.arraycopy(new int[]{0x76, 0x18, 0xFD}, 0, program, 1605, 3);
+    translate(program);
+    Assert.assertFalse(routines(), routineManager.outlined.isEmpty());
+  }
+
+  @Test
   public void aRecursiveRoutineIsTranslatedAsARecursiveMethod() {
     translate(
         at(0x8000, 0x3E, 0x03, 0xCD, 0x10, 0x80, 0x06, 0x01, 0x76, 0x18, 0xFD),
