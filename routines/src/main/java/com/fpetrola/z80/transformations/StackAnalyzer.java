@@ -65,6 +65,8 @@ public class StackAnalyzer implements java.io.Serializable {
   public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>();
   /** The PUSH that put a return back, with that return: the exploration takes the push of that word for that return even when it got there without the POP. */
   public final Map<Integer, Entry> pushesPuttingBack = new HashMap<>();
+  /** What records a return pushed back, still on the stack, as put back: a RET that returns through it runs it. */
+  private final transient Map<Entry, Runnable> pushedBack = new IdentityHashMap<>();
   private final Set<Integer> jumpingFar = new HashSet<>();
   public final Map<Integer, Integer> stackSwitches = new HashMap<>();
   private transient int[] leaving, reentered;
@@ -96,7 +98,7 @@ public class StackAnalyzer implements java.io.Serializable {
   private final transient Map<Integer, Entry> consumedReturns = new HashMap<>();
   private transient PoppedReturn lastPoppedReturn;
   private final transient Map<Integer, PoppedReturn> poppedBeforeInterrupt = new HashMap<>();
-  private record PoppedReturn(int slot, Entry entry, int pop) {}
+  private record PoppedReturn(int slot, Entry entry, int pop, Runnable pushedBackBefore) {}
   public record Frame(int callSite, Frame enclosing) {
   }
 
@@ -512,6 +514,7 @@ public class StackAnalyzer implements java.io.Serializable {
         Entry entry = entries.remove(poppedSlot());
         if (entry != null && entry.returnAddress()) {
           returnsConsumedBy.put(pcValue, entry.pc());
+          pushedBackBefore(entry).run();
           if (collecting() && callContinuations.containsKey(entry.pc()))
             jumpTableAt(entry.pc());
         }
@@ -540,7 +543,7 @@ public class StackAnalyzer implements java.io.Serializable {
     Entry entry = entries.remove(slot);
     if (entry != null && entry.returnAddress()) {
       consumedReturns.put(slot, entry);
-      lastPoppedReturn = new PoppedReturn(slot, entry, pcValue);
+      lastPoppedReturn = new PoppedReturn(slot, entry, pcValue, pushedBackBefore(entry));
       if (entry.pc() != -1)
         poppedCallSites.put(entry.pc(), pcValue);
       Frame popped = frames.get(slot);
@@ -570,13 +573,21 @@ public class StackAnalyzer implements java.io.Serializable {
       layoutCallSites.add(entry.pc());
   }
 
-  /** A PUSH of the return address the last POP took, with no call or return since (an interrupt in between is neither: Sir Fred 6A70-6A73), where it took it or below (with what was pushed since under it: Turbo Esprit A79E-A7A3), puts that return back, and that POP took no return: Sir Fred 5E40-5E42, whose return a later POP takes for good. */
+  /** A PUSH of the return address the last POP took, with no call or return since (an interrupt in between is neither: Sir Fred 6A70-6A73), where it took it or below (with what was pushed since under it: Turbo Esprit A79E-A7A3), puts that return back, and that POP took no return, when a RET then returns through it: Sir Fred 5E40-5E42, whose return a later POP may take for good instead. A return pushed back that only a POP takes again was kept as a register is (Sir Fred CC65-CC6B): the first POP took it for good. */
   private Entry returnPutBack(Entry pushed, int sp) {
     if (lastPoppedReturn == null || (lastPoppedReturn.slot() - sp & 0xffff) >= 0x8000 || lastPoppedReturn.entry().value() != pushed.value())
       return !collecting() && pushesPuttingBack.containsKey(pushed.pc()) && pushesPuttingBack.get(pushed.pc()).value() == pushed.value() ? pushesPuttingBack.get(pushed.pc()) : pushed;
-    returnsPutBack.add(lastPoppedReturn.pop());
-    pushesPuttingBack.put(pushed.pc(), lastPoppedReturn.entry());
-    return lastPoppedReturn.entry();
+    PoppedReturn taken = lastPoppedReturn;
+    pushedBack.put(taken.entry(), () -> {
+      taken.pushedBackBefore().run();
+      returnsPutBack.add(taken.pop());
+      pushesPuttingBack.put(pushed.pc(), taken.entry());
+    });
+    return taken.entry();
+  }
+
+  private Runnable pushedBackBefore(Entry entry) {
+    return Optional.ofNullable(pushedBack.remove(entry)).orElse(() -> {});
   }
 
   private Frame enclosingFrame(int from) {
