@@ -561,6 +561,12 @@ public class RoutineBytecodeGenerator {
   }
 
   /** The part of this routine's family the address is in, entered through the part's call with the address carried. */
+  /** In a part of this routine, not of a sibling: an unwinding that lands in a sibling ends the part, and the head goes on there. */
+  private boolean inOwnPart(int address) {
+    Routine part = partContaining(address);
+    return part != null && context.routineManager.outlined.get(part).parent() == routine;
+  }
+
   private Routine partContaining(int address) {
     return partEntries.values().stream().filter(candidate -> candidate.contains(address)).findFirst().orElse(null);
   }
@@ -710,9 +716,9 @@ public class RoutineBytecodeGenerator {
     returnFromMethod();
   }
 
-  /** The landings outside this routine's family, where an unwinding that reached this frame goes on with a jump. */
+  /** The landings outside this routine and its own parts (in a sibling too), where an unwinding that reached this frame goes on with a jump. */
   private List<Integer> leaving() {
-    return elsewhere().stream().filter(at -> reentries == null || partContaining(at) == null).toList();
+    return elsewhere().stream().filter(at -> reentries == null || !inOwnPart(at)).toList();
   }
 
   /** An unwinding that lands at one of these addresses goes on there, through the dispatch at the start. */
@@ -726,14 +732,14 @@ public class RoutineBytecodeGenerator {
   /** The routine's entries back from an unwinding, the landings in its parts and the returns of the calls its parts went out through, all dispatched at the body's start. */
   private Set<Integer> reentriesFromUnwinding() {
     Set<Integer> back = entriesBackFromUnwinding();
-    elsewhere().stream().filter(at -> partContaining(at) != null).forEach(back::add);
+    elsewhere().stream().filter(this::inOwnPart).forEach(back::add);
     back.addAll(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), true));
     return back;
   }
 
   /** An unwinding may land back in this routine: Fernflower cannot decompile a method where every call that may unwind also goes back to its top, so the code goes in a body that returns and the routine's method calls it again. */
   private boolean landsBackInItself() {
-    return !routine.getReturnPointsDropped().isEmpty() || landings().stream().anyMatch(at -> routine.contains(at) || partContaining(at) != null);
+    return !routine.getReturnPointsDropped().isEmpty() || landings().stream().anyMatch(at -> routine.contains(at) || inOwnPart(at));
   }
 
   private void callBodyAgainWhileItLandsBack(MethodMaker method, String body) {
