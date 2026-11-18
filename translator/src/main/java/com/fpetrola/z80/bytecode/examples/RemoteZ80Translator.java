@@ -227,6 +227,7 @@ public class RemoteZ80Translator {
     digest.update(Files.readAllBytes(Path.of(rzxFile)));
     digest.update(Integer.toString(from).getBytes());
     digestCode(digest, com.fpetrola.z80.cpu.OOZ80.class, name -> true);
+    digestCode(digest, com.fpetrola.z80.minizx.RzxPlayback.class, name -> name.contains("/minizx/") || name.contains("/rzx/"));
     digestCode(digest, StackAnalyzer.class, name -> name.contains("/StackAnalyzer") || name.contains("/StackAsRepositoryState") || name.contains("/CodeVersions") || name.contains("/StackListener"));
     digestCode(digest, RemoteZ80Translator.class, name -> name.contains("RemoteZ80Translator") || name.contains("/minizx/"));
     return java.util.HexFormat.of().formatHex(digest.digest());
