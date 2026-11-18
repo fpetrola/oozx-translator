@@ -37,9 +37,16 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.fpetrola</groupId>
+            <groupId>com.github.fpetrola.oozx</groupId>
             <artifactId>zx-rzx</artifactId>
-            <version>${project.version}</version>
+            <version>0.1.0</version>
+            <exclusions>
+                <!-- the same classes as com.fpetrola:emulator, below -->
+                <exclusion>
+                    <groupId>com.github.fpetrola.oozx</groupId>
+                    <artifactId>emulator</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.fpetrola</groupId>
