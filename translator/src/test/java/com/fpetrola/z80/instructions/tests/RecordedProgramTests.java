@@ -7423,6 +7423,24 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void anInterruptHandlerThatRestoresTheStackOfACallAndReturnsFromItWithRetiEndsThatCall() {
+    // Bomb Jack C46A (frame 126859): the game runs inside its IM 2 handler while the main program waits in a loop; C15E LD (F800),SP saves the stack when a game starts and, when it is over, C46A LD SP,(F800); RETI returns to whoever called the game (E78A), not to the interrupted loop (EE82). RETI was never a return for the stack facts, so Java went back into the loop
+    interruptEvery = 20;
+    int[] table = new int[1 + 257];
+    table[0] = 0x9000;
+    Arrays.fill(table, 1, table.length, 0x80);
+    translate(
+        at(0x8000, 0x3E, 0x90, 0xED, 0x47, 0xED, 0x5E, 0xCD, 0x20, 0x80, 0x0C, 0x79, 0xFE, 0x02, 0x20, 0xF7, 0x76, 0x18, 0xFD),
+        at(0x8020, 0xED, 0x73, 0x00, 0x92, 0xFB, 0x04, 0x18, 0xFD),
+        at(0x8080, 0xC3, 0x90, 0x80),
+        at(0x8090, 0x14, 0x7A, 0xE6, 0x03, 0x28, 0x03, 0xFB, 0xED, 0x4D, 0xED, 0x7B, 0x00, 0x92, 0xED, 0x4D),
+        table);
+    Assert.assertEquals(2, endValue("BC") & 0xff);
+    Assert.assertEquals(8, endValue("DE") >> 8);
+    Assert.assertEquals(RoutineManager.Exit.NON_LOCAL, routineManager.exitOf(0x809D, stackAnalyzer).kind());
+  }
+
+  @Test
   public void anInterruptHandlerThatPopsTheInterruptedAddressGoesBackToTheMainLoop() {
     interruptEvery = 20;
     int[] table = new int[1 + 257];

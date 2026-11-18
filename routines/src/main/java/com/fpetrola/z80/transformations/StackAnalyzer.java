@@ -89,7 +89,7 @@ public class StackAnalyzer implements java.io.Serializable {
   private boolean learnedFromRecording;
   public CodeVersions codeVersions = new CodeVersions();
   private int pcValue;
-  private int stackResetTo = -1;
+  private int stackResetTo = -1, interruptDroppedTo = -1;
   private boolean returnsDropped;
   public boolean knowsWholeStack = true;
   private final transient List<Integer> simulatedRets = new ArrayList<>();
@@ -106,7 +106,7 @@ public class StackAnalyzer implements java.io.Serializable {
   /** Frames one of whose inner calls had its return taken by a POP, with that call: the RET that closes the frame abandoned it. */
   private final transient Map<Frame, Integer> poppedInside = new IdentityHashMap<>();
   private final transient Map<Integer, Frame> depthDependentSlots = new HashMap<>();
-  private final transient BitSet stackWritten = new BitSet(0x10000);
+  private final transient BitSet stackWritten = new BitSet(0x10000), interruptsPending = new BitSet(0x10000);
   private int lowestObservedStackSlot = 0x10000;
   private final transient MemoryWriteListener forgetOverwritten = (address, value) -> {
     entries.remove(address);
@@ -114,6 +114,7 @@ public class StackAnalyzer implements java.io.Serializable {
     depthDependentSlots.remove(address);
     depthDependentSlots.remove(address - 1 & 0xffff);
     stackWritten.clear(address);
+    interruptsPending.clear(address);
   };
   public final Set<Integer> layoutCallSites = new HashSet<>();
   private int spLoadedFrom = -1;
@@ -142,6 +143,7 @@ public class StackAnalyzer implements java.io.Serializable {
         layoutCallSites.add(INTERRUPT);
     }
     stackWritten.set(sp, sp + 2);
+    interruptsPending.set(sp);
     if (lastPoppedReturn != null)
       poppedBeforeInterrupt.put(sp, lastPoppedReturn);
     lastPoppedReturn = null;
@@ -286,6 +288,7 @@ public class StackAnalyzer implements java.io.Serializable {
 
       public void visitingPop(Pop pop) {
         int sp = state.getRegisterSP().read();
+        interruptsPending.clear(sp);
         if (collecting() && returnSlots.get(sp).contains(INTERRUPT)) {
           layoutCallSites.add(INTERRUPT);
           layoutCallSites.addAll(returnSlots.get(sp + 2 & 0xffff));
@@ -369,6 +372,9 @@ public class StackAnalyzer implements java.io.Serializable {
           stackResetTo = newSpAddress;
           returnsDropped = true;
         }
+        int interrupt = interruptsPending.nextSetBit(oldSpAddress);
+        if (interrupt != -1 && interrupt < newSpAddress)
+          interruptDroppedTo = newSpAddress;
         if (dropped != null)
           lastEvent = l -> l.droppingReturnValues(pcValue, newSpAddress, oldSpAddress, dropped);
       }
@@ -386,7 +392,7 @@ public class StackAnalyzer implements java.io.Serializable {
       }
 
       public boolean visitingRet(Ret ret) {
-        if (ret instanceof RetN)
+        if (endsAnInterrupt(ret, state.getRegisterSP().read()))
           return false;
         if (collecting() && !ret.getCondition().conditionMet(ret))
           return true;
@@ -404,12 +410,12 @@ public class StackAnalyzer implements java.io.Serializable {
         if (stackSwitches.containsKey(pcValue))
           return true;
         Entry entry = entryAtSp();
-        boolean afterStackReset = state.getRegisterSP().read() == stackResetTo;
-        stackResetTo = -1;
+        boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo;
+        stackResetTo = interruptDroppedTo = -1;
         Frame closed = frames.get(state.getRegisterSP().read());
         Integer popped = entry != null && entry.returnAddress() && closed != null && isLive(state.getRegisterSP().read(), closed) ? poppedInside.remove(closed) : null;
         boolean returning = entry != null && entry.returnAddress();
-        Abandon how = returning && abandonsInnerCall(state.getRegisterSP().read()) ? Abandon.INNER_CALL_PENDING : returning && popped != null ? Abandon.POPPED_RETURN
+        Abandon how = returning && (abandonsInnerCall(state.getRegisterSP().read()) || interruptDropped) ? Abandon.INNER_CALL_PENDING : returning && popped != null ? Abandon.POPPED_RETURN
             : afterStackReset && !returnsDropped && entry == null && knowsWholeStack ? Abandon.UNKNOWN_STACK : null;
         if (collecting() && how != null)
           abandoningRets.put(pcValue, new AbandoningRet(state.getRegisterSP().read(), how, entry == null ? -1 : entry.pc(), how == Abandon.POPPED_RETURN ? popped : -1));
@@ -508,7 +514,8 @@ public class StackAnalyzer implements java.io.Serializable {
         int nextPC = ret.getNextPC();
         if (nextPC != -1)
           lastPoppedReturn = poppedBeforeInterrupt.remove(poppedSlot());
-        if (ret instanceof RetN || nextPC == -1 || stackSwitches.containsKey(pcValue))
+        interruptsPending.clear(poppedSlot());
+        if (endsAnInterrupt(ret, poppedSlot()) || nextPC == -1 || stackSwitches.containsKey(pcValue))
           return false;
         Entry consumedReturn = consumedReturns.get(poppedSlot());
         Entry entry = entries.remove(poppedSlot());
@@ -596,6 +603,12 @@ public class StackAnalyzer implements java.io.Serializable {
       pushesPuttingBack.put(pushed.pc(), taken.entry());
     });
     return taken.entry();
+  }
+
+  /** RETN and RETI go back to what an interrupt interrupted, which is no return of a call, unless a call's return is what they find: a handler that restores the stack of the call it ends (Bomb Jack C46A LD SP,(F800); RETI). */
+  private boolean endsAnInterrupt(Ret ret, int slot) {
+    Entry found = entries.get(slot);
+    return ret instanceof RetN && (found == null || !found.returnAddress() || found.pc() == -1);
   }
 
   private Runnable pushedBackBefore(Entry entry) {
