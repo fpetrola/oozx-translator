@@ -8752,6 +8752,30 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aCycleTheHeadOfItsLoopGoesIntoInTwoPlacesIsEnteredThroughOneHeader() {
+    // Sir Fred 5D01 and 8ED0: the head of a loop (a JR NZ here, there a call whose catch points are two places of the game loop, or a part with several exits) goes into an inner cycle in two places; the regions inside the loop did not count the head's own edges as entries, the bytecode entered that cycle in both and Fernflower gave up on the method ("parsing failure")
+    translate(listing("""
+        8000  16 05  LD D, 0x05
+        8002  1E 02  LD E, 0x02
+        8004  F6 01  OR A, 0x01
+        8006  CD 10 80  CALL 0x8010
+        8009  76  HALT
+        800A  18 FD  JR 0x8009
+        8010  20 06  JR NZ, 0x8018
+        8012  0C  INC C
+        8013  15  DEC D
+        8014  C8  RET Z
+        8015  1D  DEC E
+        8016  28 F8  JR Z, 0x8010
+        8018  04  INC B
+        8019  18 F7  JR 0x8012
+        """));
+    Routine loop = routineManager.findRoutineAt(0x8010);
+    com.fpetrola.z80.bytecode.generators.ControlFlowStructuring structuring = new com.fpetrola.z80.bytecode.generators.ControlFlowStructuring(loop, routineManager, List.of(), stackAnalyzer, List.of(), address -> false);
+    Assert.assertEquals(1, Stream.of(0x8012, 0x8018).filter(at -> structuring.headerFor(0x8010, at) != -1).count());
+  }
+
+  @Test
   public void aRecursiveRoutineIsTranslatedAsARecursiveMethod() {
     translate(
         at(0x8000, 0x3E, 0x03, 0xCD, 0x10, 0x80, 0x06, 0x01, 0x76, 0x18, 0xFD),

@@ -198,7 +198,7 @@ public class ControlFlowStructuring {
       if (component.size() == 1 && !successors.getOrDefault(component.iterator().next(), Set.of()).contains(component.iterator().next()))
         continue;
       Set<Integer> entries = new TreeSet<>(Comparator.comparingInt(order::get));
-      component.stream().filter(enteredFromOutside::contains).forEach(entries::add);
+      component.stream().filter(at -> enteredFromOutside.contains(at) || roots.contains(at)).forEach(entries::add);
       nodes.stream().filter(from -> !component.contains(from)).forEach(from -> successors.get(from).stream().filter(component::contains).forEach(entries::add));
       if (entries.isEmpty())
         continue;
