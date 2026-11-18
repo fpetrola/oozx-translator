@@ -79,8 +79,8 @@ public class Decompiler {
     HashMap<String, Object> customProperties = new HashMap<>();
     customProperties.put("lit", "1");
     customProperties.put("asc", "1");
-    // seconds per method: past them Fernflower reports the method as not decompiled, and its routine is split (on JDK 20+ its Thread.stop throws into that same report, leaving the thread spinning until System.exit)
-    customProperties.put("mpm", "60");
+    // seconds per method: past them Fernflower reports the method as not decompiled, and its routine is split; a loop head cannot be, and Sir Fred's main loop ($9F25_body, 22K) takes minutes on a busy machine. On JDK 20+ Thread.stop throws into that same report and the thread runs on until System.exit anyway, so a long limit burns no more than a short one
+    customProperties.put("mpm", "600");
 
 
 //    customProperties.put("rbr", "0");
