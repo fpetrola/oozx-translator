@@ -288,6 +288,8 @@ public class StackAnalyzer implements java.io.Serializable {
 
       public void visitingPop(Pop pop) {
         int sp = state.getRegisterSP().read();
+        if (interruptsPending.get(sp))
+          interruptDroppedTo = sp + 2 & 0xffff;
         interruptsPending.clear(sp);
         if (collecting() && returnSlots.get(sp).contains(INTERRUPT)) {
           layoutCallSites.add(INTERRUPT);
@@ -411,7 +413,9 @@ public class StackAnalyzer implements java.io.Serializable {
           return true;
         Entry entry = entryAtSp();
         boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo;
-        stackResetTo = interruptDroppedTo = -1;
+        stackResetTo = -1;
+        if (interruptDropped)
+          interruptDroppedTo = -1;
         Frame closed = frames.get(state.getRegisterSP().read());
         Integer popped = entry != null && entry.returnAddress() && closed != null && isLive(state.getRegisterSP().read(), closed) ? poppedInside.remove(closed) : null;
         boolean returning = entry != null && entry.returnAddress();

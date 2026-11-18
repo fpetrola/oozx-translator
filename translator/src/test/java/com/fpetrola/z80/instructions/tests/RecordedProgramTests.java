@@ -7513,6 +7513,25 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void anInterruptHandlerThatPopsTheInterruptedAddressAndReturnsEndsTheCallThatWasWaiting() {
+    // Turbo Esprit E622 (frames 69 and 36652): 7407 CALL E674 plays the tune in a loop that only its IM 2 handler leaves when a key is down, with E622 POP HL; E62F CALL E680; E638 RET; Java goes on at 740A without frames, and 740A was no entry
+    interruptEvery = 20;
+    int[] table = new int[1 + 257];
+    table[0] = 0x9000;
+    Arrays.fill(table, 1, table.length, 0x80);
+    translate(
+        at(0x8000, 0x3E, 0x90, 0xED, 0x47, 0xED, 0x5E, 0xCD, 0x20, 0x80, 0xCD, 0x30, 0x80, 0x79, 0xFE, 0x02, 0x20, 0xF5, 0x76, 0x18, 0xFD),
+        at(0x8020, 0xFB, 0x04, 0x20, 0xFD, 0xC9),
+        at(0x8030, 0x0C, 0xC9),
+        at(0x8080, 0xC3, 0x90, 0x80),
+        at(0x8090, 0xE1, 0xCD, 0xA0, 0x80, 0xC9),
+        at(0x80A0, 0xC9),
+        table);
+    Assert.assertEquals(2, endValue("BC") & 0xff);
+    Assert.assertEquals(RoutineManager.Exit.NON_LOCAL, routineManager.exitOf(0x8094, stackAnalyzer).kind());
+  }
+
+  @Test
   public void anInterruptHandlerThatPopsTheInterruptedAddressGoesBackToTheMainLoop() {
     interruptEvery = 20;
     int[] table = new int[1 + 257];
