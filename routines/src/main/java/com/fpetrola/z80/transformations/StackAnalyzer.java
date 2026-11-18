@@ -117,6 +117,8 @@ public class StackAnalyzer implements java.io.Serializable {
     interruptsPending.clear(address);
   };
   public final Set<Integer> layoutCallSites = new HashSet<>();
+  /** Calls still pending when an interrupt handler dropped the interrupted address and returned below it: Java throws every frame away there, and their returns are reached by address. */
+  public final Set<Integer> callsLeftWithoutFrame = new HashSet<>();
   private int spLoadedFrom = -1;
   private boolean readingStack;
   private final transient MemoryReadListener readByAddress = (address, value, fetching) -> {
@@ -423,6 +425,11 @@ public class StackAnalyzer implements java.io.Serializable {
             : afterStackReset && !returnsDropped && entry == null && knowsWholeStack ? Abandon.UNKNOWN_STACK : null;
         if (collecting() && how != null)
           abandoningRets.put(pcValue, new AbandoningRet(state.getRegisterSP().read(), how, entry == null ? -1 : entry.pc(), how == Abandon.POPPED_RETURN ? popped : -1));
+        if (collecting() && interruptDropped)
+          entries.entrySet().stream().filter(pending -> pending.getKey() >= state.getRegisterSP().read() && pending.getValue().returnAddress() && pending.getValue().pc() >= 0).map(pending -> pending.getValue().pc()).forEach(site -> {
+            callsLeftWithoutFrame.add(site);
+            layoutCallSites.add(site);
+          });
         if (entry == null && afterStackReset && knowsWholeStack)
           jumpingUsingRet(ret, state.getMemory().read16Bits(state.getRegisterSP().read()), null);
         else if (entry == null)
@@ -671,6 +678,7 @@ public class StackAnalyzer implements java.io.Serializable {
     abandoningRets.clear();
     returnSlots.clear();
     layoutCallSites.clear();
+    callsLeftWithoutFrame.clear();
     frames.clear();
     poppedInside.clear();
     depthDependentSlots.clear();
@@ -700,6 +708,7 @@ public class StackAnalyzer implements java.io.Serializable {
     abandoningRets.putAll(recorded.abandoningRets);
     returnSlots.putAll(recorded.returnSlots);
     layoutCallSites.addAll(recorded.layoutCallSites);
+    callsLeftWithoutFrame.addAll(recorded.callsLeftWithoutFrame);
     lowestObservedStackSlot = Math.min(lowestObservedStackSlot, recorded.lowestObservedStackSlot);
   }
 

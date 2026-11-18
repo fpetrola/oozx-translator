@@ -7532,6 +7532,25 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void theCallsPendingWhenAHandlerDropsTheInterruptedAddressGoOnWithoutTheirFrames() {
+    // Turbo Esprit F96E (frame 36652): F9F2 CALL E674 is left by the handler's E622 POP HL; E638 RET, which throws every Java frame away; F9F5 goes on by address and so does F96E, the return of the call that was waiting below, when the routine above returns
+    interruptEvery = 20;
+    int[] table = new int[1 + 257];
+    table[0] = 0x9000;
+    Arrays.fill(table, 1, table.length, 0x80);
+    translate(
+        at(0x8000, 0x3E, 0x90, 0xED, 0x47, 0xED, 0x5E, 0xCD, 0x40, 0x80, 0xCD, 0x30, 0x80, 0x79, 0xFE, 0x02, 0x20, 0xF5, 0x76, 0x18, 0xFD),
+        at(0x8020, 0xFB, 0x04, 0x20, 0xFD, 0xC9),
+        at(0x8030, 0x0C, 0xC9),
+        at(0x8040, 0xCD, 0x20, 0x80, 0x14, 0xC9),
+        at(0x8080, 0xC3, 0x90, 0x80),
+        at(0x8090, 0xE1, 0xC9),
+        table);
+    Assert.assertEquals(2, endValue("BC") & 0xff);
+    Assert.assertTrue(routineManager.landingsOf(routineManager.findRoutineAt(0x8006), stackAnalyzer, routineManager.ancestorJumps(stackAnalyzer)).contains(0x8009));
+  }
+
+  @Test
   public void anInterruptHandlerThatPopsTheInterruptedAddressGoesBackToTheMainLoop() {
     interruptEvery = 20;
     int[] table = new int[1 + 257];

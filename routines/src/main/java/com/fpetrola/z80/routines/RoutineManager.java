@@ -609,10 +609,11 @@ public class RoutineManager {
     return candidates;
   }
 
-  /** Where code that left the routine's frame comes back into it: the targets of ancestor jumps to it and the returns of its calls that a non-local return goes back to. */
+  /** Where code that left the routine's frame comes back into it: the targets of ancestor jumps to it, the returns of its calls that a non-local return goes back to, and those of its calls that were pending when every frame was thrown away. */
   public java.util.Set<Integer> landingsOf(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
     java.util.Set<Integer> landings = new java.util.HashSet<>(ancestorJumps.landings().getOrDefault(routine, java.util.Set.of()));
     landings.addAll(returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer));
+    stackAnalyzer.callsLeftWithoutFrame.stream().filter(routine::contains).forEach(site -> landings.add(addressAfter(site)));
     return landings;
   }
 
