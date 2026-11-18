@@ -6747,6 +6747,38 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aRestartOfTheRomThatNeverReturnsEndsThePathAlsoTheSecondTimeItIsMet() {
+    // Sir Fred draws its last screen with the ROM (frame 21021): DRAW-LINE 24EE CALL 22E5 (PLOT-SUB), 22E9 CALL 22AA (PIXEL-ADD), whose 22AD JP C,24F9 leads to RST 08 with the report's number after it. The error restart had been explored from another routine, so this one was stepped over and the exploration went on into the number and the routine after it (SCANNING), from where PIXEL-ADD never returned: what follows the CALL at 22E9 was not translated and Java returned from PLOT-SUB right after PIXEL-ADD. Here 0008 never returns, 0100 and 0200 end in it on a branch not taken, and 0300 calls 0200
+    translate(listing("""
+        0008  E1  POP HL
+        0009  6E  LD L, (HL)
+        000A  18 FE  JR 0x000A
+        0100  DA 10 01  JP C, 0x0110
+        0103  0C  INC C
+        0104  C9  RET
+        0110  CF  RST
+        0200  DA 10 02  JP C, 0x0210
+        0203  14  INC D
+        0204  C9  RET
+        0210  CF  RST
+        0212  C5  PUSH BC
+        0213  C3 00 05  JP 0x0500
+        0300  CD 00 02  CALL 0x0200
+        0303  04  INC B
+        0304  C9  RET
+        0500  C9  RET
+        8000  AF  XOR A, A
+        8001  CD 00 01  CALL 0x0100
+        8004  CD 00 03  CALL 0x0300
+        8007  76  HALT
+        8008  18 FD  JR 0x8007
+        """));
+    Assert.assertEquals(0x0101, endValue("BC"));
+    Assert.assertNull(instructionAt(0x0211));
+    Assert.assertEquals(routineManager.findRoutineAt(0x0300), routineManager.findRoutineAt(0x0303));
+  }
+
+  @Test
   public void anUnrolledLoopReenteredThroughCopiesOfItsEntryPushedByItsOwnRoutineStaysInThatRoutine() {
     // R-Type 88E6: PUSH 8974 as continuation, eight PUSH HL of an entry into the unrolled RL chain, RET; every RET of the chain takes the next copy
     translate(

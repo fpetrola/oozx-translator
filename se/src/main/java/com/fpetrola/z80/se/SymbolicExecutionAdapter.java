@@ -262,10 +262,10 @@ public class SymbolicExecutionAdapter {
           else
             routineFinder.returnedTo(next = popReturnAddress());
         } else if (routineManager.getInstructionAt(pcValue) instanceof RST rst) {
-          boolean skipped = routineManager.isCode(rst.getP()) ? routineExecutorHandler.findRoutineExecutionAt(rst.getP()) != null : routineManager.wasExecuted(Space.next(pcValue, 1));
-          if (skipped)
+          boolean code = routineManager.isCode(rst.getP());
+          if (routineManager.wasExecuted(Space.next(pcValue, 1)) && (!code || routineExecutorHandler.findRoutineExecutionAt(rst.getP()) != null))
             next = popReturnAddress();
-          else if (routineManager.isCode(rst.getP()))
+          else if (code)
             routineExecutorHandler.createRoutineExecution(rst.getP());
         }
         updatePcRegister(next);
