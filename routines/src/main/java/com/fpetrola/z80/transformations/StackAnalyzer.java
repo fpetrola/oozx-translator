@@ -96,7 +96,7 @@ public class StackAnalyzer implements java.io.Serializable {
   private final transient List<Integer> simulatedCallsPcs = new ArrayList<>();
   private final transient Map<Integer, Entry> entries = new HashMap<>();
   private final transient Map<Integer, Entry> consumedReturns = new HashMap<>();
-  private transient PoppedReturn lastPoppedReturn;
+  private transient PoppedReturn lastPoppedReturn, lastReturn;
   private final transient Map<Integer, PoppedReturn> poppedBeforeInterrupt = new HashMap<>();
   private record PoppedReturn(int slot, Entry entry, int pop, Runnable pushedBackBefore) {}
   public record Frame(int callSite, Frame enclosing) {
@@ -514,7 +514,8 @@ public class StackAnalyzer implements java.io.Serializable {
         Entry entry = entries.remove(poppedSlot());
         if (entry != null && entry.returnAddress()) {
           returnsConsumedBy.put(pcValue, entry.pc());
-          pushedBackBefore(entry).run();
+          lastReturn = new PoppedReturn(poppedSlot(), entry, pcValue, pushedBackBefore(entry));
+          lastReturn.pushedBackBefore().run();
           if (collecting() && callContinuations.containsKey(entry.pc()))
             jumpTableAt(entry.pc());
         }
@@ -530,6 +531,17 @@ public class StackAnalyzer implements java.io.Serializable {
 
       public void visitingPop(Pop pop) {
         takeReturn(poppedSlot());
+      }
+
+      /** Stepping SP back onto the return the last RET took, still in memory, leaves it on top for the code jumped back into, whose RET takes it (Movie FEAE DEC SP; DEC SP; JP NC,FAFC): a push of that word, and the call that left it there pushes it in Java. */
+      public void visitingDec16(Dec16 dec16) {
+        int sp = state.getRegisterSP().read();
+        if (lastReturn != null && lastReturn.slot() == sp && lastReturn.entry().value() == state.getMemory().read16Bits(sp) && dec16.getTarget() instanceof Register register && register.getName().equals(SP.name())) {
+          if (collecting())
+            layoutCallSites.add(lastReturn.entry().pc());
+          lastReturn = null;
+          remember(false);
+        }
       }
 
       private int poppedSlot() {

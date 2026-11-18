@@ -5390,6 +5390,33 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void decrementingTheStackPointerOverTheReturnARetJustTookPushesItAgainForTheCodeJumpedBackInto() {
+    // Movie FEA9 (frame 37811): CALL FACC searches a table and returns with carry at each hit (FAFB RET C); to go on with the search the caller does FEAE DEC SP; DEC SP, which leaves its own return FEAC on top again, and FEB5 JP NC,FAFC back into the routine, whose next RET comes back to FEAC. Java took the JP for a jump out of the caller and returned to the caller's caller (E27A)
+    translate(listing("""
+        8000  CD 10 80  CALL 0x8010
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8010  06 03  LD B, 0x03
+        8012  CD 00 81  CALL 0x8100
+        8015  D0  RET NC
+        8016  3B  DEC SP
+        8017  3B  DEC SP
+        8018  0C  INC C
+        8019  C3 05 81  JP 0x8105
+        8100  78  LD A, B
+        8101  B7  OR A, A
+        8102  C8  RET Z
+        8103  37  SCF A
+        8104  D8  RET C
+        8105  05  DEC B
+        8106  18 F8  JR 0x8100
+        """));
+    Assert.assertEquals(0x0003, endValue("BC"));
+    Assert.assertEquals(Set.of(0x8017), Set.copyOf(stackAnalyzer.dataConsumedBy.get(0x8104)));
+    Assert.assertTrue(routineManager.pushedReturnSites.contains(0x8012));
+  }
+
+  @Test
   public void aReturnASpyPutsBackAndAnExchangeMovesPastInlineDataIsAShiftedReturn() {
     // Emlyn 631D CALL 5D78: POP HL; PUSH HL reads the return in place, EX (SP),HL at 5D7D swaps it for the address past the inline bytes and RET goes on there (frame 2338): with the push a put-back and the exchange no taker, nobody took the return and Java returned to the inline bytes' caller
     translate(

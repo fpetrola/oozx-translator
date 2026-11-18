@@ -550,12 +550,8 @@ public class RoutineManager {
       targets.add(continuation(address, stackAnalyzer));
     if (instruction instanceof Ret)
       targets.addAll(stackAnalyzer.getInvocationsSet(address));
-    else if (instruction instanceof ConditionalInstruction<?> jump && (withCalls || !(jump instanceof Call)))
-      if (jump.getPositionOpcodeReference() instanceof Register) {
-        if (withCalls || exitOfJump(address, routine, stackAnalyzer) != Exit.SIMULATED_CALL)
-          targets.addAll(stackAnalyzer.getInvocationsSet(address));
-      } else
-        targets.add(jump.getJumpAddress());
+    else if (instruction instanceof ConditionalInstruction<?> jump && (withCalls || !(jump instanceof Call) && exitOfJump(address, routine, stackAnalyzer) != Exit.SIMULATED_CALL))
+      targets.addAll(jump.getPositionOpcodeReference() instanceof Register ? stackAnalyzer.getInvocationsSet(address) : List.of(jump.getJumpAddress()));
     stackAnalyzer.codeVersions.instructionVersions(address).stream().map(bytes -> stackAnalyzer.codeVersions.decode(address, bytes)).filter(version -> withCalls || !(version instanceof Call))
         .mapToInt(RoutineManager::fixedJumpTarget).filter(target -> target != -1).forEach(targets::add);
     return targets;
@@ -800,9 +796,10 @@ public class RoutineManager {
         || stackAnalyzer.returnsConsumedBy.entries().stream().anyMatch(e -> e.getValue() == callSite && takesAReturnPushedBack(e.getKey(), stackAnalyzer));
   }
 
-  /** A JP through a register after pushing where to go on is a call; otherwise it goes on at its recorded targets, and a shifted return has nowhere else to go. */
+  /** A JP through a register after pushing where to go on is a call, and so is a jump back into a routine after stepping SP back over the return it took (Movie FEAE DEC SP; DEC SP; JP NC,FAFC); otherwise it goes on at its recorded targets, and a shifted return has nowhere else to go. */
   public Exit exitOfJump(int site, Routine routine, StackAnalyzer stackAnalyzer) {
-    if (stackAnalyzer.getSimulatedCallsPcs().contains(site) && ownDataLeftForOthers(site, routine, stackAnalyzer).stream().noneMatch(push -> plantedContinuation(push, stackAnalyzer) != null))
+    List<Integer> left = ownDataLeftForOthers(site, routine, stackAnalyzer);
+    if (stackAnalyzer.getSimulatedCallsPcs().contains(site) && left.stream().noneMatch(push -> plantedContinuation(push, stackAnalyzer) != null) || left.stream().anyMatch(push -> getInstructionAt(push) instanceof com.fpetrola.z80.instructions.impl.Dec16))
       return Exit.SIMULATED_CALL;
     return stackAnalyzer.shiftedReturns.containsKey(site) ? Exit.DROP : Exit.DISPATCH;
   }
