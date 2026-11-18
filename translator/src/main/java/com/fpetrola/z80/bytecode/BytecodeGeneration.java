@@ -38,9 +38,9 @@ public interface BytecodeGeneration {
     for (int attempt = 0; ; attempt++) {
       StateBytecodeGenerator bytecodeGenerator = getBytecodeGenerator(className, state, translation, symbolicExecutionAdapter, base64Memory, gameData);
       Decompiler decompiler = new Decompiler();
-      Map<String, byte[]> bytecode;
       try {
-        bytecode = bytecodeGenerator.getBytecode();
+        Map<String, byte[]> bytecode = bytecodeGenerator.getBytecode();
+        bytecode.forEach((key, value) -> decompiler.addClass(value, createFile(key, targetFolder, value)));
         linked(className, bytecode.get(className));
       } catch (IllegalStateException | VerifyError rejected) {
         boolean cut = rejected instanceof VerifyError ? Decompiler.routinesNamedIn(rejected.getMessage()).stream().filter(bytecodeGenerator::splitRoutineAt).count() > 0 : "Code limit reached".equals(rejected.getMessage()) && bytecodeGenerator.splitBiggestRoutine();
@@ -49,7 +49,6 @@ public interface BytecodeGeneration {
         System.out.println("CODE LIMIT (attempt " + attempt + "): " + rejected.getMessage().lines().findFirst().orElse(""));
         continue;
       }
-      bytecode.forEach((key, value) -> decompiler.addClass(value, createFile(key, targetFolder, value)));
       if (Boolean.getBoolean("translation.skipDecompile"))
         return "";
       String source = decompiler.decompile();
