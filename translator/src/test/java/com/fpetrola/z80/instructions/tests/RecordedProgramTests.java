@@ -5196,6 +5196,45 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aLoopComesBackAtTheReturnOfACallInOneOfItsTasksThatANonLocalReturnGoesBackTo() {
+    // Turbo Esprit A7C2 (frame 261): the call is in the task A7B0 of the loop A368 and the routine it calls puts its return back and ends in A7FB RET, a non-local return to A7C5, another task; the loop's method did not come back at A7C5 and every frame below it was lost. Here the non-local returns are Zynaps's, a stack pointer restored from where it was saved
+    ignoresMemory(0x8041, 0x8041);
+    ignoresMemory(0x8061, 0x8061);
+    translate(listing("""
+        8000  CD 14 80  CALL 0x8014
+        8003  CD 10 80  CALL 0x8010
+        8006  76  HALT
+        8007  18 FD  JR 0x8006
+        8010  04  INC B
+        8011  CD 30 80  CALL 0x8030
+        8014  14  INC D
+        8015  CD 50 80  CALL 0x8050
+        8018  78  LD A, B
+        8019  FE 03  CP A, 0x03
+        801B  C8  RET Z
+        801C  C3 10 80  JP 0x8010
+        8030  ED 73 41 80  LD (0x8041), SP
+        8034  CD 3A 80  CALL 0x803A
+        8037  0E 09  LD C, 0x09
+        8039  C9  RET
+        803A  C3 40 80  JP 0x8040
+        8040  31 00 00  LD SP, 0x0000
+        8043  C9  RET
+        8050  ED 73 61 80  LD (0x8061), SP
+        8054  CD 5A 80  CALL 0x805A
+        8057  0E 09  LD C, 0x09
+        8059  C9  RET
+        805A  C3 60 80  JP 0x8060
+        8060  31 00 00  LD SP, 0x0000
+        8063  C9  RET
+        """));
+    Routine loop = routineManager.topParent(routineManager.findRoutineAt(0x8011));
+    Assert.assertNotEquals(routineManager.findRoutineAt(0x8011), routineManager.findRoutineAt(0x8015));
+    Assert.assertEquals(loop, routineManager.topParent(routineManager.findRoutineAt(0x8015)));
+    Assert.assertTrue(routineManager.landingsOf(loop, stackAnalyzer, routineManager.ancestorJumps(stackAnalyzer)).containsAll(Set.of(0x8014, 0x8018)));
+  }
+
+  @Test
   public void everyCallWhoseReturnAPopTakesCatchesAfterThatPop() {
     // Sir Fred 8202 (1104-sf7, frame 3388): the tail 81F8-8202, jumped to at the end of the chains called at EB1C, 8EE9 and 8F22, makes calls and then pops the caller's return and goes on in the main loop at 8203; after the tail's first call returned, the exploration was in the tail's routine, which holds only the target of the chain it saw first, so only that call got the catch at 8203; the unwinding from the others went past their frames, the loop's head caught it as a landing and the pop it owed was never paid (a word more on Java's stack, BC not loaded)
     translate(listing("""

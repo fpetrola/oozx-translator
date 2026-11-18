@@ -215,7 +215,7 @@ public class RoutineManager {
 
   /** The returns of this routine's calls that a RET leaving other frames on the way (a non-local return) goes back to. */
   public java.util.Set<Integer> returnsOfCallsInTakenByNonLocalReturns(Routine routine, StackAnalyzer stackAnalyzer) {
-    return stackAnalyzer.returnsConsumedBy.entries().stream().filter(e -> routine.contains(e.getValue()) && instructions.get(e.getValue()) instanceof Call && findRoutineAt(e.getKey()) != null && exitOf(e.getKey(), stackAnalyzer).kind() == Exit.NON_LOCAL)
+    return stackAnalyzer.returnsConsumedBy.entries().stream().filter(e -> owns(routine, e.getValue()) && instructions.get(e.getValue()) instanceof Call && findRoutineAt(e.getKey()) != null && exitOf(e.getKey(), stackAnalyzer).kind() == Exit.NON_LOCAL)
         .map(e -> addressAfter(e.getValue())).collect(java.util.stream.Collectors.toSet());
   }
 
