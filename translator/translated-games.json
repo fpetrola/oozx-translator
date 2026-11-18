@@ -147,6 +147,18 @@
       "recording": "/home/fernando/detodo/spectrum/rzx-top/718/bruce.rzx",
       "entry": "962E"
     },
+    "bombjack": {
+      "title": "Bomb Jack",
+      "type": "BombJack",
+      "recording": "/home/fernando/detodo/spectrum/rzx-top/617/bombjack.rzx",
+      "entry": "E937"
+    },
+    "movie": {
+      "title": "Movie",
+      "type": "Movie",
+      "recording": "/home/fernando/detodo/spectrum/rzx-top/3300/movie.rzx",
+      "entry": "E5E5"
+    },
     "jetsetwilly": {
       "title": "Jet Set Willy",
       "type": "JetSetWilly",
