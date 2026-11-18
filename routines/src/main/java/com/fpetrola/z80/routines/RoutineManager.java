@@ -202,7 +202,7 @@ public class RoutineManager {
       boolean recorded = stackAnalyzer.codeVersions.isVersioned(e.getKey()) || instructions.get(e.getValue()) instanceof Pop && !stackAnalyzer.returnsPutBack.contains(e.getValue()) && stackAnalyzer.poppedCallSites.get(e.getKey()).stream().anyMatch(stackAnalyzer.returnsPutBack::contains);
       if (recorded)
         findRoutineAt(e.getValue()).getVirtualPop().put(e.getValue(), e.getValue());
-      if (recorded || isVirtualPop(e.getValue()) && !stackAnalyzer.callContinuations.containsKey(e.getKey()))
+      if (recorded || isVirtualPop(e.getValue()))
         addReturnPoint(e.getKey(), addressAfter(e.getValue()));
     });
   }

@@ -5163,6 +5163,39 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aCallThatGoesOnPastItsInlineDataAlsoCatchesAfterThePopThatTakesItsReturnForAnotherCall() {
+    // Turbo Esprit 73E8 (frame 68): the text routine has two entries, A4BA and A4C7, that share A4DF POP HL and end in A4B6 JP (HL); texts of 256 bytes or more make that POP virtual for the calls to A4C7, and a call to A4BA with a short text did not catch what follows it, so its frame was lost
+    translate(listing("""
+        8000  CD 30 80  CALL 0x8030
+        8003  CD 20 80  CALL 0x8020
+        8006  76  HALT
+        8007  18 FD  JR 0x8006
+        8020  CD 40 81  CALL 0x8140
+        8023  00  NOP
+        8024  00  NOP
+        8025  CD 40 80  CALL 0x8040
+        8028  C9  RET
+        8030  CD 50 81  CALL 0x8150
+        8033  00  NOP
+        8034  01 00 00  LD BC, 0x0000
+        8040  04  INC B
+        8041  C9  RET
+        8135  0C  INC C
+        8136  C9  RET
+        8140  00  NOP
+        8141  18 0D  JR 0x8150
+        8150  E1  POP HL
+        8151  5E  LD E, (HL)
+        8152  23  INC HL
+        8153  56  LD D, (HL)
+        8154  23  INC HL
+        8155  19  ADD HL, DE
+        8156  E9  JP 0x0000
+        """));
+    Assert.assertTrue(routineManager.catchPointsOfCallsIn(routineManager.findRoutineAt(0x8020)).get(0x8020).contains(0x8151));
+  }
+
+  @Test
   public void everyCallWhoseReturnAPopTakesCatchesAfterThatPop() {
     // Sir Fred 8202 (1104-sf7, frame 3388): the tail 81F8-8202, jumped to at the end of the chains called at EB1C, 8EE9 and 8F22, makes calls and then pops the caller's return and goes on in the main loop at 8203; after the tail's first call returned, the exploration was in the tail's routine, which holds only the target of the chain it saw first, so only that call got the catch at 8203; the unwinding from the others went past their frames, the loop's head caught it as a landing and the pop it owed was never paid (a word more on Java's stack, BC not loaded)
     translate(listing("""
