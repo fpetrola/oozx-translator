@@ -79,31 +79,26 @@ monótono: nunca empeora.
 - Al terminar: una tabla de causas × juego con conteos y percentiles del tamaño del tramo. **Pausa:** el orden y
   el presupuesto de las fases 1-3 se deciden con estos números.
 
-### Fase 1: regiones con varias entradas (causa 3) por duplicación
+### Revisión tras la Fase 0 (2026-12-01)
 
-- El dueño es `ControlFlowStructuring`. Cuando el tramo de una entrada secundaria hasta la cabecera entra en el
-  presupuesto, se duplica ese tramo y la entrada salta a la copia. La copia termina en un `goto` a la cabecera.
-  Esa región ya no despacha por `nextAddress`.
-- Tests chicos, rojos antes de la implementación:
-  - un bucle con dos entradas se genera sin `isNextPC`;
-  - un bucle que excede el presupuesto queda como hoy.
-- Riesgo: crece el tamaño del método. Mitigación: el presupuesto, y que el reintento de "Code limit reached" ya
-  parte la rutina más grande.
+Con 256 bytes solo entra ~15-20% de las entradas de Sir Fred (p50 ~600 bytes, dominado por el bucle 9F25 y sus partes); Turbo Esprit entra casi todo. Decisión del usuario: duplicación con presupuesto 512 (Fase 1) y, a la par, cortar las partes para que no dejen entradas despachadas (Fase 2). La rotación entre métodos pasa a Fase 3.
 
-### Fase 2: entradas desde otra rutina dentro de un ciclo (causa 1) por rotación
+### Fase 1: copias dentro del método para regiones con varias entradas (causa 3)
 
-- El dueño es `RoutineManager.entriesFromOutside` y el corte que ya existe (`splitAtEntriesFromOutside`). Una
-  entrada X dentro del bucle de R pasa a tener su propio método `$X`, armado así: copia del tramo X → fin del
-  cuerpo, más un `goto` a la cabecera del bucle de R, que se emite completo en `$X` (rotación de bucle).
-- El llamador invoca `$X()` directamente y desaparece su `setNextAddress`.
-- Se usa el mismo presupuesto que en la Fase 1, con el bucle entero contado.
-- Se reusa la maquinaria de partes (`outlined` / `callPart`) en vez de un generador nuevo.
+- Hoy `goTo(from, target)` con `target` entrada secundaria de una región va a la cabecera con `setNextAddress(target)` y la cabecera despacha (`dispatchRegion` → `dispatchEntries`).
+- Nuevo: si `structuring.tail(target, …)` ≤ presupuesto (`-Dtranslation.copyBytes`, 512), `goTo` salta a una **copia** del tramo `target` → cabecera emitida en el mismo método con etiquetas propias; la copia termina con `goto` a la cabecera (sin `nextAddress`). Si todas las entradas secundarias de una región se copian, la región deja de despachar.
+- Dueños: `ControlFlowStructuring` decide qué entradas se copian y con qué nodos (ya tiene `tail`); `RoutineBytecodeGenerator` emite la copia reusando los mismos generadores de instrucción con un mapa de etiquetas de la copia. Nada de un segundo emisor de instrucciones.
+- Test chico rojo antes: bucle con dos entradas (un `JP` desde antes del bucle a su medio) → sin `isNextPC`, mismo resultado; uno que excede el presupuesto queda como hoy.
 
-### Fase 3: partes por tamaño (causa 4)
+### Fase 2: partes de una sola salida (causa 4)
 
-- Una parte con varias entradas recibe un método por entrada, con la misma duplicación acotada de la Fase 1, en
-  vez de `goTo(carry)` con `nextAddress`.
-- Solo se hace si la Fase 0 muestra que la causa pesa.
+- Hoy `ControlFlowStructuring.outlines` elige la región dominada más grande ≤ `keep`; sus salidas vuelven al padre, que las despacha por `nextAddress` (`goTo(carry)`).
+- Nuevo: entre las candidatas, preferir las de **una sola salida** (región de una entrada y una salida: el padre llama y sigue, sin despacho); una de varias salidas solo si ninguna de una salida alcanza. Medir con el reporte cuántas entradas de causa 4 desaparecen en Sir Fred (9F25).
+- Riesgo: más partes o partes más chicas; el reintento por "Code limit reached" y el de cojen siguen.
+
+### Fase 3: entradas desde otra rutina dentro de un ciclo, por rotación (causa 1)
+
+- Igual que antes: método propio `$X` con la copia del tramo y el bucle rotado, con el mecanismo de copia de la Fase 1 y el presupuesto 512.
 
 ### Fase 4: achicar `runTranslated` (B)
 
