@@ -162,6 +162,8 @@ public class StateBytecodeGenerator {
       routine.getVirtualPop().values().forEach(pop -> enteredFromOutside.add(routineManager.addressAfter(pop)));
     });
     int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && enteredFromOutside.contains(address)).mapToInt(Integer::intValue).sorted().toArray();
+    if (Boolean.getBoolean("translation.reportRoutines"))
+      reportRunTranslated(translated, routines, bytecodeGenerationContext);
     Label[] entries = java.util.stream.IntStream.range(0, translated.length).mapToObj(i -> runTranslated.label()).toArray(Label[]::new);
     Label none = runTranslated.label();
     runTranslated.invoke("pagedCopy", runTranslated.param(0)).switch_(none, translated, entries);
@@ -190,6 +192,18 @@ public class StateBytecodeGenerator {
     }
 
     return classMaker;
+  }
+
+  private void reportRunTranslated(int[] translated, List<Routine> routines, BytecodeGenerationContext bytecodeGenerationContext) {
+    StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
+    Map<String, Set<Integer>> sources = new LinkedHashMap<>();
+    sources.put("externalEntries", routineManager.externalEntries);
+    sources.put("emulatedTargets", bytecodeGenerationContext.emulatedTargets);
+    sources.put("dynamicInvocation", new HashSet<>(stackAnalyzer.dynamicInvocation.values()));
+    sources.put("landingsOf", routines.stream().flatMap(routine -> routineManager.landingsOf(routine, stackAnalyzer, bytecodeGenerationContext.ancestorJumps()).stream()).collect(Collectors.toSet()));
+    sources.put("returnPointsDropped", routines.stream().flatMap(routine -> routine.getReturnPointsDropped().values().stream()).collect(Collectors.toSet()));
+    sources.put("virtualPop", routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()).map(routineManager::addressAfter).collect(Collectors.toSet()));
+    Arrays.stream(translated).forEach(address -> System.out.println("RT " + Helper.formatAddress(address) + " from=" + sources.entrySet().stream().filter(source -> source.getValue().contains(address)).map(Map.Entry::getKey).collect(Collectors.joining(","))));
   }
 
   /** Entering translated code at an address: through the method of the routine that runs its loop, with the address as where to go on when it is not that method's start. */
@@ -294,7 +308,7 @@ public class StateBytecodeGenerator {
         .or(() -> java.util.stream.IntStream.range(start + 1, end).filter(address -> routineManager.getInstructionAt(address) != null && routineManager.getInstructionAt(address) != routineManager.getInstructionAt(address - 1)).boxed().min(nearestToMiddle));
   }
 
-  private static int size(Routine routine) {
+  static int size(Routine routine) {
     return routine.getBlocks().stream().mapToInt(b -> b.getRangeHandler().getEndAddress() - b.getRangeHandler().getStartAddress() + 1).sum();
   }
 

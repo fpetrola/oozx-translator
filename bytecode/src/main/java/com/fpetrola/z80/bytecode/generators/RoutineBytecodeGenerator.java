@@ -51,6 +51,7 @@ import org.cojen.maker.MethodMaker;
 import org.cojen.maker.Variable;
 
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
 
@@ -457,11 +458,17 @@ public class RoutineBytecodeGenerator {
     done.here();
   }
 
+  private void setNextAddress(int address) {
+    if (Boolean.getBoolean("translation.reportRoutines"))
+      System.out.println("CALLER " + Helper.formatAddress(context.pc.read()) + " -> " + Helper.formatAddress(address));
+    mm.invoke("setNextAddress", address);
+  }
+
   private void enter(int address) {
     Routine owner = context.routineManager.findRoutineAt(address);
     Routine top = owner == null ? null : context.routineManager.topParent(owner);
     if (owner != null && (top != owner || context.routineManager.isEnteredFromOutside(owner, address))) {
-      mm.invoke("setNextAddress", address);
+      setNextAddress(address);
       invokeTransformedMethod(top.getEntryPoint());
     } else if (owner != null)
       invokeTransformedMethod(address);
@@ -509,7 +516,7 @@ public class RoutineBytecodeGenerator {
       returnFromMethod();
     } else if (isJumpMember(routine) && isJumpMember(owner) && (site == -1 || context.routineManager.ownDataLeftForOthers(site, routine, stackAnalyzer()).isEmpty())) {
       if (owner.getEntryPoint() != address)
-        mm.invoke("setNextAddress", address);
+        setNextAddress(address);
       mm.return_(owner.getEntryPoint());
     } else {
       jumpInto(address);
@@ -582,7 +589,7 @@ public class RoutineBytecodeGenerator {
       Routine target = context.routineManager.findRoutineAt(jumpLabel);
       int entry = jumpLabel;
       if (target != null && target.getEntryPoint() != jumpLabel && !context.methods.containsKey(jumpLabel)) {
-        mm.invoke("setNextAddress", jumpLabel);
+        setNextAddress(jumpLabel);
         entry = target.getEntryPoint();
         labelName = createLabelName(entry);
         context.dispatchedEntries.add(jumpLabel);
@@ -590,7 +597,7 @@ public class RoutineBytecodeGenerator {
       Routine top = target == null ? null : context.routineManager.topParent(target);
       if (top != null && top != target && entry == target.getEntryPoint()) {
         if (entry == jumpLabel)
-          mm.invoke("setNextAddress", jumpLabel);
+          setNextAddress(jumpLabel);
         target = top;
         entry = top.getEntryPoint();
         labelName = createLabelName(entry);
@@ -783,7 +790,7 @@ public class RoutineBytecodeGenerator {
     int header = structuring.headerFor(from, target);
     int at = header == -1 ? target : header;
     if (carry != at)
-      mm.invoke("setNextAddress", carry);
+      setNextAddress(carry);
     if (partEntries.containsKey(at))
       callPart(partEntries.get(at));
     else if (getLabel(at) != null)
@@ -804,7 +811,29 @@ public class RoutineBytecodeGenerator {
     dispatchEntries(from, region.entries().stream().flatMap(entry -> partEntries.containsKey(entry) ? entriesOf(partEntries.get(entry)).stream() : Stream.of(entry)).toList());
   }
 
+  private void reportEntries(int from, List<Integer> addresses) {
+    RoutineManager manager = context.routineManager;
+    MultiValuedMap<Integer, Integer> sites = manager.callSitesByTarget();
+    addresses.stream().distinct().forEach(address -> {
+      boolean external = manager.externalEntries.contains(address);
+      List<Integer> causes = new ArrayList<>();
+      if (Stream.concat(manager.callers.get(address).stream(), sites.get(address).stream()).anyMatch(caller -> !routine.contains(caller)) || (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : manager.isEnteredFromOutside(routine, address)))
+        causes.add(1);
+      if (landings().contains(address) || routine.getReturnPointsDropped().containsValue(address) || reentries != null && reentries.contains(address))
+        causes.add(2);
+      if (structuring.regions().values().stream().anyMatch(region -> region.entries().contains(address)))
+        causes.add(3);
+      if (partContaining(address) != null || manager.outlined.containsKey(routine))
+        causes.add(4);
+      if (external || context.emulatedTargets.contains(address))
+        causes.add(5);
+      System.out.println("ENTRY " + Helper.formatAddress(routine.getEntryPoint()) + " " + Helper.formatAddress(address) + " cause=" + causes.stream().map(String::valueOf).collect(Collectors.joining(",")) + " tail=" + structuring.tail(address, from));
+    });
+  }
+
   private void dispatchEntries(int from, List<Integer> addresses) {
+    if (Boolean.getBoolean("translation.reportRoutines"))
+      reportEntries(from, addresses);
     java.util.function.IntConsumer enter = address -> {
       Routine part = partContaining(address);
       goTo(from, part != null ? part.getEntryPoint() : address, address);

@@ -281,6 +281,38 @@ public class ControlFlowStructuring {
     return result;
   }
 
+  /** Bytes to copy to give an entry its own path: what it reaches inside the region of the header {@code stop}; else the loop it is in, or what it reaches that the routine's start does not reach without it. */
+  public int tail(int at, int stop) {
+    int start = nodeOf(at);
+    Set<Integer> after = reachable(start, stop);
+    if (stop != -1 && regions.containsKey(stop)) {
+      after.add(start);
+      after.retainAll(regions.get(stop).nodes());
+    } else if (after.contains(start))
+      after.removeIf(node -> node != start && !reachable(node, -1).contains(start));
+    else {
+      after.add(start);
+      after.removeAll(reachable(entry, start));
+    }
+    return after.stream().mapToInt(this::bytesToCopy).sum();
+  }
+
+  private int bytesToCopy(int node) {
+    Routine part = parts.get(node);
+    return part == null ? bytesOf(node) : StateBytecodeGenerator.size(part);
+  }
+
+  private Set<Integer> reachable(int from, int avoiding) {
+    Set<Integer> seen = new HashSet<>();
+    Deque<Integer> pending = new ArrayDeque<>(successors.getOrDefault(from, Set.of()));
+    while (!pending.isEmpty()) {
+      int node = pending.pop();
+      if (node != avoiding && seen.add(node))
+        pending.addAll(successors.getOrDefault(node, Set.of()));
+    }
+    return seen;
+  }
+
   public Map<Integer, Region> regions() {
     return regions;
   }

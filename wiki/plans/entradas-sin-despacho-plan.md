@@ -1,0 +1,133 @@
+# Plan: entradas por el medio y `runTranslated` sin despacho por dirección
+
+Fecha: 2026-12-01. Rama `sirfred-1118`, sobre `0f60b5f`. Continúa la Fase 4b abierta de
+`PLAN-metodos-java-sin-trampolin.md` con otro enfoque.
+
+## 0. Objetivo y criterio de éxito
+
+El Java generado tiene que entrar a cada rutina por su principio. Los saltos tienen que ser `goto` dentro de un
+mismo método, para que Fernflower los convierta en `if`/`while`. Hay que sacar estos dos mecanismos:
+
+- **A.** `setNextAddress(X); $rutina();` en el llamador, y `isNextPC(X)` / `switch (nextAddress)` en el llamado.
+- **B.** El `switch` global de `runTranslated`, al que llegan `jump(var)` y `goOnFrom`.
+
+`unwinding()` (C) queda fuera de alcance. Donde una entrada de A existe solo por un aterrizaje de un retorno no
+local, queda y se documenta.
+
+Línea de base, medida el 2026-12-01 sobre los fuentes del catálogo:
+
+| Juego | `setNextAddress` | `isNextPC` | destinos distintos | casos `runTranslated` | `jump(` | `goOnFrom(` |
+|---|---|---|---|---|---|---|
+| Sir Fred | 795 | 775 | 204 | 138 | 6 | 45 |
+| Turbo Esprit | 468 | 299 | ? (Fase 0) | ? | 3 | 57 |
+| Emlyn | 389 | 260 | ? | ? | 26 | 3 |
+| JSW, DD (control) | 0 | 0 | 0 | — | 0 | 0 |
+
+Cada fase está hecha cuando se cumplen todas estas condiciones:
+
+- Sir Fred, Turbo Esprit y Emlyn hacen lockstep entero por bytecode y por fuente.
+- JSW y DD quedan con una traducción idéntica.
+- Fernflower descompila todo (`notDecomp=0`), sin regiones irreducibles nuevas.
+- Batería verde (hoy 346/0).
+- Los contadores de la tabla bajan. Una fase que no baja ningún contador no se commitea.
+
+## 1. Por qué existen hoy (causas, con su dueño)
+
+Todas las entradas de A salen de `RoutineManager.entriesFromOutside` y de `ControlFlowStructuring`. Tienen cinco
+causas:
+
+1. **Salto o llamada desde otra rutina al interior.** El corte en entradas externas (`splitAtEntriesFromOutside`,
+   eb9d5c1) solo vale fuera de ciclos. Dentro de un ciclo subía `jump(` de 257 a 347.
+2. **Aterrizajes de retornos no locales**: `landingsOf`, `reentries`, `_body`, `landsBackInItself`. Dependen de
+   C y quedan fuera.
+3. **Regiones con varias entradas dentro de un método**: `ControlFlowStructuring` ("No More Gotos"). Una región
+   queda con una sola cabecera y las demás entradas van a la cabecera con `nextAddress` puesto.
+4. **Partes por tamaño**: `callPart`, `goTo(carry)` y `translation.methodBytes=4000`.
+5. **Entradas desde el emulador**: `externalEntries`, `emulatedTargets`, `goOnFrom`.
+
+B tiene un caso por cada dirección de `enteredFromOutside` (`StateBytecodeGenerator` l.155-175). Ese conjunto
+es la unión de:
+
+- `externalEntries`
+- `emulatedTargets`
+- `dynamicInvocation`
+- `landingsOf`
+- `returnPointsDropped`
+- los puntos que siguen a un pop virtual
+
+`dispatch` e `invokeDynamicCall` ya prueban los destinos conocidos en cada sitio. `jump()` es solo el respaldo.
+
+**Lo que ya se probó y no hay que repetir.** Fusionar ciclos enteros en un método no entra en 64 KB ni lo
+estructura Fernflower. Eso cambiaba `jump` por despacho de entrada sin eliminarlo, y el plegado actual
+(`foldJumpCyclesIntoTheirHeads`) es lo que quedó de esa idea. Las escaleras largas de `isNextPC` trababan
+Fernflower (b89acfa). cojen escribe frames inválidos con saltos hacia adelante de más de 32K.
+
+**La palanca nueva** es la duplicación controlada de nodos (*node splitting*). Una entrada interior ya no se
+despacha: recibe su propia copia del tramo que va desde ella hasta que se reúne con el resto, o hasta la cabecera
+del bucle. Con eso el grafo queda reducible y con una sola entrada, y Fernflower lo estructura. Tiene un
+presupuesto de bytes por entrada. Lo que no entra en el presupuesto sigue como hoy, así que el cambio es
+monótono: nunca empeora.
+
+## 2. Fases
+
+### Fase 0: medir por causa (sin cambiar la traducción)
+
+- `-Dtranslation.reportRoutines` agrega, por cada entrada despachada, su causa (1-5) y el tamaño en bytes Z80 del
+  tramo que habría que duplicar. Por cada caso de `runTranslated` agrega el conjunto del que vino. Va en los
+  reportes que ya existen en `StateBytecodeGenerator` l.220-270; no lleva clase nueva.
+- Se corre sobre los tres juegos y se guardan los artefactos, para diffearlos en cada fase siguiente.
+- Al terminar: una tabla de causas × juego con conteos y percentiles del tamaño del tramo. **Pausa:** el orden y
+  el presupuesto de las fases 1-3 se deciden con estos números.
+
+### Fase 1: regiones con varias entradas (causa 3) por duplicación
+
+- El dueño es `ControlFlowStructuring`. Cuando el tramo de una entrada secundaria hasta la cabecera entra en el
+  presupuesto, se duplica ese tramo y la entrada salta a la copia. La copia termina en un `goto` a la cabecera.
+  Esa región ya no despacha por `nextAddress`.
+- Tests chicos, rojos antes de la implementación:
+  - un bucle con dos entradas se genera sin `isNextPC`;
+  - un bucle que excede el presupuesto queda como hoy.
+- Riesgo: crece el tamaño del método. Mitigación: el presupuesto, y que el reintento de "Code limit reached" ya
+  parte la rutina más grande.
+
+### Fase 2: entradas desde otra rutina dentro de un ciclo (causa 1) por rotación
+
+- El dueño es `RoutineManager.entriesFromOutside` y el corte que ya existe (`splitAtEntriesFromOutside`). Una
+  entrada X dentro del bucle de R pasa a tener su propio método `$X`, armado así: copia del tramo X → fin del
+  cuerpo, más un `goto` a la cabecera del bucle de R, que se emite completo en `$X` (rotación de bucle).
+- El llamador invoca `$X()` directamente y desaparece su `setNextAddress`.
+- Se usa el mismo presupuesto que en la Fase 1, con el bucle entero contado.
+- Se reusa la maquinaria de partes (`outlined` / `callPart`) en vez de un generador nuevo.
+
+### Fase 3: partes por tamaño (causa 4)
+
+- Una parte con varias entradas recibe un método por entrada, con la misma duplicación acotada de la Fase 1, en
+  vez de `goTo(carry)` con `nextAddress`.
+- Solo se hace si la Fase 0 muestra que la causa pesa.
+
+### Fase 4: achicar `runTranslated` (B)
+
+- Se sacan de `enteredFromOutside` las direcciones que ya resuelve el despacho por sitio. Para cada `jump(var)`,
+  se completa la lista de destinos del sitio con lo que la ejecución simbólica ya conoce.
+- `goOnFrom` / `executeMutantCode`: cada sitio mutante recibe las continuaciones conocidas de su variante, con el
+  mismo despacho por sitio, en lugar de volver al global.
+- Meta: que `runTranslated` quede solo con `externalEntries` (la entrada desde el emulador o el RZX) y con los
+  aterrizajes de C. Lo que quede se documenta por causa.
+
+### Fase 5: limpieza del runtime
+
+- Si `nextAddress` ya no lo usa nadie más que C, se achican `setNextAddress` e `isNextPC` en
+  `SpectrumApplication` / `MiniZX`. Si quedan sin uso, se borran.
+- Se regenera el catálogo de los tres juegos y se hace la corrida nocturna de los 27.
+
+## 3. Riesgos y preguntas abiertas
+
+- **Presupuesto de duplicación.** Propuesta inicial: 256 bytes Z80 por entrada. Se ajusta con la Fase 0.
+- **Duplicar código cambia la fidelidad del fuente**: el mismo Z80 aparece en dos métodos. Los `pc(...)` siguen
+  informando la dirección original, así que el lockstep no cambia.
+- **Interacción con C.** Si la Fase 0 muestra que la mayoría de las entradas de Sir Fred son aterrizajes
+  (causa 2), este plan baja poco en Sir Fred, y conviene reabrir C (retornos no locales como excepción o retorno
+  del marco).
+- **cojen y los saltos de más de 32K.** Duplicar puede hacer crecer una cabeza de bucle por encima del límite. El
+  corte por "Code limit reached" ya existe. Una cabeza no se puede cortar, así que ahí el presupuesto tiene que
+  ser 0.
