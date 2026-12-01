@@ -62,7 +62,11 @@ public class RoutineBytecodeGenerator {
   public MethodMaker mm;
   private Label start, unwound;
   /** The instruction whose code the method emits right after each one: a fall through to any other needs a jump. */
-  private final Map<Integer, Integer> emittedAfter = new HashMap<>();
+  private Map<Integer, Integer> emittedAfter = new HashMap<>();
+  private final Map<Integer, InstructionGenerator> generators = new LinkedHashMap<>();
+  /** The copies of stretches of regions, by header and entry: where each starts, and the labels of its nodes while it is emitted, which take the place of those of the originals. */
+  private final Map<List<Integer>, Label> copyStarts = new LinkedHashMap<>();
+  private Map<Integer, Label> copyLabels = Map.of();
   private Set<Integer> landings;
   private Set<Integer> reentries;
   private ControlFlowStructuring structuring;
@@ -130,7 +134,6 @@ public class RoutineBytecodeGenerator {
   }
 
   private void addInstructions() {
-    List<InstructionGenerator> generators = new ArrayList<>();
 
     addVariables();
     addField("nextAddress");
@@ -191,7 +194,7 @@ public class RoutineBytecodeGenerator {
 
             };
 
-            generators.add(new InstructionGenerator(scopeAdjuster, labelGenerator, instructionGenerator));
+            generators.put(address, new InstructionGenerator(scopeAdjuster, labelGenerator, instructionGenerator));
           }
         }
       }
@@ -252,9 +255,9 @@ public class RoutineBytecodeGenerator {
     mm.nop();
     start = mm.label();
     start.here();
-    generators.forEach(g -> g.scopeAdjuster().run());
-    generators.forEach(g -> g.scopeAdjuster().run());
-    generators.forEach(g -> g.labelGenerator().run());
+    generators.values().forEach(g -> g.scopeAdjuster().run());
+    generators.values().forEach(g -> g.scopeAdjuster().run());
+    generators.values().forEach(g -> g.labelGenerator().run());
 
     List<Integer> entries = context.routineManager.entriesFromOutside(routine, stackAnalyzer(), context.ancestorJumps()).stream().filter(labels::containsKey).toList();
     context.dispatchedEntries.addAll(entries);
@@ -268,10 +271,12 @@ public class RoutineBytecodeGenerator {
     Label label = getLabel(routine.getEntryPoint());
     if (label != null)
       label.goto_();
-    generators.forEach(g -> g.instructionGenerator().run());
+    generators.values().forEach(g -> g.instructionGenerator().run());
 
     positionedLabels.forEach(l -> labels.get(l).here());
     returnFromMethod();
+    for (int emitted = 0; emitted < copyStarts.size(); emitted++)
+      emitCopy(new ArrayList<>(copyStarts.keySet()).get(emitted));
     emitUnwound();
 
 
@@ -328,7 +333,7 @@ public class RoutineBytecodeGenerator {
   }
 
   public Label addLabel(int labelLine) {
-    Label label = labels.get(labelLine);
+    Label label = getLabel(labelLine);
     if (label == null) {
       label = mm.label();
       labels.put(labelLine, label);
@@ -343,10 +348,14 @@ public class RoutineBytecodeGenerator {
   }
 
   public Label getLabel(int i) {
-    return labels.get(i);
+    return copyLabels.getOrDefault(i, labels.get(i));
   }
 
   public void hereLabel(int labelName) {
+    if (copyLabels.containsKey(labelName)) {
+      copyLabels.get(labelName).here();
+      return;
+    }
     Label insertLabel = insertLabels.get(labelName);
     if (insertLabel != null) insertLabel.here();
 
@@ -788,6 +797,11 @@ public class RoutineBytecodeGenerator {
   /** A jump to {@code target} that carries {@code carry} as the address to go on at, when it is inside the part at the target. */
   private void goTo(int from, int target, int carry) {
     int header = structuring.headerFor(from, target);
+    if (header != -1 && !structuring.copy(target, header).isEmpty()) {
+      List<Integer> key = List.of(header, target);
+      copyStarts.computeIfAbsent(key, k -> mm.label()).goto_();
+      return;
+    }
     int at = header == -1 ? target : header;
     if (carry != at)
       setNextAddress(carry);
@@ -806,9 +820,26 @@ public class RoutineBytecodeGenerator {
     return entries;
   }
 
-  /** The entries of a region: a part entered there is entered at any of its own entries. */
+  /** The stretch a region's entry runs inside it, run again with the code of the original instructions and the labels of the copy: its jumps inside the stretch stay in the copy, and any other goes where it would from the original. */
+  private void emitCopy(List<Integer> key) {
+    int entry = key.get(1);
+    List<Integer> nodes = Stream.concat(Stream.of(entry), structuring.copy(entry, key.get(0)).stream().filter(node -> node != entry).sorted()).toList();
+    Map<Integer, Integer> originalEmittedAfter = emittedAfter;
+    emittedAfter = new HashMap<>();
+    copyLabels = new HashMap<>();
+    for (int i = 0; i < nodes.size(); i++) {
+      copyLabels.put(nodes.get(i), i == 0 ? copyStarts.get(key) : mm.label());
+      if (i > 0)
+        emittedAfter.put(nodes.get(i - 1), nodes.get(i));
+    }
+    nodes.forEach(node -> generators.get(node).instructionGenerator().run());
+    copyLabels = Map.of();
+    emittedAfter = originalEmittedAfter;
+  }
+
+  /** The entries of a region that are not copied: a part entered there is entered at any of its own entries. */
   private void dispatchRegion(int from, ControlFlowStructuring.Region region) {
-    dispatchEntries(from, region.entries().stream().flatMap(entry -> partEntries.containsKey(entry) ? entriesOf(partEntries.get(entry)).stream() : Stream.of(entry)).toList());
+    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? entriesOf(partEntries.get(entry)).stream() : Stream.of(entry)).toList());
   }
 
   private void reportEntries(int from, List<Integer> addresses) {

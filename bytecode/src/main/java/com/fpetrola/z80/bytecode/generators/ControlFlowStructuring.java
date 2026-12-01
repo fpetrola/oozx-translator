@@ -15,13 +15,15 @@ import java.util.stream.Stream;
 
 /**
  * Loops a routine enters in more than one place ("No More Gotos", Yakdan et al., NDSS 2015): each such region keeps one header, and every
- * other entry is reached by going to the header with the structuring variable (nextAddress) set to it, the header dispatching on it.
+ * other entry is reached by a copy of the stretch it runs inside the region or, when that is too big, by going to the header with the
+ * structuring variable (nextAddress) set to it, the header dispatching on it.
  */
 public class ControlFlowStructuring {
   private final Map<Integer, Set<Integer>> successors = new HashMap<>();
   /** Header of each region entered in more than one place, with the other entries and the nodes inside; the regions each entry belongs to, outermost first. */
   private final Map<Integer, Region> regions = new HashMap<>();
   private final Map<Integer, List<Region>> regionsOfEntry = new HashMap<>();
+  private final Map<List<Integer>, Set<Integer>> copies = new HashMap<>();
 
   public record Region(int header, Set<Integer> entries, Set<Integer> nodes) {}
 
@@ -72,12 +74,28 @@ public class ControlFlowStructuring {
     roots.add(routine.getEntryPoint());
     entries.stream().filter(nodes::contains).filter(at -> at != routine.getEntryPoint()).sorted().forEach(roots::add);
     structure(new LinkedHashSet<>(nodes), roots, new HashSet<>(roots));
+    chooseCopies();
+  }
+
+  /** The entries to copy, the smallest stretches first: each at most {@code translation.copyBytes}, with no parts (they are called), and all together at most a quarter of the routine (at least 64 bytes), so that the method stays under the JVM's limit. */
+  private void chooseCopies() {
+    int perEntry = Integer.getInteger("translation.copyBytes", 512), room = Math.max(LEAST_COPY_ROOM_BYTES, bytes(nodes) / COPY_ROOM_DIVISOR);
+    List<Map.Entry<List<Integer>, Set<Integer>>> candidates = new ArrayList<>();
+    regions.values().forEach(region -> region.entries().forEach(entry -> candidates.add(Map.entry(List.of(region.header(), entry), stretch(entry, region.header())))));
+    candidates.sort(Comparator.comparingInt(candidate -> bytesToCopy(candidate.getValue())));
+    for (Map.Entry<List<Integer>, Set<Integer>> candidate : candidates) {
+      int size = bytesToCopy(candidate.getValue());
+      if (size <= Math.min(perEntry, room) && candidate.getValue().stream().noneMatch(parts::containsKey)) {
+        room -= size;
+        copies.put(candidate.getKey(), candidate.getValue());
+      }
+    }
   }
 
   /** A part of the routine to take out as a called method: entered only at {@code entry}, it goes on at one of {@code exits} outside it, in the routine or not (its method says which when there is more than one outcome), and {@code leaves} says whether it can end the routine instead with a RET. */
   public record Outline(int entry, Set<Integer> nodes, List<Continuation> exits, boolean leaves) {}
 
-  private static final int LEAST_PART_BYTES = 64;
+  private static final int LEAST_PART_BYTES = 64, COPY_ROOM_DIVISOR = 4, LEAST_COPY_ROOM_BYTES = 64;
 
   /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. */
   public List<Outline> outlines(int keep) {
@@ -281,8 +299,8 @@ public class ControlFlowStructuring {
     return result;
   }
 
-  /** Bytes to copy to give an entry its own path: what it reaches inside the region of the header {@code stop}; else the loop it is in, or what it reaches that the routine's start does not reach without it. */
-  public int tail(int at, int stop) {
+  /** What to copy to give an entry its own path: what it reaches inside the region of the header {@code stop}; else the loop it is in, or what it reaches that the routine's start does not reach without it. */
+  private Set<Integer> stretch(int at, int stop) {
     int start = nodeOf(at);
     Set<Integer> after = reachable(start, stop);
     if (stop != -1 && regions.containsKey(stop)) {
@@ -294,7 +312,20 @@ public class ControlFlowStructuring {
       after.add(start);
       after.removeAll(reachable(entry, start));
     }
-    return after.stream().mapToInt(this::bytesToCopy).sum();
+    return after;
+  }
+
+  public int tail(int at, int stop) {
+    return bytesToCopy(stretch(at, stop));
+  }
+
+  /** The nodes of the copy that lets the region of the header {@code header} be entered at {@code at} without its dispatch, or none when it is not chosen to be copied. */
+  public Set<Integer> copy(int at, int header) {
+    return copies.getOrDefault(List.of(header, at), Set.of());
+  }
+
+  private int bytesToCopy(Set<Integer> stretch) {
+    return stretch.stream().mapToInt(this::bytesToCopy).sum();
   }
 
   private int bytesToCopy(int node) {

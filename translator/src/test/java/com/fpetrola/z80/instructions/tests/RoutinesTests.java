@@ -1801,15 +1801,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $2_body() {
-              if(this.isNextPC(7)) {
-                 this.setNextAddress(7);
+              if(!this.isNextPC(7)) {
+                 ;
               }
 
               while(true) {
-                 while(this.isNextPC(7)) {
-                    ;
-                 }
-
                  super.A = 1;
                  this.$8();
                  if(this.unwinding()) {
@@ -1925,20 +1921,23 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $1_body() {
-              if(this.isNextPC(2)) {
-                 this.setNextAddress(2);
-              }
-
               if(!this.isNextPC(2)) {
                  this.SP('\\ufc00');
+                 super.B = 5;
+                 this.$7();
+                 if(this.unwinding()) {
+                    return;
+                 }
+              } else {
+                 super.B = 5;
+                 this.$7();
+                 if(this.unwinding()) {
+                    return;
+                 }
               }
 
-              super.B = 5;
-              this.$7();
-              if(!this.unwinding()) {
-                 this.$9();
-                 super.B = 3;
-              }
+              this.$9();
+              super.B = 3;
            }
 
            public void $2() {

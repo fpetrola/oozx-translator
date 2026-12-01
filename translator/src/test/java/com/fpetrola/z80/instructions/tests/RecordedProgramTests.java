@@ -87,11 +87,15 @@ public class RecordedProgramTests {
   private int[] memory;
 
   private String translateWithMethodBytes(int methodBytes, int[]... chunks) {
-    System.setProperty("translation.methodBytes", String.valueOf(methodBytes));
+    return translateWith("translation.methodBytes", methodBytes, chunks);
+  }
+
+  private String translateWith(String property, int value, int[]... chunks) {
+    System.setProperty(property, String.valueOf(value));
     try {
       return translate(chunks);
     } finally {
-      System.clearProperty("translation.methodBytes");
+      System.clearProperty(property);
     }
   }
 
@@ -388,30 +392,44 @@ public class RecordedProgramTests {
            }
 
            public void $691A_body() {
-              if(this.isNextPC(0x691D)) {
-                 this.setNextAddress(0x691D);
-              }
-
               if(!this.isNextPC(0x691D)) {
                  this.SP(0xFFFF);
+                 this.$9DCF();
+                 this.$9DE5();
+                 this.$7D48();
+                 this.$9E07();
+                 this.$9F21();
+                 this.$BB98();
+                 this.$C6A0();
+                 this.$C892();
+                 this.$C47E();
+                 this.$C41C();
+                 this.$DB9E();
+                 this.$A09E();
+                 this.$B5CE();
+                 if(this.unwinding()) {
+                    return;
+                 }
+              } else {
+                 this.$9DCF();
+                 this.$9DE5();
+                 this.$7D48();
+                 this.$9E07();
+                 this.$9F21();
+                 this.$BB98();
+                 this.$C6A0();
+                 this.$C892();
+                 this.$C47E();
+                 this.$C41C();
+                 this.$DB9E();
+                 this.$A09E();
+                 this.$B5CE();
+                 if(this.unwinding()) {
+                    return;
+                 }
               }
 
               this.$9DCF();
-              this.$9DE5();
-              this.$7D48();
-              this.$9E07();
-              this.$9F21();
-              this.$BB98();
-              this.$C6A0();
-              this.$C892();
-              this.$C47E();
-              this.$C41C();
-              this.$DB9E();
-              this.$A09E();
-              this.$B5CE();
-              if(!this.unwinding()) {
-                 this.$9DCF();
-              }
            }
 
            public void $691D() {
@@ -566,10 +584,6 @@ public class RecordedProgramTests {
 
            public void $8194_body() {
               if(this.isNextPC(0xEE9F)) {
-                 this.setNextAddress(0xEE9F);
-              }
-
-              while(this.isNextPC(0xEE9F)) {
               }
 
               this.$EB55();
@@ -667,10 +681,6 @@ public class RecordedProgramTests {
 
            public void $7064_body() {
               if(this.isNextPC(0x70E9)) {
-                 this.setNextAddress(0x70E9);
-              }
-
-              while(this.isNextPC(0x70E9)) {
               }
 
               int var1 = this.A();
@@ -848,18 +858,19 @@ public class RecordedProgramTests {
            }
 
            public int $7C77_body() {
-              switch(super.nextAddress) {
-              case 31814:
-                 this.isNextPC(0x7C46);
-                 this.SP(0xBDFF);
-                 this.setNextAddress(0x7C49);
-                 break;
-              case 31817:
-                 this.isNextPC(0x7C49);
-                 this.setNextAddress(0x7C49);
-              }
+              label26: {
+                 switch(super.nextAddress) {
+                 case 31814:
+                    this.isNextPC(0x7C46);
+                    this.SP(0xBDFF);
+                    break;
+                 case 31817:
+                    this.isNextPC(0x7C49);
+                    break;
+                 default:
+                    break label26;
+                 }
 
-              while(this.isNextPC(0x7C49)) {
                  this.$9FDD();
                  if(this.unwinding()) {
                     return -1;
@@ -1407,33 +1418,25 @@ public class RecordedProgramTests {
 
            public void $8000_body() {
               if(this.isNextPC(0x8004)) {
-                 this.setNextAddress(0x8004);
               }
 
               while(true) {
-                 if(!this.isNextPC(0x8004)) {
-                    int var1 = this.C();
-                    int var2 = this.alu("inc", var1);
-                    this.C(var2);
-                    this.$8D60();
-                 }
-
+                 int var1 = this.C();
+                 int var2 = this.alu("inc", var1);
+                 this.C(var2);
+                 this.$8D60();
               }
            }
 
            public void $9000_body() {
               if(this.isNextPC(0x9004)) {
-                 this.setNextAddress(0x9004);
               }
 
               while(true) {
-                 if(!this.isNextPC(0x9004)) {
-                    int var1 = this.B();
-                    int var2 = this.alu("inc", var1);
-                    this.B(var2);
-                    this.$8D69();
-                 }
-
+                 int var1 = this.B();
+                 int var2 = this.alu("inc", var1);
+                 this.B(var2);
+                 this.$8D69();
               }
            }
 
@@ -4252,59 +4255,59 @@ public class RecordedProgramTests {
 
            public void $8100_body() {
               if(this.isNextPC(0x8108)) {
-                 this.setNextAddress(0x8108);
+                 int var1 = this.C();
+                 int var2 = this.alu("inc", var1);
+                 this.C(var2);
               }
 
               while(true) {
                  while(true) {
-                    if(!this.isNextPC(0x8108)) {
-                       int var3 = this.B();
-                       int var4 = this.alu("inc", var3);
-                       this.B(var4);
-                       int var5 = this.B();
-                       this.A(var5);
-                       int var6 = this.A();
-                       this.alu("cp", var6, 6);
-                       if(this.flag(64, false)) {
-                          return;
-                       }
+                    int var3 = this.B();
+                    int var4 = this.alu("inc", var3);
+                    this.B(var4);
+                    int var5 = this.B();
+                    this.A(var5);
+                    int var6 = this.A();
+                    this.alu("cp", var6, 6);
+                    if(this.flag(64, false)) {
+                       return;
+                    }
 
-                       this.push(0x8108);
-                       int var7 = this.SP();
-                       this.$8200();
-                       if(this.unwinding()) {
-                          int[] var10 = new int[]{0x8206};
-                          if(this.ownAddress(var10) == 0x8206) {
-                             int var12 = this.pop();
-                             this.HL(var12);
-                             int var13 = this.D();
-                             int var14 = this.alu("inc", var13);
-                             this.D(var14);
-                             if(!this.flag(64, true)) {
-                                continue;
-                             }
-                          } else {
-                             int[] var11 = new int[]{0x8108};
-                             if(this.ownAddress(var11) == -1) {
-                                return;
-                             }
+                    this.push(0x8108);
+                    int var7 = this.SP();
+                    this.$8200();
+                    if(this.unwinding()) {
+                       int[] var12 = new int[]{0x8206};
+                       if(this.ownAddress(var12) == 0x8206) {
+                          int var14 = this.pop();
+                          this.HL(var14);
+                          int var15 = this.D();
+                          int var16 = this.alu("inc", var15);
+                          this.D(var16);
+                          if(!this.flag(64, true)) {
+                             continue;
                           }
                        } else {
-                          int var8 = this.SP();
-                          if((var7 - var8 & 0xFFFF) < 0x8000) {
-                             this.pop();
-                          } else {
-                             int var9 = var7 + 2 & 0xFFFF;
-                             if(var8 == var9) {
-                                return;
-                             }
+                          int[] var13 = new int[]{0x8108};
+                          if(this.ownAddress(var13) == -1) {
+                             return;
+                          }
+                       }
+                    } else {
+                       int var8 = this.SP();
+                       if((var7 - var8 & 0xFFFF) < 0x8000) {
+                          this.pop();
+                       } else {
+                          int var9 = var7 + 2 & 0xFFFF;
+                          if(var8 == var9) {
+                             return;
                           }
                        }
                     }
 
-                    int var1 = this.C();
-                    int var2 = this.alu("inc", var1);
-                    this.C(var2);
+                    int var10 = this.C();
+                    int var11 = this.alu("inc", var10);
+                    this.C(var11);
                  }
               }
            }
@@ -7859,21 +7862,36 @@ public class RecordedProgramTests {
     Assert.assertEquals(0x0100, endValue("DE"));
   }
 
+  private static final int[][] LOOP_ENTERED_IN_THE_MIDDLE = {
+      at(0x8000, 0x06, 0x00, 0xCD, 0x00, 0x81, 0x06, 0x01, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+      at(0x8100, 0x0E, 0x05, 0xCB, 0x40, 0x20, 0x03, 0x0D, 0x28, 0x03, 0x14, 0x18, 0xFA, 0xC9)};
+  private static final int[][] NESTED_LOOPS_ENTERED_IN_THE_MIDDLE = {
+      at(0x8000, 0x1E, 0x02, 0x06, 0x00, 0xCD, 0x00, 0x81, 0x1E, 0x02, 0x06, 0x01, 0xCD, 0x00, 0x81, 0x1E, 0x02, 0x06, 0x02, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+      at(0x8100, 0xCB, 0x40, 0x20, 0x0C, 0x0E, 0x03, 0xCB, 0x48, 0x20, 0x03, 0x0D, 0x28, 0x03, 0x14, 0x18, 0xFA, 0x1D, 0x20, 0xF1, 0xC9)};
+
   @Test
-  public void aLoopEnteredInTheMiddleIsStructuredThroughItsHeader() {
-    // No More Gotos: 8109 is entered from outside the loop 8106-810A, so it is reached through the header with nextAddress
-    String java = translate(
-        at(0x8000, 0x06, 0x00, 0xCD, 0x00, 0x81, 0x06, 0x01, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
-        at(0x8100, 0x0E, 0x05, 0xCB, 0x40, 0x20, 0x03, 0x0D, 0x28, 0x03, 0x14, 0x18, 0xFA, 0xC9));
-    Assert.assertTrue(withoutTiming(java), withoutTiming(java).contains("isNextPC(0x8109)"));
+  public void aLoopEnteredInTheMiddleGetsACopyOfTheStretchInsteadOfADispatchByAddress() {
+    String java = withoutTiming(translate(LOOP_ENTERED_IN_THE_MIDDLE));
+    Assert.assertFalse(java, java.contains("isNextPC"));
   }
 
   @Test
-  public void nestedLoopsEachEnteredInTheMiddleAreStructuredThroughTheirHeaders() {
-    String java = translate(
-        at(0x8000, 0x1E, 0x02, 0x06, 0x00, 0xCD, 0x00, 0x81, 0x1E, 0x02, 0x06, 0x01, 0xCD, 0x00, 0x81, 0x1E, 0x02, 0x06, 0x02, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
-        at(0x8100, 0xCB, 0x40, 0x20, 0x0C, 0x0E, 0x03, 0xCB, 0x48, 0x20, 0x03, 0x0D, 0x28, 0x03, 0x14, 0x18, 0xFA, 0x1D, 0x20, 0xF1, 0xC9));
-    Assert.assertTrue(withoutTiming(java), withoutTiming(java).contains("isNextPC(0x810D)") && withoutTiming(java).contains("isNextPC(0x8110)"));
+  public void aLoopEnteredInTheMiddleBeyondTheCopyBudgetIsStructuredThroughItsHeader() {
+    // No More Gotos: 8109 is entered from outside the loop 8106-810A, so it is reached through the header with nextAddress
+    String java = withoutTiming(translateWith("translation.copyBytes", 0, LOOP_ENTERED_IN_THE_MIDDLE));
+    Assert.assertTrue(java, java.contains("isNextPC(0x8109)"));
+  }
+
+  @Test
+  public void nestedLoopsEachEnteredInTheMiddleGetACopyOfTheirStretches() {
+    String java = withoutTiming(translate(NESTED_LOOPS_ENTERED_IN_THE_MIDDLE));
+    Assert.assertFalse(java, java.contains("isNextPC"));
+  }
+
+  @Test
+  public void nestedLoopsEachEnteredInTheMiddleBeyondTheCopyBudgetAreStructuredThroughTheirHeaders() {
+    String java = withoutTiming(translateWith("translation.copyBytes", 0, NESTED_LOOPS_ENTERED_IN_THE_MIDDLE));
+    Assert.assertTrue(java, java.contains("isNextPC(0x810D)") && java.contains("isNextPC(0x8110)"));
   }
 
   @Test
