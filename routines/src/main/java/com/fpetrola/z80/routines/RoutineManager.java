@@ -605,9 +605,12 @@ public class RoutineManager {
       if (fixedJumpTarget(instruction) != -1)
         candidates.add(fixedJumpTarget(instruction));
     });
-    candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || getInstructionAt(address) == null
-        || !(isEnteredFromOutside(routine, address) || landings.contains(address) || Stream.concat(callers.get(address).stream(), sites.get(address).stream()).anyMatch(caller -> !routine.contains(caller))));
+    candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || getInstructionAt(address) == null || !isEnteredAt(routine, routine, address, landings, sites));
     return candidates;
+  }
+
+  public boolean isEnteredAt(Routine routine, Routine owner, int address, java.util.Set<Integer> landings, MultiValuedMap<Integer, Integer> sites) {
+    return isEnteredFromOutside(owner, address) || landings.contains(address) || Stream.concat(callers.get(address).stream(), sites.get(address).stream()).anyMatch(caller -> !routine.contains(caller));
   }
 
   /** Where code that left the routine's frame comes back into it: the targets of ancestor jumps to it, the returns of its calls that a non-local return goes back to, and those of its calls that were pending when every frame was thrown away. */
@@ -633,7 +636,7 @@ public class RoutineManager {
   }
 
   public boolean isEnteredFromOutside(Routine owner, int address) {
-    return owner.getEntryPoint() != address && (jumpsAfterStackReset.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || isFallenIntoFromOutside(owner, address)
+    return owner.getEntryPoint() != address && (jumpsAfterStackReset.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || instructions.entrySet().stream().anyMatch(e -> fallsThrough(e.getValue()) && addressAfter(e.getKey()) == address && !owns(owner, e.getKey()) && findRoutineAt(e.getKey()) != null)
         || externalEntries.contains(address) || isJumpedIntoFromOtherRoutine(owner, address) || isReturnPointOfCallFromOutside(owner, address));
   }
 
@@ -641,10 +644,6 @@ public class RoutineManager {
     return returnPoints.entries().stream().anyMatch(point -> point.getValue() == address
         && instructions.entrySet().stream().anyMatch(e -> e.getValue() instanceof Call call && call.getJumpAddress() == point.getKey() && !owns(owner, e.getKey())))
         || siteReturnPoints.entries().stream().anyMatch(point -> point.getValue() == address && !owns(owner, point.getKey()));
-  }
-
-  private boolean isFallenIntoFromOutside(Routine owner, int address) {
-    return instructions.entrySet().stream().anyMatch(e -> fallsThrough(e.getValue()) && addressAfter(e.getKey()) == address && !owns(owner, e.getKey()) && findRoutineAt(e.getKey()) != null);
   }
 
   private void splitAtEntriesFromOutside() {

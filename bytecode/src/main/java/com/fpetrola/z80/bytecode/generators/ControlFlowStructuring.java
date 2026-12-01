@@ -97,7 +97,7 @@ public class ControlFlowStructuring {
 
   private static final int LEAST_PART_BYTES = 64, COPY_ROOM_DIVISOR = 4, LEAST_COPY_ROOM_BYTES = 64;
 
-  /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. */
+  /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. */
   public List<Outline> outlines(int keep) {
     List<Outline> chosen = new ArrayList<>();
     Set<Integer> remaining = new LinkedHashSet<>(nodes);
@@ -108,8 +108,8 @@ public class ControlFlowStructuring {
       idom.forEach((node, dominator) -> children.computeIfAbsent(dominator, k -> new ArrayList<>()).add(node));
       Map<Integer, Integer> dominatedBytes = dominatedBytes(idom, children);
       Optional<Outline> best = remaining.stream().filter(entry -> !roots.contains(entry) && idom.containsKey(entry) && dominatedBytes.get(entry) <= keep && dominatedBytes.get(entry) >= LEAST_PART_BYTES)
-          .sorted(Comparator.comparingInt(dominatedBytes::get).reversed())
-          .map(entry -> outline(entry, dominated(entry, children))).flatMap(Optional::stream).findFirst();
+          .map(entry -> outline(entry, dominated(entry, children))).flatMap(Optional::stream)
+          .min(Comparator.comparing((Outline part) -> part.exits().size() + (part.leaves() ? 1 : 0) > 1).thenComparing(part -> -dominatedBytes.get(part.entry())));
       if (best.isEmpty())
         break;
       chosen.add(best.get());

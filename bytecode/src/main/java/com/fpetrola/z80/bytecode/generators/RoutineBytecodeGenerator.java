@@ -813,10 +813,12 @@ public class RoutineBytecodeGenerator {
       throw new IllegalStateException("no label for " + Helper.formatAddress(at) + " (from " + Helper.formatAddress(from) + " to " + Helper.formatAddress(target) + ", carrying " + Helper.formatAddress(carry) + ") in " + routine);
   }
 
-  /** The addresses of a part the code outside its family comes in at: its entry (a call, a jump, a RET that goes on there) and what its own method dispatches. */
+  /** The addresses of a part the code outside its family comes in at: its entry when something other than the flow of its parent goes there (a call, a jump, a RET) and what its own method dispatches. */
   private List<Integer> entriesOf(Routine part) {
-    List<Integer> entries = new ArrayList<>(List.of(part.getEntryPoint()));
-    entries.addAll(context.routineManager.entriesFromOutside(part, stackAnalyzer(), context.ancestorJumps()));
+    RoutineManager manager = context.routineManager;
+    List<Integer> entries = new ArrayList<>(manager.entriesFromOutside(part, stackAnalyzer(), context.ancestorJumps()));
+    if (manager.isEnteredAt(part, manager.topParent(part), part.getEntryPoint(), manager.landingsOf(part, stackAnalyzer(), context.ancestorJumps()), manager.callSitesByTarget()))
+      entries.add(0, part.getEntryPoint());
     return entries;
   }
 
@@ -839,7 +841,7 @@ public class RoutineBytecodeGenerator {
 
   /** The entries of a region that are not copied: a part entered there is entered at any of its own entries. */
   private void dispatchRegion(int from, ControlFlowStructuring.Region region) {
-    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? entriesOf(partEntries.get(entry)).stream() : Stream.of(entry)).toList());
+    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? Stream.concat(Stream.of(entry), entriesOf(partEntries.get(entry)).stream()) : Stream.of(entry)).toList());
   }
 
   private void reportEntries(int from, List<Integer> addresses) {

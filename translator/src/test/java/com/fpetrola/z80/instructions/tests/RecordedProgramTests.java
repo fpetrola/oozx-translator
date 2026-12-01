@@ -1600,7 +1600,7 @@ public class RecordedProgramTests {
 
   @Test
   public void aPartOfALoopBodyThatBreaksOrContinuesReportsWhichToTheLoop() {
-    int[] first = IntStream.range(0, 400).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray(), second = IntStream.range(0, 300).flatMap(i -> IntStream.of(0x32, 0x03, 0x90)).toArray();
+    int[] first = IntStream.range(0, 400).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray(), second = IntStream.range(0, 300).flatMap(i -> i % 20 == 19 ? IntStream.of(0xCA, 0x0D, 0x80) : IntStream.of(0x32, 0x03, 0x90)).toArray();
     translateWithMethodBytes(1500, with(listing("""
         8000  3A 00 90  LD A, (0x9000)
         8003  3C  INC A
@@ -8755,6 +8755,30 @@ public class RecordedProgramTests {
     Assert.assertEquals(routines(), 2, routineManager.outlined.size());
     Assert.assertTrue(routineManager.outlined.values().stream().allMatch(part -> part.parent() == routine && part.exits().size() <= 1 && !part.leaves()));
     Assert.assertEquals(Set.of(), routineManager.routinesInJumpCycles(stackAnalyzer));
+  }
+
+  @Test
+  public void aPartWithOneExitIsTakenOutBeforeABiggerOneWithTwo() {
+    int[] chain = IntStream.range(0, 100).map(i -> 0x0C).toArray(), bigger = IntStream.range(0, 110).map(i -> 0x04).toArray();
+    String java = translateWithMethodBytes(150, with(listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  FE 02  CP A, 0x02
+        8009  CA 00 81  JP Z, 0x8100
+        8070  3A 00 90  LD A, (0x9000)
+        8073  FE 03  CP A, 0x03
+        8075  CA 90 80  JP Z, 0x8090
+        8078  C3 00 80  JP 0x8000
+        8090  76  HALT
+        8091  18 FD  JR 0x8090
+        816E  C2 70 80  JP NZ, 0x8070
+        8171  C3 90 80  JP 0x8090
+        """), at(0x800C, chain), at(0x8100, bigger)));
+    RoutineManager.Outlined part = routineManager.outlined.values().iterator().next();
+    Assert.assertEquals(routines(), 1, routineManager.outlined.size());
+    Assert.assertEquals(1, part.exits().size());
+    Assert.assertFalse(java, java.contains("setNextAddress"));
   }
 
   @Test
