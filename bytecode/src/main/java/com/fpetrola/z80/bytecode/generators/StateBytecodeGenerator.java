@@ -239,16 +239,47 @@ public class StateBytecodeGenerator {
       Routine head = cycle.members().stream().filter(member -> !left.contains(member) || cycle.members().stream().allMatch(left::contains)).max(Comparator.comparingInt((Routine member) -> callSites.get(member.getEntryPoint()).size()).thenComparingLong(member -> cycle.entries().values().stream().filter(member::contains).count()).thenComparing(Comparator.comparingInt(Routine::getEntryPoint).reversed())).get();
       Map<Routine, ControlFlowStructuring.Outline> wholes = new LinkedHashMap<>();
       cycle.members().stream().filter(member -> member != head).forEach(task -> wholes.put(task, new ControlFlowStructuring(task, routineManager, List.of(), stackAnalyzer, Set.of(), node -> false).whole()));
-      int bytes = size(head) + wholes.values().stream().mapToInt(whole -> PART_BYTES + EXIT_BYTES * whole.exits().size()).sum();
+      int bytes = foldedBytes(head, wholes.values());
       if (bytes > maxRoutineBytes()) {
         if (Boolean.getBoolean("translation.reportRoutines"))
           System.out.println("LOOP kept as runJumps " + cycle.members().stream().map(m -> Helper.formatAddress(m.getEntryPoint())).toList() + " too big for one method (" + bytes + " bytes)");
         return;
       }
+      for (boolean absorbed = true; absorbed; ) {
+        absorbed = false;
+        for (Routine task : new ArrayList<>(wholes.keySet()))
+          if (size(task) <= maxHeadBytes() - foldedBytes(head, wholes.values()) && isStretchOf(head, task, wholes.get(task), stackAnalyzer, ancestorJumps, callSites)) {
+            routineManager.merge(task, head);
+            wholes.remove(task);
+            absorbed = true;
+          }
+      }
       wholes.forEach((task, whole) -> routineManager.outlined.put(task, new RoutineManager.Outlined(head, whole.exits(), whole.leaves())));
       if (Boolean.getBoolean("translation.reportRoutines"))
-        System.out.println("LOOP " + Helper.formatAddress(head.getEntryPoint()) + " tasks " + cycle.members().stream().filter(m -> m != head).map(m -> Helper.formatAddress(m.getEntryPoint()) + "->" + routineManager.outlined.get(m).exits().stream().map(exit -> Helper.formatAddress(exit.to()) + "<-" + Helper.formatAddress(exit.from())).toList()).toList());
+        System.out.println("LOOP " + Helper.formatAddress(head.getEntryPoint()) + " tasks " + wholes.keySet().stream().map(m -> Helper.formatAddress(m.getEntryPoint()) + "->" + routineManager.outlined.get(m).exits().stream().map(exit -> Helper.formatAddress(exit.to()) + "<-" + Helper.formatAddress(exit.from())).toList()).toList());
     });
+  }
+
+  /** The Z80 bytes a head takes with its tasks as parts: its own and a call block per task. */
+  private static int foldedBytes(Routine head, Collection<ControlFlowStructuring.Outline> tasks) {
+    return size(head) + tasks.stream().mapToInt(whole -> PART_BYTES + EXIT_BYTES * whole.exits().size()).sum();
+  }
+
+  /** Z80 bytes a head takes at most with the tasks it absorbs (-Dtranslation.headBytes): a head cannot be cut and cojen cannot jump over more than 32K of bytecode, 728 Z80 bytes at the 45 of bytecode each that the densest tasks measured take (Turbo Esprit, A368). */
+  private static int maxHeadBytes() {
+    return Integer.getInteger("translation.headBytes", 700);
+  }
+
+  /** A task that goes on at one place and that only the flow of the head's own code reaches, at its start: code of the head rather than a part it calls, so nothing dispatches it. */
+  private boolean isStretchOf(Routine head, Routine task, ControlFlowStructuring.Outline whole, StackAnalyzer stackAnalyzer, RoutineManager.AncestorJumps ancestorJumps, MultiValuedMap<Integer, Integer> callSites) {
+    int entry = task.getEntryPoint();
+    return whole.exits().stream().map(RoutineManager.Outlined.Continuation::to).distinct().count() == 1 && !hasParts(task) && task.getVirtualPop().isEmpty() && task.getReturnPointsDropped().isEmpty() && callSites.get(entry).isEmpty()
+        && routineManager.entriesFromOutside(task, stackAnalyzer, ancestorJumps).isEmpty() && !routineManager.isEnteredAt(head, head, entry, routineManager.landingsOf(task, stackAnalyzer, ancestorJumps), callSites)
+        && routineManager.callers.get(entry).stream().allMatch(site -> routineManager.goesOnAt(site, head, stackAnalyzer, false).contains(entry));
+  }
+
+  private boolean hasParts(Routine routine) {
+    return routineManager.outlined.values().stream().anyMatch(part -> part.parent() == routine);
   }
 
   private void splitIfTooLargeForOneMethod(Routine routine) {
@@ -279,7 +310,7 @@ public class StateBytecodeGenerator {
     List<ControlFlowStructuring.Outline> outlines = new ControlFlowStructuring(routine, routineManager, entries, stackAnalyzer, landings, address -> unwinding.contains(routineManager.findRoutineAt(address))).outlines(keep);
     if (Boolean.getBoolean("translation.reportRoutines"))
       System.out.println("CUT " + routine + " keep " + keep + (routineManager.outlined.containsKey(routine) ? " part" : "") + " entries " + entries.stream().map(Helper::formatAddress).toList() + " parts " + outlines.stream().map(part -> "%s->%s %d bytes%s".formatted(Helper.formatAddress(part.entry()), part.exits().stream().map(exit -> Helper.formatAddress(exit.to())).toList(), part.nodes().size(), part.leaves() ? " leaves" : "")).toList());
-    boolean inAFamily = routineManager.outlined.containsKey(routine) || routineManager.outlined.values().stream().anyMatch(part -> part.parent() == routine);
+    boolean inAFamily = routineManager.outlined.containsKey(routine) || hasParts(routine);
     if (outlines.isEmpty() || !inAFamily && size(routine) - outlines.stream().mapToInt(part -> part.nodes().stream().filter(routine::contains).mapToInt(address -> routineManager.getInstructionAt(address).getLength()).sum()).sum() > keep) {
       if (Boolean.getBoolean("translation.reportRoutines"))
         System.out.println("CUT " + routine + (inAFamily ? " stays" : " by blocks"));

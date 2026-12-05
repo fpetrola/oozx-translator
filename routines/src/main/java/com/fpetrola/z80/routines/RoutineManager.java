@@ -372,7 +372,7 @@ public class RoutineManager {
     return piece;
   }
 
-  private Routine merge(Routine from, Routine into) {
+  public Routine merge(Routine from, Routine into) {
     new ArrayList<>(from.getBlocks()).forEach(into::addBlock);
     removeRoutine(from);
     return into;

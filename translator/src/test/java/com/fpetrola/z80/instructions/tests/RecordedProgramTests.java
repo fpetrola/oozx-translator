@@ -7783,6 +7783,73 @@ public class RecordedProgramTests {
     Assert.assertFalse(java, java.contains("if(this.isNextPC(0x8109)) {"));
   }
 
+  private static final String LOOP_WITH_A_TASK_ONLY_ITS_HEAD_GOES_TO = """
+      8000  06 00  LD B, 0x00
+      8002  CD 00 82  CALL 0x8200
+      8005  CD 00 81  CALL 0x8100
+      8008  76  HALT
+      8009  18 FD  JR 0x8008
+      8100  04  INC B
+      8101  78  LD A, B
+      8102  FE 06  CP A, 0x06
+      8104  D0  RET NC
+      8105  E6 01  AND A, 0x01
+      8107  28 05  JR Z, 0x810E
+      8109  0C  INC C
+      810A  14  INC D
+      810B  C3 00 81  JP 0x8100
+      810E  1C  INC E
+      810F  18 F9  JR 0x810A
+      8200  24  INC H
+      8201  C3 0A 81  JP 0x810A
+      """;
+
+  @Test
+  public void aTaskOfALoopThatOnlyItsHeadGoesToAndGoesOnAtOnePlaceIsCodeOfTheHead() {
+    String java = withoutTiming(translate(listing(LOOP_WITH_A_TASK_ONLY_ITS_HEAD_GOES_TO)));
+    Assert.assertEquals("8000 8100 810A 8200", routines());
+    Assert.assertFalse(java, java.contains("0x810E"));
+  }
+
+  @Test
+  public void aTaskOfALoopStaysAPartWhenItsHeadWouldGrowOverItsBytes() {
+    translateWith("translation.headBytes", 16, listing(LOOP_WITH_A_TASK_ONLY_ITS_HEAD_GOES_TO));
+    Assert.assertEquals("8000 8100 810A 810E 8200", routines());
+  }
+
+  @Test
+  public void aTaskOfALoopThatAnotherTaskGoesToStaysAPart() {
+    translate(listing("""
+        8000  06 00  LD B, 0x00
+        8002  CD 00 82  CALL 0x8200
+        8005  CD 00 81  CALL 0x8100
+        8008  76  HALT
+        8009  18 FD  JR 0x8008
+        8100  04  INC B
+        8101  78  LD A, B
+        8102  FE 08  CP A, 0x08
+        8104  D0  RET NC
+        8105  C3 10 81  JP 0x8110
+        8110  E6 01  AND A, 0x01
+        8112  CA 20 81  JP Z, 0x8120
+        8115  C3 30 81  JP 0x8130
+        8120  1C  INC E
+        8121  C3 00 81  JP 0x8100
+        8130  14  INC D
+        8131  C3 00 81  JP 0x8100
+        8200  24  INC H
+        8201  C3 30 81  JP 0x8130
+        """));
+    Assert.assertEquals("8000 8100 8110 8120 8130 8200", routines());
+  }
+
+  @Test
+  public void aTaskOfALoopCutIntoPartsStaysAPart() {
+    int[] incrementsOfEAndJrTo810A = IntStream.concat(IntStream.generate(() -> 0x1C).limit(98), IntStream.of(0x18, 0x98)).toArray();
+    translateWithMethodBytes(70, with(listing(LOOP_WITH_A_TASK_ONLY_ITS_HEAD_GOES_TO), at(0x810E, incrementsOfEAndJrTo810A)));
+    Assert.assertEquals("8000 8100 810A 810E 812C 8200", routines());
+  }
+
   @Test
   public void nestedLoopsEachEnteredInTheMiddleGetACopyOfTheirStretches() {
     String java = withoutTiming(translate(NESTED_LOOPS_ENTERED_IN_THE_MIDDLE));
