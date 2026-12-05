@@ -890,26 +890,8 @@ public class RecordedProgramTests {
            }
 
            public void $7C87_body() {
-              switch(super.nextAddress) {
-              case 31806:
-                 this.isNextPC(0x7C3E);
-                 this.setNextAddress(0x7C3E);
-                 break;
-              case 31814:
-                 this.isNextPC(0x7C46);
-                 this.setNextAddress(0x7C46);
-                 break;
-              case 31817:
-                 this.isNextPC(0x7C49);
-                 this.setNextAddress(0x7C49);
-                 break;
-              case 31863:
-                 this.isNextPC(0x7C77);
-                 this.setNextAddress(0x7C77);
-              }
-
               while(true) {
-                 label41: {
+                 label33: {
                     switch(super.nextAddress) {
                     case 31806:
                        this.isNextPC(0x7C3E);
@@ -917,14 +899,14 @@ public class RecordedProgramTests {
                     case 31814:
                        this.isNextPC(0x7C46);
                        this.setNextAddress(0x7C46);
-                       break label41;
+                       break label33;
                     case 31817:
                        this.isNextPC(0x7C49);
                        this.setNextAddress(0x7C49);
-                       break label41;
+                       break label33;
                     case 31863:
                        this.isNextPC(0x7C77);
-                       break label41;
+                       break label33;
                     default:
                     }
 
@@ -1038,14 +1020,8 @@ public class RecordedProgramTests {
            }
 
            public int $F36E_body() {
-              switch(super.nextAddress) {
-              case 62092:
-                 this.isNextPC(0xF28C);
+              if(this.isNextPC(0xF28C)) {
                  this.SP(0xBDFF);
-                 this.setNextAddress(0xF28F);
-                 break;
-              case 62095:
-                 this.isNextPC(0xF28F);
                  this.setNextAddress(0xF28F);
               }
 
@@ -1072,26 +1048,8 @@ public class RecordedProgramTests {
            }
 
            public void $F460_body() {
-              switch(super.nextAddress) {
-              case 62080:
-                 this.isNextPC(0xF280);
-                 this.setNextAddress(0xF280);
-                 break;
-              case 62092:
-                 this.isNextPC(0xF28C);
-                 this.setNextAddress(0xF28C);
-                 break;
-              case 62095:
-                 this.isNextPC(0xF28F);
-                 this.setNextAddress(0xF28F);
-                 break;
-              case 62318:
-                 this.isNextPC(0xF36E);
-                 this.setNextAddress(0xF36E);
-              }
-
               while(true) {
-                 label41: {
+                 label33: {
                     switch(super.nextAddress) {
                     case 62080:
                        this.isNextPC(0xF280);
@@ -1099,14 +1057,14 @@ public class RecordedProgramTests {
                     case 62092:
                        this.isNextPC(0xF28C);
                        this.setNextAddress(0xF28C);
-                       break label41;
+                       break label33;
                     case 62095:
                        this.isNextPC(0xF28F);
                        this.setNextAddress(0xF28F);
-                       break label41;
+                       break label33;
                     case 62318:
                        this.isNextPC(0xF36E);
-                       break label41;
+                       break label33;
                     default:
                     }
 
@@ -4399,16 +4357,6 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              switch(super.nextAddress) {
-              case 33280:
-                 this.isNextPC(0x8200);
-                 this.setNextAddress(0x8200);
-                 break;
-              case 33536:
-                 this.isNextPC(0x8300);
-                 this.setNextAddress(0x8300);
-              }
-
               do {
                  switch(super.nextAddress) {
                  case 33280:
@@ -4495,10 +4443,6 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              if(this.isNextPC(0x8200)) {
-                 this.setNextAddress(0x8200);
-              }
-
               do {
                  if(!this.isNextPC(0x8200)) {
                     int var1 = this.B();
@@ -4604,23 +4548,9 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              switch(super.nextAddress) {
-              case 33280:
-                 this.isNextPC(0x8200);
-                 this.setNextAddress(0x8200);
-                 break;
-              case 33536:
-                 this.isNextPC(0x8300);
-                 this.setNextAddress(0x8300);
-                 break;
-              case 33552:
-                 this.isNextPC(0x8310);
-                 this.setNextAddress(0x8310);
-              }
-
-              label64:
+              label57:
               do {
-                 label62:
+                 label55:
                  do {
                     while(true) {
                        switch(super.nextAddress) {
@@ -4629,10 +4559,10 @@ public class RecordedProgramTests {
                           break;
                        case 33536:
                           this.isNextPC(0x8300);
-                          continue label62;
+                          continue label55;
                        case 33552:
                           this.isNextPC(0x8310);
-                          continue label64;
+                          continue label57;
                        default:
                           int var1 = this.B();
                           int var2 = this.alu("inc", var1);
@@ -4676,11 +4606,11 @@ public class RecordedProgramTests {
 
                        switch(this.$8200()) {
                        case 0:
-                          continue label62;
+                          continue label55;
                        case 1:
                           break;
                        case 2:
-                          continue label64;
+                          continue label57;
                        default:
                           return;
                        }
@@ -4847,16 +4777,6 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              switch(super.nextAddress) {
-              case 33072:
-                 this.isNextPC(0x8130);
-                 this.setNextAddress(0x8130);
-                 break;
-              case 33280:
-                 this.isNextPC(0x8200);
-                 this.setNextAddress(0x8200);
-              }
-
               do {
                  switch(super.nextAddress) {
                  case 33072:
@@ -4968,29 +4888,15 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              switch(super.nextAddress) {
-              case 33280:
-                 this.isNextPC(0x8200);
-                 this.setNextAddress(0x8200);
-                 break;
-              case 33536:
-                 this.isNextPC(0x8300);
-                 this.setNextAddress(0x8300);
-                 break;
-              case 33792:
-                 this.isNextPC(0x8400);
-                 this.setNextAddress(0x8400);
-              }
-
               do {
-                 label37: {
+                 label27: {
                     switch(super.nextAddress) {
                     case 33280:
                        this.isNextPC(0x8200);
                        break;
                     case 33536:
                        this.isNextPC(0x8300);
-                       break label37;
+                       break label27;
                     case 33792:
                        this.isNextPC(0x8400);
                        continue;
@@ -5614,31 +5520,17 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              switch(super.nextAddress) {
-              case 33280:
-                 this.isNextPC(0x8200);
-                 this.setNextAddress(0x8200);
-                 break;
-              case 33536:
-                 this.isNextPC(0x8300);
-                 this.setNextAddress(0x8300);
-                 break;
-              case 33792:
-                 this.isNextPC(0x8400);
-                 this.setNextAddress(0x8400);
-              }
-
-              label56:
+              label49:
               while(true) {
-                 label60: {
+                 label53: {
                     switch(super.nextAddress) {
                     case 33280:
                        this.isNextPC(0x8200);
-                       break label60;
+                       break label53;
                     case 33536:
                        this.isNextPC(0x8300);
                        this.setNextAddress(0x8300);
-                       break label60;
+                       break label53;
                     case 33792:
                        this.isNextPC(0x8400);
                        break;
@@ -5657,7 +5549,7 @@ public class RecordedProgramTests {
                        int var5 = this.B();
                        this.bit(0, var5);
                        if(!this.flag(64, false)) {
-                          break label60;
+                          break label53;
                        }
 
                     }
@@ -5675,7 +5567,7 @@ public class RecordedProgramTests {
                        case 0:
                           break;
                        case 1:
-                          continue label56;
+                          continue label49;
                        default:
                           return;
                        }
@@ -7880,6 +7772,15 @@ public class RecordedProgramTests {
     // No More Gotos: 8109 is entered from outside the loop 8106-810A, so it is reached through the header with nextAddress
     String java = withoutTiming(translateWith("translation.copyBytes", 0, LOOP_ENTERED_IN_THE_MIDDLE));
     Assert.assertTrue(java, java.contains("isNextPC(0x8109)"));
+  }
+
+  @Test
+  public void anEntryTheHeaderOfItsLoopDispatchesIsNotConsumedAndSetAgainAtTheStart() {
+    String java = withoutTiming(translateWith("translation.copyBytes", 0,
+        at(0x8000, 0x06, 0x00, 0xCD, 0x00, 0x81, 0x0E, 0x03, 0xCD, 0x09, 0x81, 0x0E, 0x03, 0xCD, 0x06, 0x81, 0x76, 0x18, 0xFD),
+        at(0x8100, 0x0E, 0x05, 0xCB, 0x40, 0x20, 0x03, 0x0D, 0x28, 0x03, 0x14, 0x18, 0xFA, 0xC9)));
+    Assert.assertEquals(java, 2, java.split("setNextAddress\\(0x8109\\)", -1).length - 1);
+    Assert.assertFalse(java, java.contains("if(this.isNextPC(0x8109)) {"));
   }
 
   @Test

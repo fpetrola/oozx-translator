@@ -54,6 +54,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 public class RoutineBytecodeGenerator {
   public final BytecodeGenerationContext context;
@@ -156,7 +157,6 @@ public class RoutineBytecodeGenerator {
 
             Runnable scopeAdjuster = () -> {
               context.pc.write(address);
-//                new InstructionActionExecutor<>(r -> r.adjustRegisterScope()).executeAction(instruction);
             };
 
             Runnable labelGenerator = () -> {
@@ -167,10 +167,6 @@ public class RoutineBytecodeGenerator {
             };
             Runnable instructionGenerator = () -> {
               context.pc.write(address);
-
-              if (address == 0xB94E)
-                System.out.print("");
-
               currentInstruction = instruction;
               generateInstruction(address, instruction, firstAddress);
 
@@ -278,8 +274,6 @@ public class RoutineBytecodeGenerator {
     for (int emitted = 0; emitted < copyStarts.size(); emitted++)
       emitCopy(new ArrayList<>(copyStarts.keySet()).get(emitted));
     emitUnwound();
-
-
   }
 
   private boolean mutantCodeInInstruction(Instruction instruction, int address) {
@@ -864,18 +858,24 @@ public class RoutineBytecodeGenerator {
     });
   }
 
+  /** At the method's start an entry of a region stays pending in nextAddress for the region's header, which dispatches it; only one that no header takes, or that has a copy of its stretch, is taken here. */
   private void dispatchEntries(int from, List<Integer> addresses) {
     if (Boolean.getBoolean("translation.reportRoutines"))
       reportEntries(from, addresses);
-    java.util.function.IntConsumer enter = address -> {
-      Routine part = partContaining(address);
-      goTo(from, part != null ? part.getEntryPoint() : address, address);
-    };
-    if (addresses.stream().distinct().count() == 1)
-      mm.invoke("isNextPC", addresses.get(0)).ifTrue(() -> enter.accept(addresses.get(0)));
+    ToIntFunction<Integer> targetOf = address -> Optional.ofNullable(partContaining(address)).map(Routine::getEntryPoint).orElse(address);
+    Map<Integer, Integer> headers = new HashMap<>();
+    addresses.forEach(address -> headers.computeIfAbsent(address, a -> {
+      int target = targetOf.applyAsInt(a), header = from == -1 ? structuring.headerFor(from, target) : -1;
+      return structuring.copy(target, header).isEmpty() ? header : -1;
+    }));
+    List<Integer> cases = addresses.stream().filter(address -> headers.get(address) != routine.getEntryPoint()).toList();
+    java.util.function.IntConsumer enter = address -> goTo(from, targetOf.applyAsInt(address), headers.get(address) == -1 ? address : headers.get(address));
+    if (cases.stream().distinct().count() == 1 && headers.get(cases.get(0)) == -1)
+      mm.invoke("isNextPC", cases.get(0)).ifTrue(() -> enter.accept(cases.get(0)));
     else
-      switchOn(mm.field("nextAddress"), addresses, address -> {
-        mm.invoke("isNextPC", address);
+      switchOn(mm.field("nextAddress"), cases, address -> {
+        if (headers.get(address) == -1)
+          mm.invoke("isNextPC", address);
         enter.accept(address);
       });
   }
