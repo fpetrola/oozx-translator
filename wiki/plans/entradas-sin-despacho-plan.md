@@ -96,12 +96,19 @@ Con 256 bytes solo entra ~15-20% de las entradas de Sir Fred (p50 ~600 bytes, do
 - Nuevo: entre las candidatas, preferir las de **una sola salida** (región de una entrada y una salida: el padre llama y sigue, sin despacho); una de varias salidas solo si ninguna de una salida alcanza. Medir con el reporte cuántas entradas de causa 4 desaparecen en Sir Fred (9F25).
 - Riesgo: más partes o partes más chicas; el reintento por "Code limit reached" y el de cojen siguen.
 
-### Fase 3: entradas desde otra rutina dentro de un ciclo, por rotación (causa 1)
+### Fase 3: entradas del plegado de ciclos (re-apuntada tras la Fase 2)
 
-- Igual que antes: método propio `$X` con la copia del tramo y el bucle rotado, con el mecanismo de copia de la Fase 1 y el presupuesto 512.
+- La Fase 2 mostró que 169 de las 221 entradas de Sir Fred vienen de `foldJumpCyclesIntoTheirHeads`: las tareas del bucle 9F25 son partes de la cabeza, entradas por `nextAddress`; 9F25 nunca se corta por tamaño.
+- 3a (medir): por cada tarea plegada, por qué su entrada o sus salidas se despachan (salida a hermana, llamada entre hermanas vía `enter`, aterrizaje, entrada desde afuera) y su tamaño.
+- 3b (diseño, con el usuario): que el plegado emita `goto` dentro del método de la cabeza donde la tarea cabe, en vez de parte + `setNextAddress`; acotado por el límite de 64 KB, el de cojen y Fernflower.
+- Diseño aprobado (3a en wiki/plans/fase3/resumen-3a.md): **3b-1** el despacho de entrada del método no consume ni re-pone `nextAddress` para entradas que la cabecera de su región ya despacha (doble despacho de 9F25: 138 `setNextAddress`); **3b-2** tareas chicas de un predecesor y una salida como etiquetas en la cabeza, con presupuesto de bytecode (cojen 32K).
+- La rotación entre métodos (antes Fase 3) queda descartada por ahora: la causa 1 pura es chica (11 entradas en Sir Fred, todas ≤64 bytes).
+- Resultado (2026-12-05, `entradas-sin-despacho-phase-3-complete.md` y `fase3/resumen-3b.md`): 3b-1 baja Sir Fred 758/731 → 610/583 y Turbo Esprit 424/258 → 373/207. 3b-2 absorbe una sola tarea (Turbo Esprit `isNextPC` 207 → 206): casi todas las tareas tienen otra tarea como predecesora, y ahí absorber no saca despacho.
+- Quedó a la vista lo que sigue: 383 de los 610 `setNextAddress` de Sir Fred están en seis cabeceras de región anidadas de `$9F25_body`, con el mismo par sin efecto de 3b-1 pero entre cabeceras. Se midió como experimento y está en la propuesta para la Fase 4 de la nota de fase; no está commiteado.
 
 ### Fase 4: achicar `runTranslated` (B)
 
+- Pendiente de decisión antes de empezar: la propuesta de la nota de la Fase 3 (arreglar Emlyn; llevar la regla de 3b-1 a todas las cabeceras de región).
 - Se sacan de `enteredFromOutside` las direcciones que ya resuelve el despacho por sitio. Para cada `jump(var)`,
   se completa la lista de destinos del sitio con lo que la ejecución simbólica ya conoce.
 - `goOnFrom` / `executeMutantCode`: cada sitio mutante recibe las continuaciones conocidas de su variante, con el
@@ -117,6 +124,8 @@ Con 256 bytes solo entra ~15-20% de las entradas de Sir Fred (p50 ~600 bytes, do
 
 ## 3. Riesgos y preguntas abiertas
 
+- **Emlyn no hace lockstep desde las fases 1 y 2** (se vio en la Fase 3; esas fases se verificaron solo con Sir Fred y Turbo Esprit). Por bytecode, una parte que se vuelve a cortar llama a la cabeza de su familia (recursión). Por fuente, `$BA29_body` no se descompila: las copias de la Fase 1 no cuentan para el tope de tamaño de una rutina y gastan dos reintentos, y aun sin gastarlos el corte de esa rutina deja una región irreducible. Evidencia y parches de prueba en `fase3/resumen-3b.md`, punto 5. Hasta arreglarlo, el criterio "Emlyn hace lockstep" no se puede cumplir en ninguna fase.
+- **JSW y DD "con traducción idéntica"** ya no vale al pie de la letra: sus traducciones de hoy tienen despacho (JSW 24/18, DD 53/34 antes de la Fase 3) y una fase que saca despacho también se lo saca a ellos. El control pasa a ser "no cambia nada más que lo que la fase saca".
 - **Presupuesto de duplicación.** Propuesta inicial: 256 bytes Z80 por entrada. Se ajusta con la Fase 0.
 - **Duplicar código cambia la fidelidad del fuente**: el mismo Z80 aparece en dos métodos. Los `pc(...)` siguen
   informando la dirección original, así que el lockstep no cambia.
