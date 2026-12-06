@@ -558,7 +558,7 @@ public class RoutineBytecodeGenerator {
   }
 
   private void goOn(Routine part, RoutineManager.Outlined.Continuation exit) {
-    Routine sibling = partContaining(exit.to());
+    Routine sibling = inOwnPart(exit.to()) ? partContaining(exit.to()) : null;
     if (routine.contains(exit.to()) || sibling != null)
       goTo(part.getEntryPoint(), sibling != null ? sibling.getEntryPoint() : exit.to(), exit.to());
     else

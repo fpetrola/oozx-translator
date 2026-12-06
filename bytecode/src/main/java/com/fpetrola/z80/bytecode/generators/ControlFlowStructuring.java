@@ -97,10 +97,10 @@ public class ControlFlowStructuring {
 
   private static final int LEAST_PART_BYTES = 64, COPY_ROOM_DIVISOR = 4, LEAST_COPY_ROOM_BYTES = 64;
 
-  /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. */
+  /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. A sibling of the routine is in no region: a part that goes there leaves to it. */
   public List<Outline> outlines(int keep) {
     List<Outline> chosen = new ArrayList<>();
-    Set<Integer> remaining = new LinkedHashSet<>(nodes);
+    Set<Integer> remaining = nodes.stream().filter(node -> !parts.containsKey(node) || routineManager.outlined.get(parts.get(node)).parent().getEntryPoint() == entry).collect(Collectors.toCollection(LinkedHashSet::new));
     while (bytes(remaining) > keep) {
       List<Integer> dispatched = Stream.concat(roots.stream(), chosen.stream().flatMap(part -> part.exits().stream().map(Continuation::to))).distinct().filter(remaining::contains).toList();
       Map<Integer, Integer> idom = immediateDominators(remaining, dispatched);

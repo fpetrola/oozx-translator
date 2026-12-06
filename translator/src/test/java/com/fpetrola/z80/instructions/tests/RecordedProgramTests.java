@@ -8762,6 +8762,29 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aPartOfAPartThatGoesOnAtASiblingOfItsParentReturnsThere() {
+    // Emlyn BA29: only C673, a part of BA29, goes to D2A0, another part; the JVM rejected $C673, it was cut again, and its part CCC1 took D2A0 as its own instead of leaving to it: it got there by calling the head from inside itself, once more every turn of the game loop (StackOverflowError at frame 19509)
+    maxSteps = 12000;
+    translateWithMethodBytes(1618, with(listing("""
+        8000  06 06  LD B, 0x06
+        8002  05  DEC B
+        8003  CA 54 86  JP Z, 0x8654
+        8006  F6 01  OR A, 0x01
+        8008  CA 51 86  JP Z, 0x8651
+        864B  C2 00 90  JP NZ, 0x9000
+        864E  C3 54 86  JP 0x8654
+        8651  C3 54 86  JP 0x8654
+        8654  76  HALT
+        8655  18 FD  JR 0x8654
+        9042  C3 02 80  JP 0x8002
+        """), at(0x800B, IntStream.range(0, 1600).map(i -> 0x3C).toArray()), at(0x9000, IntStream.range(0, 66).map(i -> 0x0C).toArray())));
+    Routine cutAgain = routineManager.findRoutineAt(0x800B), piece = routineManager.findRoutineAt(0x864B), sibling = routineManager.findRoutineAt(0x9000);
+    Assert.assertEquals(routines(), routineManager.outlined.get(sibling).parent(), routineManager.outlined.get(cutAgain).parent());
+    Assert.assertEquals(routines(), cutAgain, routineManager.outlined.get(piece).parent());
+    Assert.assertTrue(routines(), routineManager.outlined.get(piece).exits().stream().anyMatch(exit -> exit.to() == 0x9000));
+  }
+
+  @Test
   public void aCycleTheHeadOfItsLoopGoesIntoInTwoPlacesIsEnteredThroughOneHeader() {
     // Sir Fred 5D01 and 8ED0: the head of a loop (a JR NZ here, there a call whose catch points are two places of the game loop, or a part with several exits) goes into an inner cycle in two places; the regions inside the loop did not count the head's own edges as entries, the bytecode entered that cycle in both and Fernflower gave up on the method ("parsing failure")
     translate(listing("""
