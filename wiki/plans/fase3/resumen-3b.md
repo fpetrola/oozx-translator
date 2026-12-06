@@ -183,3 +183,17 @@ Medido para decidir si conviene reemplazar la estructuración de Fernflower (ide
 - [V] Para esa rutina el generador informa una sola entrada despachada (`ENTRY D9B5 DE93 cause=5`): la estructura no ve ese bucle como una región de varias entradas. La rutina llama a E4D0 y E506, cuyo código sigue en tramos que son de la propia D9B5 (E4ED y E526), y E4ED termina en un `JP` que el juego modifica.
 - [I] Bomb Jack es candidato a ser otro caso de lo de Emlyn: una vuelta que el generador emite (acá, por dónde sale la rutina llamada) y que la estructura no conoce. Falta diagnosticarlo.
 - [V] En los tres métodos mirados, la falla de estructura de Fernflower va con un bucle irreducible en el bytecode: donde el bucle dejó de serlo (Emlyn) o ya no está (Dizzy), la falla desapareció. Ninguno era un bucle reducible con `break` o `continue` que Fernflower no supiera armar.
+
+## 8. El flujo del Z80 es casi todo reducible: el despacho viene de cortar por tamaño
+
+Medido por la pregunta del usuario: si el problema es el tamaño del método o que el juego tiene saltos cruzados. No hay código de esto.
+
+- [V] Método (`nightly/patches/fase3/tools/z80loops.py`): sobre el listado grabado de la rutina (`Listing`), los saltos internos son aristas, un `CALL` sigue en la instrucción siguiente, y `RET` y los saltos afuera salen. Los bucles se cuentan anidados, por componentes fuertemente conexas.
+- [V] Sir Fred, ciclo de 9F25 (la cabeza y sus 121 tareas): 1721 instrucciones, 4099 bytes. 11 bucles, todos con una sola entrada.
+- [V] Emlyn, rutina 7D9E:DE53 antes de cortarla: 3524 instrucciones, 8024 bytes. 52 bucles, 48 con una sola entrada; los otros 4 miden 89, 82, 38 y 12 bytes (4, 2, 2 y 2 entradas). Contando las 10 entradas desde afuera se suma uno de 221 bytes.
+- [V] Tamaño: a 15,3 bytes de bytecode por byte Z80 (punto 1), la rutina de Emlyn son unos 123 KB. El ciclo de Sir Fred queda entre 46 KB (lo que suman hoy los métodos de sus tareas) y 63 KB (con la razón media). El límite es 64 KB por método, y 32 KB en la práctica por los frames de cojen. El método más grande que Fernflower descompila hoy mide 24 KB (`$963E` de Emlyn).
+- [V] Bloques rectos de la rutina de Emlyn (tramos sin salto ni destino de salto adentro; un `CALL` no corta): 1011, mediana 6 bytes, p90 15, máximo 124. De 32 bytes o más hay 15, con el 9% de los bytes; de 16 o más, 92 con el 29%; de 8 o más, 344 con el 61%.
+- [I] Extraer a métodos los bloques rectos de 8 bytes o más dejaría esa rutina en unos 49 KB (el resto a 15,3, más 4 bytes por bloque extraído); extraerlos todos, en un esqueleto de unos 14 KB con 1011 métodos. Extraer solo los de 16 o más deja unos 87 KB.
+- [V] Las piezas de una sola salida que `outlines` encuentra hoy en esa rutina son 13 y suman 771 bytes. Las que hubo que cortar después tienen entre 11 y 23 salidas.
+- [V] De qué está hecho el bytecode de Sir Fred (368.753 bytes): 11.260 llamadas a `pc(...)`, una por instrucción y de 7 bytes cada una, son el 21%.
+- [I] En estas dos rutinas el despacho de hoy viene de cortar por tamaño, de las entradas desde afuera y de los aterrizajes; no de bucles con varias entradas del juego.
