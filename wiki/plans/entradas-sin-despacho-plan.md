@@ -108,7 +108,7 @@ Con 256 bytes solo entra ~15-20% de las entradas de Sir Fred (p50 ~600 bytes, do
 
 ### Fase 4: achicar `runTranslated` (B)
 
-- Pendiente de decisión antes de empezar: la propuesta de la nota de la Fase 3 (arreglar Emlyn; llevar la regla de 3b-1 a todas las cabeceras de región).
+- Pendiente de decisión antes de empezar: lo que queda de la propuesta de la nota de la Fase 3 (llevar la regla de 3b-1 a todas las cabeceras de región; Emlyn ya está arreglado, 4674cff y 252aefd).
 - Se sacan de `enteredFromOutside` las direcciones que ya resuelve el despacho por sitio. Para cada `jump(var)`,
   se completa la lista de destinos del sitio con lo que la ejecución simbólica ya conoce.
 - `goOnFrom` / `executeMutantCode`: cada sitio mutante recibe las continuaciones conocidas de su variante, con el
@@ -124,7 +124,7 @@ Con 256 bytes solo entra ~15-20% de las entradas de Sir Fred (p50 ~600 bytes, do
 
 ## 3. Riesgos y preguntas abiertas
 
-- **Emlyn no hace lockstep desde las fases 1 y 2** (se vio en la Fase 3; esas fases se verificaron solo con Sir Fred y Turbo Esprit). Por bytecode, una parte que se vuelve a cortar llama a la cabeza de su familia (recursión). Por fuente, `$BA29_body` no se descompila: las copias de la Fase 1 no cuentan para el tope de tamaño de una rutina y gastan dos reintentos, y aun sin gastarlos el corte de esa rutina deja una región irreducible. Evidencia y parches de prueba en `fase3/resumen-3b.md`, punto 5. Hasta arreglarlo, el criterio "Emlyn hace lockstep" no se puede cumplir en ninguna fase.
+- **Emlyn no hacía lockstep desde las fases 1 y 2** (se vio en la Fase 3; esas fases se verificaron solo con Sir Fred y Turbo Esprit) **y quedó arreglado después de la Fase 3** (4674cff, 252aefd). Por bytecode, una parte que se volvía a cortar llamaba a la cabeza de su familia (recursión). Por fuente, una reentrada del cuerpo entraba al bucle principal sin pasar por su cabecera y lo dejaba irreducible, y Fernflower no descompilaba `$BA29_body`. Evidencia en `fase3/resumen-3b.md`, punto 5. Cada fase se verifica también con Emlyn.
 - **JSW y DD "con traducción idéntica"** ya no vale al pie de la letra: sus traducciones de hoy tienen despacho (JSW 24/18, DD 53/34 antes de la Fase 3) y una fase que saca despacho también se lo saca a ellos. El control pasa a ser "no cambia nada más que lo que la fase saca".
 - **Presupuesto de duplicación.** Propuesta inicial: 256 bytes Z80 por entrada. Se ajusta con la Fase 0.
 - **Duplicar código cambia la fidelidad del fuente**: el mismo Z80 aparece en dos métodos. Los `pc(...)` siguen

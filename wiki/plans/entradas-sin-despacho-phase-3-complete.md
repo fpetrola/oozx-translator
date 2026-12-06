@@ -1,6 +1,6 @@
 ## Phase 3 Complete: entradas del plegado de ciclos (3b-1 y 3b-2)
 
-Un método consumía cada entrada al principio (`isNextPC(X)`) y la volvía a poner (`setNextAddress(X)`) para la cabecera de su región, que la despachaba de nuevo; ahora la entrada queda pendiente para esa cabecera, y si la cabecera es la entrada de la rutina ni siquiera lleva `case` (3b-1). Sir Fred 758/731 → 610/583; Turbo Esprit 424/258 → 373/207; Emlyn 560/427 → 474/341. Además una tarea de un plegado a la que solo llega el código propio de la cabeza y que sigue en un solo lugar pasa a ser código de la cabeza, con tope `translation.headBytes` = 700 (3b-2): absorbe una sola tarea, en Turbo Esprit (`isNextPC` 207 → 206); la ganancia es marginal. Hallazgos: el despacho que queda en 9F25 está en seis cabeceras anidadas con el mismo par sin efecto; y Emlyn no hace lockstep desde las fases 1 y 2, por dos causas ajenas a esta fase.
+Un método consumía cada entrada al principio (`isNextPC(X)`) y la volvía a poner (`setNextAddress(X)`) para la cabecera de su región, que la despachaba de nuevo; ahora la entrada queda pendiente para esa cabecera, y si la cabecera es la entrada de la rutina ni siquiera lleva `case` (3b-1). Sir Fred 758/731 → 610/583; Turbo Esprit 424/258 → 373/207; Emlyn 560/427 → 474/341. Además una tarea de un plegado a la que solo llega el código propio de la cabeza y que sigue en un solo lugar pasa a ser código de la cabeza, con tope `translation.headBytes` = 700 (3b-2): absorbe una sola tarea, en Turbo Esprit (`isNextPC` 207 → 206); la ganancia es marginal. Hallazgos: el despacho que queda en 9F25 está en seis cabeceras anidadas con el mismo par sin efecto; y Emlyn no hacía lockstep desde las fases 1 y 2, por dos causas ajenas a esta fase, arregladas después del cierre (4674cff, 252aefd).
 
 **Files created/changed:**
 - bytecode/src/main/java/com/fpetrola/z80/bytecode/generators/RoutineBytecodeGenerator.java (+15/-15, 3b-1)
@@ -54,19 +54,17 @@ Un método consumía cada entrada al principio (`isNextPC(X)`) y la volvía a po
 
 Dos criterios no se cumplen al pie de la letra, y los dos por algo anterior o buscado:
 
-- **Emlyn** no hace lockstep, pero tampoco lo hacía antes de la fase (sección siguiente). Ninguno de los dos commits lo cambia: mismos reintentos, mismos cortes, mismo cuadro, mismos contadores.
+- **Emlyn** no hace lockstep, pero tampoco lo hacía antes de la fase (sección siguiente). Ninguno de los dos commits lo cambia: mismos reintentos, mismos cortes, mismo cuadro, mismos contadores. Quedó arreglado después del cierre de la fase (4674cff y 252aefd): 71451 cuadros por bytecode y por fuente, `notDecompiled` 0 y `$BA29_body` sin región irreducible.
 - **JSW y Dynamite Dan** no quedan con una traducción idéntica con 3b-1: pierden los mismos pares del principio del método que pierden los demás juegos. Es el efecto buscado; no hay ninguna otra diferencia.
 
-### Emlyn: falla anterior a la fase
+### Emlyn: dos fallas anteriores a la fase, arregladas después
 
-Emlyn no hace lockstep con el generador de edf37bf, antes de cualquier cambio de esta fase: por bytecode termina en `StackOverflowError` (cuadro 19509) y por fuente en `not decompiled` (cuadro 7994, `$BA29_body`). Las fases 1 y 2 se verificaron con Sir Fred y Turbo Esprit, no con Emlyn. En la noche de referencia (a888f54) hacía los 71451 cuadros por bytecode y su fuente salía entera; el lockstep por fuente no se corrió esa noche. El detalle y la evidencia están en `wiki/plans/fase3/resumen-3b.md`, punto 5.
+Emlyn no hacía lockstep con el generador de edf37bf, antes de cualquier cambio de esta fase: por bytecode terminaba en `StackOverflowError` (cuadro 19509) y por fuente en `not decompiled` (cuadro 7994, `$BA29_body`). Las fases 1 y 2 se verificaron con Sir Fred y Turbo Esprit, no con Emlyn. En la noche de referencia (a888f54) hacía los 71451 cuadros por bytecode y su fuente salía entera; el lockstep por fuente no se corrió esa noche. El detalle y la evidencia están en `wiki/plans/fase3/resumen-3b.md`, punto 5.
 
-- **Recursión (bytecode), de la Fase 2.** Al sacar primero las partes de una sola salida, D2A0 pasa a ser una parte de BA29. Cuando después se corta la parte C673 (por los frames de cojen), su hija CCC1 salta a D2A0, que es hermana de su madre; ese salto no figura entre las salidas de CCC1 y el generador lo resuelve llamando otra vez a la cabeza (`setNextAddress(D2A0); $BA29()`), una vez por vuelta del bucle del juego.
-- **Fuente sin descompilar, de las fases 1 y 2.** El método que no sale es siempre `$BA29_body`, de la rutina más grande del juego. Hay dos cosas. Una es el cupo: las copias de la Fase 1 no cuentan para el tope de 4000 bytes de una rutina, las dos rutinas de Emlyn de más de 3200 bytes pasan los 64 KB con sus copias, y los dos cortes por `Code limit reached` gastan dos de los cinco reintentos. La otra es que el cupo no lo explica todo: sin gastar esos intentos `$BA29_body` tampoco sale. Se queda dos veces sin los 600 s que Fernflower le da a un método, igual que en la noche de referencia; la versión siguiente, que entonces salió, ahora tiene una región irreducible que Fernflower no resuelve, y después la rutina ya no se puede cortar.
-- **No se arregló acá**: son arreglos de las fases 1 y 2 y cómo hacerlos es una decisión que el plan de la Fase 3 no cubre. Quedan medidos tres parches de prueba en `nightly/patches/fase3/`:
-  - `variant-uncle.patch` (6 líneas): el salto de una parte hija a una hermana de su madre pasa a ser una salida, que la madre devuelve para arriba. Con él Emlyn hace los 71451 cuadros por bytecode (en las cuatro corridas que lo llevan) y ningún test de la batería cambia.
-  - `variant-emlynfix.patch`: lo anterior más las copias acotadas al lugar que le queda a la rutina hasta el tope de 4000. No alcanzó: siguen los dos `Code limit reached`. Sin copias los dos métodos grandes ya miden 60385 y 59412 bytes de los 65535 que entran.
-  - `variant-emlyn-z.patch` (14 líneas): la recursión, copias que ceden antes (las dos rutinas grandes no copian nada) y un reintento que sigue mientras pueda cortar alguno de los métodos que fallaron. Saca los dos `Code limit reached`, pero la fuente queda igual: `$BA29_body` sin descompilar. Sir Fred y Turbo Esprit no cambian con él: sus clases salen idénticas byte a byte a las de 3b-2, y la batería da 354/0.
+- **Recursión (bytecode), de la Fase 2.** Al sacar primero las partes de una sola salida, D2A0 pasa a ser una parte de BA29. Cuando después se corta la parte C673 (por los frames de cojen), su hija CCC1 salta a D2A0, que es hermana de su madre; ese salto no figuraba entre las salidas de CCC1 y el generador lo resolvía llamando otra vez a la cabeza (`setNextAddress(D2A0); $BA29()`), una vez por vuelta del bucle del juego. **Arreglada en 4674cff**: al cortar una parte sus hermanas quedan fuera de las regiones (`ControlFlowStructuring.outlines`), así que el salto es una salida de la parte hija, y la madre la devuelve para arriba (`goOn`). Test `aPartOfAPartThatGoesOnAtASiblingOfItsParentReturnsThere`.
+- **Fuente sin descompilar.** El método que no salía era siempre `$BA29_body`, y la causa no eran las copias ni las partes de una sola salida. El principio del cuerpo despachaba C08E (la vuelta de una llamada por la que salió una de sus partes) derecho adentro del bucle principal, sin pasar por la cabecera: esas reentradas, que vienen de 3de43cc, no estaban entre las entradas que conoce `ControlFlowStructuring`. Los cortes de la Fase 2 dejaron a C08E dentro del bucle, que quedó con una tercera entrada, irreducible; Fernflower se quedaba dos veces sin sus 600 s en ese método y a la tercera daba `parsing failure`. **Arreglada en 252aefd**: todo lo que el principio del método despacha es entrada de la estructura, y la cabecera de una región despacha lo mismo que el principio. Test `theReturnOfACallAPartWentOutThroughIsEnteredThroughTheHeaderOfItsLoop`.
+- **Resultado** (`runs/fase3-reentry`): batería 356/0. Emlyn hace 71451 cuadros por bytecode y por fuente, con la fuente entera y 456/333; `$BA29_body` queda sin región irreducible. Sir Fred, Turbo Esprit, JSW y Dynamite Dan salen con clases idénticas byte a byte a las de 3b-2. cerco: los mismos 5 hallazgos de `bytecode`; `RoutineBytecodeGenerator` y `ControlFlowStructuring` no crecen.
+- **Lo que queda.** Emlyn sale en el quinto de seis intentos: dos se van en `Code limit reached` (las copias de la Fase 1 no cuentan para el tope de 4000 bytes de una rutina), uno en los frames de cojen y uno en que Fernflower se queda sin memoria en el análisis de variables de `$BA29_body` (a veces sin nombrar el método, y entonces el reintento no imprime nada). Los parches de prueba de `nightly/patches/fase3/` quedan como registro; a `variant-uncle.patch` lo reemplaza el commit.
 
 ### Decisiones
 
@@ -75,16 +73,13 @@ Emlyn no hace lockstep con el generador de edf37bf, antes de cualquier cambio de
 - **Tope de 3b-2: 700 bytes Z80 estimados** para la cabeza con lo que absorbe (`translation.headBytes`). Sale de lo medido: la peor razón es 45 bytes de bytecode por byte Z80 (tareas de A368, Turbo Esprit) y cojen no puede saltar más de 32K: 32768 / 45 = 728.
 - **Condición de 3b-2** (`isStretchOf`): un solo destino, sin partes, sin pop virtual ni retornos descartados, sin `CALL` que la llame, sin entradas desde afuera, y que solo el código propio de la cabeza llegue a su entrada. Se midió que una entrada sigue despachada mientras algo que no sea la cabeza salte a ella; absorber en ese caso no saca despacho y agrega un método de entrada.
 - **3b-2 se commiteó con una ganancia marginal.** Cumple el criterio (baja un contador, no empeora ninguno, todo lo demás igual), pero son 31 líneas de generador para una tarea de un juego. La condición que deja afuera a casi todas es la de 3b-2 misma, no el tope (21 de 24 tareas evaluadas en Turbo Esprit; las 121 de 9F25 tienen otra tarea como predecesora). Si no vale lo que ocupa, `git revert b2ba005` lo saca sin tocar 3b-1.
-- **Emlyn no se arregló en esta fase** y los experimentos no se commitearon: quedan fuera del diseño aprobado.
+- **Emlyn se arregló después de cerrar la fase**, en dos commits `fix:` aparte (4674cff y 252aefd), con el visto bueno del usuario. Los experimentos no se commitearon.
 
 ### Propuesta para la Fase 4
 
 Después de esta fase el despacho de Sir Fred está en tres lugares: las cabeceras anidadas de `$9F25_body` (383 de los 610 `setNextAddress`), `runTranslated` (78) y los métodos de entrada (75). Los números de cada experimento están en `fase3/resumen-3b.md`, punto 4. Tres pasos, en este orden:
 
-1. **Arreglar Emlyn.** Mientras no pase, ninguna fase puede cumplir su criterio. Son dos arreglos:
-   - *Bytecode*: la recursión tiene el arreglo medido de arriba (`variant-uncle.patch`); le falta su test (una parte que se vuelve a cortar, como en `aMethodTheJvmRejectsIsCutAndGeneratedAgain`).
-   - *Fuente*: no hay arreglo medido; las tres pruebas terminan con `$BA29_body` sin descompilar. Lo primero es saber de dónde sale la región irreducible que aparece al cortar esa rutina: de las copias de la Fase 1 o de las partes de una sola salida de la Fase 2. Lo separa una corrida de una hora que no se hizo (`variant-emlyn-z.patch` con `-Dtranslation.copyBytes=0`). Aparte hay dos cosas del reintento para decidir: que ante `Code limit reached` se corte la rutina que pasó el límite y no la más grande, y que no se rinda cuando uno de los métodos que fallaron no se puede cortar.
-   - Si la fuente se alarga, la alternativa es decidir que Emlyn se verifique solo por bytecode, que es lo que se verificó en la noche de referencia.
+1. **Arreglar Emlyn: hecho** (4674cff y 252aefd, sección de arriba). Del reintento quedan dos cosas para decidir, que hoy no impiden nada: que ante `Code limit reached` se corte la rutina que pasó el límite y no la más grande (o que las copias cuenten para el tope), y que el intento en que Fernflower no devuelve fuente imprima sus avisos (hoy solo los imprime si nombra un método).
 2. **Llevar la regla de 3b-1 a todas las cabeceras de región.** Una cabecera consume la entrada y la vuelve a poner para la cabecera de la región de adentro: es el mismo par sin efecto, entre cabeceras. Medido (experimento C, 2 líneas en `dispatchEntries`, neto 0): Sir Fred 610/583 → 245/218 y Turbo Esprit 373/206 → 279/112, con lockstep entero por bytecode y por fuente en los dos, nada sin descompilar y ninguna región irreducible; en la batería cambia el esperado de un solo test. Falta para commitearlo: su test rojo, Emlyn y los controles.
 3. **La Fase 4 del plan (`runTranslated`)**, que es lo que queda después del paso 2: `runTranslated` y los métodos de entrada suman 153 de los 245 `setNextAddress` de Sir Fred y 169 de los 279 de Turbo Esprit.
 
@@ -112,4 +107,29 @@ feature: Fold a task only its head reaches into the head
   to translation.headBytes (700): cojen cannot jump over 32K
 - Turbo Esprit isNextPC 207 -> 206 (one task); Sir Fred and Emlyn
   unchanged
+```
+
+Arreglos de Emlyn, después del cierre:
+```
+fix: Leave a part to a sibling of its parent through an exit
+
+- A part cut again took a sibling of itself as code of its own piece:
+  the piece got there by calling the head from inside itself, once
+  more every turn of the game loop (Emlyn BA29, StackOverflowError)
+- outlines leaves the siblings out of the regions, so the jump is an
+  exit of the piece; goOn goes on only at own code or an own part
+- Emlyn makes its 71451 frames by bytecode again; Sir Fred and Turbo
+  Esprit classes unchanged
+```
+```
+fix: Enter a re-entry inside a loop through the loop's header
+
+- A body's start dispatches the returns of the calls its parts went
+  out through, but the structuring did not know them as entries: one
+  inside a loop was a second way into it, and Fernflower gave up on
+  Emlyn's $BA29_body (time limit twice, then "parsing failure")
+- Every address the start dispatches is an entry of the structuring,
+  and a region's header dispatches the same ones into a part
+- Emlyn's source comes out whole and makes its 71451 frames; Sir Fred
+  and Turbo Esprit classes unchanged
 ```
