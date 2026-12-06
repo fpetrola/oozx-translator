@@ -261,7 +261,7 @@ public class RoutineManager {
 
   /** The copies of a rewritten region with an instruction at this entry into it: where the Java at the entry dispatches. */
   public List<CodeVariant> codeVariantsAt(int address) {
-    return codeVariants.stream().filter(v -> v.bank() == -1 && v.entries(this).contains(address) && v.hasInstructionAt(address)).toList();
+    return codeVariants.stream().filter(v -> v.bank() == -1 && v.hasInstructionAt(address) && v.entries(this).contains(address)).toList();
   }
 
   public List<CodeVariant> bankVariantsAt(int address) {
