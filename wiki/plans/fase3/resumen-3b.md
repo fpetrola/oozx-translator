@@ -197,3 +197,148 @@ Medido por la pregunta del usuario: si el problema es el tamaño del método o q
 - [V] Las piezas de una sola salida que `outlines` encuentra hoy en esa rutina son 13 y suman 771 bytes. Las que hubo que cortar después tienen entre 11 y 23 salidas.
 - [V] De qué está hecho el bytecode de Sir Fred (368.753 bytes): 11.260 llamadas a `pc(...)`, una por instrucción y de 7 bytes cada una, son el 21%.
 - [I] En estas dos rutinas el despacho de hoy viene de cortar por tamaño, de las entradas desde afuera y de los aterrizajes; no de bucles con varias entradas del juego.
+
+## 9. Experimento: el ciclo entero en un método, los bloques rectos como métodos y saltos directos
+
+Medido el 2026-12-06 por la pregunta del usuario: si, dejando de lado la descompilación, la conversión a bytecode puede quedar sin despacho extrayendo bloques. Aprobado como experimento solo por bytecode, sin commitear. El parche es `nightly/patches/fase3/variant-blocks.patch` (sobre effa527) y todo queda detrás de propiedades, apagadas por defecto, salvo el orden de una condición en `codeVariantsAt` (al final de este punto), que no cambia lo que se genera.
+
+| propiedad | qué hace |
+|---|---|
+| `translation.wholeLoops` | todas las tareas de un ciclo de saltos pasan a ser código de su cabeza (`RoutineManager.merge`), sin tope de tamaño; el plegado va antes del corte |
+| `translation.blockBytes=N` | al cortar una rutina, cada tramo recto de N bytes o más (instrucciones que solo siguen en la siguiente, a las que nada más entra) es una parte de una sola salida; `translation.stretchBytes` (400) es el largo máximo de un tramo |
+| `translation.directJumps` | sin regiones ni copias: los saltos van derecho a su etiqueta, y la entrada de una parte solo se despacha cuando se entra ahí desde afuera de su familia o por un `CALL` |
+| `translation.keepLandingTasks` | variante: no se absorbe la tarea que contiene uno de sus aterrizajes o descarta un punto de retorno |
+| `translation.splitEntries` | las regiones de una rutina a las que se entra por un solo lugar y que no vuelven a ella pasan a ser rutinas propias (más abajo) |
+
+Corridas en `nightly/runs/`: `fase3-exp-blocks` (Sir Fred), `fase3-exp-blocks-emlyn` (Emlyn y las dos baterías con el experimento prendido), `fase3-exp-blocks-keep2` (la variante y las baterías, también con todo apagado), `fase3-exp-blocks-ff` (Sir Fred con Fernflower). Todas con `wholeLoops`, `blockBytes=3`, `directJumps` y `methodBytes=1500`. La referencia es `fase3-reentry` (252aefd).
+
+| | Sir Fred, 252aefd | Sir Fred, experimento | Emlyn, 252aefd | Emlyn, experimento |
+|---|---|---|---|---|
+| lockstep por bytecode | 21576 cuadros | 21576 cuadros | 71451 cuadros | 71451 cuadros |
+| `setNextAddress` / `isNextPC` | 610 / 583 | 215 / 100 | 456 / 333 | 197 / 88 |
+| direcciones despachadas | 193 | 100 | 138 | 88 |
+| `setNextAddress`: `runTranslated` + métodos de entrada + resto | 78 + 75 + 457 | 70 + 101 + 44 | 80 + 75 + 301 | 89 + 89 + 19 |
+| `switch` | 87 | 10 | 51 | 7 |
+| métodos | 752 | 1065 | 481 | 1541 |
+| método más grande | 17.858 | 27.846 (`$9F25_body`) | 24.091 | 33.085 (`$BA29_body`) |
+| bytecode total / clase | 368.753 / 599.189 | 349.843 / 621.062 | 383.493 / 786.460 | 357.542 / 634.916 |
+| constantes de la clase (tope 65.535) | 9284 | 10.169 | 10.037 | 13.189 |
+| intentos de generación | 1 | 1 | 3 (dos `Code limit reached`) | 1 |
+
+- [V] La columna de Emlyn en 252aefd es la clase de `fase3-reentry`, generada con Fernflower, que corta más al reintentar. Por bytecode solo el mismo generador da 438 / 318, 472 métodos y una clase de 840.569 bytes, con `$BA29_body` de 33.563 (`fase3-ref-emlyn-bc`).
+- [V] Los dos juegos hacen el lockstep entero por bytecode con el experimento. El ciclo de 9F25 de Sir Fred queda con sus 121 tareas absorbidas (`LOOP 9F25 tasks []`) y 429 tramos rectos afuera (3528 de sus bytes). En la rutina principal de Emlyn salen 784 tramos (6212 de 8026 bytes) y quedan adentro 621 saltos condicionales; sus seis ciclos quedan cada uno en un método.
+- [V] Lo que queda despachado es una dirección por caso, y las causas que informa `reportEntries` son solo tres. Sir Fred: 31 desde el emulador, 31 aterrizajes, 31 desde otra rutina, 6 con dos o tres de esas causas y un `CALL` de la rutina a su propio interior (E81E en 5D01). Emlyn: 54 desde el emulador, 22 desde otra rutina, 12 aterrizajes. No queda ninguna entrada por corte ni por bucle de varias entradas (causas 3 y 4), que en la referencia aparecen en 693 de las 731 entradas de Sir Fred.
+- [V] Con todas las propiedades apagadas la batería da 356/0 sobre las clases del experimento: lo commiteado no cambia.
+- [V] Con el experimento prendido la batería da 30 fallos de 356 (32 con `methodBytes=24`). 29 son tests que comparan la forma de hoy (el texto del Java, cuántas partes, qué tareas). El único que falla al ejecutar es `renegade128At7C46PagesBankZeroAndDropsTheDataAndTheCallBelow`.
+- [V] Ese test muestra el límite del experimento: con todo en un método, el código que descarta el retorno y el punto donde se sigue quedan en el mismo método, que está anidado consigo mismo (7C49 `CALL 9FDD`, que vuelve con `JP 7C3E`). `ownAddress` frena el desenrollado en el marco más cercano dueño de la dirección, que es el de adentro; los de abajo quedan y la pila de Java crece tres marcos por vuelta ("22 translated routines nested in Java for 1 words on the Z80 stack"). En lo commiteado el aterrizaje está en otra tarea (`$7C77`), y el marco que lo ataja es uno solo.
+- [V] El método principal de Emlyn quedó en 33.085 bytes y verificó. [I] Está en la zona donde cojen escribe mal los frames si hay un salto ancho hacia adelante; pasó porque ninguna etiqueta despachada queda a más de 32 KB de su salto.
+
+Lo que hubo que arreglar para que anduviera (todo dentro del parche):
+
+- [V] Los despachos de cabecera anidados y los casos muertos por cada entrada de parte llenaban el método (`Code limit reached`): de ahí `directJumps`.
+- [V] Un tramo con una instrucción pisada por otra (un salto al medio de un operando) dejaba una parte sin direcciones: esas instrucciones no entran en tramos.
+- [V] Un tramo de 2000 bytes pasaba el límite por sí solo: se corta en pedazos de `stretchBytes`.
+- [V] Un `CALL` de la rutina a su propio interior no contaba como entrada (`isEnteredAt` solo mira los que llaman desde afuera): Sir Fred se frenaba en el cuadro 1 (`PC java=5d01 z80=e81e`).
+- [V] El despacho de variantes de código llama a `tailJump` sin mirar si el destino tiene etiqueta en la rutina: con la copia en la misma rutina salía una llamada recursiva.
+- [V] Con el `PUSH` y el `RET` en la misma rutina, `exitOf` trataba el `RET` como continuación plantada aunque también vuelve a quien llamó.
+- [V] Una parte de una sola salida que llama a algo que desenrolla volvía y la rutina seguía en la salida con el desenrollado pendiente: `routinesThatMayUnwind` le cuenta esa arista a la rutina madre y no a la parte.
+
+Tres de esos son huecos del código commiteado que hoy no se alcanzan: [I] el de la parte que llama a algo que desenrolla (las partes que informan salida están cubiertas porque devuelven -1), el del `CALL` al propio interior y el de `exitOf`. No están arreglados en la rama.
+
+### La variante que deja aparte las tareas con aterrizajes, y Fernflower
+
+- [V] `keepLandingTasks` (`fase3-exp-blocks-keep2`): el test de Renegade pasa al ejecutar y los dos juegos hacen el lockstep entero. Sir Fred queda en 264 / 145 con 21 de las 121 tareas de 9F25 aparte (y una de 5D01); Emlyn en 199 / 90 con una sola tarea aparte.
+- [V] Batería con la variante prendida: 30 fallos de 356 (32 con `methodBytes=24`), todos de tests que comparan la forma; ninguno falla al ejecutar. Con todo apagado, 356/0.
+- [V] Una primera versión de la variante dejaba aparte toda tarea con algún aterrizaje en su familia (casi todas) y frenaba Sir Fred en el cuadro 1: con `directJumps` la entrada de una parte no se despachaba cuando el `CALL` venía de adentro de la familia.
+- [V] Sir Fred con Fernflower sobre el bytecode del experimento (`fase3-exp-blocks-ff`): no descompila `$9F25_body` (límite de 600 s) ni `$5D01_body` (`parsing failure`), y el reintento no los puede cortar (`CUT {400C:F136} ... stays`). La fuente sale con esos dos métodos como `not decompiled` y 211 / 50; la clase es la misma y hace los 21576 cuadros.
+
+### Las entradas que quedan: cuántas caen en el medio de un bucle
+
+Medido con `patches/fase3/tools/entry-loops.py` sobre el `javap` de las clases del experimento: el grafo de saltos del método sin el despacho del principio, y por cada dirección despachada si su etiqueta está en un ciclo. Los números son con todos los caminos, incluidos los de un desenrollado después de una llamada.
+
+| | Sir Fred | Emlyn |
+|---|---|---|
+| entradas despachadas | 100 | 88 |
+| fuera de todo bucle, o cabeza única de su bucle | 43 | 23 |
+| – lo que solo esa entrada alcanza termina ahí, o sigue en el principio del método o en otra entrada | 38 | 9 |
+| – sigue en el medio de código al que también se llega por otro lado (o comparte su bucle con otra entrada) | 5 | 14 |
+| en el medio de un bucle al que se entra por otro lado | 57 | 65 |
+| – dentro de uno / dos / tres o más bucles así | 9 / 32 / 16 | 29 / 27 / 9 |
+| – el resto de la vuelta (de la entrada a las cabezas del bucle) tiene una entrada y una salida | 10 | 22 |
+| – salidas del resto de la vuelta: una / dos / tres o más | 10 / 5 / 42 | 27 / 9 / 29 |
+
+- [V] Sin contar los caminos de un desenrollado los números cambian poco: Sir Fred 50 fuera de bucle y 50 adentro; Emlyn igual (23 y 65).
+- [V] En `$9F25_body` de Sir Fred hay 47 de las entradas en bucle; en Emlyn 26 en `$c0_9BBF`, 14 en `$BA29_body` y 8 en `$9AF7` (las 8 con un resto de vuelta de 12 instrucciones, una entrada y una salida).
+- [I] Las entradas fuera de bucle se pueden sacar haciendo del tramo propio de la entrada una rutina aparte (lo que `RoutineFinder` ya hace cuando otra rutina salta al medio, test `aRoutineEnteredInTheMiddleFromAnotherRoutineIsSplitThere`, pero no para las entradas desde el emulador, los aterrizajes ni los `CALL` al propio interior). Para las que están en un bucle, separar el resto de la vuelta sirve sin despacho solo cuando tiene una salida; con varias, el método separado tiene que informar por dónde salió.
+- [V] La fuente de JSW del catálogo tiene 0 / 0 y la traducción de hoy 20 / 14 (punto 6).
+
+### Las entradas fuera de un bucle como rutinas aparte (`translation.splitEntries`)
+
+Pregunta del usuario: si lo que queda entra en el medio de un bucle, y si esa parte no se puede separar en otra rutina y llamarla desde donde se sacó y desde el otro punto, como en las primeras conversiones de JSW. Agregado al experimento, sin commitear y detrás de la propiedad: `ControlFlowStructuring.ownedByEntries` y `StateBytecodeGenerator.splitRoutinesAtTheirEntries`, después de plegar los ciclos y antes de cortar por tamaño.
+
+- Con todas las entradas de la rutina colgadas de una raíz común, cada hijo de la raíz en el árbol de dominadores (`immediateDominators`, `dominated`, que ya existían) encabeza una región a la que solo se entra por ahí: el código que solo alcanza una entrada, o el código donde se juntan los caminos de dos.
+- Una región pasa a ser una rutina propia cuando, dentro de la rutina, solo sigue en regiones que también salen: nunca vuelve, así que no quedan dos rutinas saltándose entre sí (eso sería un `runJumps`). Una entrada a la que nada más de la rutina salta también sale cuando solo sigue en esas, en el principio de la rutina o en otras entradas. De las regiones donde se juntan caminos salen solo las que necesita una entrada que sale.
+- No sale una región encabezada por un aterrizaje, por el punto de vuelta de una llamada o por un retorno descartado, ni una que siga en uno de esos: los tiene que atajar el marco de la rutina, que es la regla de pila de hoy (`ownAddress`). Tampoco una cuyas instrucciones comparten bytes con otras de afuera.
+- La región sacada es una rutina común (`RoutineManager.outline` y fuera de `outlined`): saltar a ella es la llamada de cola que ya existe, y quien entraba por despacho ahora la llama.
+
+Corridas: `fase3-exp-regions3` (los dos juegos, las baterías y JSW), `fase3-exp-regions3-off` (todo apagado) y `fase3-exp-regions3-splitonly` (el diseño de hoy más solo `splitEntries`). `patches/fase3/tools/round.sh` repite la ronda y `cause-loop.py` clasifica lo que queda.
+
+| | Sir Fred, experimento | con las entradas separadas | Emlyn, experimento | con las entradas separadas |
+|---|---|---|---|---|
+| lockstep por bytecode | 21576 cuadros | 21576 cuadros | 71451 cuadros | 71451 cuadros |
+| `setNextAddress` / `isNextPC` | 215 / 100 | 132 / 67 | 197 / 88 | 169 / 74 |
+| regiones que pasan a ser rutinas | | 35 | | 16 |
+| `switch` | 10 | 5 | 7 | 7 |
+| métodos | 1065 | 1067 | 1541 | 1543 |
+| mínimo de métodos `$` anidados por tramo | 3, 4, 4, 8 | 3, 4, 4, 8 | 1, 8, 8, 13, 18 | 1, 8, 8, 13, 18 |
+
+Lo que queda despachado, con la misma clasificación de arriba sobre las clases nuevas:
+
+| | Sir Fred (67) | Emlyn (74) |
+|---|---|---|
+| en el medio de un bucle | 56: 30 aterrizajes, 17 desde otra rutina, 9 desde el emulador | 57: 8 aterrizajes, 13 desde otra rutina, 36 desde el emulador |
+| fuera de todo bucle | 11: 7 aterrizajes, 2 desde otra rutina, 1 desde el emulador, 1 `CALL` al propio interior | 17: 4 aterrizajes, 3 desde otra rutina, 10 desde el emulador |
+
+- [V] Los dos juegos hacen el lockstep entero. Los mínimos del anidamiento en Java no cambian; la media y el máximo suben a lo sumo en uno (el salto a la rutina separada es una llamada de cola).
+- [V] Las 47 entradas de `$9F25_body` de Sir Fred están todas en bucles: de esa rutina no sale ninguna región.
+- [V] Sin la regla de pila de hoy saldrían 43 regiones en Sir Fred y 22 en Emlyn (8 y 6 más): es lo que el reporte `ENTRIES` lista como `without the stack rule`. En Emlyn las 6 son de BDD0.
+- [V] En Emlyn salen como rutinas las 8 copias del código reescrito de la rutina 9AF7 (13 instrucciones cada una). De lo que queda fuera de bucle, 7 están en el bucle desenrollado de esa rutina (9AFC a 9B0C), que se reescribe: las versiones grabadas decodifican distinto los mismos bytes (9B0B ocupa dos y 9B0C es otra instrucción), así que esas regiones no se pueden separar por rangos de direcciones.
+- [V] JSW no tiene nada que separar: con el experimento queda en 12 / 6 (20 / 14 hoy) y sus 6 entradas son todas aterrizajes del truco de pila (causa 2), 4 de ellas en la rutina 34463.
+- [V] Sobre el diseño de hoy, solo con `splitEntries`: Sir Fred 555 / 578 (610 / 583 sin la propiedad) con 37 regiones, Emlyn 416 / 304 (438 / 318 por bytecode sin la propiedad) con 8; los dos hacen el lockstep entero.
+- [V] Baterías sobre las mismas clases: 356/0 con todo apagado; 6 fallos solo con `splitEntries`, todos de tests que comparan la lista de rutinas o el texto; 36 con el experimento y `splitEntries` (34 de forma, el `NullPointerException` de la afirmación de un test y el de Renegade de arriba).
+- [V] Una primera versión que sacaba solo el código propio de cada entrada, sin las regiones compartidas, daba 172 / 81 y 183 / 81 (`fase3-exp-blocks-split`).
+- [I] Lo que queda es de tres clases. Los aterrizajes (37 y 12) son el `if` del truco de pila: hoy ese `if` vuelve al principio del método y el caso del despacho lo lleva a la etiqueta. Las entradas desde otra rutina en un bucle (17 y 13) solo salen separando el resto de la vuelta, y sin despacho solo cuando ese resto tiene una salida (antes de separar lo tenían 10 y 22 de todas las entradas en bucle, contando en Emlyn las 8 copias que ahora salen). Las entradas desde el emulador (10 y 46) son código al que se vuelve desde lo que no está traducido o copias de regiones reescritas (26 en `$c0_9BBF`).
+
+Lo que hubo que corregir en el camino:
+
+- [V] Sacar una entrada que es aterrizaje o punto de vuelta de una llamada rompía dos tests al ejecutar (`aLoopComesBackAtTheReturnOfACallInOneOfItsTasksOnlyWhenTheTaskWentOutThroughThatCall`, `theReturnOfACallAPartWentOutThroughIsEnteredThroughTheHeaderOfItsLoop`): el marco que tiene que atajar el desenrollado ya no es dueño de la dirección.
+- [V] `ancestorJumps` y `routinesThatMayUnwind` recorren todo el programa; pedidos por cada rutina, la traducción de Sir Fred no terminaba en 15 minutos. Se calculan una vez por pasada y de nuevo después de partir una rutina.
+- [V] Dos regiones con instrucciones que se pisan dejaban a la segunda sin direcciones (`outline` parte por rangos).
+- [V] Una rutina cuya entrada no tiene instrucción grabada no es nodo del grafo.
+
+### De paso: `codeVariantsAt` evaluaba primero la condición cara
+
+- [V] `RoutineManager.codeVariantsAt` preguntaba por cada variante `entries(this).contains(address)`, que recorre todas las instrucciones del programa, antes que `hasInstructionAt(address)`, que es una búsqueda binaria. `goesOnAt` lo llama por cada instrucción, así que cada pasada sobre el programa era cuadrática.
+- [V] Con el orden invertido (la misma condición, sin efectos) las clases salen idénticas byte a byte a las del generador de 252aefd y la batería da 356/0. Medido por bytecode, sin Fernflower, con todo apagado (`fase3-ref-emlyn-bc` contra `fase3-exp-regions3-off`):
+
+| traducción | generador de 252aefd | con el orden invertido |
+|---|---|---|
+| Emlyn (tres intentos de generación) | 41 min 39 s | 2 min 01 s |
+| Sir Fred | 2 min 43 s | 41 a 50 s |
+
+- [V] Con el experimento prendido Emlyn tardaba 18 min 08 s (`fase3-exp-blocks-emlyn`, un intento) y tarda 1 min 38 s.
+- [V] Es una línea, está en el árbol de trabajo junto con el experimento y sin commitear; aparte quedó en `nightly/patches/fase3/codevariants-order.patch`.
+
+### Anidamiento en Java contra la pila del Z80
+
+El lockstep no mira cuántos métodos traducidos quedan anidados. Se midió con una copia de `check/Lockstep.java` (`patches/fase3/tools/Lockstep-depth.patch` y `depth.sh`), que muestrea la pila de Java cada 5003 instrucciones, y con `-DstacksAt`.
+
+| mínimo de métodos `$` anidados por tramo | 252aefd | experimento |
+|---|---|---|
+| Sir Fred, cada 5000 cuadros | 3, 4, 5, 11 | 3, 4, 4, 8 |
+| Emlyn, cada 12000 cuadros | 1, 10, 10, 16, 22 | 1, 8, 8, 13, 18 |
+
+- [V] El experimento anida menos que lo commiteado en los dos juegos; no agrega marcos.
+- [V] En Sir Fred el crecimiento es del juego: medido al pasar por 8E54, el SP del Z80 pasa de FFFB a FFF9 (cuadro 11350) y a FFF7 (cuadro 17150), y en su pila quedan las direcciones de retorno 8E37 y EB1F de llamadas a 8E3A, que sigue en 9F25 sin volver. Java lo refleja con seis marcos por palabra (cuerpo y envoltorio de tres rutinas).
+- [V] En Emlyn es un defecto de la traducción, que ya está en 252aefd: el juego hace `LD SP,DC61` en 6E0E y después `JP 5F84` en 6E59 para volver al menú. Al llegar a 5F84 el SP es DC61 las cuatro veces de la grabación (cuadros 2334, 19685, 37104 y 55111) y la pila de Java tiene 2, 8, 14 y 20 marcos: `$6DDA < $603C < $6031 < $5FB8 < $5FEE < $5F84` queda repetido abajo. El `JP` se traduce como llamada y los marcos de la partida anterior no vuelven nunca. `Facts` no muestra ningún retorno descartado en 6E0E.
+- [I] Son seis marcos por partida nueva, así que no desborda en una sesión normal; un juego que haga lo mismo en cada cuadro o cada nivel sí desbordaría, y ese se habría visto como `StackOverflowError`.
