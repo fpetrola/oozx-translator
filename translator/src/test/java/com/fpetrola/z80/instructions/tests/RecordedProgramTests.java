@@ -46,6 +46,7 @@ import java.util.Random;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -91,9 +92,13 @@ public class RecordedProgramTests {
   }
 
   private String translateWith(String property, int value, int[]... chunks) {
+    return translateWith(property, value, () -> translate(chunks));
+  }
+
+  private String translateWith(String property, int value, Supplier<String> translation) {
     System.setProperty(property, String.valueOf(value));
     try {
-      return translate(chunks);
+      return translation.get();
     } finally {
       System.clearProperty(property);
     }
@@ -8759,6 +8764,42 @@ public class RecordedProgramTests {
     System.arraycopy(new int[]{0x76, 0x18, 0xFD}, 0, program, 1605, 3);
     translate(program);
     Assert.assertFalse(routines(), routineManager.outlined.isEmpty());
+  }
+
+  @Test
+  public void theReturnOfACallAPartWentOutThroughIsEnteredThroughTheHeaderOfItsLoop() {
+    // Emlyn BA29 (C08E): the body's start dispatched the return of a call one of its parts went out through straight into the main loop, a second way in besides the loop's header; Fernflower gave up on that loop ("parsing failure" in $BA29_body)
+    ignoresMemory(0x8215, 0x8215);
+    String java = withoutTiming(translateWith("translation.copyBytes", 0, () -> translateWithMethodBytes(66, with(listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  78  LD A, B
+        8102  FE 06  CP A, 0x06
+        8104  D0  RET NC
+        8105  E6 01  AND A, 0x01
+        8107  CA 4B 81  JP Z, 0x814B
+        8148  CD 00 82  CALL 0x8200
+        814B  0C  INC C
+        814C  CD 00 82  CALL 0x8200
+        814F  C3 00 81  JP 0x8100
+        8200  78  LD A, B
+        8201  FE 03  CP A, 0x03
+        8203  C0  RET NZ
+        8204  ED 73 15 82  LD (0x8215), SP
+        8208  CD 0E 82  CALL 0x820E
+        820B  0E 09  LD C, 0x09
+        820D  C9  RET
+        820E  C3 14 82  JP 0x8214
+        8214  31 00 00  LD SP, 0x0000
+        8217  C9  RET
+        """), at(0x810A, IntStream.range(0, 62).map(i -> 0x1C).toArray())))));
+    Routine loop = routineManager.findRoutineAt(0x8100);
+    Assert.assertEquals(routines(), loop, routineManager.outlined.get(routineManager.findRoutineAt(0x8148)).parent());
+    Assert.assertEquals(Set.of(0x814B), routineManager.returnsOfCallsInTakenByNonLocalReturns(loop, stackAnalyzer, true));
+    String body = java.substring(java.indexOf("public void $8100_body() {"));
+    Assert.assertEquals(java, 1, body.substring(0, body.indexOf("\n   }\n")).split("this\\.C\\(var", -1).length - 1);
   }
 
   @Test

@@ -68,8 +68,8 @@ public class RoutineBytecodeGenerator {
   /** The copies of stretches of regions, by header and entry: where each starts, and the labels of its nodes while it is emitted, which take the place of those of the originals. */
   private final Map<List<Integer>, Label> copyStarts = new LinkedHashMap<>();
   private Map<Integer, Label> copyLabels = Map.of();
-  private Set<Integer> landings;
-  private Set<Integer> reentries;
+  private Set<Integer> landings, reentries;
+  private List<Integer> dispatched;
   private ControlFlowStructuring structuring;
   /** The call being generated: an unwinding to its return address goes on after it. */
   public Integer resumeAddress;
@@ -258,11 +258,11 @@ public class RoutineBytecodeGenerator {
     List<Integer> entries = context.routineManager.entriesFromOutside(routine, stackAnalyzer(), context.ancestorJumps()).stream().filter(labels::containsKey).toList();
     context.dispatchedEntries.addAll(entries);
     context.routineManager.outlined.values().stream().filter(part -> part.parent() == routine).flatMap(part -> part.exits().stream().map(RoutineManager.Outlined.Continuation::to)).filter(routine::contains).forEach(this::addLabel);
-    List<Integer> dispatched = Stream.concat(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream())).toList();
-    structuring = new ControlFlowStructuring(routine, context.routineManager, Stream.concat(entries.stream(), dispatched.stream().map(address -> partEntries.values().stream().filter(part -> part.contains(address)).findFirst().map(Routine::getEntryPoint).orElse(address))).distinct().toList(), stackAnalyzer(), Stream.concat(landings().stream(), routine.getReturnPointsDropped().values().stream()).toList(), this::mayUnwindAt);
     if (reentries != null)
       reentries.addAll(reentriesFromUnwinding());
-    dispatchEntries(-1, reentries == null ? dispatched : Stream.concat(dispatched.stream(), reentries.stream().filter(at -> at != routine.getEntryPoint())).toList());
+    dispatched = Stream.of(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream()), Stream.ofNullable(reentries).flatMap(Set::stream).filter(at -> at != routine.getEntryPoint())).flatMap(each -> each).toList();
+    structuring = new ControlFlowStructuring(routine, context.routineManager, dispatched.stream().map(address -> partEntries.values().stream().filter(part -> part.contains(address)).findFirst().map(Routine::getEntryPoint).orElse(address)).distinct().toList(), stackAnalyzer(), Stream.concat(landings().stream(), routine.getReturnPointsDropped().values().stream()).toList(), this::mayUnwindAt);
+    dispatchEntries(-1, dispatched);
 
     Label label = getLabel(routine.getEntryPoint());
     if (label != null)
@@ -833,9 +833,9 @@ public class RoutineBytecodeGenerator {
     emittedAfter = originalEmittedAfter;
   }
 
-  /** The entries of a region that are not copied: a part entered there is entered at any of its own entries. */
+  /** The entries of a region that are not copied: a part entered there is entered at any of the addresses the method's start dispatches into it. */
   private void dispatchRegion(int from, ControlFlowStructuring.Region region) {
-    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? Stream.concat(Stream.of(entry), entriesOf(partEntries.get(entry)).stream()) : Stream.of(entry)).toList());
+    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? Stream.concat(Stream.of(entry), dispatched.stream().filter(partEntries.get(entry)::contains)) : Stream.of(entry)).toList());
   }
 
   private void reportEntries(int from, List<Integer> addresses) {
