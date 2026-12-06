@@ -200,7 +200,7 @@ Medido por la pregunta del usuario: si el problema es el tamaño del método o q
 
 ## 9. Experimento: el ciclo entero en un método, los bloques rectos como métodos y saltos directos
 
-Medido el 2026-12-06 por la pregunta del usuario: si, dejando de lado la descompilación, la conversión a bytecode puede quedar sin despacho extrayendo bloques. Aprobado como experimento solo por bytecode, sin commitear. El parche es `nightly/patches/fase3/variant-blocks.patch` (sobre effa527) y todo queda detrás de propiedades, apagadas por defecto, salvo el orden de una condición en `codeVariantsAt` (al final de este punto), que no cambia lo que se genera.
+Medido el 2026-12-06 por la pregunta del usuario: si, dejando de lado la descompilación, la conversión a bytecode puede quedar sin despacho extrayendo bloques. Aprobado como experimento solo por bytecode, sin commitear. El parche es `nightly/patches/fase3/variant-blocks.patch` (sobre 85d687d) y todo queda detrás de propiedades, apagadas por defecto. El orden de una condición en `codeVariantsAt` (al final de este punto) se commiteó aparte en 85d687d.
 
 | propiedad | qué hace |
 |---|---|
@@ -327,7 +327,7 @@ Lo que hubo que corregir en el camino:
 | Sir Fred | 2 min 43 s | 41 a 50 s |
 
 - [V] Con el experimento prendido Emlyn tardaba 18 min 08 s (`fase3-exp-blocks-emlyn`, un intento) y tarda 1 min 38 s.
-- [V] Es una línea, está en el árbol de trabajo junto con el experimento y sin commitear; aparte quedó en `nightly/patches/fase3/codevariants-order.patch`.
+- [V] **Commiteado en 85d687d**, una línea. Verificado sobre ese contenido exacto (`fase3-order-fix`): batería 356/0, y las clases de Emlyn y Sir Fred idénticas byte a byte a las del generador anterior, con el lockstep entero por bytecode (71451 y 21576 cuadros).
 
 ### Anidamiento en Java contra la pila del Z80
 
