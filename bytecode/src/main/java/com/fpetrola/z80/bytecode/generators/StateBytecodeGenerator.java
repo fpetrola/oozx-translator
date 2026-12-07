@@ -143,7 +143,7 @@ public class StateBytecodeGenerator {
       }
     });
 
-    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets).flatMap(Set::stream).distinct().forEach(entry -> {
+    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets()).flatMap(Set::stream).distinct().forEach(entry -> {
       Routine owner = routineManager.findRoutineAt(entry);
       if (owner != null && owner.getEntryPoint() != entry && !bytecodeGenerationContext.methods.containsKey(entry)) {
         MethodMaker entryMethod = new RoutineBytecodeGenerator(bytecodeGenerationContext, owner).getMethod(entry);
@@ -153,15 +153,7 @@ public class StateBytecodeGenerator {
     });
 
     MethodMaker runTranslated = classMaker.addMethod(boolean.class, "runTranslated", int.class).protected_();
-    Set<Integer> enteredFromOutside = new HashSet<>(routineManager.externalEntries);
-    enteredFromOutside.addAll(bytecodeGenerationContext.emulatedTargets);
-    enteredFromOutside.addAll(symbolicExecutionAdapter.getStackAnalyzer().dynamicInvocation.values());
-    routines.forEach(routine -> {
-      enteredFromOutside.addAll(routineManager.landingsOf(routine, symbolicExecutionAdapter.getStackAnalyzer(), bytecodeGenerationContext.ancestorJumps()));
-      enteredFromOutside.addAll(routine.getReturnPointsDropped().values());
-      routine.getVirtualPop().values().forEach(pop -> enteredFromOutside.add(routineManager.addressAfter(pop)));
-    });
-    int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && enteredFromOutside.contains(address)).mapToInt(Integer::intValue).sorted().toArray();
+    int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && bytecodeGenerationContext.enteredByAddress().contains(address)).mapToInt(Integer::intValue).sorted().toArray();
     if (Boolean.getBoolean("translation.reportRoutines"))
       reportRunTranslated(translated, routines, bytecodeGenerationContext);
     Label[] entries = java.util.stream.IntStream.range(0, translated.length).mapToObj(i -> runTranslated.label()).toArray(Label[]::new);
@@ -198,7 +190,7 @@ public class StateBytecodeGenerator {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     Map<String, Set<Integer>> sources = new LinkedHashMap<>();
     sources.put("externalEntries", routineManager.externalEntries);
-    sources.put("emulatedTargets", bytecodeGenerationContext.emulatedTargets);
+    sources.put("emulatedTargets", bytecodeGenerationContext.emulatedTargets());
     sources.put("dynamicInvocation", new HashSet<>(stackAnalyzer.dynamicInvocation.values()));
     sources.put("landingsOf", routines.stream().flatMap(routine -> routineManager.landingsOf(routine, stackAnalyzer, bytecodeGenerationContext.ancestorJumps()).stream()).collect(Collectors.toSet()));
     sources.put("returnPointsDropped", routines.stream().flatMap(routine -> routine.getReturnPointsDropped().values().stream()).collect(Collectors.toSet()));
@@ -274,7 +266,7 @@ public class StateBytecodeGenerator {
   private boolean isStretchOf(Routine head, Routine task, ControlFlowStructuring.Outline whole, StackAnalyzer stackAnalyzer, RoutineManager.AncestorJumps ancestorJumps, MultiValuedMap<Integer, Integer> callSites) {
     int entry = task.getEntryPoint();
     return whole.exits().stream().map(RoutineManager.Outlined.Continuation::to).distinct().count() == 1 && !hasParts(task) && task.getVirtualPop().isEmpty() && task.getReturnPointsDropped().isEmpty() && callSites.get(entry).isEmpty()
-        && routineManager.entriesFromOutside(task, stackAnalyzer, ancestorJumps).isEmpty() && !routineManager.isEnteredAt(head, head, entry, routineManager.landingsOf(task, stackAnalyzer, ancestorJumps), callSites)
+        && routineManager.entriesFromOutside(task, stackAnalyzer, ancestorJumps).isEmpty() && !routineManager.isEnteredAt(head, entry, routineManager.landingsOf(task, stackAnalyzer, ancestorJumps), callSites)
         && routineManager.callers.get(entry).stream().allMatch(site -> routineManager.goesOnAt(site, head, stackAnalyzer, false).contains(entry));
   }
 
@@ -339,7 +331,7 @@ public class StateBytecodeGenerator {
         .or(() -> java.util.stream.IntStream.range(start + 1, end).filter(address -> routineManager.getInstructionAt(address) != null && routineManager.getInstructionAt(address) != routineManager.getInstructionAt(address - 1)).boxed().min(nearestToMiddle));
   }
 
-  static int size(Routine routine) {
+  private static int size(Routine routine) {
     return routine.getBlocks().stream().mapToInt(b -> b.getRangeHandler().getEndAddress() - b.getRangeHandler().getStartAddress() + 1).sum();
   }
 

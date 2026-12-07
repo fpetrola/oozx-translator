@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — Fase 1 en curso
+- **Current Phase**: Implementation — fix previo a la fase 2
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: arreglo del segundo hueco terminado y aprobado (Queen of Hearts). Lo menor de la revisión ya está aplicado: aserción de forma, test del `RST`, causa 1 del reporte por `isEnteredAt`. Batería 358/0, cerco igual, neto de código 0 y tests +44.
-- **Next Action**: Fernando hace el commit `fix`; después, el resto de la fase 1.
+- **Last Action**: fase 1 aprobada (Queen of Hearts, dos vueltas) y verificada en `runs/dm-f1-c`: pasan los 8 juegos, Sir Fred M1 583 → 124, Emlyn 318 → 131. Cierre en `despacho-minimo-phase-1-complete.md`.
+- **Next Action**: `fix` de las direcciones sin despacho (`0x78FC` en Sir Fred, `0xFD20` en Emlyn) y la fase 2.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Decisiones tomadas
@@ -20,8 +20,8 @@
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| 0 | Línea de base de los 32 juegos (→ parada 1) | ✅ Lista; falta commitear |
-| 1 | Saltos directos: fuera regiones y copias | 🔄 En curso: arreglo previo listo para commit |
+| 0 | Línea de base de los 32 juegos (→ parada 1) | ✅ Commiteada (f43413e) |
+| 1 | Saltos directos: fuera regiones y copias | ✅ Aprobada y commiteada |
 | 2 | Tramos rectos como regla de corte | ⬜ Pendiente |
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ⬜ Pendiente |
 | 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ⬜ Pendiente |

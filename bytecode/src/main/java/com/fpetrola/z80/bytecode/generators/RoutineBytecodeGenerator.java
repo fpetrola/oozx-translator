@@ -54,7 +54,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
 
 public class RoutineBytecodeGenerator {
   public final BytecodeGenerationContext context;
@@ -63,14 +62,9 @@ public class RoutineBytecodeGenerator {
   public MethodMaker mm;
   private Label start, unwound;
   /** The instruction whose code the method emits right after each one: a fall through to any other needs a jump. */
-  private Map<Integer, Integer> emittedAfter = new HashMap<>();
+  private final Map<Integer, Integer> emittedAfter = new HashMap<>();
   private final Map<Integer, InstructionGenerator> generators = new LinkedHashMap<>();
-  /** The copies of stretches of regions, by header and entry: where each starts, and the labels of its nodes while it is emitted, which take the place of those of the originals. */
-  private final Map<List<Integer>, Label> copyStarts = new LinkedHashMap<>();
-  private Map<Integer, Label> copyLabels = Map.of();
   private Set<Integer> landings, reentries;
-  private List<Integer> dispatched;
-  private ControlFlowStructuring structuring;
   /** The call being generated: an unwinding to its return address goes on after it. */
   public Integer resumeAddress;
   public Label resumeLabel;
@@ -175,8 +169,8 @@ public class RoutineBytecodeGenerator {
                 mm.invoke("untranslated", nextAddress);
                 returnFromMethod();
               }
-              if (fallsThrough(address, instruction) && routine.contains(nextAddress) && getLabel(nextAddress) != null && (structuring.headerFor(address, nextAddress) != -1 || emittedAfter.get(address) == null || emittedAfter.get(address) != nextAddress))
-                goTo(address, nextAddress);
+              if (fallsThrough(address, instruction) && routine.contains(nextAddress) && getLabel(nextAddress) != null && (emittedAfter.get(address) == null || emittedAfter.get(address) != nextAddress))
+                goTo(nextAddress);
               Routine continuationOwner = context.routineManager.findRoutineAt(nextAddress);
               RoutineManager.Outlined mine = context.routineManager.outlined.get(routine);
               if (fallsThrough(address, instruction) && !routine.contains(nextAddress) && (mine != null && mine.exit(nextAddress, address) != -1 || continuationOwner != null && (continuationOwner.getEntryPoint() == nextAddress ? !continuationOwner.isVirtual() : context.routineManager.isEnteredFromOutside(continuationOwner, nextAddress))))
@@ -203,9 +197,6 @@ public class RoutineBytecodeGenerator {
           label = firstAddress;
           hereLabel(label);
         }
-        ControlFlowStructuring.Region region = structuring.regions().get(address);
-        if (region != null)
-          dispatchRegion(address, region);
 
         List<RoutineManager.CodeVariant> variants = context.routineManager.codeVariantsAt(address);
         if (!variants.isEmpty()) {
@@ -227,7 +218,7 @@ public class RoutineBytecodeGenerator {
           }));
           executeMutantCode(address, instruction);
           done.here();
-        } else if (mutantCodeInInstruction(instruction, address)) {
+        } else if (context.runsInTheEmulator(address)) {
           invokePcUncharged(address);
           executeMutantCode(address, instruction);
         } else if (routine.getVirtualPop().containsKey(address) && routine.getVirtualPop().get(address) == address) {
@@ -255,14 +246,13 @@ public class RoutineBytecodeGenerator {
     generators.values().forEach(g -> g.scopeAdjuster().run());
     generators.values().forEach(g -> g.labelGenerator().run());
 
-    List<Integer> entries = context.routineManager.entriesFromOutside(routine, stackAnalyzer(), context.ancestorJumps()).stream().filter(labels::containsKey).toList();
+    List<Integer> entries = entriesOf(routine).stream().filter(generators::containsKey).toList();
     context.dispatchedEntries.addAll(entries);
-    context.routineManager.outlined.values().stream().filter(part -> part.parent() == routine).flatMap(part -> part.exits().stream().map(RoutineManager.Outlined.Continuation::to)).filter(routine::contains).forEach(this::addLabel);
+    Stream.concat(entries.stream(), context.routineManager.outlined.values().stream().filter(part -> part.parent() == routine).flatMap(part -> part.exits().stream().map(RoutineManager.Outlined.Continuation::to)).filter(routine::contains)).forEach(this::addLabel);
     if (reentries != null)
       reentries.addAll(reentriesFromUnwinding());
-    dispatched = Stream.of(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream()), Stream.ofNullable(reentries).flatMap(Set::stream).filter(at -> at != routine.getEntryPoint())).flatMap(each -> each).toList();
-    structuring = new ControlFlowStructuring(routine, context.routineManager, dispatched.stream().map(address -> partEntries.values().stream().filter(part -> part.contains(address)).findFirst().map(Routine::getEntryPoint).orElse(address)).distinct().toList(), stackAnalyzer(), Stream.concat(landings().stream(), routine.getReturnPointsDropped().values().stream()).toList(), this::mayUnwindAt);
-    dispatchEntries(-1, dispatched);
+    List<Integer> dispatched = Stream.of(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream()), Stream.ofNullable(reentries).flatMap(Set::stream).filter(at -> at != routine.getEntryPoint())).flatMap(each -> each).toList();
+    dispatchEntries(dispatched);
 
     Label label = getLabel(routine.getEntryPoint());
     if (label != null)
@@ -271,20 +261,10 @@ public class RoutineBytecodeGenerator {
 
     positionedLabels.forEach(l -> labels.get(l).here());
     returnFromMethod();
-    for (int emitted = 0; emitted < copyStarts.size(); emitted++)
-      emitCopy(new ArrayList<>(copyStarts.keySet()).get(emitted));
     emitUnwound();
   }
 
-  private boolean mutantCodeInInstruction(Instruction instruction, int address) {
-    Set<java.lang.Integer> mutantAddress = codeVersions().mutant();
-    Set<java.lang.Integer> operands = CodeVersions.operandOffsets(instruction);
-    return java.util.stream.IntStream.range(0, instruction.getLength()).anyMatch(i -> mutantAddress.contains(address + i) && !operands.contains(i));
-  }
-
   private void executeMutantCode(int address, Instruction instruction) {
-    if (RoutineManager.fixedJumpTarget(instruction) != -1)
-      context.emulatedTargets.add(RoutineManager.fixedJumpTarget(instruction));
     Variable executedUpTo = mm.invoke("executeMutantCode", address);
     afterInvoke();
     int next = Space.next(address, instruction.getLength());
@@ -342,14 +322,10 @@ public class RoutineBytecodeGenerator {
   }
 
   public Label getLabel(int i) {
-    return copyLabels.getOrDefault(i, labels.get(i));
+    return labels.get(i);
   }
 
   public void hereLabel(int labelName) {
-    if (copyLabels.containsKey(labelName)) {
-      copyLabels.get(labelName).here();
-      return;
-    }
     Label insertLabel = insertLabels.get(labelName);
     if (insertLabel != null) insertLabel.here();
 
@@ -468,7 +444,7 @@ public class RoutineBytecodeGenerator {
   }
 
   private void enter(int address) {
-    Routine owner = context.routineManager.findRoutineAt(address);
+    Routine owner = context.routineManager.getInstructionAt(address) == null ? null : context.routineManager.findRoutineAt(address);
     Routine top = owner == null ? null : context.routineManager.topParent(owner);
     if (owner != null && (top != owner || context.routineManager.isEnteredFromOutside(owner, address))) {
       setNextAddress(address);
@@ -513,7 +489,7 @@ public class RoutineBytecodeGenerator {
       else
         mm.return_();
     } else if (partContaining(address) != null) {
-      goTo(site, partContaining(address).getEntryPoint(), address);
+      goTo(partContaining(address).getEntryPoint(), address);
     } else if (owner != null && takesTheReturnOfACallIn(context.routineManager.topParent(owner), site) && context.ancestorJumps().goesBack(routine, context.routineManager.topParent(owner))) {
       mm.invoke("unwind", address);
       returnFromMethod();
@@ -541,9 +517,6 @@ public class RoutineBytecodeGenerator {
       return;
     }
     partCalls.put(part, mm.label().here());
-    ControlFlowStructuring.Region region = structuring.regions().get(part.getEntryPoint());
-    if (region != null)
-      dispatchRegion(part.getEntryPoint(), region);
     RoutineManager.Outlined outlined = context.routineManager.outlined.get(part);
     Variable outcome = mm.invoke(createLabelName(part.getEntryPoint()));
     if (context.mayUnwind(part))
@@ -560,17 +533,11 @@ public class RoutineBytecodeGenerator {
   private void goOn(Routine part, RoutineManager.Outlined.Continuation exit) {
     Routine sibling = inOwnPart(exit.to()) ? partContaining(exit.to()) : null;
     if (routine.contains(exit.to()) || sibling != null)
-      goTo(part.getEntryPoint(), sibling != null ? sibling.getEntryPoint() : exit.to(), exit.to());
+      goTo(sibling != null ? sibling.getEntryPoint() : exit.to(), exit.to());
     else
       tailJump(exit.to(), exit.from());
   }
 
-  /** Whether an unwinding can come back from going on at this address: the routine there may unwind. */
-  private boolean mayUnwindAt(int address) {
-    return context.mayUnwind(context.routineManager.findRoutineAt(address));
-  }
-
-  /** The part of this routine's family the address is in, entered through the part's call with the address carried. */
   /** In a part of this routine, not of a sibling: an unwinding that lands in a sibling ends the part, and the head goes on there. */
   private boolean inOwnPart(int address) {
     Routine part = partContaining(address);
@@ -683,13 +650,13 @@ public class RoutineBytecodeGenerator {
       points.forEach(i -> own.ifEq(i, () -> {
         loadPoppedReturnAddress(i, key);
         if (getLabel(i) != null)
-          goTo(key, i);
+          goTo(i);
         else if (context.routineManager.getInstructionAt(i) instanceof Ret ret && ret.getCondition() instanceof ConditionAlwaysTrue && context.routineManager.onlyReturns(i, stackAnalyzer())) {
           invokePc(i);
           returnFromMethod();
         } else if (context.routineManager.getInstructionAt(i) instanceof JP jp && jp.getCondition() instanceof ConditionAlwaysTrue && getLabel(RoutineManager.fixedJumpTarget(jp)) != null) {
           invokePc(i);
-          goTo(i, RoutineManager.fixedJumpTarget(jp));
+          goTo(RoutineManager.fixedJumpTarget(jp));
         } else if (context.routineManager.getInstructionAt(i) instanceof Pop && context.routineManager.findRoutineAt(i) == null) {
           invokePc(i);
           mm.invoke("unwind", context.routineManager.addressAfter(i));
@@ -783,99 +750,61 @@ public class RoutineBytecodeGenerator {
     return context.routineManager.continuation(address, stackAnalyzer());
   }
 
-  /** A jump inside this routine: into a region entered in more than one place, through its header with nextAddress set. */
-  public void goTo(int from, int target) {
-    goTo(from, target, target);
+  /** A jump inside this method: to the target's label, or to the call of the part it enters. */
+  public void goTo(int target) {
+    goTo(target, target);
   }
 
   /** A jump to {@code target} that carries {@code carry} as the address to go on at, when it is inside the part at the target. */
-  private void goTo(int from, int target, int carry) {
-    int header = structuring.headerFor(from, target);
-    if (header != -1 && !structuring.copy(target, header).isEmpty()) {
-      List<Integer> key = List.of(header, target);
-      copyStarts.computeIfAbsent(key, k -> mm.label()).goto_();
-      return;
-    }
-    int at = header == -1 ? target : header;
-    if (carry != at)
+  private void goTo(int target, int carry) {
+    if (carry != target)
       setNextAddress(carry);
-    if (partEntries.containsKey(at))
-      callPart(partEntries.get(at));
-    else if (getLabel(at) != null)
-      getLabel(at).goto_();
+    if (partEntries.containsKey(target))
+      callPart(partEntries.get(target));
     else
-      throw new IllegalStateException("no label for " + Helper.formatAddress(at) + " (from " + Helper.formatAddress(from) + " to " + Helper.formatAddress(target) + ", carrying " + Helper.formatAddress(carry) + ") in " + routine);
+      Optional.ofNullable(getLabel(target)).orElseThrow(() -> new IllegalStateException("no label for " + Helper.formatAddress(target) + " (at " + Helper.formatAddress(context.pc.read()) + ", carrying " + Helper.formatAddress(carry) + ") in " + routine)).goto_();
   }
 
-  /** The addresses of a part the code outside its family comes in at: its entry when something other than the flow of its parent goes there (a call, a jump, a RET) and what its own method dispatches. */
-  private List<Integer> entriesOf(Routine part) {
+  /** The addresses of this routine or of a part of it that code outside it comes in at, code that goes there by address too: a part's entry when code outside the family, a call or the run time goes there, and what the piece's own method dispatches. */
+  private List<Integer> entriesOf(Routine piece) {
     RoutineManager manager = context.routineManager;
-    List<Integer> entries = new ArrayList<>(manager.entriesFromOutside(part, stackAnalyzer(), context.ancestorJumps()));
-    if (manager.isEnteredAt(part, manager.topParent(part), part.getEntryPoint(), manager.landingsOf(part, stackAnalyzer(), context.ancestorJumps()), manager.callSitesByTarget()))
-      entries.add(0, part.getEntryPoint());
-    return entries;
+    Set<Integer> entries = new LinkedHashSet<>();
+    if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps()), manager.callSitesByTarget()) || context.enteredByAddress().contains(piece.getEntryPoint())))
+      entries.add(piece.getEntryPoint());
+    entries.addAll(manager.entriesFromOutside(piece, stackAnalyzer(), context.ancestorJumps()));
+    (piece == routine ? context.jumpedToFromOutside(routine) : context.jumpedToByAddress()).stream().filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
+    return new ArrayList<>(entries);
   }
 
-  /** The stretch a region's entry runs inside it, run again with the code of the original instructions and the labels of the copy: its jumps inside the stretch stay in the copy, and any other goes where it would from the original. */
-  private void emitCopy(List<Integer> key) {
-    int entry = key.get(1);
-    List<Integer> nodes = Stream.concat(Stream.of(entry), structuring.copy(entry, key.get(0)).stream().filter(node -> node != entry).sorted()).toList();
-    Map<Integer, Integer> originalEmittedAfter = emittedAfter;
-    emittedAfter = new HashMap<>();
-    copyLabels = new HashMap<>();
-    for (int i = 0; i < nodes.size(); i++) {
-      copyLabels.put(nodes.get(i), i == 0 ? copyStarts.get(key) : mm.label());
-      if (i > 0)
-        emittedAfter.put(nodes.get(i - 1), nodes.get(i));
-    }
-    nodes.forEach(node -> generators.get(node).instructionGenerator().run());
-    copyLabels = Map.of();
-    emittedAfter = originalEmittedAfter;
-  }
-
-  /** The entries of a region that are not copied: a part entered there is entered at any of the addresses the method's start dispatches into it. */
-  private void dispatchRegion(int from, ControlFlowStructuring.Region region) {
-    dispatchEntries(from, region.entries().stream().filter(entry -> structuring.copy(entry, region.header()).isEmpty()).flatMap(entry -> partEntries.containsKey(entry) ? Stream.concat(Stream.of(entry), dispatched.stream().filter(partEntries.get(entry)::contains)) : Stream.of(entry)).toList());
-  }
-
-  private void reportEntries(int from, List<Integer> addresses) {
+  private void reportEntries(List<Integer> addresses) {
     RoutineManager manager = context.routineManager;
     MultiValuedMap<Integer, Integer> sites = manager.callSitesByTarget();
+    Set<Integer> entered = manager.entriesFromOutside(routine, stackAnalyzer(), context.ancestorJumps());
     addresses.stream().distinct().forEach(address -> {
       boolean external = manager.externalEntries.contains(address);
       List<Integer> causes = new ArrayList<>();
-      if (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : manager.isEnteredAt(routine, routine, address, Set.of(), sites))
+      if (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : entered.contains(address) || manager.isEnteredAt(routine, address, Set.of(), sites))
         causes.add(1);
       if (landings().contains(address) || routine.getReturnPointsDropped().containsValue(address) || reentries != null && reentries.contains(address))
         causes.add(2);
-      if (structuring.regions().values().stream().anyMatch(region -> region.entries().contains(address)))
-        causes.add(3);
       if (partContaining(address) != null || manager.outlined.containsKey(routine))
         causes.add(4);
-      if (external || context.emulatedTargets.contains(address))
+      if (external || context.emulatedTargets().contains(address))
         causes.add(5);
-      System.out.println("ENTRY " + Helper.formatAddress(routine.getEntryPoint()) + " " + Helper.formatAddress(address) + " cause=" + causes.stream().map(String::valueOf).collect(Collectors.joining(",")) + " tail=" + structuring.tail(address, from));
+      System.out.println("ENTRY " + Helper.formatAddress(routine.getEntryPoint()) + " " + Helper.formatAddress(address) + " cause=" + causes.stream().map(String::valueOf).collect(Collectors.joining(",")));
     });
   }
 
-  /** At the method's start an entry of a region stays pending in nextAddress for the region's header, which dispatches it; only one that no header takes, or that has a copy of its stretch, is taken here. */
-  private void dispatchEntries(int from, List<Integer> addresses) {
+  /** At the method's start each entry from outside is taken once and goes on at its label, or at the call of the part it is in with the address carried. */
+  private void dispatchEntries(List<Integer> addresses) {
     if (Boolean.getBoolean("translation.reportRoutines"))
-      reportEntries(from, addresses);
-    ToIntFunction<Integer> targetOf = address -> Optional.ofNullable(partContaining(address)).map(Routine::getEntryPoint).orElse(address);
-    Map<Integer, Integer> headers = new HashMap<>();
-    addresses.forEach(address -> headers.computeIfAbsent(address, a -> {
-      int target = targetOf.applyAsInt(a), header = from == -1 ? structuring.headerFor(from, target) : -1;
-      return structuring.copy(target, header).isEmpty() ? header : -1;
-    }));
-    List<Integer> cases = addresses.stream().filter(address -> headers.get(address) != routine.getEntryPoint()).toList();
-    java.util.function.IntConsumer enter = address -> goTo(from, targetOf.applyAsInt(address), headers.get(address) == -1 ? address : headers.get(address));
-    if (cases.stream().distinct().count() == 1 && headers.get(cases.get(0)) == -1)
-      mm.invoke("isNextPC", cases.get(0)).ifTrue(() -> enter.accept(cases.get(0)));
+      reportEntries(addresses);
+    java.util.function.IntConsumer enter = address -> goTo(Optional.ofNullable(partContaining(address)).map(Routine::getEntryPoint).orElse(address), address);
+    if (addresses.stream().distinct().count() == 1)
+      mm.invoke("isNextPC", addresses.get(0)).ifTrue(() -> enter.accept(addresses.get(0)));
     else
-      switchOn(mm.field("nextAddress"), cases, address -> {
-        if (headers.get(address) == -1)
-          mm.invoke("isNextPC", address);
+      switchOn(mm.field("nextAddress"), addresses, address -> {
+        mm.invoke("isNextPC", address);
         enter.accept(address);
       });
   }
@@ -995,7 +924,7 @@ public class RoutineBytecodeGenerator {
   /** Goes on at a target once the data left for others was taken: within the method when the target has a label, as a turn of the loop or a jump out of the routine when nothing else of the routine's is on the stack ({@code alone}), else as a call that comes back here, which is when it returns false. */
   private boolean goOnAt(int target, int site, boolean alone) {
     if (getLabel(target) != null)
-      goTo(site, target);
+      goTo(target);
     else if (alone)
       tailJump(target, -1);
     else

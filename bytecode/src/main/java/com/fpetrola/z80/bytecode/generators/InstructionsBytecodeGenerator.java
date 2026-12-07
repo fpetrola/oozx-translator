@@ -379,7 +379,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
         data.forEach(value -> top.ifEq(value, () -> {
           methodMaker.invoke("pop");
           if (routineByteCodeGenerator.getLabel(value) != null)
-            routineByteCodeGenerator.goTo(pcValue, value);
+            routineByteCodeGenerator.goTo(value);
           else
             routineByteCodeGenerator.tailJump(value, pcValue);
         }));
@@ -484,9 +484,8 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
 
     int i = conditionalInstruction.getJumpAddress();
     Label label1 = routineByteCodeGenerator.getLabel(i);
-    int from = routineByteCodeGenerator.context.pc.read();
     if (label1 != null && !routineByteCodeGenerator.virtualPopOnBranch(address))
-      createIfs(conditionalInstruction, () -> routineByteCodeGenerator.goTo(from, i));
+      createIfs(conditionalInstruction, () -> routineByteCodeGenerator.goTo(i));
     else {
       createIfs(conditionalInstruction, () -> {
         if (routineByteCodeGenerator.virtualPopOnBranch(address)) {
@@ -622,7 +621,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
         if (label != null) {
           if (isSimulatedCall)
             methodMaker.invoke("pop");
-          routineByteCodeGenerator.goTo(pcValue1, c);
+          routineByteCodeGenerator.goTo(c);
         } else if (isSimulatedCall) {
           Variable sp = methodMaker.invoke("SP");
           routineByteCodeGenerator.jumpInto(c);

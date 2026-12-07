@@ -13,20 +13,9 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Loops a routine enters in more than one place ("No More Gotos", Yakdan et al., NDSS 2015): each such region keeps one header, and every
- * other entry is reached by a copy of the stretch it runs inside the region or, when that is too big, by going to the header with the
- * structuring variable (nextAddress) set to it, the header dispatching on it.
- */
+/** The flow graph of a routine, with its parts as nodes: the parts to take out of it as called methods, by dominators, and the routine as a part. */
 public class ControlFlowStructuring {
   private final Map<Integer, Set<Integer>> successors = new HashMap<>();
-  /** Header of each region entered in more than one place, with the other entries and the nodes inside; the regions each entry belongs to, outermost first. */
-  private final Map<Integer, Region> regions = new HashMap<>();
-  private final Map<Integer, List<Region>> regionsOfEntry = new HashMap<>();
-  private final Map<List<Integer>, Set<Integer>> copies = new HashMap<>();
-
-  public record Region(int header, Set<Integer> entries, Set<Integer> nodes) {}
-
   private final Set<Integer> nodes = new LinkedHashSet<>(), leaving = new HashSet<>();
   private final Map<Integer, Routine> parts = new TreeMap<>();
   private final List<Integer> roots = new ArrayList<>();
@@ -73,29 +62,12 @@ public class ControlFlowStructuring {
     }
     roots.add(routine.getEntryPoint());
     entries.stream().filter(nodes::contains).filter(at -> at != routine.getEntryPoint()).sorted().forEach(roots::add);
-    structure(new LinkedHashSet<>(nodes), roots, new HashSet<>(roots));
-    chooseCopies();
-  }
-
-  /** The entries to copy, the smallest stretches first: each at most {@code translation.copyBytes}, with no parts (they are called), and all together at most a quarter of the routine (at least 64 bytes), so that the method stays under the JVM's limit. */
-  private void chooseCopies() {
-    int perEntry = Integer.getInteger("translation.copyBytes", 512), room = Math.max(LEAST_COPY_ROOM_BYTES, bytes(nodes) / COPY_ROOM_DIVISOR);
-    List<Map.Entry<List<Integer>, Set<Integer>>> candidates = new ArrayList<>();
-    regions.values().forEach(region -> region.entries().forEach(entry -> candidates.add(Map.entry(List.of(region.header(), entry), stretch(entry, region.header())))));
-    candidates.sort(Comparator.comparingInt(candidate -> bytesToCopy(candidate.getValue())));
-    for (Map.Entry<List<Integer>, Set<Integer>> candidate : candidates) {
-      int size = bytesToCopy(candidate.getValue());
-      if (size <= Math.min(perEntry, room) && candidate.getValue().stream().noneMatch(parts::containsKey)) {
-        room -= size;
-        copies.put(candidate.getKey(), candidate.getValue());
-      }
-    }
   }
 
   /** A part of the routine to take out as a called method: entered only at {@code entry}, it goes on at one of {@code exits} outside it, in the routine or not (its method says which when there is more than one outcome), and {@code leaves} says whether it can end the routine instead with a RET. */
   public record Outline(int entry, Set<Integer> nodes, List<Continuation> exits, boolean leaves) {}
 
-  private static final int LEAST_PART_BYTES = 64, COPY_ROOM_DIVISOR = 4, LEAST_COPY_ROOM_BYTES = 64;
+  private static final int LEAST_PART_BYTES = 64;
 
   /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. A sibling of the routine is in no region: a part that goes there leaves to it. */
   public List<Outline> outlines(int keep) {
@@ -210,28 +182,6 @@ public class ControlFlowStructuring {
     return subtree;
   }
 
-  private void structure(Set<Integer> nodes, List<Integer> roots, Set<Integer> enteredFromOutside) {
-    Map<Integer, Integer> order = preorder(nodes, roots);
-    for (Set<Integer> component : components(nodes, order)) {
-      if (component.size() == 1 && !successors.getOrDefault(component.iterator().next(), Set.of()).contains(component.iterator().next()))
-        continue;
-      Set<Integer> entries = new TreeSet<>(Comparator.comparingInt(order::get));
-      component.stream().filter(at -> enteredFromOutside.contains(at) || roots.contains(at)).forEach(entries::add);
-      nodes.stream().filter(from -> !component.contains(from)).forEach(from -> successors.get(from).stream().filter(component::contains).forEach(entries::add));
-      if (entries.isEmpty())
-        continue;
-      int header = entries.iterator().next();
-      if (entries.size() > 1) {
-        Region region = new Region(header, new LinkedHashSet<>(entries.stream().filter(at -> at != header).toList()), component);
-        regions.put(header, region);
-        region.entries().forEach(entry -> regionsOfEntry.computeIfAbsent(entry, k -> new ArrayList<>()).add(region));
-      }
-      Set<Integer> inner = new LinkedHashSet<>(component);
-      inner.remove(header);
-      structure(inner, successors.get(header).stream().filter(inner::contains).toList(), new HashSet<>(entries));
-    }
-  }
-
   private Map<Integer, Integer> preorder(Set<Integer> nodes, List<Integer> roots) {
     Map<Integer, Integer> order = new HashMap<>();
     Deque<Integer> pending = new ArrayDeque<>();
@@ -249,107 +199,5 @@ public class ControlFlowStructuring {
     }
     nodes.stream().filter(n -> !order.containsKey(n)).forEach(n -> order.put(n, order.size()));
     return order;
-  }
-
-  /** Strongly connected components (Tarjan, iterative) of the subgraph on these nodes. */
-  private List<Set<Integer>> components(Set<Integer> nodes, Map<Integer, Integer> order) {
-    Map<Integer, Integer> index = new HashMap<>(), low = new HashMap<>();
-    Deque<Integer> stack = new ArrayDeque<>();
-    Set<Integer> onStack = new HashSet<>();
-    List<Set<Integer>> result = new ArrayList<>();
-    List<Integer> sorted = nodes.stream().sorted(Comparator.comparingInt(order::get)).toList();
-    for (int start : sorted) {
-      if (index.containsKey(start))
-        continue;
-      Deque<int[]> work = new ArrayDeque<>();
-      work.push(new int[]{start, 0});
-      while (!work.isEmpty()) {
-        int[] frame = work.peek();
-        int node = frame[0];
-        if (frame[1] == 0) {
-          index.put(node, index.size());
-          low.put(node, index.get(node));
-          stack.push(node);
-          onStack.add(node);
-        }
-        List<Integer> next = successors.getOrDefault(node, Set.of()).stream().filter(nodes::contains).toList();
-        if (frame[1] < next.size()) {
-          int to = next.get(frame[1]++);
-          if (!index.containsKey(to))
-            work.push(new int[]{to, 0});
-          else if (onStack.contains(to))
-            low.put(node, Math.min(low.get(node), index.get(to)));
-          continue;
-        }
-        work.pop();
-        if (!work.isEmpty())
-          low.put(work.peek()[0], Math.min(low.get(work.peek()[0]), low.get(node)));
-        if (low.get(node).equals(index.get(node))) {
-          Set<Integer> component = new LinkedHashSet<>();
-          int member;
-          do {
-            member = stack.pop();
-            onStack.remove(member);
-            component.add(member);
-          } while (member != node);
-          result.add(component);
-        }
-      }
-    }
-    return result;
-  }
-
-  /** What to copy to give an entry its own path: what it reaches inside the region of the header {@code stop}; else the loop it is in, or what it reaches that the routine's start does not reach without it. */
-  private Set<Integer> stretch(int at, int stop) {
-    int start = nodeOf(at);
-    Set<Integer> after = reachable(start, stop);
-    if (stop != -1 && regions.containsKey(stop)) {
-      after.add(start);
-      after.retainAll(regions.get(stop).nodes());
-    } else if (after.contains(start))
-      after.removeIf(node -> node != start && !reachable(node, -1).contains(start));
-    else {
-      after.add(start);
-      after.removeAll(reachable(entry, start));
-    }
-    return after;
-  }
-
-  public int tail(int at, int stop) {
-    return bytesToCopy(stretch(at, stop));
-  }
-
-  /** The nodes of the copy that lets the region of the header {@code header} be entered at {@code at} without its dispatch, or none when it is not chosen to be copied. */
-  public Set<Integer> copy(int at, int header) {
-    return copies.getOrDefault(List.of(header, at), Set.of());
-  }
-
-  private int bytesToCopy(Set<Integer> stretch) {
-    return stretch.stream().mapToInt(this::bytesToCopy).sum();
-  }
-
-  private int bytesToCopy(int node) {
-    Routine part = parts.get(node);
-    return part == null ? bytesOf(node) : StateBytecodeGenerator.size(part);
-  }
-
-  private Set<Integer> reachable(int from, int avoiding) {
-    Set<Integer> seen = new HashSet<>();
-    Deque<Integer> pending = new ArrayDeque<>(successors.getOrDefault(from, Set.of()));
-    while (!pending.isEmpty()) {
-      int node = pending.pop();
-      if (node != avoiding && seen.add(node))
-        pending.addAll(successors.getOrDefault(node, Set.of()));
-    }
-    return seen;
-  }
-
-  public Map<Integer, Region> regions() {
-    return regions;
-  }
-
-  /** The header a jump from {@code from} to {@code to} has to go through, or -1 when it can go straight there: that of the outermost region around {@code to} that {@code from} is not in; the header dispatches on to the next one in. */
-  public int headerFor(int from, int to) {
-    return regionsOfEntry.getOrDefault(to, List.of()).stream().filter(region -> !region.nodes().contains(from)).mapToInt(Region::header).findFirst().orElse(-1);
   }
 }

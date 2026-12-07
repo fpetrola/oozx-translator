@@ -1923,21 +1923,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            public void $1_body() {
               if(!this.isNextPC(2)) {
                  this.SP('\\ufc00');
-                 super.B = 5;
-                 this.$7();
-                 if(this.unwinding()) {
-                    return;
-                 }
-              } else {
-                 super.B = 5;
-                 this.$7();
-                 if(this.unwinding()) {
-                    return;
-                 }
               }
 
-              this.$9();
-              super.B = 3;
+              super.B = 5;
+              this.$7();
+              if(!this.unwinding()) {
+                 this.$9();
+                 super.B = 3;
+              }
            }
 
            public void $2() {
