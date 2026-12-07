@@ -303,7 +303,7 @@ public class GameBytecodeCreationTests {
 
   @Test
   public void testTranslateDynamite() {
-    translateRecording("DynamiteDan", "/home/fernando/detodo/spectrum/dynamitedan/dynamitedan.rzx");
+    translateRecording("DynamiteDan", "/home/fernando/detodo/spectrum/rzx/dynamitedan.rzx");
   }
 
   @Ignore
