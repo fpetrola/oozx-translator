@@ -1,10 +1,10 @@
 # Despacho mínimo: que en el Java generado solo quede el despacho por dirección inevitable
 
-> **Status**: Refined — listo para planificar; antes hacen falta las decisiones de Fernando (sección 9)
+> **Status**: En planificación — el plan va en `wiki/plans/despacho-minimo-plan.md`; de la sección 9 están decididas la 1, la 2 y la 4
 > **Created**: 2026-12-06 · **Last Updated**: 2026-12-06
-> **Base**: rama `sirfred-1118-fase3` en `85d687d` (worktree `.claude/worktrees/fase3-fable`). Todavía no está llevada a `sirfred-1118`.
+> **Base**: `sirfred-1118` en `2e7b9cb`: la rama `sirfred-1118-fase3` se llevó por fast-forward el 2026-12-06, y el borrador viejo de 3b-1 del checkout principal quedó en un stash («old 3b-1 draft…»).
 > **Continúa**: `wiki/plans/entradas-sin-despacho-plan.md` (fases 0 a 3 hechas). Las mediciones completas, con su evidencia, están en `wiki/plans/fase3/resumen-3b.md`.
-> **Ojo**: en ese worktree el experimento de la sección 6 está aplicado sin commitear (cuatro archivos de `bytecode/` y `routines/`, el mismo contenido que `variant-blocks.patch`), junto con cambios locales de `GameBytecodeCreationTests.java`. No se commitean.
+> **Ojo**: en el worktree `.claude/worktrees/fase3-fable` el experimento de la sección 6 está aplicado sin commitear (cuatro archivos de `bytecode/` y `routines/`, el mismo contenido que `variant-blocks.patch`), junto con cambios locales de `GameBytecodeCreationTests.java`. No se commitean.
 
 Documento de entrada para Dodo y White Knight. Resume qué es el despacho por dirección, qué se hizo para bajarlo, qué se midió, qué queda y por dónde seguir. No es un plan por fases: eso lo escribe White Knight. Sugerencia: un plan nuevo, `wiki/plans/despacho-minimo-plan.md`, que absorba las fases 4 y 5 pendientes del plan anterior.
 
@@ -300,10 +300,10 @@ Alternativa: P1b antes de P2. Evita tener `keepLandingTasks` de paso, pero deja 
 
 ## 9. Decisiones que son de Fernando
 
-1. **Base del trabajo.** Llevar `sirfred-1118-fase3` a `sirfred-1118` o seguir en la rama. El checkout principal tiene sin commitear un borrador viejo de 3b-1 que la rama reemplaza.
-2. **¿La forma del experimento pasa a ser el diseño del bytecode?** Y si la medición de P2 dice que Fernflower no la descompila: ¿reemplaza igual a la de hoy (se pierde la fuente de los métodos fusionados hasta resolver P8) o conviven un tiempo detrás de propiedades (choca con "nunca una segunda implementación en paralelo")?
+1. **Base del trabajo.** Llevar `sirfred-1118-fase3` a `sirfred-1118` o seguir en la rama. El checkout principal tiene sin commitear un borrador viejo de 3b-1 que la rama reemplaza. **Decidido (2026-12-06):** fast-forward de `sirfred-1118` a `2e7b9cb`; el borrador quedó en un stash.
+2. **¿La forma del experimento pasa a ser el diseño del bytecode?** Y si la medición de P2 dice que Fernflower no la descompila: ¿reemplaza igual a la de hoy (se pierde la fuente de los métodos fusionados hasta resolver P8) o conviven un tiempo detrás de propiedades (choca con "nunca una segunda implementación en paralelo")? **Decidido (2026-12-06):** la reemplaza, con saltos directos (sin regiones ni copias), aunque Fernflower no descompile los métodos fusionados.
 3. **Regla de pila.** P1b como plan propio, o quedarse con `keepLandingTasks`.
-4. **Pista de la fuente.** Cuál de las cuatro opciones de P8, y si "Fernflower descompila todo" sigue siendo condición de cada fase.
+4. **Pista de la fuente.** Cuál de las cuatro opciones de P8, y si "Fernflower descompila todo" sigue siendo condición de cada fase. **Decidido (2026-12-06):** la fuente queda para un plan posterior; ni Fernflower ni el lockstep por fuente son condición de las fases de este plan.
 5. **Variante C ahora**, o esperar a P2.
 6. **Con qué juegos se verifica cada fase** (propuesta en la sección 11).
 7. **Pendientes de limpieza:** la ruta de Dynamite Dan (`testTranslateDynamite`, `translated-games.json` y `nightly/games.txt` apuntan a `dynamitedan/dynamitedan.rzx`; la grabación está en `rzx/dynamitedan.rzx`) y los archivos que cerco reescribió solo en `.cerco/`.
@@ -367,6 +367,9 @@ Decisiones:
 - 2026-12-06 — Fernando define las formas aceptadas del despacho inevitable (sección 1).
 - 2026-12-06 — El experimento de bytecode queda como medición, sin commitear, hasta que Fernando decida.
 - 2026-12-06 — El orden de `codeVariantsAt` se commitea aparte (85d687d).
+- 2026-12-06 — `sirfred-1118-fase3` se lleva a `sirfred-1118` por fast-forward (Fernando).
+- 2026-12-06 — Este plan es solo de bytecode: despacho mínimo para que el código tenga en su mayoría la forma de un programa Java. La fuente va en un plan posterior (Fernando).
+- 2026-12-06 — La forma del experimento reemplaza a la de hoy, con saltos directos (Fernando).
 
 Cementerio (no repetir):
 
