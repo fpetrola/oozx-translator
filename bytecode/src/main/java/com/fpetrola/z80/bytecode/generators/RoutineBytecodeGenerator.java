@@ -844,7 +844,7 @@ public class RoutineBytecodeGenerator {
     addresses.stream().distinct().forEach(address -> {
       boolean external = manager.externalEntries.contains(address);
       List<Integer> causes = new ArrayList<>();
-      if (Stream.concat(manager.callers.get(address).stream(), sites.get(address).stream()).anyMatch(caller -> !routine.contains(caller)) || (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : manager.isEnteredFromOutside(routine, address)))
+      if (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : manager.isEnteredAt(routine, routine, address, Set.of(), sites))
         causes.add(1);
       if (landings().contains(address) || routine.getReturnPointsDropped().containsValue(address) || reentries != null && reentries.contains(address))
         causes.add(2);

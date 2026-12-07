@@ -4485,6 +4485,50 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aCallFromATaskToItselfEntersTheLoopAtTheTask() {
+    String java = withoutTiming(translate(listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  78  LD A, B
+        8102  FE 06  CP A, 0x06
+        8104  D0  RET NC
+        8105  7A  LD A, D
+        8106  B7  OR A, A
+        8107  C0  RET NZ
+        8108  14  INC D
+        8109  CD 05 81  CALL 0x8105
+        810C  15  DEC D
+        810D  1C  INC E
+        810E  C3 00 81  JP 0x8100
+        """)));
+    Assert.assertTrue(routines(), routineManager.outlined.containsKey(routineManager.findRoutineAt(0x8105)));
+    Assert.assertTrue(java, java.contains("isNextPC(0x8105)"));
+    Assert.assertEquals(5, endValue("E"));
+  }
+
+  @Test
+  public void anRstToTheMiddleOfItsOwnRoutineEntersItThere() {
+    String java = withoutTiming(translate(listing("""
+        8000  CD 26 00  CALL 0x0026
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        0026  0E 00  LD C, 0x00
+        0028  0C  INC C
+        0029  79  LD A, C
+        002A  FE 02  CP A, 0x02
+        002C  D0  RET NC
+        002D  EF  RST
+        002E  14  INC D
+        002F  C9  RET
+        """)));
+    Assert.assertEquals("26 8000", routines());
+    Assert.assertTrue(java, java.contains("isNextPC(0x0028)"));
+    Assert.assertEquals(2, endValue("C"));
+  }
+
+  @Test
   public void aDispatchingRetOfALoopTakesTheHandlerTheHeadPushedAndGoesOnAtItAsAnExit() {
     // Target: Skool Daze 6254/629F: the main loop plants itself (LD BC,6254; PUSH BC; here HL), pushes a character's handler (PUSH DE) and jumps to a bare RET at 629F that other code jumps to as well; the handler's own RET takes the planted 6254. Folded, the RET at 629F is a part: it must pop and go on at the handler as an exit of the loop, only among the handlers it was seen going to (the push site also pushed data: 0, 102, 124...), with the emulator for the rest; and 63D1 is also where a CALL returns, which must not hide it
     String java = translate(listing("""
