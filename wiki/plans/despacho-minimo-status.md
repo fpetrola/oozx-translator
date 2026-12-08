@@ -1,10 +1,17 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — fix previo a la fase 2
+- **Current Phase**: Implementation — Fase 3 en curso
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 1 aprobada (Queen of Hearts, dos vueltas) y verificada en `runs/dm-f1-c`: pasan los 8 juegos, Sir Fred M1 583 → 124, Emlyn 318 → 131. Cierre en `despacho-minimo-phase-1-complete.md`.
-- **Next Action**: `fix` de las direcciones sin despacho (`0x78FC` en Sir Fred, `0xFD20` en Emlyn) y la fase 2.
+- **Last Action**: fase 2 aprobada (Queen of Hearts, dos vueltas) y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f2-e`, `dm-f2-f`); Emlyn M1 131 → 93; `$BA29_body` 33.588 bytes con 2 `goto_w` (riesgo cojen, fase 4). Cierre en `despacho-minimo-phase-2-complete.md`.
+- **Next Action**: fase 3 (ciclos enteros en la cabeza).
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
+
+## Pendientes anotados (fuera de las fases)
+
+- `RoutineManager.spanOf` busca con la dirección reubicada: un `CALL` con datos en una copia de región deja un hueco en la rutina. Hoy no se ve; si se toca, solo para copias de región, y con un ayudante común a `ranInTheRecording` e `isCode`.
+- En copias de banco todo byte es código: un `CALL` con datos en otro banco decodificaría los datos. Se podría derivar de `BankedCode.instructions`.
+- La regla de entradas a la ROM marca como entrada el destino de un `JP (HL)` interno de la ROM (por ejemplo el despacho de la calculadora). Inocuo, ya existía.
+- La calculadora de la ROM traducida (`RST 28`) diverge en `3363` en un test sintético en otro banco. Sin investigar.
 
 ## Decisiones tomadas
 
@@ -22,8 +29,8 @@
 |---|---|---|
 | 0 | Línea de base de los 32 juegos (→ parada 1) | ✅ Commiteada (f43413e) |
 | 1 | Saltos directos: fuera regiones y copias | ✅ Aprobada y commiteada |
-| 2 | Tramos rectos como regla de corte | ⬜ Pendiente |
-| 3 | Ciclos enteros en la cabeza, con la condición prudente | ⬜ Pendiente |
+| 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
+| 3 | Ciclos enteros en la cabeza, con la condición prudente | 🔄 En curso: implementando |
 | 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ⬜ Pendiente |
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ⬜ Pendiente |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |

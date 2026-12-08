@@ -540,7 +540,7 @@ public class RoutineManager {
     instructions.forEach((address, instruction) -> {
       Routine from = findRoutineAt(address);
       if (from != null)
-        goesOnAt(address, from, stackAnalyzer, withCalls).forEach(target -> edge.accept(outlined.containsKey(from) && topParent(from) != topParent(routineGoneOnAt(target)) ? topParent(from) : from, target));
+        goesOnAt(address, from, stackAnalyzer, withCalls).forEach(target -> edge.accept(!withCalls && outlined.containsKey(from) && topParent(from) != topParent(routineGoneOnAt(target)) ? topParent(from) : from, target));
     });
   }
 
@@ -592,7 +592,7 @@ public class RoutineManager {
     return !(getInstructionAt(callAddress) instanceof Call call && isCode(call.getJumpAddress()) && !routine.contains(call.getJumpAddress()));
   }
 
-  /** The addresses of the routine, other than its entry, that code outside it comes in at: {@link #isEnteredAt} (from outside its owner's family, a landing, or any CALL or RST, since in Java a call enters the method again), or a jump from outside its own code (from its parts too); what its method dispatches and what its parent forwards to it. */
+  /** The addresses of the routine, other than its entry, that code outside it comes in at: {@link #isEnteredAt} (from outside its owner's family, a landing, or any CALL or RST, since in Java a call enters the method again), or a jump from outside it and its own parts; what its method dispatches and what its parent forwards to it. */
   public java.util.Set<Integer> entriesFromOutside(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
     java.util.Set<Integer> landings = landingsOf(routine, stackAnalyzer, ancestorJumps);
     MultiValuedMap<Integer, Integer> sites = callSitesByTarget();
@@ -609,7 +609,7 @@ public class RoutineManager {
       if (fixedJumpTarget(instruction) != -1)
         candidates.add(fixedJumpTarget(instruction));
     });
-    candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || getInstructionAt(address) == null || !isEnteredAt(routine, address, landings, sites) && callers.get(address).stream().allMatch(routine::contains));
+    candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || getInstructionAt(address) == null || !isEnteredAt(routine, address, landings, sites) && callers.get(address).stream().allMatch(caller -> owns(routine, caller)));
     return candidates;
   }
 

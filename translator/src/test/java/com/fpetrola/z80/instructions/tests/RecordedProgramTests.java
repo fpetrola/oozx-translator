@@ -106,6 +106,21 @@ public class RecordedProgramTests {
 
   private String translate(int[]... chunks) {
     explore(chunks);
+    return generated();
+  }
+
+  /** The translation after the JVM rejected the methods of the routines at {@code entries}, one generation each: the next one keeps the plan of the first and cuts that routine by dominators. */
+  private String translateRejecting(List<Integer> entries, int[]... chunks) {
+    explore(chunks);
+    for (int entry : entries) {
+      com.fpetrola.z80.bytecode.generators.StateBytecodeGenerator rejected = new com.fpetrola.z80.bytecode.generators.StateBytecodeGenerator("Program", routineManager, base.getState(), true, MiniZX.class, SpectrumApplication.class, base.symbolicExecutionAdapter, image, null);
+      rejected.getBytecode();
+      Assert.assertTrue(routines(), rejected.splitRoutineAt(entry));
+    }
+    return generated();
+  }
+
+  private String generated() {
     String java = base.generateAndDecompile(image, routineManager.getRoutines(), ".", "Program", base.symbolicExecutionAdapter);
     if (Boolean.getBoolean("translation.printJava"))
       System.err.println("JAVA<<" + withoutTiming(java) + ">>JAVA");
@@ -214,6 +229,10 @@ public class RecordedProgramTests {
       else
         return next;
     return next;
+  }
+
+  private static int bytes(Routine routine) {
+    return routine.getBlocks().stream().mapToInt(block -> block.getRangeHandler().getEndAddress() - block.getRangeHandler().getStartAddress() + 1).sum();
   }
 
   private String routines() {
@@ -963,7 +982,12 @@ public class RecordedProgramTests {
               }
 
               while(true) {
-                 switch(this.$7C77()) {
+                 int var2 = this.$7C77();
+                 if(this.unwinding()) {
+                    return;
+                 }
+
+                 switch(var2) {
                  case 0:
                     var1 = this.$7C3E();
                     if(this.unwinding()) {
@@ -1146,7 +1170,12 @@ public class RecordedProgramTests {
               }
 
               while(true) {
-                 switch(this.$F36E()) {
+                 int var2 = this.$F36E();
+                 if(this.unwinding()) {
+                    return;
+                 }
+
+                 switch(var2) {
                  case 0:
                     var1 = this.$F280();
                     if(this.unwinding()) {
@@ -1635,7 +1664,7 @@ public class RecordedProgramTests {
   @Test
   public void aPartOfALoopBodyThatBreaksOrContinuesReportsWhichToTheLoop() {
     int[] first = IntStream.range(0, 400).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray(), second = IntStream.range(0, 300).flatMap(i -> i % 20 == 19 ? IntStream.of(0xCA, 0x0D, 0x80) : IntStream.of(0x32, 0x03, 0x90)).toArray();
-    translateWithMethodBytes(1500, with(listing("""
+    translateWith("translation.methodBytes", 4000, () -> translateRejecting(List.of(0x8000), with(listing("""
         8000  3A 00 90  LD A, (0x9000)
         8003  3C  INC A
         8004  32 00 90  LD (0x9000), A
@@ -1648,10 +1677,9 @@ public class RecordedProgramTests {
         84C3  E6 01  AND A, 0x01
         84C5  CA 00 80  JP Z, 0x8000
         8850  C3 00 80  JP 0x8000
-        """), at(0x800E, first), at(0x84C8, second)));
+        """), at(0x800E, first), at(0x84C8, second))));
     Routine routine = routineManager.findRoutineAt(0x8000);
-    Assert.assertEquals(1, routineManager.outlined.size());
-    RoutineManager.Outlined part = routineManager.outlined.values().iterator().next();
+    RoutineManager.Outlined part = routineManager.outlined.get(routineManager.findRoutineAt(0x84C5));
     Assert.assertEquals(routine, part.parent());
     Assert.assertEquals(Set.of(0x800D, 0x8000), part.exits().stream().map(RoutineManager.Outlined.Continuation::to).collect(Collectors.toSet()));
     Assert.assertFalse(part.leaves());
@@ -4626,7 +4654,7 @@ public class RecordedProgramTests {
 
   @Test
   public void aJumpNeverTakenIntoTheMiddleOfAnInstructionOfAJumpCycleMemberIsNotTranslated() {
-    String java = withoutTiming(translateWithMethodBytes(8, listing("""
+    String java = withoutTiming(translateRejecting(List.of(0x8100), listing("""
         8000  CD 00 81  CALL 0x8100
         8003  76  HALT
         8004  18 FD  JR 0x8003
@@ -4644,10 +4672,11 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aPartEntryOnlyItsParentJumpsToThroughARegisterIsDispatchedForTheRunTime() {
+  public void whereAJumpThroughARegisterGoesStaysInTheRoutineAndTheStraightRunAfterItIsAPart() {
     String java = withoutTiming(translateWithMethodBytes(65, at(0x8000, 0x21, 0x10, 0x80, 0xE9), at(0x8010, IntStream.concat(IntStream.generate(() -> 0x3C).limit(62), IntStream.of(0x76, 0x18, 0xFD)).toArray())));
-    Assert.assertTrue(routines(), routineManager.outlined.containsKey(routineManager.findRoutineAt(0x8010)) && routineManager.findRoutineAt(0x8010).getEntryPoint() == 0x8010);
-    Assert.assertTrue(java, java.contains("isNextPC(0x8010)"));
+    Assert.assertEquals(routines(), routineManager.findRoutineAt(0x8000), routineManager.findRoutineAt(0x8010));
+    Assert.assertTrue(routines(), routineManager.outlined.containsKey(routineManager.findRoutineAt(0x8011)));
+    Assert.assertFalse(java, java.contains("isNextPC(0x8010)"));
     Assert.assertEquals(62, endValue("A"));
   }
 
@@ -5565,8 +5594,9 @@ public class RecordedProgramTests {
   @Test
   public void aRetRightAfterThePopOfItsReturnTakesWhatItsCallerPushedForItAlsoFromAnotherMethod() {
     // Sir Fred 92A6 (frame 6548): PUSH HL (8206); CALL 85F6; POP HL, and 85F6 ends with 8644 POP BC; 8645 RET, which drops the call and goes on at the pushed 8206; the call is in one task of the main loop and the RET in another (here a part cut by size), so the caller caught the unwinding at a RET without a label, took it for a plain return and left the loop with the word still on the stack
-    translateWithMethodBytes(70, with(listing("""
-        8000  CD 10 80  CALL 0x8010
+    // the 64 INC D at 8060 put the loop in a routine it does not start, over twice the loop's size, so when the JVM rejects it the dominators take the loop out as a part (straight runs never would: the call at 8051 has a catch point)
+    translateRejecting(List.of(0x8010), with(listing("""
+        8000  CD 60 80  CALL 0x8060
         8003  76  HALT
         8004  18 FD  JR 0x8003
         8010  04  INC B
@@ -5584,7 +5614,7 @@ public class RecordedProgramTests {
         8101  C8  RET Z
         8102  DD E1  POP IX
         8104  C9  RET
-        """), at(0x8017, IntStream.range(0, 18).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray())));
+        """), at(0x8017, IntStream.range(0, 18).flatMap(i -> IntStream.of(0x32, 0x02, 0x90)).toArray()), at(0x8060, IntStream.concat(IntStream.range(0, 64).map(i -> 0x14), IntStream.of(0xC3, 0x10, 0x80)).toArray())));
     Assert.assertEquals(0x0602, endValue("BC"));
     Assert.assertEquals(RoutineManager.Exit.DISPATCH, routineManager.exitOf(0x8104, stackAnalyzer).kind());
     Assert.assertNotEquals(routineManager.findRoutineAt(0x8051), routineManager.findRoutineAt(0x8104));
@@ -8145,7 +8175,7 @@ public class RecordedProgramTests {
   public void aTaskOfALoopCutIntoPartsStaysAPart() {
     int[] incrementsOfEAndJrTo810A = IntStream.concat(IntStream.generate(() -> 0x1C).limit(98), IntStream.of(0x18, 0x98)).toArray();
     translateWithMethodBytes(70, with(listing(LOOP_WITH_A_TASK_ONLY_ITS_HEAD_GOES_TO), at(0x810E, incrementsOfEAndJrTo810A)));
-    Assert.assertEquals("8000 8100 810A 810E 812C 8200", routines());
+    Assert.assertEquals("8000 8100 810A 810E 810F 8200", routines());
   }
 
   @Test
@@ -9004,7 +9034,7 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aRoutineTooLargeForOneJavaMethodIsCutIntoPartsOfAtMostThatSizeCalledOneAfterTheOther() {
+  public void aRoutineTooLargeForOneJavaMethodCallsItsStraightRunsOneAfterTheOther() {
     int[] first = new int[1 + 2000 + 3], second = new int[1 + 2000 + 5];
     first[0] = START;
     Arrays.fill(first, 1, 2001, 0x3C);
@@ -9012,17 +9042,161 @@ public class RecordedProgramTests {
     second[0] = 0x8800;
     Arrays.fill(second, 1, 2001, 0x3C);
     System.arraycopy(new int[]{0x06, 0x01, 0x76, 0x18, 0xFD}, 0, second, 2001, 5);
-    translateWithMethodBytes(1500, first, second);
+    translate(first, second);
     Routine routine = routineManager.findRoutineAt(START);
-    Assert.assertEquals(routines(), 2, routineManager.outlined.size());
-    Assert.assertTrue(routineManager.outlined.values().stream().allMatch(part -> part.parent() == routine && part.exits().size() <= 1 && !part.leaves()));
+    Assert.assertEquals(routines(), 11, routineManager.outlined.size());
+    Assert.assertTrue(routines(), routineManager.outlined.entrySet().stream().allMatch(part -> part.getValue().parent() == routine && part.getValue().exits().size() == 1 && !part.getValue().leaves() && bytes(part.getKey()) <= 400));
     Assert.assertEquals(Set.of(), routineManager.routinesInJumpCycles(stackAnalyzer));
+  }
+
+  @Test
+  public void theStraightRunsOfARoutineTooLargeForOneMethodAreMethodsItCallsInPlace() {
+    String java = withoutTiming(translateWithMethodBytes(20, listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  E6 01  AND A, 0x01
+        8009  28 06  JR Z, 0x8011
+        800B  04  INC B
+        800C  04  INC B
+        800D  04  INC B
+        800E  04  INC B
+        800F  18 04  JR 0x8015
+        8011  0C  INC C
+        8012  0C  INC C
+        8013  0C  INC C
+        8014  0C  INC C
+        8015  3A 00 90  LD A, (0x9000)
+        8018  FE 04  CP A, 0x04
+        801A  20 E4  JR NZ, 0x8000
+        801C  76  HALT
+        801D  18 FD  JR 0x801C
+        """)));
+    Assert.assertEquals(routines(), "8000 8003 800B 8011 8015", routines());
+    Assert.assertTrue(routines(), routineManager.outlined.values().stream().allMatch(part -> part.exits().size() == 1 && !part.leaves()));
+    Assert.assertTrue(java, java.contains("   public void $800B() {") && java.contains("         this.$800B();\n"));
+    Assert.assertFalse(java, java.contains("switch") || java.contains("isNextPC") || java.contains("setNextAddress"));
+  }
+
+  @Test
+  public void aStraightRunOfTwoBytesStaysInTheRoutineAndOneOverFourHundredIsTakenOutInPieces() {
+    translateWithMethodBytes(100, with(listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  FE 03  CP A, 0x03
+        8009  CA D6 81  JP Z, 0x81D6
+        800C  04  INC B
+        800D  0C  INC C
+        800E  C2 00 80  JP NZ, 0x8000
+        81D3  C3 00 80  JP 0x8000
+        81D6  76  HALT
+        81D7  18 FD  JR 0x81D6
+        """), at(0x8011, IntStream.range(0, 450).map(i -> 0x14).toArray())));
+    Routine routine = routineManager.findRoutineAt(0x8000);
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x800C));
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x800D));
+    Routine first = routineManager.findRoutineAt(0x8011), last = routineManager.findRoutineAt(0x81D3);
+    Assert.assertNotEquals(routines(), first, last);
+    Assert.assertTrue(routines(), routineManager.outlined.containsKey(first) && routineManager.outlined.containsKey(last));
+    Assert.assertTrue(routines(), routineManager.outlined.keySet().stream().allMatch(part -> bytes(part) <= 400));
+  }
+
+  @Test
+  public void aStraightRunThatOnlyJumpsOrGoesBackToItsStartStaysInTheRoutine() {
+    translateWithMethodBytes(5, listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  FE 03  CP A, 0x03
+        8009  28 05  JR Z, 0x8010
+        800B  C3 00 80  JP 0x8000
+        8010  76  HALT
+        8011  18 FD  JR 0x8010
+        """));
+    Routine routine = routineManager.findRoutineAt(0x8000);
+    Assert.assertEquals(routines(), "8000 8003", routines());
+    Assert.assertEquals(routines(), List.of(new RoutineManager.Outlined.Continuation(0x8009, 0x8007)), routineManager.outlined.get(routineManager.findRoutineAt(0x8003)).exits());
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x800B));
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x8011));
+  }
+
+  @Test
+  public void whatRemainsOfARoutineAfterItsStraightRunsIsCutByDominatorsWhenTheJvmRejectsIt() {
+    int[] cases = IntStream.range(0, 320).flatMap(i -> IntStream.of(0xFE, 255 - i % 256, 0xCA, 0x4D, 0x86)).toArray();
+    translateRejecting(List.of(0x8000), with(listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  04  INC B
+        8008  0C  INC C
+        8009  14  INC D
+        864A  C3 00 80  JP 0x8000
+        864D  76  HALT
+        864E  18 FD  JR 0x864D
+        """), at(0x800A, cases)));
+    Routine routine = routineManager.findRoutineAt(0x8000);
+    Assert.assertEquals(routines(), routine, routineManager.outlined.get(routineManager.findRoutineAt(0x8003)).parent());
+    Assert.assertTrue(routines(), routineManager.outlined.keySet().stream().anyMatch(part -> part.getEntryPoint() > 0x800A && part.getEntryPoint() < 0x864A));
+  }
+
+  @Test
+  public void anInstructionJumpedIntoInTheMiddleOfItsOperandAndTheOneItSteppedOnStayInTheRoutine() {
+    translateWithMethodBytes(10, listing("""
+        8000  3A 00 90  LD A, (0x9000)
+        8003  3C  INC A
+        8004  32 00 90  LD (0x9000), A
+        8007  FE 02  CP A, 0x02
+        8009  28 02  JR Z, 0x800D
+        800B  04  INC B
+        800C  DD 21 0C 0C  LD IX, 0x0C0C
+        800D  21 0C 0C  LD HL, 0x0C0C
+        8010  14  INC D
+        8011  14  INC D
+        8012  14  INC D
+        8013  FE 03  CP A, 0x03
+        8015  20 E9  JR NZ, 0x8000
+        8017  76  HALT
+        8018  18 FD  JR 0x8017
+        """));
+    Routine routine = routineManager.findRoutineAt(0x8000);
+    Assert.assertFalse(routines(), routineManager.outlined.isEmpty());
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x800C));
+    Assert.assertEquals(routines(), routine, routineManager.findRoutineAt(0x800D));
+    Assert.assertTrue(routines(), routineManager.outlined.keySet().stream().allMatch(part -> bytes(part) > 0));
+  }
+
+  @Test
+  public void aRoutineChecksForAnUnwindingAfterCallingAStraightRunWithACallThatMayUnwind() {
+    // 8200 goes on through a register, so it may unwind: the part with the call at 8102 ends then, and the routine must not go on at the part's exit with the unwinding pending
+    String java = translateWithMethodBytes(5, listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  0C  INC C
+        8102  CD 00 82  CALL 0x8200
+        8105  14  INC D
+        8106  14  INC D
+        8107  14  INC D
+        8108  78  LD A, B
+        8109  FE 03  CP A, 0x03
+        810B  20 F3  JR NZ, 0x8100
+        810D  C9  RET
+        8200  21 06 82  LD HL, 0x8206
+        8203  E9  JP 0x0000
+        8206  1C  INC E
+        8207  C9  RET
+        """));
+    Assert.assertEquals(routines(), routineManager.findRoutineAt(0x8100), routineManager.outlined.get(routineManager.findRoutineAt(0x8102)).parent());
+    org.objectweb.asm.tree.AbstractInsnNode part = Arrays.stream(translatedMethods().get("$8100").instructions.toArray()).filter(instruction -> calls(instruction, "$8101")).findFirst().orElseThrow();
+    Assert.assertTrue(java, calls(executedAfter(part), "unwinding"));
   }
 
   @Test
   public void aPartWithOneExitIsTakenOutBeforeABiggerOneWithTwo() {
     int[] chain = IntStream.range(0, 100).map(i -> 0x0C).toArray(), bigger = IntStream.range(0, 110).map(i -> 0x04).toArray();
-    String java = translateWithMethodBytes(150, with(listing("""
+    String java = translateRejecting(List.of(0x8000), with(listing("""
         8000  3A 00 90  LD A, (0x9000)
         8003  3C  INC A
         8004  32 00 90  LD (0x9000), A
@@ -9037,9 +9211,10 @@ public class RecordedProgramTests {
         816E  C2 70 80  JP NZ, 0x8070
         8171  C3 90 80  JP 0x8090
         """), at(0x800C, chain), at(0x8100, bigger)));
-    RoutineManager.Outlined part = routineManager.outlined.values().iterator().next();
-    Assert.assertEquals(routines(), 1, routineManager.outlined.size());
-    Assert.assertEquals(1, part.exits().size());
+    List<RoutineManager.Outlined> parts = List.copyOf(routineManager.outlined.values());
+    Assert.assertEquals(routines(), 0x800C, routineManager.outlined.keySet().iterator().next().getEntryPoint());
+    Assert.assertEquals(routines(), 1, parts.get(0).exits().size());
+    Assert.assertTrue(routines(), parts.stream().skip(1).allMatch(RoutineManager.Outlined::reports));
     Assert.assertFalse(java, java.contains("setNextAddress"));
   }
 
@@ -9058,8 +9233,9 @@ public class RecordedProgramTests {
   @Test
   public void theReturnOfACallAPartWentOutThroughIsDispatchedOnceAtTheStartOfItsLoop() {
     // Emlyn BA29 (C08E): the body's start dispatches the return of a call one of its parts went out through straight into the main loop
+    // the INC E at 810A and INC D at 814F give the loop regions of at least 64 bytes, so when the JVM rejects 8100 the dominators take the call at 8148 out as a part (straight runs never would: it has a catch point)
     ignoresMemory(0x8215, 0x8215);
-    String java = withoutTiming(translateWithMethodBytes(66, with(listing("""
+    String java = withoutTiming(translateRejecting(List.of(0x8100), with(listing("""
         8000  CD 00 81  CALL 0x8100
         8003  76  HALT
         8004  18 FD  JR 0x8003
@@ -9072,7 +9248,7 @@ public class RecordedProgramTests {
         8148  CD 00 82  CALL 0x8200
         814B  0C  INC C
         814C  CD 00 82  CALL 0x8200
-        814F  C3 00 81  JP 0x8100
+        8197  C3 00 81  JP 0x8100
         8200  78  LD A, B
         8201  FE 03  CP A, 0x03
         8203  C0  RET NZ
@@ -9083,7 +9259,7 @@ public class RecordedProgramTests {
         820E  C3 14 82  JP 0x8214
         8214  31 00 00  LD SP, 0x0000
         8217  C9  RET
-        """), at(0x810A, IntStream.range(0, 62).map(i -> 0x1C).toArray()))));
+        """), at(0x810A, IntStream.range(0, 62).map(i -> 0x1C).toArray()), at(0x814F, IntStream.range(0, 72).map(i -> 0x14).toArray()))));
     Routine loop = routineManager.findRoutineAt(0x8100);
     Assert.assertEquals(routines(), loop, routineManager.outlined.get(routineManager.findRoutineAt(0x8148)).parent());
     Assert.assertEquals(Set.of(0x814B), routineManager.returnsOfCallsInTakenByNonLocalReturns(loop, stackAnalyzer, true));
@@ -9096,7 +9272,7 @@ public class RecordedProgramTests {
   public void aPartOfAPartThatGoesOnAtASiblingOfItsParentReturnsThere() {
     // Emlyn BA29: only C673, a part of BA29, goes to D2A0, another part; the JVM rejected $C673, it was cut again, and its part CCC1 took D2A0 as its own instead of leaving to it: it got there by calling the head from inside itself, once more every turn of the game loop (StackOverflowError at frame 19509)
     maxSteps = 12000;
-    translateWithMethodBytes(1618, with(listing("""
+    translateWith("translation.methodBytes", 2000, () -> translateRejecting(List.of(0x8000, 0x8303), with(listing("""
         8000  06 06  LD B, 0x06
         8002  05  DEC B
         8003  CA 54 86  JP Z, 0x8654
@@ -9108,8 +9284,8 @@ public class RecordedProgramTests {
         8654  76  HALT
         8655  18 FD  JR 0x8654
         9042  C3 02 80  JP 0x8002
-        """), at(0x800B, IntStream.range(0, 1600).map(i -> 0x3C).toArray()), at(0x9000, IntStream.range(0, 66).map(i -> 0x0C).toArray())));
-    Routine cutAgain = routineManager.findRoutineAt(0x800B), piece = routineManager.findRoutineAt(0x864B), sibling = routineManager.findRoutineAt(0x9000);
+        """), at(0x800B, IntStream.range(0, 1600).map(i -> 0x3C).toArray()), at(0x9000, IntStream.range(0, 66).map(i -> 0x0C).toArray()))));
+    Routine cutAgain = routineManager.findRoutineAt(0x8303), piece = routineManager.findRoutineAt(0x864B), sibling = routineManager.findRoutineAt(0x9000);
     Assert.assertEquals(routines(), routineManager.outlined.get(sibling).parent(), routineManager.outlined.get(cutAgain).parent());
     Assert.assertEquals(routines(), cutAgain, routineManager.outlined.get(piece).parent());
     Assert.assertTrue(routines(), routineManager.outlined.get(piece).exits().stream().anyMatch(exit -> exit.to() == 0x9000));

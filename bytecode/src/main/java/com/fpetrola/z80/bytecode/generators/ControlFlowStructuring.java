@@ -11,9 +11,10 @@ import org.apache.commons.collections4.MultiValuedMap;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-/** The flow graph of a routine, with its parts as nodes: the parts to take out of it as called methods, by dominators, and the routine as a part. */
+/** The flow graph of a routine, with its parts as nodes: the parts to take out of it as called methods, its straight runs or by dominators, and the routine as a part. */
 public class ControlFlowStructuring {
   private final Map<Integer, Set<Integer>> successors = new HashMap<>();
   private final Set<Integer> nodes = new LinkedHashSet<>(), leaving = new HashSet<>();
@@ -21,11 +22,13 @@ public class ControlFlowStructuring {
   private final List<Integer> roots = new ArrayList<>();
   /** Where each node goes on outside the routine, and where the calls in it come back to when a return unwinds to this routine. */
   private final Map<Integer, Set<Integer>> outside = new HashMap<>();
+  /** Where each node that goes on at one place, not through a register, goes, an unwinding aside. */
+  private final Map<Integer, Integer> onlyNext = new HashMap<>();
   private final MultiValuedMap<Integer, Integer> catchPoints;
   private final RoutineManager routineManager;
   private final int entry;
 
-  /** The nodes go on where {@link RoutineManager#goesOnAt} says, and at the catch points of their calls; the parts of the routine are nodes of their own that go on where the part does, and the siblings of a part are nodes where it ends (the head runs the loop among them); a node that calls, or goes on outside the routine at, an address where {@code unwindsAt} (an unwinding can come back from there) also goes on at the {@code landings}, where it comes back into the routine. */
+  /** The nodes go on where {@link RoutineManager#goesOnAt} says, and at the catch points of their calls; the parts of the routine are nodes of their own that go on where the part does, and the siblings of a part are nodes where it ends (the head runs the loop among them); a node that calls, or goes on outside the routine at, an address where {@code unwindsAt} (an unwinding can come back from there) also goes on at the {@code landings}, where it comes back into the routine. The {@code entries} and where a jump through a register or a RET goes are roots: no part is entered there. */
   public ControlFlowStructuring(Routine routine, RoutineManager routineManager, Collection<Integer> entries, StackAnalyzer stackAnalyzer, Collection<Integer> landings, Predicate<Integer> unwindsAt) {
     this.routineManager = routineManager;
     entry = routine.getEntryPoint();
@@ -55,21 +58,49 @@ public class ControlFlowStructuring {
         next.addAll(catchPoints.get(node));
         unwinds = routineManager.getInstructionAt(node) instanceof Call call ? unwindsAt.test(call.getJumpAddress()) : next.stream().anyMatch(to -> !nodes.contains(nodeOf(to)) && unwindsAt.test(to));
       }
+      if (next.size() == 1 && (next.contains(routineManager.continuation(node, stackAnalyzer)) || next.contains(RoutineManager.fixedJumpTarget(routineManager.getInstructionAt(node)))))
+        onlyNext.put(node, next.iterator().next());
       if (unwinds)
         next.addAll(landings);
       next.stream().filter(to -> !nodes.contains(to)).forEach(to -> outside.computeIfAbsent(node, k -> new LinkedHashSet<>()).add(to));
       successors.put(node, next.stream().map(this::nodeOf).filter(nodes::contains).collect(Collectors.toCollection(LinkedHashSet::new)));
     }
     roots.add(routine.getEntryPoint());
-    entries.stream().filter(nodes::contains).filter(at -> at != routine.getEntryPoint()).sorted().forEach(roots::add);
+    Stream.concat(entries.stream(), stackAnalyzer.dynamicInvocation.values().stream()).filter(nodes::contains).filter(at -> at != routine.getEntryPoint()).distinct().sorted().forEach(roots::add);
   }
 
   /** A part of the routine to take out as a called method: entered only at {@code entry}, it goes on at one of {@code exits} outside it, in the routine or not (its method says which when there is more than one outcome), and {@code leaves} says whether it can end the routine instead with a RET. */
   public record Outline(int entry, Set<Integer> nodes, List<Continuation> exits, boolean leaves) {}
 
-  private static final int LEAST_PART_BYTES = 64;
+  private static final int LEAST_PART_BYTES = 64, LEAST_RUN_BYTES = 3, MOST_RUN_BYTES = 400;
 
-  /** Parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as entered from the parent, which dispatches it. A sibling of the routine is in no region: a part that goes there leaves to it. */
+  /** The straight runs of the routine as parts of one exit, in pieces of at most {@link #MOST_RUN_BYTES}: instructions that only go on at the next one, which nothing else comes into; no root, RET, jump through a register, instruction that goes on outside the routine, or one that shares a byte with another or with where a jump goes. A jump that ends a run does not count for {@link #LEAST_RUN_BYTES}, so no part only forwards, and a run that goes back to its own start stays. A call that may unwind stays in its run: the routine handles the unwinding after the part's call, as after any call. */
+  public List<Outline> straightRuns() {
+    Map<Integer, Long> comingIn = successors.values().stream().flatMap(Set::stream).collect(Collectors.groupingBy(node -> node, Collectors.counting()));
+    Set<Integer> overlapped = new HashSet<>(), targets = Stream.concat(nodes.stream(), outside.values().stream().flatMap(Set::stream)).collect(Collectors.toSet());
+    nodes.forEach(node -> IntStream.range(node + 1, node + bytesOf(node)).filter(targets::contains).forEach(inside -> overlapped.addAll(List.of(node, inside))));
+    Predicate<Integer> straight = node -> onlyNext.containsKey(node) && !parts.containsKey(node) && !roots.contains(node) && !overlapped.contains(node) && !outside.containsKey(node) && !exitsOf(node, Set.of(node)).leaves();
+    Map<Integer, Integer> following = new HashMap<>();
+    nodes.stream().filter(straight).filter(node -> straight.test(onlyNext.get(node)) && comingIn.get(onlyNext.get(node)) == 1).forEach(node -> following.put(node, onlyNext.get(node)));
+    List<Outline> runs = new ArrayList<>();
+    Set<Integer> inner = new HashSet<>(following.values());
+    nodes.stream().filter(straight).filter(node -> !inner.contains(node)).forEach(first -> {
+      Set<Integer> chain = new LinkedHashSet<>();
+      for (Integer node = first; node != null && chain.add(node); node = following.get(node)) ;
+      List<Integer> run = new ArrayList<>(chain);
+      for (int start = 0, end; start < run.size(); start = end) {
+        int bytes = bytesOf(run.get(start));
+        for (end = start + 1; end < run.size() && bytes + bytesOf(run.get(end)) <= MOST_RUN_BYTES; end++)
+          bytes += bytesOf(run.get(end));
+        int last = run.get(end - 1), exit = onlyNext.get(last);
+        if (bytes - (RoutineManager.fixedJumpTarget(routineManager.getInstructionAt(last)) == exit ? bytesOf(last) : 0) >= LEAST_RUN_BYTES && exit != run.get(start))
+          runs.add(new Outline(run.get(start), new LinkedHashSet<>(run.subList(start, end)), List.of(new Continuation(exit, last)), false));
+      }
+    });
+    return runs;
+  }
+
+  /** For a routine the JVM rejected, parts to take out as called methods until at most {@code keep} bytes of the routine remain: each time the biggest region of at most {@code keep} bytes that one address dominates, one with a single outcome before any with several, so it is entered only there and what remains is a sequence of calls; where a chosen part goes on counts as an entry of what remains. A sibling of the routine is in no region: a part that goes there leaves to it. */
   public List<Outline> outlines(int keep) {
     List<Outline> chosen = new ArrayList<>();
     Set<Integer> remaining = nodes.stream().filter(node -> !parts.containsKey(node) || routineManager.outlined.get(parts.get(node)).parent().getEntryPoint() == entry).collect(Collectors.toCollection(LinkedHashSet::new));

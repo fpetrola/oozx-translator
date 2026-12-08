@@ -674,6 +674,8 @@ public class StackAnalyzer implements java.io.Serializable {
     pushesPuttingBack.clear();
     jumpingFar.clear();
     poppedBeforeInterrupt.clear();
+    simulatedCallsPcs.clear();
+    simulatedRets.clear();
     pushesTakenByPops.clear();
     abandoningRets.clear();
     returnSlots.clear();

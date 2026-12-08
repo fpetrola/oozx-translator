@@ -211,7 +211,7 @@ public class StateBytecodeGenerator {
 
   /** Z80 bytes a method takes at most (-Dtranslation.methodBytes); a part's call block in a head counts as {@link #PART_BYTES} plus {@link #EXIT_BYTES} per exit. */
   private static int maxRoutineBytes() {
-    return Integer.getInteger("translation.methodBytes", 4000);
+    return Integer.getInteger("translation.methodBytes", 1500);
   }
 
   private static final int PART_BYTES = 4, EXIT_BYTES = 2;
@@ -274,9 +274,10 @@ public class StateBytecodeGenerator {
     return routineManager.outlined.values().stream().anyMatch(part -> part.parent() == routine);
   }
 
+  /** A routine over {@link #maxRoutineBytes} calls its straight runs as methods; a run is not cut again. */
   private void splitIfTooLargeForOneMethod(Routine routine) {
     if (size(routine) > maxRoutineBytes())
-      cut(routine, maxRoutineBytes()).forEach(this::splitIfTooLargeForOneMethod);
+      cut(routine, ControlFlowStructuring::straightRuns);
   }
 
   /** When Fernflower drops the whole class (it runs out of memory on a method): the biggest routine cut into parts. */
@@ -284,43 +285,38 @@ public class StateBytecodeGenerator {
     return routineManager.getRoutines().stream().max(Comparator.comparingInt(StateBytecodeGenerator::size)).map(routine -> splitRoutineAt(routine.getEntryPoint())).orElse(false);
   }
 
-  /** For a second generation of the class, which keeps the plan of the first: the routine cut into parts, when it can be. */
+  /** For a second generation of the class, which keeps the plan of the first: the routine cut into the regions its dominators choose, when it can be. */
   public boolean splitRoutineAt(int entryPoint) {
     routineManager.planned = true;
     Routine routine = routineManager.findRoutineAt(entryPoint);
-    return routine != null && !cut(routine, size(routine) / 2).isEmpty();
+    return routine != null && cut(routine, structuring -> structuring.outlines(size(routine) / 2));
   }
 
-  /** The parts of the routine that can be methods it calls, until at most {@code keep} bytes remain; when they are not enough, its blocks as before, since a part must not end up jumped into from a block. */
-  private List<Routine> cut(Routine routine, int keep) {
+  /** Takes the parts {@code choice} finds out of the routine as methods it calls, none entered from outside it; when there are none, its blocks as before, unless it is in a family (a part must not end up jumped into from a block). */
+  private boolean cut(Routine routine, java.util.function.Function<ControlFlowStructuring, List<ControlFlowStructuring.Outline>> choice) {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     RoutineManager.AncestorJumps ancestorJumps = routineManager.ancestorJumps(stackAnalyzer);
     Set<Integer> entries = routineManager.entriesFromOutside(routine, stackAnalyzer, ancestorJumps);
     entries.addAll(routineManager.catchPointsOfCallsIn(routine).values());
     Set<Integer> landings = ancestorJumps.landings().getOrDefault(routine, Set.of());
     Set<Routine> unwinding = routineManager.routinesThatMayUnwind(stackAnalyzer, ancestorJumps);
-    List<ControlFlowStructuring.Outline> outlines = new ControlFlowStructuring(routine, routineManager, entries, stackAnalyzer, landings, address -> unwinding.contains(routineManager.findRoutineAt(address))).outlines(keep);
+    List<ControlFlowStructuring.Outline> outlines = choice.apply(new ControlFlowStructuring(routine, routineManager, entries, stackAnalyzer, landings, address -> unwinding.contains(routineManager.findRoutineAt(address))));
     if (Boolean.getBoolean("translation.reportRoutines"))
-      System.out.println("CUT " + routine + " keep " + keep + (routineManager.outlined.containsKey(routine) ? " part" : "") + " entries " + entries.stream().map(Helper::formatAddress).toList() + " parts " + outlines.stream().map(part -> "%s->%s %d bytes%s".formatted(Helper.formatAddress(part.entry()), part.exits().stream().map(exit -> Helper.formatAddress(exit.to())).toList(), part.nodes().size(), part.leaves() ? " leaves" : "")).toList());
+      System.out.println("CUT " + routine + (routineManager.outlined.containsKey(routine) ? " part" : "") + " entries " + entries.stream().map(Helper::formatAddress).toList() + " parts " + outlines.stream().map(part -> "%s->%s %d bytes%s".formatted(Helper.formatAddress(part.entry()), part.exits().stream().map(exit -> Helper.formatAddress(exit.to())).toList(), part.nodes().size(), part.leaves() ? " leaves" : "")).toList());
     boolean inAFamily = routineManager.outlined.containsKey(routine) || hasParts(routine);
-    if (outlines.isEmpty() || !inAFamily && size(routine) - outlines.stream().mapToInt(part -> part.nodes().stream().filter(routine::contains).mapToInt(address -> routineManager.getInstructionAt(address).getLength()).sum()).sum() > keep) {
+    if (outlines.isEmpty()) {
       if (Boolean.getBoolean("translation.reportRoutines"))
         System.out.println("CUT " + routine + (inAFamily ? " stays" : " by blocks"));
-      return inAFamily ? List.of() : split(routine);
+      return !inAFamily && split(routine);
     }
-    List<Routine> pieces = new ArrayList<>(outlines.stream().map(part -> routineManager.outline(routine, part.entry(), part.nodes().stream().filter(routine::contains).collect(Collectors.toCollection(LinkedHashSet::new)), part.exits(), part.leaves())).toList());
-    pieces.add(routine);
-    return pieces;
+    outlines.forEach(part -> routineManager.outline(routine, part.entry(), part.nodes().stream().filter(routine::contains).collect(Collectors.toCollection(LinkedHashSet::new)), part.exits(), part.leaves()));
+    return true;
   }
 
-  private List<Routine> split(Routine routine) {
+  private boolean split(Routine routine) {
     List<Block> blocks = routine.getBlocks().stream().sorted(Comparator.comparingInt(b -> b.getRangeHandler().getStartAddress())).toList();
-    if (blocks.size() > 1) {
-      List<Routine> pieces = new ArrayList<>(List.of(routine));
-      blocks.subList(1, blocks.size()).forEach(block -> pieces.add(routine.split(block.getRangeHandler().getStartAddress())));
-      return pieces;
-    }
-    return cutNearestToMiddleOf(blocks.get(0)).map(target -> List.of(routine.split(target), routine)).orElse(List.of());
+    blocks.subList(1, blocks.size()).forEach(block -> routine.split(block.getRangeHandler().getStartAddress()));
+    return blocks.size() > 1 || cutNearestToMiddleOf(blocks.get(0)).map(routine::split).isPresent();
   }
 
   private Optional<Integer> cutNearestToMiddleOf(Block block) {
