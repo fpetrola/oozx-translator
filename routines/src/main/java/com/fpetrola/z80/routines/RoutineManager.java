@@ -87,6 +87,10 @@ public class RoutineManager {
     return null;
   }
 
+  public Routine findRoutineRunningFrom(int address) {
+    return getInstructionAt(address) == null ? null : findRoutineAt(address);
+  }
+
   public void forgetCode(int from, int to) {
     instructions.keySet().removeIf(address -> address >= from && address < to);
     new ArrayList<>(routines).forEach(routine -> {
@@ -576,7 +580,7 @@ public class RoutineManager {
     interiors.removeAll(spans.keySet());
   }
 
-  public boolean wasExecuted(int address) {
+  public boolean ranInTheRecording(int address) {
     return spans.containsKey(address);
   }
 
@@ -858,12 +862,8 @@ public class RoutineManager {
 
   public List<Routine> getRoutinesInDepth() {
     List<Routine> flat = new ArrayList<>();
-    List<Routine> routines1 = routines;
-    for (Routine r : routines1) {
+    for (Routine r : routines) {
       List<Routine> allRoutines = r.getAllRoutines();
-      boolean disjoint = Collections.disjoint(allRoutines, flat);
-//      if (!disjoint)
-//        System.out.println("rrrrrr");
       for (Routine routine : allRoutines) {
         if (flat.contains(routine))
           System.out.println("agdgdag");

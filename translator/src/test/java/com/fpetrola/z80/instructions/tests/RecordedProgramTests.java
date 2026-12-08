@@ -4610,6 +4610,40 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aCallNeverTakenIntoTheMiddleOfAnInstructionIsNotTranslated() {
+    String java = withoutTiming(translate(listing("""
+        8000  3E 01  LD A, 0x01
+        8002  B7  OR A, A
+        8003  CC 11 80  CALL Z, 0x8011
+        8006  CD 10 80  CALL 0x8010
+        8009  76  HALT
+        800A  18 FD  JR 0x8009
+        8010  FE 3C  CP A, 0x3C
+        8012  C9  RET
+        """)));
+    Assert.assertTrue(java, java.contains("untranslated(0x8011)") && !java.contains("setNextAddress(0x8011)"));
+  }
+
+  @Test
+  public void aJumpNeverTakenIntoTheMiddleOfAnInstructionOfAJumpCycleMemberIsNotTranslated() {
+    String java = withoutTiming(translateWithMethodBytes(8, listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  78  LD A, B
+        8102  FE 08  CP A, 0x08
+        8104  C8  RET Z
+        8105  CA 01 82  JP Z, 0x8201
+        8108  C3 00 82  JP 0x8200
+        8200  FE 3C  CP A, 0x3C
+        8202  C3 00 81  JP 0x8100
+        """)));
+    Assert.assertTrue(java, java.contains("public int runJumps(int var1)") && java.contains("untranslated(0x8201)") && !java.contains("setNextAddress(0x8201)"));
+    Assert.assertEquals(8, endValue("B"));
+  }
+
+  @Test
   public void aPartEntryOnlyItsParentJumpsToThroughARegisterIsDispatchedForTheRunTime() {
     String java = withoutTiming(translateWithMethodBytes(65, at(0x8000, 0x21, 0x10, 0x80, 0xE9), at(0x8010, IntStream.concat(IntStream.generate(() -> 0x3C).limit(62), IntStream.of(0x76, 0x18, 0xFD)).toArray())));
     Assert.assertTrue(routines(), routineManager.outlined.containsKey(routineManager.findRoutineAt(0x8010)) && routineManager.findRoutineAt(0x8010).getEntryPoint() == 0x8010);

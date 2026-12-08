@@ -417,7 +417,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
         Label resumed = methodMaker.label();
         routineByteCodeGenerator.resumeAddress = returnAddress;
         routineByteCodeGenerator.resumeLabel = resumed;
-        if (routineByteCodeGenerator.context.routineManager.findRoutineAt(address) != null)
+        if (routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(address) != null)
           routineByteCodeGenerator.invokeTransformedMethod(address);
         else if (trampoline != null)
           routineByteCodeGenerator.throughTrampoline(jumpLabel, trampoline, stackAnalyzer.calledThrough.get(callSite));
@@ -443,7 +443,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
   }
 
   public void visitingRst(RST rst) {
-    if (routineByteCodeGenerator.context.routineManager.findRoutineAt(rst.getP()) != null)
+    if (routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(rst.getP()) != null)
       routineByteCodeGenerator.invokeTransformedMethod(rst.getP());
     else
       methodMaker.invoke("untranslated", rst.getP());

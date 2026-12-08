@@ -444,7 +444,7 @@ public class RoutineBytecodeGenerator {
   }
 
   private void enter(int address) {
-    Routine owner = context.routineManager.getInstructionAt(address) == null ? null : context.routineManager.findRoutineAt(address);
+    Routine owner = context.routineManager.findRoutineRunningFrom(address);
     Routine top = owner == null ? null : context.routineManager.topParent(owner);
     if (owner != null && (top != owner || context.routineManager.isEnteredFromOutside(owner, address))) {
       setNextAddress(address);
@@ -480,8 +480,8 @@ public class RoutineBytecodeGenerator {
 
   public void tailJump(int target, int site) {
     int address = inOwnBank(target);
-    Routine owner = context.routineManager.findRoutineAt(address);
-    RoutineManager.Outlined part = context.routineManager.outlined.get(owner), mine = context.routineManager.outlined.get(routine);
+    Routine owner = context.routineManager.findRoutineRunningFrom(address);
+    RoutineManager.Outlined mine = context.routineManager.outlined.get(routine);
     int exit = mine != null ? mine.exit(address, site) : -1;
     if (exit != -1) {
       if (mine.reports())
