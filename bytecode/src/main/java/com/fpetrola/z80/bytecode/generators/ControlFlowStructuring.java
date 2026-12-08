@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 /** The flow graph of a routine, with its parts as nodes: the parts to take out of it as called methods, its straight runs or by dominators, and the routine as a part. */
 public class ControlFlowStructuring {
   private final Map<Integer, Set<Integer>> successors = new HashMap<>();
-  private final Set<Integer> nodes = new LinkedHashSet<>(), leaving = new HashSet<>();
+  private final Set<Integer> nodes = new LinkedHashSet<>(), leaving = new HashSet<>(), entries = new HashSet<>();
   private final Map<Integer, Routine> parts = new TreeMap<>();
   private final List<Integer> roots = new ArrayList<>();
   /** Where each node goes on outside the routine, and where the calls in it come back to when a return unwinds to this routine. */
@@ -66,6 +66,7 @@ public class ControlFlowStructuring {
       successors.put(node, next.stream().map(this::nodeOf).filter(nodes::contains).collect(Collectors.toCollection(LinkedHashSet::new)));
     }
     roots.add(routine.getEntryPoint());
+    this.entries.addAll(entries);
     Stream.concat(entries.stream(), stackAnalyzer.dynamicInvocation.values().stream()).filter(nodes::contains).filter(at -> at != routine.getEntryPoint()).distinct().sorted().forEach(roots::add);
   }
 
@@ -77,8 +78,7 @@ public class ControlFlowStructuring {
   /** The straight runs of the routine as parts of one exit, in pieces of at most {@link #MOST_RUN_BYTES}: instructions that only go on at the next one, which nothing else comes into; no root, RET, jump through a register, instruction that goes on outside the routine, or one that shares a byte with another or with where a jump goes. A jump that ends a run does not count for {@link #LEAST_RUN_BYTES}, so no part only forwards, and a run that goes back to its own start stays. A call that may unwind stays in its run: the routine handles the unwinding after the part's call, as after any call. */
   public List<Outline> straightRuns() {
     Map<Integer, Long> comingIn = successors.values().stream().flatMap(Set::stream).collect(Collectors.groupingBy(node -> node, Collectors.counting()));
-    Set<Integer> overlapped = new HashSet<>(), targets = Stream.concat(nodes.stream(), outside.values().stream().flatMap(Set::stream)).collect(Collectors.toSet());
-    nodes.forEach(node -> IntStream.range(node + 1, node + bytesOf(node)).filter(targets::contains).forEach(inside -> overlapped.addAll(List.of(node, inside))));
+    Set<Integer> overlapped = sharingBytes(Stream.concat(nodes.stream(), outside.values().stream().flatMap(Set::stream)).collect(Collectors.toSet())).keySet();
     Predicate<Integer> straight = node -> onlyNext.containsKey(node) && !parts.containsKey(node) && !roots.contains(node) && !overlapped.contains(node) && !outside.containsKey(node) && !exitsOf(node, Set.of(node)).leaves();
     Map<Integer, Integer> following = new HashMap<>();
     nodes.stream().filter(straight).filter(node -> straight.test(onlyNext.get(node)) && comingIn.get(onlyNext.get(node)) == 1).forEach(node -> following.put(node, onlyNext.get(node)));
@@ -119,6 +119,42 @@ public class ControlFlowStructuring {
       remaining.removeAll(best.get().nodes());
     }
     return chosen;
+  }
+
+  /**
+   * The regions to make routines of their own: what each child of a root common to all the entries dominates (the code only an entry reaches, or where the
+   * paths of two meet), when in the routine it only goes on at regions also taken, so it never comes back. The regions the {@code entries} lead to are taken
+   * (not where only a jump through a register or a RET of the routine goes); none headed by the routine's entry or a {@code caught} address (today's stack
+   * rule: its frame catches it), with parts, or sharing bytes with an instruction outside it.
+   * Until the stack rule changes, {@code RoutineManager.splitAtEntriesFromOutside} cuts where this one may not: after popped and dropped returns.
+   */
+  public List<Outline> ownedByEntries(Set<Integer> caught) {
+    Map<Integer, List<Integer>> children = new HashMap<>();
+    immediateDominators(nodes, roots.stream().filter(nodes::contains).toList()).forEach((node, dominator) -> children.computeIfAbsent(dominator, k -> new ArrayList<>()).add(node));
+    Map<Integer, Set<Integer>> shared = sharingBytes(nodes), regions = new HashMap<>(), next = new HashMap<>();
+    for (int head : children.getOrDefault(-1, List.of())) {
+      Set<Integer> region = dominated(head, children);
+      if (head != entry && !caught.contains(head) && region.stream().allMatch(node -> !parts.containsKey(node) && region.containsAll(shared.getOrDefault(node, Set.of()))))
+        regions.put(head, region);
+      next.put(head, region.stream().flatMap(node -> successors.get(node).stream()).filter(to -> !region.contains(to)).collect(Collectors.toSet()));
+    }
+    Set<Integer> ending = new HashSet<>(), taken = new LinkedHashSet<>();
+    for (boolean changed = true; changed; )
+      changed = ending.addAll(regions.keySet().stream().filter(head -> ending.containsAll(next.get(head))).toList());
+    ending.stream().filter(entries::contains).sorted().forEach(taken::add);
+    for (boolean changed = true; changed; )
+      changed = taken.addAll(taken.stream().flatMap(head -> next.get(head).stream()).toList());
+    return taken.stream().map(head -> new Outline(head, regions.get(head), List.of(), false)).toList();
+  }
+
+  /** Each of these addresses with the instructions it shares a byte with: an instruction and an address inside it. */
+  private Map<Integer, Set<Integer>> sharingBytes(Set<Integer> addresses) {
+    Map<Integer, Set<Integer>> shared = new HashMap<>();
+    nodes.forEach(node -> IntStream.range(node + 1, node + bytesOf(node)).filter(addresses::contains).forEach(inside -> {
+      shared.computeIfAbsent(node, k -> new HashSet<>()).add(inside);
+      shared.computeIfAbsent(inside, k -> new HashSet<>()).add(node);
+    }));
+    return shared;
   }
 
   private Optional<Outline> outline(int entry, Set<Integer> region) {

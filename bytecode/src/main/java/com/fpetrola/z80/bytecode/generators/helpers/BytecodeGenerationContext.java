@@ -114,11 +114,7 @@ public class BytecodeGenerationContext {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
       enteredByAddress = new java.util.HashSet<>(routineManager.externalEntries);
       enteredByAddress.addAll(jumpedToByAddress());
-      routineManager.getRoutines().forEach(routine -> {
-        enteredByAddress.addAll(routineManager.landingsOf(routine, stackAnalyzer, ancestorJumps()));
-        enteredByAddress.addAll(routine.getReturnPointsDropped().values());
-        routine.getVirtualPop().values().forEach(pop -> enteredByAddress.add(routineManager.addressAfter(pop)));
-      });
+      routineManager.getRoutines().forEach(routine -> enteredByAddress.addAll(routineManager.caughtBy(routine, stackAnalyzer, ancestorJumps())));
     }
     return enteredByAddress;
   }

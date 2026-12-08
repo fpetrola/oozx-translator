@@ -69,7 +69,6 @@ public class StateBytecodeGenerator {
     ClassLoader classLoader = StateBytecodeGenerator.class.getClassLoader();
     if (!translation)
       classLoader = ClassLoader.getSystemClassLoader();
-//    ClassMaker classMaker = ClassMaker.begin(className, classLoader).public_();
 
     ClassMaker classMaker = ClassMaker2.beginExternal(className, classLoader).public_();
     if (translation) {
@@ -113,6 +112,7 @@ public class StateBytecodeGenerator {
       routineManager.planPoppedReturns(symbolicExecutionAdapter.getStackAnalyzer());
       routineManager.planEntries(symbolicExecutionAdapter.getStackAnalyzer());
       foldJumpCyclesIntoTheirHeads();
+      takeOutTheRegionsOfTheirEntries();
       new ArrayList<>(routineManager.getRoutines()).forEach(this::splitIfTooLargeForOneMethod);
       routineManager.planNonLocalReturns(symbolicExecutionAdapter.getStackAnalyzer(), bytecodeGenerationContext.routinesInJumpCycles());
     }
@@ -264,11 +264,8 @@ public class StateBytecodeGenerator {
   private boolean cut(Routine routine, java.util.function.Function<ControlFlowStructuring, List<ControlFlowStructuring.Outline>> choice) {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     RoutineManager.AncestorJumps ancestorJumps = routineManager.ancestorJumps(stackAnalyzer);
-    Set<Integer> entries = routineManager.entriesFromOutside(routine, stackAnalyzer, ancestorJumps);
-    entries.addAll(routineManager.catchPointsOfCallsIn(routine).values());
-    Set<Integer> landings = ancestorJumps.landings().getOrDefault(routine, Set.of());
-    Set<Routine> unwinding = routineManager.routinesThatMayUnwind(stackAnalyzer, ancestorJumps);
-    List<ControlFlowStructuring.Outline> outlines = choice.apply(new ControlFlowStructuring(routine, routineManager, entries, stackAnalyzer, landings, address -> unwinding.contains(routineManager.findRoutineAt(address))));
+    Set<Integer> entries = entriesOf(routine, ancestorJumps);
+    List<ControlFlowStructuring.Outline> outlines = choice.apply(structuringOf(routine, entries, ancestorJumps, routineManager.routinesThatMayUnwind(stackAnalyzer, ancestorJumps)));
     if (Boolean.getBoolean("translation.reportRoutines"))
       System.out.println("CUT " + routine + (routineManager.outlined.containsKey(routine) ? " part" : "") + " entries " + entries.stream().map(Helper::formatAddress).toList() + " parts " + outlines.stream().map(part -> "%s->%s %d bytes%s".formatted(Helper.formatAddress(part.entry()), part.exits().stream().map(exit -> Helper.formatAddress(exit.to())).toList(), part.nodes().size(), part.leaves() ? " leaves" : "")).toList());
     boolean inAFamily = routineManager.outlined.containsKey(routine) || hasParts(routine);
@@ -279,6 +276,35 @@ public class StateBytecodeGenerator {
     }
     outlines.forEach(part -> routineManager.outline(routine, part.entry(), part.nodes().stream().filter(routine::contains).collect(Collectors.toCollection(LinkedHashSet::new)), part.exits(), part.leaves()));
     return true;
+  }
+
+  private Set<Integer> entriesOf(Routine routine, RoutineManager.AncestorJumps ancestorJumps) {
+    Set<Integer> entries = routineManager.entriesFromOutside(routine, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps);
+    entries.addAll(routineManager.catchPointsOfCallsIn(routine).values());
+    return entries;
+  }
+
+  private ControlFlowStructuring structuringOf(Routine routine, Set<Integer> entries, RoutineManager.AncestorJumps ancestorJumps, Set<Routine> unwinding) {
+    return new ControlFlowStructuring(routine, routineManager, entries, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps.landings().getOrDefault(routine, Set.of()), address -> unwinding.contains(routineManager.findRoutineAt(address)));
+  }
+
+  /** The regions the entries of a routine own outside its loops become routines of their own ({@link ControlFlowStructuring#ownedByEntries}), which the code that went there by number now jumps to; what its frame catches ({@link RoutineManager#caughtBy} and the returns of its calls) stays. A part stays whole. */
+  private void takeOutTheRegionsOfTheirEntries() {
+    StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
+    RoutineManager.AncestorJumps ancestorJumps = null;
+    Set<Routine> unwinding = null;
+    for (Routine routine : routineManager.getRoutines().stream().filter(routine -> !routineManager.outlined.containsKey(routine)).toList()) {
+      if (ancestorJumps == null)
+        unwinding = routineManager.routinesThatMayUnwind(stackAnalyzer, ancestorJumps = routineManager.ancestorJumps(stackAnalyzer));
+      Set<Integer> caught = routineManager.caughtBy(routine, stackAnalyzer, ancestorJumps);
+      caught.addAll(routineManager.catchPointsOfCallsIn(routine).values());
+      List<ControlFlowStructuring.Outline> regions = structuringOf(routine, entriesOf(routine, ancestorJumps), ancestorJumps, unwinding).ownedByEntries(caught);
+      if (Boolean.getBoolean("translation.reportRoutines") && !regions.isEmpty())
+        System.out.println("ENTRIES " + routine + " split at " + regions.stream().map(region -> Helper.formatAddress(region.entry()) + "/" + region.nodes().size()).toList());
+      regions.forEach(region -> routineManager.outlined.remove(routineManager.outline(routine, region.entry(), region.nodes(), region.exits(), false)));
+      if (!regions.isEmpty())
+        ancestorJumps = null;
+    }
   }
 
   private boolean split(Routine routine) {

@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — fase 5 (opción A)
+- **Current Phase**: cierre de la etapa B: los 32 juegos (→ parada 2)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 4 (4b.1) commiteada: cojen-maker 2.9.1; 8 juegos + JSW con los mismos cuadros (`runs/dm-f4-a`, `dm-f4-b`); Emlyn `$BA29_body` 33.588 → 31.971 bytes, `goto_w` 2 → 0; neto −399. Cierre en `despacho-minimo-phase-4-complete.md`.
-- **Next Action**: fase 5 (opción A), cierre de la etapa B con los 32 juegos y parada 2 (incluye: borrar la rama `VerifyError` del reintento).
+- **Last Action**: fase 5 (opción A) aprobada y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f5-a`, `dm-f5-b`); M1 Sir Fred 120 → 87, Emlyn 76 → 62, Turbo Esprit 84 → 68, Bruce Lee 27 → 5; neto +55. Cierre en `despacho-minimo-phase-5-complete.md`.
+- **Next Action**: corrida de los 32 juegos (`runs/dm-b-close`), tabla contra la fase 0 y parada 2.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -41,6 +41,8 @@
 
 ## Decisiones tomadas
 
+- **2026-12-08 (Fernando), fase 5:** `Routine.splitVirtualRoutines` (tercera regla que parte rutinas en entradas desde otra rutina, sin condición de flujo) se deja como está; en la fase 8, cuando la regla nueva pierda las exclusiones de pila, se mide si alguna de las viejas se puede borrar.
+
 - **2026-12-08 (Fernando):** fase 5 con la opción A (quedan las dos reglas; `splitAtEntriesFromOutside` se borra en la fase 8 si la nueva, sin exclusiones, cubre sus cortes). Subir cojen-maker a 2.9.1 (`dependencyManagement` en el `pom.xml` de este repo). Excepción a la regla 5 por la fase 9: +1 marco de Java por entrada del emulador en el medio de una rutina (Emlyn, primera ventana 1 → 2). Parada 3: regla de pila aprobada con las recomendaciones de `regla-de-pila.md` (push del retorno en toda llamada que puede desenrollar; `returnedFrom` queda como está; 8c solo en los `LD SP` marcados; 8d con la fase 10; la fuga de Renegade 48K en F28C se anota hasta 8c; `$E622` de Turbo Esprit se mira aparte).
 
 - 2026-12-06 — Base: fast-forward de `sirfred-1118` a `sirfred-1118-fase3` (`2e7b9cb`).
@@ -60,7 +62,7 @@
 | 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
 | 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ✅ Aprobada y commiteada (cojen 2.9.1) |
-| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | 🔄 En curso: implementando (opción A) |
+| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ✅ Aprobada y commiteada (opción A) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ⬜ Pendiente |

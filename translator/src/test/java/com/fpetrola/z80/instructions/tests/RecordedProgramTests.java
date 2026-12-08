@@ -208,6 +208,10 @@ public class RecordedProgramTests {
     }));
   }
 
+  private static long callsTo(String method) {
+    return translatedMethods().values().stream().flatMap(node -> Arrays.stream(node.instructions.toArray())).filter(instruction -> calls(instruction, method)).count();
+  }
+
   private static boolean calls(org.objectweb.asm.tree.AbstractInsnNode instruction, String method) {
     return instruction instanceof org.objectweb.asm.tree.MethodInsnNode call && call.name.equals(method);
   }
@@ -1848,9 +1852,13 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $6226() {
-              if(!this.isNextPC(0x691A)) {
+              this.$691A();
+              if(!this.unwinding()) {
+                 ;
               }
+           }
 
+           public void $691A() {
               this.$EDE0();
               this.HL(this.mem16(32706, 26909));
               int var1 = this.A();
@@ -1885,8 +1893,7 @@ public class RecordedProgramTests {
 
               this.$6226();
               if(!this.unwinding()) {
-                 this.setNextAddress(0x691A);
-                 this.$6226();
+                 this.$691A();
                  if(!this.unwinding()) {
                     ;
                  }
@@ -1898,11 +1905,6 @@ public class RecordedProgramTests {
 
               while(true) {
               }
-           }
-
-           public void $691A() {
-              this.setNextAddress(0x691A);
-              this.$6226();
            }
         }
         """, withoutTiming(java));
@@ -4212,7 +4214,7 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void anRstToTheMiddleOfItsOwnRoutineEntersItThere() {
+  public void anRstToTheMiddleOfItsOwnRoutineOutsideALoopCallsARoutineThere() {
     String java = withoutTiming(translate(listing("""
         8000  CD 26 00  CALL 0x0026
         8003  76  HALT
@@ -4226,8 +4228,8 @@ public class RecordedProgramTests {
         002E  14  INC D
         002F  C9  RET
         """)));
-    Assert.assertEquals("26 8000", routines());
-    Assert.assertTrue(java, java.contains("isNextPC(0x0028)"));
+    Assert.assertEquals("26 28 8000", routines());
+    Assert.assertFalse(java, java.contains("isNextPC(0x0028)"));
     Assert.assertEquals(2, endValue("C"));
   }
 
@@ -6419,7 +6421,7 @@ public class RecordedProgramTests {
         at(0x8000, 0x21, 0x20, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x21, 0x23, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD),
         at(0x8018, 0x37, 0xDA, 0x00, 0x00, 0xC9),
         at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9));
-    Assert.assertEquals("8000 8018 8023", routines());
+    Assert.assertEquals("8000 8018 8020 8023", routines());
     Assert.assertEquals(CodeVersions.Kind.INSTRUCTION, versions.kinds().get(0x8019));
     Assert.assertEquals(2, versions.instructionVersions(0x8019).size());
   }
@@ -6544,7 +6546,7 @@ public class RecordedProgramTests {
         at(0x8000, 0x21, 0x08, 0x80, 0xCD, 0x30, 0x80, 0x76),
         at(0x8008, 0x06, 0x01, 0xC9),
         at(0x8030, 0xE9));
-    Assert.assertEquals("8000 8030", routines());
+    Assert.assertEquals("8000 8008 8030", routines());
     Assert.assertEquals(Set.of(0x8008), Set.copyOf(stackAnalyzer.calledThrough.get(0x8003)));
   }
 
@@ -6790,12 +6792,12 @@ public class RecordedProgramTests {
 
   @Test
   public void aRomRoutineReachedThroughARegisterJumpIsTranslated() {
-    // Sir Fred prints with RST 10, and the ROM reaches PRINT-OUT at 09F4 through JP (HL) from the channel table: the target is translated as part of the jumping routine
+    // Sir Fred prints with RST 10, and the ROM reaches PRINT-OUT at 09F4 through JP (HL) from the channel table: the target is translated as a routine of its own
     String java = translate(
         at(0x0010, 0x21, 0x20, 0x00, 0xE9),
         at(0x0020, 0x06, 0x01, 0xC9),
         at(0x8000, 0xD7, 0x76, 0x18, 0xFD));
-    Assert.assertEquals("10 8000", routines());
+    Assert.assertEquals("10 20 8000", routines());
     Assert.assertNotNull(routineManager.getInstructionAt(0x0020));
   }
 
@@ -8363,7 +8365,29 @@ public class RecordedProgramTests {
         at(0x8000, 0xCD, 0x10, 0x80, 0xCD, 0x20, 0x80, 0x06, 0x01, 0x76, 0x18, 0xFD),
         at(0x8010, 0x0E, 0x01, 0x18, 0x02, 0x16, 0x02, 0x1E, 0x03, 0xC9),
         at(0x8020, 0xC3, 0x14, 0x80));
-    Assert.assertEquals("8000 8010 8020", routines());
+    Assert.assertEquals("8000 8010 8016 8020", routines());
+    Assert.assertEquals(0, callsTo("setNextAddress"));
+  }
+
+  @Test
+  public void anEntryWhoseCodeSharesBytesWithAnotherStaysInItsRoutine() {
+    // the JP (HL) at 8030 enters 8040 and 8043, which is INC B and the operand of LD A,04
+    translate(at(0x8000, 0x21, 0x40, 0x80, 0xCD, 0x30, 0x80, 0x21, 0x43, 0x80, 0xCD, 0x30, 0x80, 0x76, 0x18, 0xFD), at(0x8030, 0xE9), at(0x8040, 0x0E, 0x01, 0x3E, 0x04, 0xC9));
+    Assert.assertEquals("8000 8030", routines());
+    Assert.assertEquals(1, endValue("B") & 0xff);
+    Assert.assertEquals(4, endValue("A") & 0xff);
+  }
+
+  @Test
+  public void aRoutineEnteredInItsMiddleByTheEmulatorOutsideALoopIsTwoMethodsWithoutDispatch() {
+    // 8018 is called through the JP (HL) at 8030, so the emulator enters it by number
+    translate(
+        at(0x8000, 0x21, 0x18, 0x80, 0xCD, 0x10, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8010, 0x0E, 0x01, 0xCD, 0x30, 0x80, 0xC9, 0x16, 0x02, 0x1E, 0x03, 0xC9),
+        at(0x8030, 0xE9));
+    Assert.assertTrue(routineManager.externalEntries.contains(0x8018));
+    Assert.assertEquals("8000 8010 8018 8030", routines());
+    Assert.assertEquals(0, callsTo("setNextAddress"));
   }
 
   @Test
@@ -9191,13 +9215,13 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aJumpThroughARegisterIntoTheMiddleOfItsOwnRoutineGoesToThatLabel() {
+  public void aJumpThroughARegisterIntoTheMiddleOfItsOwnRoutineOutsideALoopGoesToARoutineThere() {
     // ROM BEEPER 03C1: LD IX,03D1; ADD IX,BC; ... JP (IX) lands on 03D1..03D4 of the same loop; Dynamite Dan II calls it
     translate(
         at(0x8000, 0x01, 0x03, 0x00, 0xCD, 0x10, 0x03, 0x01, 0x00, 0x00, 0xCD, 0x10, 0x03, 0x06, 0x01, 0x76, 0x18, 0xFD),
         at(0x0310, 0xDD, 0x21, 0x20, 0x03, 0xDD, 0x09, 0x16, 0x02, 0xDD, 0xE9),
         at(0x0320, 0x00, 0x00, 0x00, 0x14, 0x15, 0x20, 0xFD, 0xC9));
-    Assert.assertEquals("310 8000", routines());
+    Assert.assertEquals("310 320 323 8000", routines());
   }
 
   @Test

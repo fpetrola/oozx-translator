@@ -101,8 +101,6 @@ public class RoutineManager {
   }
 
   public Routine addRoutine(Routine routine) {
-    if (routines.contains(routine))
-      System.out.println("dfasfasf!!!!");
     routines.add(routine);
     routine.setRoutineManager(this);
     return routine;
@@ -625,6 +623,14 @@ public class RoutineManager {
     return landings;
   }
 
+  /** Where the routine's frame takes back code that left it: its landings, its dropped return points and what follows its virtual pops. */
+  public java.util.Set<Integer> caughtBy(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
+    java.util.Set<Integer> caught = landingsOf(routine, stackAnalyzer, ancestorJumps);
+    caught.addAll(routine.getReturnPointsDropped().values());
+    routine.getVirtualPop().values().forEach(pop -> caught.add(addressAfter(pop)));
+    return caught;
+  }
+
   /** Whether the address is in the routine or in a part of it: what a part does, its parent does. */
   public boolean owns(Routine owner, int address) {
     for (Routine routine = findRoutineAt(address); routine != null; routine = outlined.containsKey(routine) ? outlined.get(routine).parent() : null)
@@ -650,6 +656,7 @@ public class RoutineManager {
         || siteReturnPoints.entries().stream().anyMatch(point -> point.getValue() == address && !owns(owner, point.getKey()));
   }
 
+  /** The stack-trick cuts: a tail after a popped or dropped return that only runs to the end of its block; ControlFlowStructuring.ownedByEntries, which cuts the other entries, leaves these to the routine's frame until the stack rule changes. */
   private void splitAtEntriesFromOutside() {
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
@@ -861,16 +868,6 @@ public class RoutineManager {
   }
 
   public List<Routine> getRoutinesInDepth() {
-    List<Routine> flat = new ArrayList<>();
-    for (Routine r : routines) {
-      List<Routine> allRoutines = r.getAllRoutines();
-      for (Routine routine : allRoutines) {
-        if (flat.contains(routine))
-          System.out.println("agdgdag");
-        flat.add(routine);
-      }
-    }
-
-    return flat;
+    return routines.stream().flatMap(routine -> routine.getAllRoutines().stream()).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
   }
 }
