@@ -6948,6 +6948,48 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aRestartInARewrittenRegionsCopyGoesOnWhereTheRecordingSawItReturn() {
+    translate(
+        at(0x0038, 0xC9),
+        at(0x8000, 0x21, 0xFF, 0x3C, 0x22, 0x19, 0x80, 0xCD, 0x18, 0x80, 0x21, 0xC6, 0x05, 0x22, 0x19, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8018, 0x47, 0x00, 0x00, 0xC9));
+    int restart = routineManager.codeVariants.stream().filter(copy -> copy.code()[copy.relocated(0x8019) - copy.relocatedAt()] == 0xFF).findFirst().orElseThrow().relocated(0x8019);
+    Assert.assertEquals("Inc", instructionAt(restart + 1));
+  }
+
+  @Test
+  public void aRestartInAnotherBanksCodeGoesOnWhereTheRecordingSawItReturn() {
+    translate(inBank(3, 0x9000, with(listing("""
+        9000  FF  RST
+        9001  CD 00 C0  CALL 0xC000
+        9004  C9  RET
+        C000  FF  RST
+        C001  16 07  LD D, 0x07
+        C003  C9  RET
+        """), at(0x0038, 0xC9))));
+    Assert.assertEquals(7, endValue("D"));
+  }
+
+  @Test
+  public void aRestartInAnotherBanksCodeAsksThatBanksRecordingWhereItGoesOn() {
+    translate(inBank(3, 0x9000, new int[][]{
+        at(0x9000, 0x01, 0xFD, 0x7F, 0x3E, 0x10, 0xED, 0x79, 0x3E, 0xC9, 0x32, 0x06, 0xC0, 0xCD, 0x06, 0xC0, 0x3E, 0x13, 0xED, 0x79, 0xCD, 0x00, 0xC0, 0xC9),
+        at(0xC000, 0xAF, 0x20, 0x02, 0x18, 0x02, 0xC7, 0x00, 0xC9)}));
+    Assert.assertNull(instructionAt(routineManager.bankVariantsAt(0xC000).get(0).relocated(0xC006)));
+  }
+
+  @Test
+  public void aCallWithInlineDataInARewrittenRegionsCopySpansItsData() {
+    translate(
+        at(0x8000, 0x21, 0xCD, 0x30, 0x22, 0x41, 0x80, 0x21, 0x80, 0x05, 0x22, 0x43, 0x80, 0xCD, 0x40, 0x80,
+            0x21, 0x3C, 0x3C, 0x22, 0x41, 0x80, 0x21, 0x3E, 0x00, 0x22, 0x43, 0x80, 0xCD, 0x40, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8030, 0xE1, 0x46, 0x23, 0xE9),
+        at(0x8040, 0x47, 0x00, 0x00, 0x00, 0x00, 0xC9));
+    int call = routineManager.codeVariants.stream().filter(copy -> copy.code()[copy.relocated(0x8041) - copy.relocatedAt()] == 0xCD).findFirst().orElseThrow().relocated(0x8041);
+    Assert.assertNull(instructionAt(call + 3));
+  }
+
+  @Test
   public void aRomRoutineReachedThroughARegisterJumpIsTranslated() {
     // Sir Fred prints with RST 10, and the ROM reaches PRINT-OUT at 09F4 through JP (HL) from the channel table: the target is translated as part of the jumping routine
     String java = translate(

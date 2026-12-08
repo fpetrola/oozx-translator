@@ -581,11 +581,11 @@ public class RoutineManager {
   }
 
   public boolean ranInTheRecording(int address) {
-    return spans.containsKey(address);
+    return copyAt(address).filter(copy -> copy.bank() != -1).map(copy -> copy.hasInstructionAt(originalAddress(address))).orElseGet(() -> spans.containsKey(originalAddress(address)));
   }
 
   public boolean isCode(int address) {
-    return originalAddress(address) != address || address >= codeStart && address < codeEnd && !interiors.contains(address) && !bankedOnly.contains(address);
+    return copyAt(address).map(copy -> copy.bank() != -1 || synthetic(address) || !interiors.contains(originalAddress(address))).orElseGet(() -> address >= codeStart && address < codeEnd && !interiors.contains(address) && !bankedOnly.contains(address));
   }
 
   public boolean isCalledFrom(Routine routine, int callAddress) {
