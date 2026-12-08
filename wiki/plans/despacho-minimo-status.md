@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — Fase 3 en curso
+- **Current Phase**: Implementation — Fase 4 en curso
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 2 aprobada (Queen of Hearts, dos vueltas) y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f2-e`, `dm-f2-f`); Emlyn M1 131 → 93; `$BA29_body` 33.588 bytes con 2 `goto_w` (riesgo cojen, fase 4). Cierre en `despacho-minimo-phase-2-complete.md`.
-- **Next Action**: fase 3 (ciclos enteros en la cabeza).
+- **Last Action**: fase 3 aprobada (Queen of Hearts en Fable; revisión de tests y documentación) y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f3-a`, `dm-f3-b`); Emlyn M1 93 → 76, Renegade 60 → 49, Sir Fred 124 → 120; M2 sube solo por métodos de reenvío (fase 9). Neto −38. Cierre en `despacho-minimo-phase-3-complete.md`.
+- **Next Action**: fase 4 (tamaño: cojen pasados 32 KB); después cierre de la etapa B con los 32 juegos y parada 2.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Pendientes anotados (fuera de las fases)
@@ -30,8 +30,8 @@
 | 0 | Línea de base de los 32 juegos (→ parada 1) | ✅ Commiteada (f43413e) |
 | 1 | Saltos directos: fuera regiones y copias | ✅ Aprobada y commiteada |
 | 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
-| 3 | Ciclos enteros en la cabeza, con la condición prudente | 🔄 En curso: implementando |
-| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ⬜ Pendiente |
+| 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
+| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | 🔄 En curso |
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ⬜ Pendiente |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ⬜ Pendiente |

@@ -297,13 +297,8 @@ public class RoutineBytecodeGenerator {
   }
 
   protected void addField(String name) {
-    // cm.addField(int.class, name).private_().static_();
-    Variable field = mm.field(name);
-    registers.put(name, field);
-
-    if (name.length() == 2 || name.equals("R") || true) field = new Composed16BitRegisterVariable(mm, name, context);
-
-    variables.put(name, field);
+    registers.put(name, mm.field(name));
+    variables.put(name, new Composed16BitRegisterVariable(mm, name, context));
   }
 
   public Label addLabel(int labelLine) {
@@ -493,6 +488,8 @@ public class RoutineBytecodeGenerator {
     } else if (owner != null && takesTheReturnOfACallIn(context.routineManager.topParent(owner), site) && context.ancestorJumps().goesBack(routine, context.routineManager.topParent(owner))) {
       mm.invoke("unwind", address);
       returnFromMethod();
+    } else if (getLabel(address) != null) {
+      goTo(address);
     } else if (isJumpMember(routine) && isJumpMember(owner) && (site == -1 || context.routineManager.ownDataLeftForOthers(site, routine, stackAnalyzer()).isEmpty())) {
       if (owner.getEntryPoint() != address)
         setNextAddress(address);

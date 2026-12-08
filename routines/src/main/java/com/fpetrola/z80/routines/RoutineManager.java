@@ -377,7 +377,7 @@ public class RoutineManager {
   }
 
   public Routine merge(Routine from, Routine into) {
-    new ArrayList<>(from.getBlocks()).forEach(into::addBlock);
+    into.absorb(from);
     removeRoutine(from);
     return into;
   }
@@ -826,10 +826,10 @@ public class RoutineManager {
     return stackAnalyzer.dataConsumedBy.get(ret).stream().filter(push -> owns(family, push) && pushedForReal(push, stackAnalyzer)).flatMap(push -> stackAnalyzer.pushedValues.get(push).stream()).filter(targets::contains).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
   }
 
-  /** A push stays real in Java unless it plants a continuation that only a RET of its own method takes: one a RET of another method takes must be on the stack for that RET, or for the pusher once it returns, to find. */
+  /** A push stays real in Java unless it plants a continuation that only a RET of its own method takes, and only as that continuation: one a RET of another method takes must be on the stack for that RET, or for the pusher once it returns, to find; a RET that also returns to callers must find it there to tell it from their returns. */
   public boolean pushedForReal(int push, StackAnalyzer stackAnalyzer) {
     Routine mine = findRoutineAt(push);
-    return plantedContinuation(push, stackAnalyzer) == null || stackAnalyzer.dataConsumedBy.entries().stream().anyMatch(e -> e.getValue().equals(push) && findRoutineAt(e.getKey()) != mine);
+    return plantedContinuation(push, stackAnalyzer) == null || stackAnalyzer.dataConsumedBy.entries().stream().anyMatch(e -> e.getValue().equals(push) && (findRoutineAt(e.getKey()) != mine || stackAnalyzer.returnsConsumedBy.get(e.getKey()).stream().anyMatch(callSite -> callSite != -1)));
   }
 
   /** This RET sometimes takes a return that a virtual POP (one of no routine) had taken off the stack and that was pushed back: it goes where the word says, every caller it returns to having pushed its return. */

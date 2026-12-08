@@ -378,10 +378,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
         Variable top = methodMaker.invoke("peek");
         data.forEach(value -> top.ifEq(value, () -> {
           methodMaker.invoke("pop");
-          if (routineByteCodeGenerator.getLabel(value) != null)
-            routineByteCodeGenerator.goTo(value);
-          else
-            routineByteCodeGenerator.tailJump(value, pcValue);
+          routineByteCodeGenerator.tailJump(value, pcValue);
         }));
       }
       switch (exit.kind()) {

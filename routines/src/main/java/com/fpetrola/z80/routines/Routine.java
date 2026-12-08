@@ -130,10 +130,7 @@ public class Routine {
   }
 
   public void addBlock(Block block) {
-    if (blocks.contains(block)) {
-      System.out.print("");
-      // throw new RuntimeException("block already added");
-    } else
+    if (!blocks.contains(block))
       blocks.add(block);
   }
 
@@ -147,8 +144,6 @@ public class Routine {
       routineAt.addBlock(block.split(routineAt.entryPoint - 1));
     if (startAddress1 != startAddress2) {
       Block split = block.split(startAddress1 - 1);
-//      if (startAddress2 != routineAt.entryPoint)
-//        routineAt.setEntryPoint(startAddress1 - 1);
       return createRoutineFromSplit(routineAt, startAddress1, split);
     } else {
       if (routineAt.getBlocks().size() > 1) {
@@ -169,7 +164,12 @@ public class Routine {
     return true;
   }
 
-  /** After a split: a virtual pop goes with the routine that holds its address, a dropped return point with the one that holds its target. */
+  void absorb(Routine other) {
+    new ArrayList<>(other.getBlocks()).forEach(this::addBlock);
+    other.handOverFacts(this);
+  }
+
+  /** After a split or an absorb: a virtual pop goes with the routine that holds its address, a dropped return point with the one that holds its target. */
   private void handOverFacts(Routine routine) {
     routine.virtualPop.putAll(virtualPop);
     routine.returnPointsDropped.putAll(returnPointsDropped);
