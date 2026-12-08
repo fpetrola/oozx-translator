@@ -1,10 +1,36 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — Fase 4 en curso
+- **Current Phase**: en pausa, esperando decisiones de Fernando (fases 4, 5, 9 y parada 3)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 3 aprobada (Queen of Hearts en Fable; revisión de tests y documentación) y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f3-a`, `dm-f3-b`); Emlyn M1 93 → 76, Renegade 60 → 49, Sir Fred 124 → 120; M2 sube solo por métodos de reenvío (fase 9). Neto −38. Cierre en `despacho-minimo-phase-3-complete.md`.
-- **Next Action**: fase 4 (tamaño: cojen pasados 32 KB); después cierre de la etapa B con los 32 juegos y parada 2.
+- **Last Action**: fase 7 terminada: `despacho-minimo/regla-de-pila.md` (sonda en `runs/dm-f7-probe2*`, parche en `nightly/patches/despacho-minimo-f7/`). Fase 9 aprobada sin commitear.
+- **Next Action**: Fernando decide: (1) fase 5 A/B/C — la fase 7 recomienda A; (2) subir cojen a 2.9.1; (3) excepción de anidamiento de la fase 9 y su commit; (4) parada 3, preguntas al final de `regla-de-pila.md`. Después: fase 5, cierre de la etapa B con los 32 juegos y parada 2.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
+
+## Fase 9: lista, espera una decisión (2026-12-08)
+
+- `runTranslated` llama al método de entrada que ya tiene una dirección del medio. Los 8 juegos + JSW con los mismos cuadros (`runs/dm-f9-a`); M2 Sir Fred 231 → 167, Emlyn 159 → 93, Turbo Esprit 189 → 130; M1 igual. Neto 0. Queen of Hearts: APPROVED.
+- **Excepción a la regla 5 que tiene que aceptar Fernando:** +1 marco de Java por cada entrada del emulador al medio de una rutina (el método de entrada), acotado y liberado al volver. Emlyn: mínimo de la primera ventana 1 → 2 (arranca en FE65, dentro de FE61). Las demás ventanas no cambian.
+- Decisión abierta M2 contra M6: unos 70 lugares en Sir Fred, adentro de las rutinas, siguen con `setNextAddress(X); $R()` aunque `$X` exista. Pasarlos por `$X` sumaría un marco por llamada y perdería el encadenamiento de `runJumps`. La revisión recomienda no hacerlo.
+
+## Fase 5: bloqueada en la condición "una sola regla" (2026-12-08)
+
+- La regla nueva **no cubre** `RoutineManager.splitAtEntriesFromOutside`: la vieja parte justo donde la nueva se niega (después de un POP virtual o de un retorno descartado, cuando la cola solo corre hasta el fin de su bloque). Medido: batería 32 cortes (16 vuelta de llamada, 11 retorno descartado, 5 otros); Sir Fred 14, Turbo Esprit 5, Emlyn 1. Sin la regla vieja la batería da 7 fallas, 6 de ellas en cabezas que la nueva rechaza a propósito.
+- `RoutineFinder` es otro concepto (un destino de `CALL` empieza una rutina); no se superpone.
+- Además, la vieja corre antes de `planEntries` y del plegado; la nueva después.
+- Opciones para Fernando:
+  - **A (recomendada):** quedan las dos, dicho explícitamente: la vieja es la de los trucos de pila y se va en la fase 8 junto con las exclusiones de la nueva.
+  - **B:** meter la condición vieja como excepción en la nueva y borrar la vieja (−45 líneas), con riesgo por el cambio de momento.
+  - **C:** sacar ya las exclusiones de pila de la nueva (es trabajo de la fase 8).
+- Diagnóstico en `runs/dm-f5-diag`; batería sin la regla vieja en el scratchpad (`battery-nooldsplit.log`).
+
+## Fase 4a (resultado, 2026-12-08)
+
+- cojen-maker **2.9.1** (Maven Central, 2026-11-08) corrige el error: commit 5c3c0b8 limpia `varUsage` antes del segundo `Flow.run` en `TheMethodMaker.doFinish` (es nuestro diagnóstico). 14e02db, en la misma versión, arregla otro error de verificación en métodos grandes.
+- La reproducción sigue fallando con 2.5.4 (12000 incs). Con 2.9.1 no se probó: **bajar el jar necesita el visto bueno de Fernando (parada 2)**.
+- La versión no está en este repo: viene del padre `../oozx/pom.xml:177`. Dos caminos: cambiar el padre e instalarlo, o un `dependencyManagement` en el `pom.xml` de este repo (+6 líneas).
+- Riesgos de subir: 2.6–2.8 eliminan más variables locales, así que cambian los textos de los tests y los digests; 2.5.7 tira `IllegalStateException` donde 2.5.4 daba `VerifyError`, y el reintento solo corta con "Code limit reached".
+- Rodeo de nuestro lado si no se sube (probado en la reproducción): una guarda al principio de cada método en `RoutineBytecodeGenerator.createMethod` (3–4 líneas). Cambia el texto de todos los métodos. Solo como pregunta.
+- Test sintético de la fase 4 (método > 32 KB con salto hacia adelante, que el reintento no pueda cortar): borrador listo; hay que confirmar que da rojo con 2.5.4.
 
 ## Pendientes anotados (fuera de las fases)
 
@@ -32,11 +58,11 @@
 | 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
 | 4 | Tamaño: frames de cojen y lo que haga falta (P7) | 🔄 En curso |
-| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ⬜ Pendiente |
+| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ❌ Bloqueada: pregunta a Fernando (una sola regla) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
-| 7 | Regla de pila: investigación y diseño (→ parada 3) | ⬜ Pendiente |
+| 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha (documento); parada 3 pendiente |
 | 8 | Regla de pila: implementación | ⬜ Pendiente |
-| 9 | `runTranslated`: un solo lugar por dirección | ⬜ Pendiente |
+| 9 | `runTranslated`: un solo lugar por dirección | ⚠️ Aprobada (código); commit espera a Fernando: excepción a la regla 5 |
 | 10 | `runTranslated`: solo entradas del emulador | ⬜ Pendiente |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
