@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: en pausa, esperando decisiones de Fernando (fases 4, 5, 9 y parada 3)
+- **Current Phase**: Implementation — fase 4b.1 (cojen 2.9.1), después fase 5
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 7 terminada: `despacho-minimo/regla-de-pila.md` (sonda en `runs/dm-f7-probe2*`, parche en `nightly/patches/despacho-minimo-f7/`). Fase 9 aprobada sin commitear.
-- **Next Action**: Fernando decide: (1) fase 5 A/B/C — la fase 7 recomienda A; (2) subir cojen a 2.9.1; (3) excepción de anidamiento de la fase 9 y su commit; (4) parada 3, preguntas al final de `regla-de-pila.md`. Después: fase 5, cierre de la etapa B con los 32 juegos y parada 2.
+- **Last Action**: Fernando aceptó (2026-12-08): fase 5 opción A, subir cojen a 2.9.1, la excepción de anidamiento de la fase 9 y la regla de pila con las recomendaciones del documento. Fase 9 commiteada.
+- **Next Action**: fase 4b.1 (cojen 2.9.1 + test sintético), fase 5 (opción A), cierre de la etapa B con los 32 juegos y parada 2.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -41,6 +41,8 @@
 
 ## Decisiones tomadas
 
+- **2026-12-08 (Fernando):** fase 5 con la opción A (quedan las dos reglas; `splitAtEntriesFromOutside` se borra en la fase 8 si la nueva, sin exclusiones, cubre sus cortes). Subir cojen-maker a 2.9.1 (`dependencyManagement` en el `pom.xml` de este repo). Excepción a la regla 5 por la fase 9: +1 marco de Java por entrada del emulador en el medio de una rutina (Emlyn, primera ventana 1 → 2). Parada 3: regla de pila aprobada con las recomendaciones de `regla-de-pila.md` (push del retorno en toda llamada que puede desenrollar; `returnedFrom` queda como está; 8c solo en los `LD SP` marcados; 8d con la fase 10; la fuga de Renegade 48K en F28C se anota hasta 8c; `$E622` de Turbo Esprit se mira aparte).
+
 - 2026-12-06 — Base: fast-forward de `sirfred-1118` a `sirfred-1118-fase3` (`2e7b9cb`).
 - 2026-12-06 — La forma del experimento reemplaza a la de hoy, con saltos directos (sin regiones ni copias).
 - 2026-12-06 — Solo bytecode: ni Fernflower ni el lockstep por fuente son condición de las fases. La fuente va en un plan posterior.
@@ -57,12 +59,12 @@
 | 1 | Saltos directos: fuera regiones y copias | ✅ Aprobada y commiteada |
 | 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
-| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | 🔄 En curso |
-| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ❌ Bloqueada: pregunta a Fernando (una sola regla) |
+| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | 🔄 En curso: 4b.1, subir cojen a 2.9.1 (aprobado) |
+| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ⬜ Pendiente: opción A aprobada |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
-| 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha (documento); parada 3 pendiente |
+| 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ⬜ Pendiente |
-| 9 | `runTranslated`: un solo lugar por dirección | ⚠️ Aprobada (código); commit espera a Fernando: excepción a la regla 5 |
+| 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated`: solo entradas del emulador | ⬜ Pendiente |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |

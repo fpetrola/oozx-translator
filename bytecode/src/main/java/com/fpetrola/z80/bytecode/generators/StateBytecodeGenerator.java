@@ -137,10 +137,7 @@ public class StateBytecodeGenerator {
 
     routines.forEach(routine -> {
       System.out.println(routine);
-      if (true || !routine.toString().contains("{7D9E:DE53}")) {
-        RoutineBytecodeGenerator routineBytecodeGenerator = new RoutineBytecodeGenerator(bytecodeGenerationContext, routine);
-        routineBytecodeGenerator.generate();
-      }
+      new RoutineBytecodeGenerator(bytecodeGenerationContext, routine).generate();
     });
 
     java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets()).flatMap(Set::stream).distinct().forEach(entry -> {
@@ -161,7 +158,10 @@ public class StateBytecodeGenerator {
     runTranslated.invoke("pagedCopy", runTranslated.param(0)).switch_(none, translated, entries);
     for (int i = 0; i < translated.length; i++) {
       entries[i].here();
-      enterThrough(runTranslated, translated[i], bytecodeGenerationContext);
+      if (routineManager.findRoutineAt(translated[i]).getEntryPoint() == translated[i])
+        enterThrough(runTranslated, translated[i], bytecodeGenerationContext);
+      else
+        runTranslated.invoke(RoutineBytecodeGenerator.createLabelName(routineManager, translated[i]));
       runTranslated.return_(true);
     }
     none.here();
