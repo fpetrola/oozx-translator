@@ -6990,6 +6990,13 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aRomRoutineOnlyAnotherBanksCodeRestartsIntoIsTranslated() {
+    translate(inBank(3, 0xC000, new int[][]{at(0xC000, 0xFF, 0x16, 0x07, 0xC9)}));
+    Assert.assertNotNull(routineManager.findRoutineRunningFrom(0x0038));
+    Assert.assertEquals(7, endValue("D"));
+  }
+
+  @Test
   public void aRomRoutineReachedThroughARegisterJumpIsTranslated() {
     // Sir Fred prints with RST 10, and the ROM reaches PRINT-OUT at 09F4 through JP (HL) from the channel table: the target is translated as part of the jumping routine
     String java = translate(

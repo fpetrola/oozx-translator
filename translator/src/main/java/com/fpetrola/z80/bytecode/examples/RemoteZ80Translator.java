@@ -272,11 +272,10 @@ public class RemoteZ80Translator {
     Map<Integer, int[]> explored = new HashMap<>();
     Forks forks = new Forks(codeBytes, new HashSet<>(), explored, new HashMap<>(), new HashSet<>());
     ConditionalInstruction<?>[] pending = {null};
-    int[] pendingAddress = {-1};
+    int[] pendingAddress = {-1}, previousAt = {-1}, startingBank = {-1};
     Set<Integer> patched = new HashSet<>(), romEntries = new HashSet<>();
     Map<Integer, BankedCode> bankedCode = new HashMap<>();
     Instruction[] previous = {null};
-    int[] startingBank = {-1};
     emulator[0] = emulatorFor.apply(stackAnalyzer).listening(new FetchListener() {
       public void instructionFetchedAt(int address, Instruction instruction) {
         boolean starting = !started[0] && address == from;
@@ -294,6 +293,10 @@ public class RemoteZ80Translator {
         int[] bytes = new int[instruction.getLength()];
         for (int i = 0; i < bytes.length; i++)
           bytes[i] = memory[address + i & 0xffff];
+        if (address < 0x4000 && (previousAt[0] >= 0x4000 && !(previous[0] instanceof Ret) || previous[0] instanceof JP jump && jump.getPositionOpcodeReference() instanceof Register))
+          romEntries.add(address);
+        previous[0] = instruction;
+        previousAt[0] = address;
         if (address >= MemoryBanks.WINDOW && banks != null && banks.bank() != startingBank[0]) {
           BankedCode banked = bankedCode.computeIfAbsent(banks.bank(), bank -> new BankedCode(new HashMap<>(), new HashSet<>(), null));
           int[] seen = banked.instructions().putIfAbsent(address, bytes);
@@ -306,9 +309,6 @@ public class RemoteZ80Translator {
         }
         if (pendingAddress[0] != -1 && address != (pendingAddress[0] + codeBytes.get(pendingAddress[0]).length & 0xffff))
           forks.landings().add(address);
-        if (address < 0x4000 && (pendingAddress[0] >= 0x4000 && !(previous[0] instanceof Ret) || previous[0] instanceof JP jump && jump.getPositionOpcodeReference() instanceof Register))
-          romEntries.add(address);
-        previous[0] = instruction;
         boolean conditional = isUntakenBranchCandidate(instruction);
         pending[0] = conditional ? (ConditionalInstruction<?>) instruction : null;
         pendingAddress[0] = address;
