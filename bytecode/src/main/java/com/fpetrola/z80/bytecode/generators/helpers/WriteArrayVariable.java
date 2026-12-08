@@ -36,26 +36,12 @@ public class WriteArrayVariable implements Variable {
 
   @Override
   public Variable set(Object o) {
-    Object variable = variableSupplier.get();
-    if (variable instanceof Integer integer) {
-      int l = integer;
-      if (integer > 20000)
-        l = integer;
-      variable = l;
-    }
-
-    invokeWMem(o, variable);
+    invokeWMem(o, variableSupplier.get());
     return null;
   }
 
   private void invokeWMem(Object o, Object variable) {
-    //byteCodeGenerator.memory.aset(variable, o);
     routineByteCodeGenerator.writeVariableToMemory(o, variable, bits);
-  }
-
-  @Override
-  public Class<?> classType() {
-    return int.class;
   }
 
   @Override
@@ -95,9 +81,7 @@ public class WriteArrayVariable implements Variable {
 
   @Override
   public Variable get() {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    return aget;
+    return getVariable1(variableSupplier.get());
   }
 
   private Variable getVariable1(Object variable) {
@@ -116,44 +100,32 @@ public class WriteArrayVariable implements Variable {
 
   @Override
   public void ifEq(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifEq(o, label);
+    get().ifEq(o, label);
   }
 
   @Override
   public void ifNe(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifNe(o, label);
+    get().ifNe(o, label);
   }
 
   @Override
   public void ifLt(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifLt(o, label);
+    get().ifLt(o, label);
   }
 
   @Override
   public void ifGe(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifGe(o, label);
+    get().ifGe(o, label);
   }
 
   @Override
   public void ifGt(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifGt(o, label);
+    get().ifGt(o, label);
   }
 
   @Override
   public void ifLe(Object o, Label label) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    aget.ifLe(o, label);
+    get().ifLe(o, label);
   }
 
   @Override
@@ -179,27 +151,22 @@ public class WriteArrayVariable implements Variable {
   @Override
   public void inc(Object o) {
     Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    // Variable aget = byteCodeGenerator.memory.aget(getRealVariable(variable));
-    invokeWMem(aget.add(o), variable);
+    invokeWMem(getVariable1(variable).add(o), variable);
+  }
+
+  @Override
+  public void dec(Object o) {
+    throw new UnsupportedOperationException();
   }
 
   @Override
   public Variable add(Object o) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    // Variable aget = byteCodeGenerator.memory.aget(getRealVariable(variable));
-    Variable add = aget.add(o);
-//    invokeWMem(add, variable);
-    return add;
+    return get().add(o);
   }
 
   @Override
   public Variable sub(Object o) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    Variable sub = aget.sub(o);
-    return sub;
+    return get().sub(o);
   }
 
   @Override
@@ -264,29 +231,17 @@ public class WriteArrayVariable implements Variable {
 
   @Override
   public Variable and(Object o) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    // Variable aget = byteCodeGenerator.memory.aget(getRealVariable(variable));
-    Variable and = aget.and(o);
-    return and;
+    return get().and(o);
   }
 
   @Override
   public Variable or(Object o) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    //   Variable aget = byteCodeGenerator.memory.aget(getRealVariable(variable));
-    Variable or = aget.or(o);
-    return or;
+    return get().or(o);
   }
 
   @Override
   public Variable xor(Object o) {
-    Object variable = variableSupplier.get();
-    Variable aget = getVariable1(variable);
-    // Variable aget = byteCodeGenerator.memory.aget(getRealVariable(variable));
-    Variable xor = aget.xor(o);
-    return xor;
+    return get().xor(o);
   }
 
   @Override
@@ -392,5 +347,40 @@ public class WriteArrayVariable implements Variable {
   @Override
   public MethodMaker methodMaker() {
     return routineByteCodeGenerator.mm;
+  }
+
+  @Override
+  public Type type() {
+    return Type.from(int.class);
+  }
+
+  @Override
+  public Class<?> boxedType() {
+    return Integer.class;
+  }
+
+  @Override
+  public Class<?> unboxedType() {
+    return int.class;
+  }
+
+  @Override
+  public Field arrayAccess(Object index) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public Variable cmp(Object value) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public Variable cmpg(Object value) {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public Variable cmpl(Object value) {
+    throw new UnsupportedOperationException();
   }
 }

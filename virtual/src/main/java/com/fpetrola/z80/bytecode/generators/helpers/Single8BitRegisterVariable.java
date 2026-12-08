@@ -49,6 +49,11 @@ public class Single8BitRegisterVariable implements VariableDelegator {
     this.register = register;
   }
 
+  @Override
+  public MethodMaker methodMaker() {
+    return methodMaker;
+  }
+
   public Variable getDelegate() {
     return variable;
     //  return methodMaker.invoke(nibble, getRealVariable(composedRegisterName));

@@ -79,13 +79,13 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$5();
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $5() {
-              super.D = 5;
+              this.D = 5;
            }
         }
         """, resultingJava);
@@ -132,14 +132,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.B = 2;
+              this.B = 2;
               this.$3();
-              super.B = 3;
+              this.B = 3;
               this.$3();
            }
 
            public void $3() {
-              super.D = super.B;
+              this.D = this.B;
            }
         }
         """, resultingJava);
@@ -183,20 +183,20 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
+              this.A = 1;
               this.$5();
-              super.B = 2;
+              this.B = 2;
               this.$7();
-              super.C = 3;
+              this.C = 3;
               this.$5();
            }
 
            public void $5() {
-              super.D = 4;
+              this.D = 4;
            }
 
            public void $7() {
-              super.E = 5;
+              this.E = 5;
            }
         }
         """, resultingJava);
@@ -242,14 +242,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
+              this.A = 1;
               this.$5();
-              super.B = 2;
-              super.E = 5;
+              this.B = 2;
+              this.E = 5;
            }
 
            public void $5() {
-              super.D = 4;
+              this.D = 4;
            }
         }
         """, resultingJava);
@@ -292,16 +292,16 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
+              this.A = 1;
               this.$5();
-              super.B = 2;
-              super.C = 3;
+              this.B = 2;
+              this.C = 3;
               this.$5();
               this.$5();
            }
 
            public void $5() {
-              super.D = 6;
+              this.D = 6;
            }
         }
         """, resultingJava);
@@ -338,8 +338,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 10;
-              super.B = 20;
+              this.A = 10;
+              this.B = 20;
            }
         }
         """, resultingJava);
@@ -382,15 +382,15 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
-              super.E = 5;
-              super.A = 3;
+              this.A = 1;
+              this.E = 5;
+              this.A = 3;
               this.$8();
-              super.B = 2;
+              this.B = 2;
            }
 
            public void $8() {
-              super.D = 4;
+              this.D = 4;
            }
         }
         """, resultingJava);
@@ -427,13 +427,12 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$1();
            }
 
            public void $1() {
-              int var1 = this.alu("dec", super.A);
-              super.A = var1;
+              this.A = this.alu("dec", this.A);
               if(this.flag(64, true)) {
                  this.$1();
               }
@@ -483,19 +482,19 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 50;
+              this.A = 50;
               this.$6();
-              super.B = 60;
+              this.B = 60;
               this.$8();
-              super.C = 70;
+              this.C = 70;
            }
 
            public void $6() {
-              super.D = 80;
+              this.D = 80;
            }
 
            public void $8() {
-              super.E = 90;
+              this.E = 90;
            }
         }
         """, resultingJava);
@@ -544,7 +543,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$6();
               if(this.unwinding()) {
                  int[] var1 = new int[]{11};
@@ -553,17 +552,17 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  }
 
                  this.HL(2);
-                 super.A = 6;
+                 this.A = 6;
               } else {
-                 super.C = 3;
-                 super.C = 4;
+                 this.C = 3;
+                 this.C = 4;
               }
 
-              super.C = 5;
+              this.C = 5;
            }
 
            public void $6() {
-              super.D = 4;
+              this.D = 4;
               this.unwind(11, "HL");
            }
         }
@@ -661,69 +660,66 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $6() {
-              super.D = 4;
+              this.D = 4;
               this.$11();
               if(this.unwinding()) {
-                 int[] var2 = new int[]{16};
-                 if(this.ownAddress(var2) == 16) {
+                 int[] var1 = new int[]{16};
+                 if(this.ownAddress(var1) == 16) {
                     this.HL(8);
                     this.unwind(17);
                  }
+
               } else {
-                 int var1 = this.pop();
-                 this.unwind(var1);
+                 this.unwind(this.pop());
               }
            }
 
            public void $11() {
-              int var1 = this.alu("dec", super.A);
-              super.A = var1;
+              this.A = this.alu("dec", this.A);
               if(this.flag(64, true)) {
                  this.unwind(16, "HL");
               } else {
-                 super.E = 8;
+                 this.E = 8;
               }
            }
 
            public void $0_body() {
-              label25: {
+              label26: {
                  if(!this.isNextPC(2)) {
-                    super.A = 2;
+                    this.A = 2;
                     this.push(2);
                     int var1 = this.SP();
                     this.$6();
                     if(this.unwinding()) {
-                       int[] var4 = new int[]{17};
-                       if(this.ownAddress(var4) == 17) {
-                          int var6 = this.pop();
-                          this.HL(var6);
-                          super.A = 61;
-                          super.B = 62;
-                          break label25;
+                       int[] var3 = new int[]{17};
+                       if(this.ownAddress(var3) == 17) {
+                          this.HL(this.pop());
+                          this.A = 61;
+                          this.B = 62;
+                          break label26;
                        }
 
-                       int[] var5 = new int[]{2};
-                       if(this.ownAddress(var5) == -1) {
+                       int[] var4 = new int[]{2};
+                       if(this.ownAddress(var4) == -1) {
                           return;
                        }
                     } else {
                        int var2 = this.SP();
-                       if((var1 - var2 & '\\uffff') < '\\u8000') {
-                          this.pop();
-                       } else {
-                          int var3 = var1 + 2 & '\\uffff';
-                          if(var2 == var3) {
+                       if((var1 - var2 & '\\uffff') >= '\\u8000') {
+                          if(var2 == (var1 + 2 & '\\uffff')) {
                              return;
                           }
+                       } else {
+                          this.pop();
                        }
                     }
                  }
 
-                 super.C = 3;
-                 super.C = 4;
+                 this.C = 3;
+                 this.C = 4;
               }
 
-              super.C = 5;
+              this.C = 5;
            }
 
            public void $2() {
@@ -811,15 +807,15 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $7() {
-              super.D = 4;
-              this.alu("cp", super.A, 3);
+              this.D = 4;
+              this.alu("cp", this.A, 3);
               if(this.flag(64, false)) {
                  this.$13();
                  if(this.unwinding()) {
-                    int[] var2 = new int[]{17};
-                    if(this.ownAddress(var2) == 17) {
+                    int[] var1 = new int[]{17};
+                    if(this.ownAddress(var1) == 17) {
                        this.HL(10);
-                       super.E = 71;
+                       this.E = 71;
                        this.unwind(19, "HL");
                        return;
                     }
@@ -828,58 +824,55 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  }
               }
 
-              int var1 = this.pop();
-              this.unwind(var1);
+              this.unwind(this.pop());
            }
 
            public void $13() {
-              super.C = 40;
+              this.C = 40;
               this.unwind(17, "HL");
            }
 
            public void $22() {
-              super.D = 41;
-              super.E = 51;
+              this.D = 41;
+              this.E = 51;
               this.unwind(19, "HL");
            }
 
            public void $0_body() {
-              label35: {
-                 label37: {
+              label36: {
+                 label38: {
                     if(!this.isNextPC(2)) {
-                       super.A = 2;
+                       this.A = 2;
                        this.push(2);
                        int var2 = this.SP();
                        this.$7();
                        if(this.unwinding()) {
-                          int[] var5 = new int[]{19};
-                          if(this.ownAddress(var5) == 19) {
-                             int var7 = this.pop();
-                             this.HL(var7);
-                             break label37;
+                          int[] var4 = new int[]{19};
+                          if(this.ownAddress(var4) == 19) {
+                             this.HL(this.pop());
+                             break label38;
                           }
 
-                          int[] var6 = new int[]{2};
-                          if(this.ownAddress(var6) == -1) {
+                          int[] var5 = new int[]{2};
+                          if(this.ownAddress(var5) == -1) {
                              return;
                           }
                        } else {
                           int var3 = this.SP();
-                          if((var2 - var3 & '\\uffff') < '\\u8000') {
-                             this.pop();
-                          } else {
-                             int var4 = var2 + 2 & '\\uffff';
-                             if(var3 == var4) {
+                          if((var2 - var3 & '\\uffff') >= '\\u8000') {
+                             if(var3 == (var2 + 2 & '\\uffff')) {
                                 return;
                              }
+                          } else {
+                             this.pop();
                           }
                        }
                     }
 
-                    super.C = 2;
+                    this.C = 2;
                     this.$22();
                     if(!this.unwinding()) {
-                       break label35;
+                       break label36;
                     }
 
                     int[] var1 = new int[]{19};
@@ -890,12 +883,12 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                     this.HL(4);
                  }
 
-                 super.A = 61;
-                 super.B = 62;
+                 this.A = 61;
+                 this.B = 62;
               }
 
-              super.C = 3;
-              super.C = 5;
+              this.C = 3;
+              this.C = 5;
            }
 
            public void $2() {
@@ -967,8 +960,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.H = 1;
-              super.A = 2;
+              this.H = 1;
+              this.A = 2;
               this.$7();
               if(this.unwinding()) {
                  int[] var1 = new int[]{17};
@@ -977,25 +970,25 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  }
 
                  this.HL(3);
-                 super.A = 6;
+                 this.A = 6;
               } else {
-                 super.C = 3;
-                 super.C = 4;
+                 this.C = 3;
+                 this.C = 4;
               }
 
-              super.C = 5;
+              this.C = 5;
            }
 
            public void $7() {
-              super.D = 4;
-              this.alu("cp", super.A, 3);
+              this.D = 4;
+              this.alu("cp", this.A, 3);
               if(!this.flag(64, true)) {
-                 super.H = 2;
+                 this.H = 2;
               } else {
-                 super.A = 61;
+                 this.A = 61;
               }
 
-              super.D = super.H;
+              this.D = this.H;
               this.unwind(17, "HL");
            }
         }
@@ -1047,20 +1040,19 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$8();
-              super.B = 3;
-              super.A = 0;
+              this.B = 3;
+              this.A = 0;
               this.$8();
-              super.B = 4;
+              this.B = 4;
            }
 
            public void $8() {
-              super.D = 5;
-              int var1 = this.alu("or", super.A, super.A);
-              super.A = var1;
+              this.D = 5;
+              this.A = this.alu("or", this.A, this.A);
               if(!this.flag(64, false)) {
-                 super.D = 6;
+                 this.D = 6;
               }
            }
         }
@@ -1104,21 +1096,20 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$5();
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $5() {
               while(true) {
-                 super.D = 5;
-                 int var1 = this.alu("dec", super.A);
-                 super.A = var1;
+                 this.D = 5;
+                 this.A = this.alu("dec", this.A);
                  if(this.flag(64, false)) {
                     return;
                  }
 
-                 super.D = 6;
+                 this.D = 6;
               }
            }
         }
@@ -1161,32 +1152,27 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 10;
-              super.B = 2;
+              this.A = 10;
+              this.B = 2;
 
               do {
-                 int var1 = this.BC();
-                 this.push(var1);
+                 this.push(this.BC());
                  this.$11();
-                 super.B = 3;
+                 this.B = 3;
 
                  do {
-                    int var2 = this.alu("inc", super.A);
-                    super.A = var2;
-                    int var3 = super.B - 1 & 255;
-                    super.B = var3;
-                 } while(super.B != 0);
+                    this.A = this.alu("inc", this.A);
+                    this.B = this.B - 1 & 255;
+                 } while(this.B != 0);
 
-                 int var4 = this.pop();
-                 this.BC(var4);
-                 int var5 = super.B - 1 & 255;
-                 super.B = var5;
-              } while(super.B != 0);
+                 this.BC(this.pop());
+                 this.B = this.B - 1 & 255;
+              } while(this.B != 0);
 
            }
 
            public void $11() {
-              super.D = super.A;
+              this.D = this.A;
            }
         }
         """, resultingJava);
@@ -1231,16 +1217,15 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$5();
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $5() {
-              int var1 = this.alu("and", super.A, super.A);
-              super.A = var1;
+              this.A = this.alu("and", this.A, this.A);
               if(!this.flag(64, false)) {
-                 super.D = 6;
+                 this.D = 6;
               }
            }
         }
@@ -1279,15 +1264,15 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.B = 2;
+              this.B = 2;
               this.$4();
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $4() {
-              super.D = super.B;
+              this.D = this.B;
               if(!this.flag(64, true)) {
-                 super.B = 4;
+                 this.B = 4;
               }
            }
         }
@@ -1336,25 +1321,25 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.B = 2;
+              this.B = 2;
               this.$7();
-              super.B = 3;
+              this.B = 3;
               this.$5();
            }
 
            public void $5() {
-              super.A = 1;
+              this.A = 1;
               this.$8();
            }
 
            public void $7() {
-              super.A = 2;
+              this.A = 2;
               this.$8();
            }
 
            public void $8() {
-              super.A = 3;
-              super.A = 4;
+              this.A = 3;
+              this.A = 4;
            }
         }
         """, resultingJava);
@@ -1409,33 +1394,33 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
+              this.A = 1;
               this.$6();
-              super.B = 8;
+              this.B = 8;
               this.$10();
-              super.C = 8;
+              this.C = 8;
            }
 
            public void $6() {
-              super.B = 1;
+              this.B = 1;
               if(this.flag(64, true)) {
                  this.$14();
               } else {
-                 super.B = 2;
+                 this.B = 2;
               }
            }
 
            public void $10() {
-              super.C = 1;
+              this.C = 1;
               if(this.flag(64, true)) {
                  this.$14();
               } else {
-                 super.C = 2;
+                 this.C = 2;
               }
            }
 
            public void $14() {
-              super.H = 1;
+              this.H = 1;
            }
         }
         """, resultingJava);
@@ -1484,29 +1469,29 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 1;
+              this.A = 1;
               this.$6();
-              super.B = 8;
+              this.B = 8;
               this.$10();
-              super.C = 8;
+              this.C = 8;
            }
 
            public void $6() {
-              super.B = 1;
+              this.B = 1;
               this.$7();
            }
 
            public void $7() {
-              super.C = 2;
-              super.D = 3;
+              this.C = 2;
+              this.D = 3;
            }
 
            public void $10() {
-              super.C = 1;
+              this.C = 1;
               if(this.flag(64, true)) {
                  this.$7();
               } else {
-                 super.C = 2;
+                 this.C = 2;
               }
            }
         }
@@ -1561,7 +1546,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              this.alu("cp", super.A, 1);
+              this.alu("cp", this.A, 1);
               if(this.flag(64, true)) {
                  this.$6();
               } else if(this.flag(64, true)) {
@@ -1580,26 +1565,26 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $4() {
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $6() {
-              super.B = 1;
+              this.B = 1;
               this.$10();
            }
 
            public void $8() {
-              super.B = 2;
+              this.B = 2;
               this.$10();
            }
 
            public void $10() {
-              super.C = 1;
+              this.C = 1;
               this.$3();
            }
 
            public void $12() {
-              super.C = 2;
+              this.C = 2;
               this.$4();
            }
         }
@@ -1644,19 +1629,17 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               this.$5();
-              super.B = 3;
+              this.B = 3;
            }
 
            public void $5() {
               this.HL(10);
-              int var1 = this.HL();
-              int var2 = this.mem(var1, 6);
-              int var3 = this.alu("and", super.A, var2);
-              super.A = var3;
+              int var1 = this.mem(this.HL(), 6);
+              this.A = this.alu("and", this.A, var1);
               if(!this.flag(64, false)) {
-                 super.D = 6;
+                 this.D = 6;
               }
            }
         }
@@ -1746,26 +1729,26 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $8() {
-              super.B = 1;
+              this.B = 1;
               if(this.flag(64, true)) {
                  this.$16();
                  if(!this.unwinding()) {
                     ;
                  }
               } else {
-                 super.B = 2;
+                 this.B = 2;
               }
            }
 
            public void $12() {
-              super.C = 1;
+              this.C = 1;
               if(this.flag(64, true)) {
                  this.$16();
                  if(!this.unwinding()) {
                     ;
                  }
               } else {
-                 super.C = 2;
+                 this.C = 2;
               }
            }
 
@@ -1790,8 +1773,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                     ;
                  }
               } else {
-                 super.C = 20;
-                 super.D = 30;
+                 this.C = 20;
+                 this.D = 30;
                  this.setNextAddress(7);
                  this.$2();
                  if(!this.unwinding()) {
@@ -1806,24 +1789,24 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               }
 
               while(true) {
-                 super.A = 1;
+                 this.A = 1;
                  this.$8();
                  if(this.unwinding()) {
                     return;
                  }
 
-                 super.B = 8;
+                 this.B = 8;
                  this.$12();
                  if(this.unwinding()) {
                     return;
                  }
 
-                 super.C = 8;
+                 this.C = 8;
               }
            }
 
            public void $16_body() {
-              super.H = 1;
+              this.H = 1;
               this.SP('\\uffff');
               this.unwind(18);
            }
@@ -1907,7 +1890,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $7() {
-              super.D = super.B;
+              this.D = this.B;
               if(this.flag(64, true)) {
                  this.SP('\\ufc00');
                  this.unwind(2);
@@ -1917,7 +1900,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $9() {
-              super.B = 4;
+              this.B = 4;
            }
 
            public void $1_body() {
@@ -1925,11 +1908,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  this.SP('\\ufc00');
               }
 
-              super.B = 5;
+              this.B = 5;
               this.$7();
               if(!this.unwinding()) {
                  this.$9();
-                 super.B = 3;
+                 this.B = 3;
               }
            }
 
@@ -2006,16 +1989,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               int var1 = this.codeHash(1, 1);
               if(var1 == 59) {
                  this.fetched(1);
-                 int var4 = this.alu("inc", super.E);
-                 super.E = var4;
+                 this.E = this.alu("inc", this.E);
               } else if(var1 == 51) {
                  this.fetched(1);
-                 int var3 = this.alu("inc", super.D);
-                 super.D = var3;
+                 this.D = this.alu("inc", this.D);
               } else {
                  int var2 = this.executeMutantCode(1);
                  if(this.unwinding()) {
@@ -2058,7 +2039,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              super.A = 2;
+              this.A = 2;
               int var1 = this.executeMutantCode(1);
               if(!this.unwinding()) {
                  if(var1 != 2) {
@@ -2109,18 +2090,17 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
            public void $2() {
               this.HL(6);
-              int var1 = this.HL();
-              this.push(var1);
-              super.C = 2;
-              int var2 = this.pop();
-              this.jump(var2);
-              if(!this.unwinding()) {
+              this.push(this.HL());
+              this.C = 2;
+              this.jump(this.pop());
+              if(this.unwinding()) {
                  ;
               }
+
            }
 
            public void $6() {
-              super.B = 1;
+              this.B = 1;
            }
         }
         """, generateAndDecompile());

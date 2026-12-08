@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: Implementation — fase 4b.1 (cojen 2.9.1), después fase 5
+- **Current Phase**: Implementation — fase 5 (opción A)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: Fernando aceptó (2026-12-08): fase 5 opción A, subir cojen a 2.9.1, la excepción de anidamiento de la fase 9 y la regla de pila con las recomendaciones del documento. Fase 9 commiteada.
-- **Next Action**: fase 4b.1 (cojen 2.9.1 + test sintético), fase 5 (opción A), cierre de la etapa B con los 32 juegos y parada 2.
+- **Last Action**: fase 4 (4b.1) commiteada: cojen-maker 2.9.1; 8 juegos + JSW con los mismos cuadros (`runs/dm-f4-a`, `dm-f4-b`); Emlyn `$BA29_body` 33.588 → 31.971 bytes, `goto_w` 2 → 0; neto −399. Cierre en `despacho-minimo-phase-4-complete.md`.
+- **Next Action**: fase 5 (opción A), cierre de la etapa B con los 32 juegos y parada 2 (incluye: borrar la rama `VerifyError` del reintento).
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -59,8 +59,8 @@
 | 1 | Saltos directos: fuera regiones y copias | ✅ Aprobada y commiteada |
 | 2 | Tramos rectos como regla de corte | ✅ Aprobada y commiteada |
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
-| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | 🔄 En curso: 4b.1, subir cojen a 2.9.1 (aprobado) |
-| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ⬜ Pendiente: opción A aprobada |
+| 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ✅ Aprobada y commiteada (cojen 2.9.1) |
+| 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | 🔄 En curso: implementando (opción A) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ⬜ Pendiente |

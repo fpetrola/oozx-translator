@@ -33,6 +33,11 @@ public class Composed16BitRegisterVariable implements VariableDelegator {
     this.context = context;
   }
 
+  @Override
+  public MethodMaker methodMaker() {
+    return methodMaker;
+  }
+
   public Variable getDelegate() {
     return getField();
 

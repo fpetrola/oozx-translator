@@ -32,11 +32,6 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default Class<?> classType() {
-    return getDelegate().classType();
-  }
-
-  @Override
   default ClassMaker makerType() {
     return getDelegate().makerType();
   }
@@ -82,28 +77,8 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default void ifTrue(Runnable then) {
-    getDelegate().ifTrue(then);
-  }
-
-  @Override
-  default void ifTrue(Runnable then, Runnable else_) {
-    getDelegate().ifTrue(then, else_);
-  }
-
-  @Override
   default void ifFalse(Label label) {
     getDelegate().ifFalse(label);
-  }
-
-  @Override
-  default void ifFalse(Runnable then) {
-    getDelegate().ifFalse(then);
-  }
-
-  @Override
-  default void ifFalse(Runnable then, Runnable else_) {
-    getDelegate().ifFalse(then, else_);
   }
 
   @Override
@@ -112,28 +87,8 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default void ifEq(Object value, Runnable then) {
-    getDelegate().ifEq(value, then);
-  }
-
-  @Override
-  default void ifEq(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifEq(value, then, else_);
-  }
-
-  @Override
   default void ifNe(Object value, Label label) {
     getDelegate().ifNe(value, label);
-  }
-
-  @Override
-  default void ifNe(Object value, Runnable then) {
-    getDelegate().ifNe(value, then);
-  }
-
-  @Override
-  default void ifNe(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifNe(value, then, else_);
   }
 
   @Override
@@ -142,28 +97,8 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default void ifLt(Object value, Runnable then) {
-    getDelegate().ifLt(value, then);
-  }
-
-  @Override
-  default void ifLt(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifLt(value, then, else_);
-  }
-
-  @Override
   default void ifGe(Object value, Label label) {
     getDelegate().ifGe(value, label);
-  }
-
-  @Override
-  default void ifGe(Object value, Runnable then) {
-    getDelegate().ifGe(value, then);
-  }
-
-  @Override
-  default void ifGe(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifGe(value, then, else_);
   }
 
   @Override
@@ -172,28 +107,8 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default void ifGt(Object value, Runnable then) {
-    getDelegate().ifGt(value, then);
-  }
-
-  @Override
-  default void ifGt(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifGt(value, then, else_);
-  }
-
-  @Override
   default void ifLe(Object value, Label label) {
     getDelegate().ifLe(value, label);
-  }
-
-  @Override
-  default void ifLe(Object value, Runnable then) {
-    getDelegate().ifLe(value, then);
-  }
-
-  @Override
-  default void ifLe(Object value, Runnable then, Runnable else_) {
-    getDelegate().ifLe(value, then, else_);
   }
 
   @Override
@@ -367,18 +282,8 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default Variable invoke(String name) {
-    return getDelegate().invoke(name);
-  }
-
-  @Override
   default Variable invoke(Object returnType, String name, Object[] types, Object... values) {
     return getDelegate().invoke(returnType, name, types, values);
-  }
-
-  @Override
-  default Variable invoke(Object returnType, String name, Object[] types) {
-    return getDelegate().invoke(returnType, name, types);
   }
 
   @Override
@@ -387,28 +292,13 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default Variable methodHandle(Object returnType, String name) {
-    return getDelegate().methodHandle(returnType, name);
-  }
-
-  @Override
   default Bootstrap indy(String name, Object... args) {
     return getDelegate().indy(name, args);
   }
 
   @Override
-  default Bootstrap indy(String name) {
-    return getDelegate().indy(name);
-  }
-
-  @Override
   default Bootstrap condy(String name, Object... args) {
     return getDelegate().condy(name, args);
-  }
-
-  @Override
-  default Bootstrap condy(String name) {
-    return getDelegate().condy(name);
   }
 
   @Override
@@ -432,8 +322,43 @@ public interface VariableDelegator extends Variable {
   }
 
   @Override
-  default MethodMaker methodMaker() {
-    return getDelegate().methodMaker();
+  default Type type() {
+    return getDelegate().type();
+  }
+
+  @Override
+  default Class<?> boxedType() {
+    return getDelegate().boxedType();
+  }
+
+  @Override
+  default Class<?> unboxedType() {
+    return getDelegate().unboxedType();
+  }
+
+  @Override
+  default Field arrayAccess(Object index) {
+    return getDelegate().arrayAccess(index);
+  }
+
+  @Override
+  default Variable cmp(Object value) {
+    return getDelegate().cmp(value);
+  }
+
+  @Override
+  default Variable cmpg(Object value) {
+    return getDelegate().cmpg(value);
+  }
+
+  @Override
+  default Variable cmpl(Object value) {
+    return getDelegate().cmpl(value);
+  }
+
+  @Override
+  default void dec(Object value) {
+    getDelegate().dec(value);
   }
 
   void setRegister(Register register);

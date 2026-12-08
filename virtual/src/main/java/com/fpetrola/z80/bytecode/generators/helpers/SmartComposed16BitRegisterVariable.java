@@ -71,6 +71,11 @@ public class SmartComposed16BitRegisterVariable implements VariableDelegator {
     return result;
   }
 
+  @Override
+  public MethodMaker methodMaker() {
+    return methodMaker;
+  }
+
   public Variable getDelegate() {
 //    VirtualRegister register1 = byteCodeGenerator.currentRegister;
 //    List<? extends VirtualRegister> previousVersions = register1.getPreviousVersions();
