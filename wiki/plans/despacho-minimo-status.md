@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: cierre de la etapa B: los 32 juegos (→ parada 2)
+- **Current Phase**: parada 2 (espera a Fernando)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 5 (opción A) aprobada y commiteada. 8 juegos + JSW con los mismos cuadros (`runs/dm-f5-a`, `dm-f5-b`); M1 Sir Fred 120 → 87, Emlyn 76 → 62, Turbo Esprit 84 → 68, Bruce Lee 27 → 5; neto +55. Cierre en `despacho-minimo-phase-5-complete.md`.
-- **Next Action**: corrida de los 32 juegos (`runs/dm-b-close`), tabla contra la fase 0 y parada 2.
+- **Last Action**: cierre de la etapa B con los 32 juegos (`despacho-minimo/cierre-b.md`): 28 de 32 pasan (Skool Daze con `9d9252f`); en los 27 que pasan en ambas, M1 4254 → 1120 (−74 %), M2 5660 → 1384 (−76 %), M3 2097 → 1988 (−5 %); ningún juego necesitó el reintento por tamaño (en la fase 0, 10).
+- **Next Action**: decisiones de la parada 2 (G, H, reintento, visto bueno de la fase 6).
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
