@@ -390,11 +390,11 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
     StackAnalyzer stackAnalyzer = routineByteCodeGenerator.context.symbolicExecutionAdapter.getStackAnalyzer();
     RegisterName trampoline = stackAnalyzer.trampolineRegister(jumpLabel);
     int callSite = routineByteCodeGenerator.context.pc.read();
-    int returnAddress = routineByteCodeGenerator.context.routineManager.addressAfter(callSite);
+    int returnAddress = routineByteCodeGenerator.context.routineManager.addressAfter(callSite), recordedSite = routineByteCodeGenerator.context.routineManager.originalAddress(callSite);
     createIfs(call, () -> {
-      boolean pushes = routineByteCodeGenerator.pushesReturnAddress(callSite);
+      boolean pushes = routineByteCodeGenerator.pushesReturnAddress(recordedSite);
       if (pushes)
-        methodMaker.invoke("push", returnAddress);
+        methodMaker.invoke("push", routineByteCodeGenerator.context.routineManager.originalAddress(returnAddress));
       Variable pushedAt = pushes ? methodMaker.invoke("SP") : null;
       routineByteCodeGenerator.inPagedBank(jumpLabel, address -> {
         Label resumed = methodMaker.label();
@@ -403,12 +403,12 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
         if (routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(address) != null)
           routineByteCodeGenerator.invokeTransformedMethod(address);
         else if (trampoline != null)
-          routineByteCodeGenerator.throughTrampoline(jumpLabel, trampoline, stackAnalyzer.calledThrough.get(callSite));
+          routineByteCodeGenerator.throughTrampoline(jumpLabel, trampoline, stackAnalyzer.calledThrough.get(recordedSite));
         else
           methodMaker.invoke("untranslated", jumpLabel);
         routineByteCodeGenerator.resumeAddress = null;
         if (pushes)
-          returnedFrom(pushedAt, callSite);
+          returnedFrom(pushedAt, recordedSite);
         resumed.here();
       });
     });

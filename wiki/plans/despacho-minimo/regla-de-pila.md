@@ -242,6 +242,8 @@ sobre la foto de clases, que tiene que dar 0 atajos en marcos muertos.
 - **8a-0 (fix, antes y aparte).** Un `CALL` en una copia empuja la dirección original.
   - Test en rojo sobre el código de hoy [I]: un `CALL` dentro de una región reescrita, a una rutina que hace `POP HL` /
     `PUSH HL` / `RET` y lee HL. Si no se puede poner en rojo sin R1, va dentro de 8a.
+  - Pendiente, fuera de 8a-0: una continuación corrida en una copia (el llamado hace `POP HL; INC HL; JP (HL)`) se
+    sigue perdiendo, porque el armado de la copia no ve `callContinuations`, que está por el sitio original.
 - **8a. El marco que ataja se identifica por la pila** (R1, R2, R3).
   - Runtime: `ownAddress(entrada, antes, lista)`; el POP debido se ejecuta al atajar. Generador: `afterInvoke` pasa los
     dos SP; `pushesReturnAddress` suma `mayUnwind`; `RST` empuja.

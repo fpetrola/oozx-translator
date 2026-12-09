@@ -600,7 +600,7 @@ public class RoutineBytecodeGenerator {
   private void loadPoppedReturnAddress(int returnPoint, int callSite) {
     for (int length = 1; length <= 2; length++)
       if (context.routineManager.getInstructionAt(returnPoint - length) instanceof Pop pop && pop.getLength() == length)
-        getExistingVariable((Register) pop.getTarget()).set(pushesReturnAddress(callSite) ? mm.invoke("pop") : context.routineManager.originalAddress(context.routineManager.addressAfter(callSite)));
+        getExistingVariable((Register) pop.getTarget()).set(pushesReturnAddress(context.routineManager.originalAddress(callSite)) ? mm.invoke("pop") : context.routineManager.originalAddress(context.routineManager.addressAfter(callSite)));
   }
 
   /** After code that may have left this frame: an unwinding that stops here goes on where it says, any other leaves this routine too. */
