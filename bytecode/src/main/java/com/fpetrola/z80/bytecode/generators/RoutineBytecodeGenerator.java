@@ -819,7 +819,7 @@ public class RoutineBytecodeGenerator {
 
   /** A call pushes its return as the Z80 when the code it reaches, at a routine or through a trampoline, may unwind (the frames an unwinding crosses are found by the stack) or take it. */
   public boolean pushesReturnAddress(int callSite, Routine callee, boolean trampoline) {
-    return (callee != null || trampoline) && context.mayUnwind(context.routineManager.topParent(callee)) || context.routineManager.pushesReturnAddress(callSite, routine, stackAnalyzer());
+    return (callee == null ? trampoline : context.mayUnwind(context.routineManager.topParent(callee))) || context.routineManager.pushesReturnAddress(callSite, routine, stackAnalyzer());
   }
 
   public void resumeAtPushed(int site, Variable value) {

@@ -159,24 +159,25 @@ public class Routine {
 
   private static boolean createRoutineFromSplit(Routine routineAt, int startAddress1, Block split) {
     Routine routine = new Routine(split, startAddress1, true);
-    routineAt.handOverFacts(routine);
+    routineAt.handOverFacts(routine, -1);
     routineAt.routineManager.addRoutine(routine);
     return true;
   }
 
   void absorb(Routine other) {
     new ArrayList<>(other.getBlocks()).forEach(this::addBlock);
-    other.handOverFacts(this);
+    other.handOverFacts(this, -1);
   }
 
-  /** After a split or an absorb: a virtual pop goes with the routine that holds its address, a dropped return point with the one that holds its target. */
-  private void handOverFacts(Routine routine) {
+  /** After a split or an absorb: a virtual pop goes with the routine that holds its address, a dropped return point with the one that holds its target, but where this frame calls {@code routine} ({@code calledAt}) it stays: this frame catches it. */
+  private void handOverFacts(Routine routine, int calledAt) {
     routine.virtualPop.putAll(virtualPop);
-    routine.returnPointsDropped.putAll(returnPointsDropped);
-    for (Routine each : List.of(this, routine)) {
+    for (Routine each : List.of(this, routine))
       each.virtualPop.keySet().removeIf(address -> !each.contains(address));
-      new ArrayList<>(each.returnPointsDropped.entries()).stream().filter(e -> !each.contains(e.getValue())).forEach(e -> each.returnPointsDropped.removeMapping(e.getKey(), e.getValue()));
-    }
+    new ArrayList<>(returnPointsDropped.entries()).stream().filter(e -> routine.contains(e.getValue()) && e.getValue() != calledAt).forEach(e -> {
+      routine.returnPointsDropped.put(e.getKey(), e.getValue());
+      returnPointsDropped.removeMapping(e.getKey(), e.getValue());
+    });
   }
 
   public void optimize() {
@@ -247,7 +248,7 @@ public class Routine {
     return inner.stream().allMatch(i -> !i.contains(block.getRangeHandler().getStartAddress()));
   }
 
-  public Routine split(int address) {
+  public Routine split(int address, int calledAt) {
     Block block = blocks.stream().filter(b -> b.contains(address)).findFirst().get();
     boolean inside = block.getRangeHandler().getStartAddress() < address;
     if (inside) {
@@ -260,14 +261,11 @@ public class Routine {
     removeBlock(block);
     addInnerRoutine(routine);
     routine.setRoutineManager(routineManager);
-    handOverFacts(routine);
+    handOverFacts(routine, calledAt);
     return routine;
   }
 
   void addInstructionAt(Instruction instruction, int pcValue) {
-    if (getStartAddress() == 0xeb55)
-      System.out.println("eb55");
-
     instructions.add(instruction);
     if (!finished) {
       Block currentBlock = routineManager.blocksManager.findBlockAt(pcValue);
@@ -286,12 +284,7 @@ public class Routine {
           addInnerRoutine(routineAt);
         }
       }
-    } else if (contains(pcValue))
-      System.out.hashCode();
-    else
-      System.out.hashCode();
-
-//    InputOutputDetector.detectInputAndOutput(this, instruction);
+    }
   }
 
   public void setRoutineManager(RoutineManager routineManager) {

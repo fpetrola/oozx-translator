@@ -103,6 +103,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
     getSymbolicExecutionAdapter().stepUntilComplete(this, getState(), 0, 0, 0x10000);
   }
 
+  /** Each routine's first and last address, in address order. */
+  private static String layout(List<Routine> routines) {
+    return routines.stream().sorted(java.util.Comparator.comparingInt(Routine::getStartAddress)).map(routine -> routine.getStartAddress() + "-" + routine.getEndAddress()).collect(java.util.stream.Collectors.joining(" "));
+  }
+
   private void assertBlockAddresses(Block block, int start, int end) {
     Assert.assertEquals(start, block.getRangeHandler().getStartAddress());
     Assert.assertEquals(end, block.getRangeHandler().getEndAddress());
@@ -551,11 +556,10 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               if(this.unwinding()) {
                  int var2 = var3 + 2;
                  int[] var5 = new int[]{11};
-                 if(this.ownAddress(var1, var2, var5) != 11) {
-                    return;
+                 if(this.ownAddress(var1, var2, var5) == 11) {
+                    this.$11();
                  }
 
-                 this.A = 6;
               } else {
                  int var4 = this.SP();
                  if((var3 - var4 & '\\uffff') >= '\\u8000') {
@@ -568,8 +572,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
                  this.C = 3;
                  this.C = 4;
+                 this.$4();
               }
+           }
 
+           public void $4() {
               this.C = 5;
            }
 
@@ -577,18 +584,16 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               this.D = 4;
               this.unwind(11, "HL");
            }
+
+           public void $11() {
+              this.A = 6;
+              this.$4();
+           }
         }
         """, resultingJava);
 
 
-    Assert.assertEquals(2, routines.size());
-    Routine routine0 = routines.get(0);
-    Assert.assertEquals(0, routine0.getStartAddress());
-    Assert.assertEquals(12, routine0.getEndAddress());
-
-    Routine routine1 = routines.get(1);
-    Assert.assertEquals(6, routine1.getStartAddress());
-    Assert.assertEquals(7, routine1.getEndAddress());
+    Assert.assertEquals("0-3 4-5 6-7 11-12", layout(routines));
   }
 
   @Test
@@ -610,7 +615,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
     stepUntilComplete();
     Routine routine = getRoutineManager().findRoutineAt(3);
     Assert.assertEquals(Map.of(4, 5), routine.getVirtualPop());
-    Routine tail = routine.split(4);
+    Routine tail = routine.split(4, -1);
     Assert.assertEquals(Map.of(4, 5), tail.getVirtualPop());
     Assert.assertEquals(Map.of(), routine.getVirtualPop());
   }
@@ -658,42 +663,44 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              label26: {
-                 int var1 = this.SP();
-                 if(!this.isNextPC(2)) {
-                    this.A = 2;
-                    this.push(2);
-                    int var3 = this.SP();
-                    this.$6();
-                    if(this.unwinding()) {
-                       int var2 = var3 + 2;
-                       int[] var5 = new int[]{17};
-                       if(this.ownAddress(var1, var2, var5) == 17) {
-                          this.A = 61;
-                          this.B = 62;
-                          break label26;
-                       }
-
-                       int[] var6 = new int[]{2};
-                       if(this.ownAddress(var1, var2, var6) == -1) {
-                          return;
-                       }
-                    } else {
-                       int var4 = this.SP();
-                       if((var3 - var4 & '\\uffff') >= '\\u8000') {
-                          if(var4 == (var3 + 2 & '\\uffff')) {
-                             return;
-                          }
-                       } else {
-                          this.pop();
-                       }
-                    }
+              int var1 = this.SP();
+              this.A = 2;
+              this.push(2);
+              int var3 = this.SP();
+              this.$6();
+              if(this.unwinding()) {
+                 int var2 = var3 + 2;
+                 int[] var5 = new int[]{17};
+                 if(this.ownAddress(var1, var2, var5) == 17) {
+                    this.$17();
+                    return;
                  }
 
-                 this.C = 3;
-                 this.C = 4;
+                 int[] var6 = new int[]{2};
+                 if(this.ownAddress(var1, var2, var6) == -1) {
+                    return;
+                 }
+              } else {
+                 int var4 = this.SP();
+                 if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                    if(var4 == (var3 + 2 & '\\uffff')) {
+                       return;
+                    }
+                 } else {
+                    this.pop();
+                 }
               }
 
+              this.$2();
+           }
+
+           public void $2() {
+              this.C = 3;
+              this.C = 4;
+              this.$4();
+           }
+
+           public void $4() {
               this.C = 5;
            }
 
@@ -738,26 +745,16 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               }
            }
 
-           public void $2() {
-              this.setNextAddress(2);
-              this.$0();
+           public void $17() {
+              this.A = 61;
+              this.B = 62;
+              this.$4();
            }
         }
         """, resultingJava);
 
 
-    Assert.assertEquals(3, routines.size());
-    Routine routine0 = routines.get(0);
-    Assert.assertEquals(0, routine0.getStartAddress());
-    Assert.assertEquals(19, routine0.getEndAddress());
-
-    Routine routine1 = routines.get(1);
-    Assert.assertEquals(6, routine1.getStartAddress());
-    Assert.assertEquals(8, routine1.getEndAddress());
-
-    Routine routine2 = routines.get(2);
-    Assert.assertEquals(11, routine2.getStartAddress());
-    Assert.assertEquals(14, routine2.getEndAddress());
+    Assert.assertEquals("0-1 2-3 4-5 6-8 11-14 17-19", layout(routines));
   }
 
   @Test
@@ -809,72 +806,93 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              label45: {
-                 label44: {
-                    int var1 = this.SP();
-                    int var2;
-                    if(!this.isNextPC(2)) {
-                       this.A = 2;
-                       this.push(2);
-                       int var7 = this.SP();
-                       this.$7();
-                       if(this.unwinding()) {
-                          var2 = var7 + 2;
-                          int[] var9 = new int[]{19};
-                          if(this.ownAddress(var1, var2, var9) == 19) {
-                             break label44;
-                          }
+              int var1 = this.SP();
+              this.A = 2;
+              this.push(2);
+              int var3 = this.SP();
+              this.$7();
+              int var2;
+              if(this.unwinding()) {
+                 var2 = var3 + 2;
+                 int[] var8 = new int[]{19};
+                 if(this.ownAddress(var1, var2, var8) == 19) {
+                    this.$19();
+                    return;
+                 }
 
-                          int[] var10 = new int[]{2};
-                          if(this.ownAddress(var1, var2, var10) == -1) {
-                             return;
-                          }
-                       } else {
-                          int var8 = this.SP();
-                          if((var7 - var8 & '\\uffff') >= '\\u8000') {
-                             if(var8 == (var7 + 2 & '\\uffff')) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
-                          }
-                       }
+                 int[] var9 = new int[]{2};
+                 if(this.ownAddress(var1, var2, var9) == -1) {
+                    return;
+                 }
+              } else {
+                 int var4 = this.SP();
+                 if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                    if(var4 == (var3 + 2 & '\\uffff')) {
+                       return;
                     }
+                 } else {
+                    this.pop();
+                 }
+              }
 
+              this.$2();
+              if(this.unwinding()) {
+                 var2 = var1;
+                 int[] var5 = new int[]{19};
+                 if(this.ownAddress(var1, var1, var5) == 19) {
+                    this.$19();
+                 } else {
                     while(true) {
-                       this.C = 2;
-                       this.push(4);
-                       int var3 = this.SP();
-                       this.$22();
-                       if(!this.unwinding()) {
-                          int var4 = this.SP();
-                          if((var3 - var4 & '\\uffff') >= '\\u8000') {
-                             if(var4 == (var3 + 2 & '\\uffff')) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
-                          }
-                          break label45;
-                       }
-
-                       var2 = var3 + 2;
-                       int[] var5 = new int[]{19};
-                       if(this.ownAddress(var1, var2, var5) == 19) {
+                       int[] var6 = new int[]{2};
+                       if(this.ownAddress(var1, var2, var6) != 2) {
                           break;
                        }
 
-                       int[] var6 = new int[]{2};
-                       if(this.ownAddress(var1, var2, var6) != 2) {
+                       this.$2();
+                       if(!this.unwinding()) {
+                          break;
+                       }
+
+                       var2 = var1;
+                       int[] var7 = new int[]{19};
+                       if(this.ownAddress(var1, var1, var7) == 19) {
+                          this.$19();
                           return;
                        }
                     }
+
+                 }
+              }
+           }
+
+           public void $2() {
+              int var1 = this.SP();
+              this.C = 2;
+              this.push(4);
+              int var3 = this.SP();
+              this.$22();
+              if(this.unwinding()) {
+                 int var2 = var3 + 2;
+                 int[] var5 = new int[]{19};
+                 if(this.ownAddress(var1, var2, var5) == 19) {
+                    this.$19();
                  }
 
-                 this.A = 61;
-                 this.B = 62;
-              }
+              } else {
+                 int var4 = this.SP();
+                 if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                    if(var4 == (var3 + 2 & '\\uffff')) {
+                       return;
+                    }
+                 } else {
+                    this.pop();
+                 }
 
+                 this.$4();
+              }
+           }
+
+           public void $4() {
               this.C = 3;
               this.C = 5;
            }
@@ -889,13 +907,21 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  this.$13();
                  if(this.unwinding()) {
                     int var2 = var3 + 2;
-                    int[] var5 = new int[]{17};
-                    if(this.ownAddress(var1, var2, var5) != 17) {
-                       return;
+
+                    while(true) {
+                       int[] var5 = new int[]{17};
+                       if(this.ownAddress(var1, var2, var5) != 17) {
+                          break;
+                       }
+
+                       this.$17();
+                       if(!this.unwinding()) {
+                          break;
+                       }
+
+                       var2 = var3 + 2;
                     }
 
-                    this.E = 71;
-                    this.unwind(19, "HL");
                     return;
                  }
 
@@ -917,36 +943,27 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               this.unwind(17, "HL");
            }
 
+           public void $17() {
+              this.E = 71;
+              this.unwind(19, "HL");
+           }
+
+           public void $19() {
+              this.A = 61;
+              this.B = 62;
+              this.$4();
+           }
+
            public void $22() {
               this.D = 41;
               this.E = 51;
               this.unwind(19, "HL");
            }
-
-           public void $2() {
-              this.setNextAddress(2);
-              this.$0();
-           }
         }
         """, resultingJava);
 
 
-    Assert.assertEquals(4, routines.size());
-    Routine routine0 = routines.get(0);
-    Assert.assertEquals(0, routine0.getStartAddress());
-    Assert.assertEquals(21, routine0.getEndAddress());
-
-    Routine routine1 = routines.get(1);
-    Assert.assertEquals(7, routine1.getStartAddress());
-    Assert.assertEquals(17, routine1.getEndAddress());
-
-    Routine routine2 = routines.get(2);
-    Assert.assertEquals(13, routine2.getStartAddress());
-    Assert.assertEquals(14, routine2.getEndAddress());
-
-    Routine routine3 = routines.get(3);
-    Assert.assertEquals(22, routine3.getStartAddress());
-    Assert.assertEquals(24, routine3.getEndAddress());
+    Assert.assertEquals("0-1 2-3 4-6 7-10 13-14 17-17 19-21 22-24", layout(routines));
   }
 
   @Test
@@ -1001,11 +1018,10 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               if(this.unwinding()) {
                  int var2 = var3 + 2;
                  int[] var5 = new int[]{17};
-                 if(this.ownAddress(var1, var2, var5) != 17) {
-                    return;
+                 if(this.ownAddress(var1, var2, var5) == 17) {
+                    this.$17();
                  }
 
-                 this.A = 6;
               } else {
                  int var4 = this.SP();
                  if((var3 - var4 & '\\uffff') >= '\\u8000') {
@@ -1018,8 +1034,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
                  this.C = 3;
                  this.C = 4;
+                 this.$5();
               }
+           }
 
+           public void $5() {
               this.C = 5;
            }
 
@@ -1035,18 +1054,16 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               this.D = this.H;
               this.unwind(17, "HL");
            }
+
+           public void $17() {
+              this.A = 6;
+              this.$5();
+           }
         }
         """, resultingJava);
 
 
-    Assert.assertEquals(2, routines.size());
-    Routine routine0 = routines.get(0);
-    Assert.assertEquals(0, routine0.getStartAddress());
-    Assert.assertEquals(18, routine0.getEndAddress());
-
-    Routine routine1 = routines.get(1);
-    Assert.assertEquals(7, routine1.getStartAddress());
-    Assert.assertEquals(20, routine1.getEndAddress());
+    Assert.assertEquals("0-4 5-6 7-20 17-18", layout(routines));
   }
 
   @Test
@@ -1746,43 +1763,37 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
         public class JSW extends SpectrumApplication {
            public void $0() {
               int var1 = this.SP();
-              int[] var3;
-              if(!this.isNextPC(18)) {
-                 this.push(1);
+              this.push(1);
+              int var3 = this.SP();
+              this.$2();
+              if(!this.unwinding()) {
                  int var4 = this.SP();
-                 this.$2();
-                 if(!this.unwinding()) {
-                    int var5 = this.SP();
-                    if((var4 - var5 & '\\uffff') >= '\\u8000') {
-                       if(var5 == (var4 + 2 & '\\uffff')) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
+                 if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                    if(var4 == (var3 + 2 & '\\uffff')) {
+                       return;
+                    }
+                 } else {
+                    this.pop();
+                 }
+
+              } else {
+                 int var2 = var3 + 2;
+
+                 while(true) {
+                    int[] var5 = new int[]{18};
+                    if(this.ownAddress(var1, var2, var5) != 18) {
+                       break;
                     }
 
-                    return;
+                    this.$18();
+                    if(!this.unwinding()) {
+                       break;
+                    }
+
+                    var2 = var1;
                  }
 
-                 int var2 = var4 + 2;
-                 var3 = new int[]{18};
-                 if(this.ownAddress(var1, var2, var3) != 18) {
-                    return;
-                 }
               }
-
-              do {
-                 this.C = 20;
-                 this.D = 30;
-                 this.setNextAddress(7);
-                 this.$2();
-                 if(!this.unwinding()) {
-                    return;
-                 }
-
-                 var3 = new int[]{18};
-              } while(this.ownAddress(var1, var1, var3) == 18);
-
            }
 
            public void $2() {
@@ -1877,8 +1888,13 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $18() {
-              this.setNextAddress(18);
-              this.$0();
+              this.C = 20;
+              this.D = 30;
+              this.setNextAddress(7);
+              this.$2();
+              if(!this.unwinding()) {
+                 ;
+              }
            }
 
            public void $7() {
@@ -1888,14 +1904,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
         }
         """, resultingJava);
 
-    Assert.assertEquals(5, routines.size());
-    Routine routine0 = routines.get(0);
-    assertBlockAddresses(routine0.getBlocks().get(0), 0, 1);
-    assertBlockAddresses(routine0.getBlocks().get(1), resetSPLabel + 2, resetSPLabel + 4);
-    assertBlockAddresses(routines.get(1).getBlocks().get(0), delta, 5 + delta);
-    assertBlockAddresses(routines.get(2).getBlocks().get(0), firstRoutine, firstRoutine + 3);
-    assertBlockAddresses(routines.get(3).getBlocks().get(0), secondRoutine, secondRoutine + 3);
-    assertBlockAddresses(routines.get(4).getBlocks().get(0), resetSPLabel, resetSPLabel);
+    Assert.assertEquals("0-1 %d-%d %d-%d %d-%d %d-%d %d-%d".formatted(delta, 5 + delta, firstRoutine, firstRoutine + 3, secondRoutine, secondRoutine + 3, resetSPLabel, resetSPLabel, resetSPLabel + 2, resetSPLabel + 4), layout(routines));
   }
 
 

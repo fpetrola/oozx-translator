@@ -355,18 +355,18 @@ public class RoutineManager {
   /** Whether a generation of the class planned the routines (entries, size, loops) and a second one must keep that plan. */
   public boolean planned;
 
-  /** Takes these addresses out of {@code parent} as a routine of its own entered at {@code entry}, which the parent calls; an address a run already took (the operand of a jumped-into instruction is an address too) starts none. */
+  /** Takes these addresses out of {@code parent} as a routine of its own entered at {@code entry}, which the parent calls, also when its frame catches an unwinding there; an address a run already took (the operand of a jumped-into instruction is an address too) starts none. */
   public Routine outline(Routine parent, int entry, java.util.Set<Integer> addresses, java.util.List<Outlined.Continuation> exits, boolean leaves) {
     Routine piece = null;
     for (int first : addresses.stream().sorted().toList()) {
       if (piece != null && piece.contains(first))
         continue;
-      Routine moved = parent.split(first);
+      Routine moved = parent.split(first, entry);
       int last = first;
       while (addresses.contains(addressAfter(last)))
         last = addressAfter(last);
       if (moved.contains(addressAfter(last)))
-        merge(moved.split(addressAfter(last)), parent);
+        merge(moved.split(addressAfter(last), -1), parent);
       piece = piece == null ? moved : merge(moved, piece);
     }
     piece.setEntryPoint(entry);
@@ -656,7 +656,7 @@ public class RoutineManager {
         || siteReturnPoints.entries().stream().anyMatch(point -> point.getValue() == address && !owns(owner, point.getKey()));
   }
 
-  /** The stack-trick cuts: a tail after a popped or dropped return that only runs to the end of its block; ControlFlowStructuring.ownedByEntries, which cuts the other entries, leaves these to the routine's frame until the stack rule changes. */
+  /** The stack-trick cuts: a tail after a POP that took a return (what runs there belongs to the routine the POP went back to) or at the return of a call from outside, that only runs to the end of its block, whatever follows the block; ControlFlowStructuring.ownedByEntries only takes regions that never come back into the routine. */
   private void splitAtEntriesFromOutside() {
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
@@ -671,16 +671,10 @@ public class RoutineManager {
       changed = false;
       for (int address : candidates) {
         Routine owner = findRoutineAt(address);
-        if (owner != null && owner.getEntryPoint() != address && isEnteredFromOutside(owner, address) && (isReturnPointOfCallFromOutside(owner, address) || followsAVirtualPop(address)) && reachesOnlyItsOwnTail(owner, address))
+        if (owner != null && owner.getEntryPoint() != address && isEnteredFromOutside(owner, address) && (isReturnPointOfCallFromOutside(owner, address) || isVirtualPop(addressBefore(address))) && reachesOnlyItsOwnTail(owner, address))
           changed |= owner.splitAt(address);
       }
     }
-  }
-
-  /** The code right after a POP that took a return: what runs there belongs to the routine the POP went back to. */
-  private boolean followsAVirtualPop(int address) {
-    int before = addressBefore(address);
-    return before != -1 && isVirtualPop(before);
   }
 
   private boolean isVirtualPop(int pop) {

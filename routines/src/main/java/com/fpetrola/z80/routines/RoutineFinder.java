@@ -320,7 +320,7 @@ public class RoutineFinder {
 
     if (currentRoutine != null) {
       if (currentRoutine.getEntryPoint() != startAddress) {
-        Routine newRoutine = currentRoutine.split(startAddress);
+        Routine newRoutine = currentRoutine.split(startAddress, -1);
         currentRoutine = newRoutine;
       } else {
 //        System.out.println("eswrg43346346");

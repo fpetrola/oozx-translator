@@ -124,17 +124,16 @@ public class ControlFlowStructuring {
   /**
    * The regions to make routines of their own: what each child of a root common to all the entries dominates (the code only an entry reaches, or where the
    * paths of two meet), when in the routine it only goes on at regions also taken, so it never comes back. The regions the {@code entries} lead to are taken
-   * (not where only a jump through a register or a RET of the routine goes); none headed by the routine's entry or a {@code caught} address (today's stack
-   * rule: its frame catches it), with parts, or sharing bytes with an instruction outside it.
-   * Until the stack rule changes, {@code RoutineManager.splitAtEntriesFromOutside} cuts where this one may not: after popped and dropped returns.
+   * (not where only a jump through a register or a RET of the routine goes), also where an unwinding lands: the frame that catches it is found by the
+   * stack and calls the region; none headed by the routine's entry, with parts, or sharing bytes with an instruction outside it.
    */
-  public List<Outline> ownedByEntries(Set<Integer> caught) {
+  public List<Outline> ownedByEntries() {
     Map<Integer, List<Integer>> children = new HashMap<>();
     immediateDominators(nodes, roots.stream().filter(nodes::contains).toList()).forEach((node, dominator) -> children.computeIfAbsent(dominator, k -> new ArrayList<>()).add(node));
     Map<Integer, Set<Integer>> shared = sharingBytes(nodes), regions = new HashMap<>(), next = new HashMap<>();
     for (int head : children.getOrDefault(-1, List.of())) {
       Set<Integer> region = dominated(head, children);
-      if (head != entry && !caught.contains(head) && region.stream().allMatch(node -> !parts.containsKey(node) && region.containsAll(shared.getOrDefault(node, Set.of()))))
+      if (head != entry && region.stream().allMatch(node -> !parts.containsKey(node) && region.containsAll(shared.getOrDefault(node, Set.of()))))
         regions.put(head, region);
       next.put(head, region.stream().flatMap(node -> successors.get(node).stream()).filter(to -> !region.contains(to)).collect(Collectors.toSet()));
     }
@@ -159,11 +158,6 @@ public class ControlFlowStructuring {
 
   private Optional<Outline> outline(int entry, Set<Integer> region) {
     return region.stream().anyMatch(node -> node != entry && roots.contains(node)) ? Optional.empty() : Optional.of(exitsOf(entry, region));
-  }
-
-  /** The whole routine as a part: where it goes on outside itself, and whether it can end with a RET. */
-  public Outline whole() {
-    return exitsOf(entry, nodes);
   }
 
   /** The node an address is at: itself, or the part it is inside. */

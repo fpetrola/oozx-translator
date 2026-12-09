@@ -61,7 +61,7 @@ public class BytecodeGenerationContext {
   public boolean mayUnwind(com.fpetrola.z80.routines.Routine routine) {
     if (routinesThatMayUnwind == null)
       routinesThatMayUnwind = routineManager.routinesThatMayUnwind(symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps());
-    return routine == null || routinesThatMayUnwind.contains(routine);
+    return routinesThatMayUnwind.contains(routine);
   }
 
   private RoutineManager.AncestorJumps ancestorJumps;

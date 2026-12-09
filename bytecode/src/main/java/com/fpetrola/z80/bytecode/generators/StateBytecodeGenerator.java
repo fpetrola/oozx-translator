@@ -214,7 +214,7 @@ public class StateBytecodeGenerator {
     return Integer.getInteger("translation.methodBytes", 1500);
   }
 
-  /** Routines that jump to each other around a head (a member every cycle passes through) are a loop in the head's method, the others code of the head; a member where an unwinding lands or that drops a return stays a part, which reports where it went on. The head is the member that is called, or else the one entered from outside the most; a cycle with a called member besides the head, or with a jump back to an ancestor frame between members, stays as it is: those are calls and returns, not turns of a loop. */
+  /** Routines that jump to each other around a head (a member every cycle passes through) are a loop in the head's method, the others code of the head: the frame that catches an unwinding is found by the stack, so a member where one lands is code of the head too. The head is the member that is called, or else the one entered from outside the most; a cycle with a called member besides the head, or with a jump back to an ancestor frame between members, stays as it is: those are calls and returns, not turns of a loop. */
   private void foldJumpCyclesIntoTheirHeads() {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     RoutineManager.AncestorJumps ancestorJumps = routineManager.ancestorJumps(stackAnalyzer);
@@ -227,14 +227,9 @@ public class StateBytecodeGenerator {
       }
       Set<Routine> left = cycle.members().stream().flatMap(member -> routineManager.returnPointsOfCallsIn(member).keySet().stream()).map(site -> routineManager.getInstructionAt(site) instanceof com.fpetrola.z80.instructions.impl.Call call ? routineManager.findRoutineAt(call.getJumpAddress()) : null).collect(java.util.stream.Collectors.toSet());
       Routine head = cycle.members().stream().filter(member -> !left.contains(member) || cycle.members().stream().allMatch(left::contains)).max(Comparator.comparingInt((Routine member) -> callSites.get(member.getEntryPoint()).size()).thenComparingLong(member -> cycle.entries().values().stream().filter(member::contains).count()).thenComparing(Comparator.comparingInt(Routine::getEntryPoint).reversed())).get();
-      List<Routine> parts = cycle.members().stream().filter(task -> task != head && (!task.getReturnPointsDropped().isEmpty() || routineManager.landingsOf(task, stackAnalyzer, ancestorJumps).stream().anyMatch(task::contains))).toList();
-      parts.forEach(task -> {
-        ControlFlowStructuring.Outline whole = new ControlFlowStructuring(task, routineManager, List.of(), stackAnalyzer, Set.of(), node -> false).whole();
-        routineManager.outlined.put(task, new RoutineManager.Outlined(head, whole.exits(), whole.leaves()));
-      });
-      cycle.members().stream().filter(task -> task != head && !parts.contains(task)).forEach(task -> routineManager.merge(task, head));
+      cycle.members().stream().filter(task -> task != head).forEach(task -> routineManager.merge(task, head));
       if (Boolean.getBoolean("translation.reportRoutines"))
-        System.out.println("LOOP " + Helper.formatAddress(head.getEntryPoint()) + " tasks " + parts.stream().map(m -> Helper.formatAddress(m.getEntryPoint()) + "->" + routineManager.outlined.get(m).exits().stream().map(exit -> Helper.formatAddress(exit.to()) + "<-" + Helper.formatAddress(exit.from())).toList()).toList());
+        System.out.println("LOOP " + Helper.formatAddress(head.getEntryPoint()) + " members " + cycle.members().stream().map(m -> Helper.formatAddress(m.getEntryPoint())).toList());
     });
   }
 
@@ -288,7 +283,7 @@ public class StateBytecodeGenerator {
     return new ControlFlowStructuring(routine, routineManager, entries, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps.landings().getOrDefault(routine, Set.of()), address -> unwinding.contains(routineManager.findRoutineAt(address)));
   }
 
-  /** The regions the entries of a routine own outside its loops become routines of their own ({@link ControlFlowStructuring#ownedByEntries}), which the code that went there by number now jumps to; what its frame catches ({@link RoutineManager#caughtBy} and the returns of its calls) stays. A part stays whole. */
+  /** The regions the entries of a routine own outside its loops become routines of their own ({@link ControlFlowStructuring#ownedByEntries}), which the code that went there by number now jumps to, and the routine's frame calls when it catches an unwinding there ({@link RoutineManager#outline}). A part stays whole. */
   private void takeOutTheRegionsOfTheirEntries() {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     RoutineManager.AncestorJumps ancestorJumps = null;
@@ -296,9 +291,7 @@ public class StateBytecodeGenerator {
     for (Routine routine : routineManager.getRoutines().stream().filter(routine -> !routineManager.outlined.containsKey(routine)).toList()) {
       if (ancestorJumps == null)
         unwinding = routineManager.routinesThatMayUnwind(stackAnalyzer, ancestorJumps = routineManager.ancestorJumps(stackAnalyzer));
-      Set<Integer> caught = routineManager.caughtBy(routine, stackAnalyzer, ancestorJumps);
-      caught.addAll(routineManager.catchPointsOfCallsIn(routine).values());
-      List<ControlFlowStructuring.Outline> regions = structuringOf(routine, entriesOf(routine, ancestorJumps), ancestorJumps, unwinding).ownedByEntries(caught);
+      List<ControlFlowStructuring.Outline> regions = structuringOf(routine, entriesOf(routine, ancestorJumps), ancestorJumps, unwinding).ownedByEntries();
       if (Boolean.getBoolean("translation.reportRoutines") && !regions.isEmpty())
         System.out.println("ENTRIES " + routine + " split at " + regions.stream().map(region -> Helper.formatAddress(region.entry()) + "/" + region.nodes().size()).toList());
       regions.forEach(region -> routineManager.outlined.remove(routineManager.outline(routine, region.entry(), region.nodes(), region.exits(), false)));
@@ -309,8 +302,8 @@ public class StateBytecodeGenerator {
 
   private boolean split(Routine routine) {
     List<Block> blocks = routine.getBlocks().stream().sorted(Comparator.comparingInt(b -> b.getRangeHandler().getStartAddress())).toList();
-    blocks.subList(1, blocks.size()).forEach(block -> routine.split(block.getRangeHandler().getStartAddress()));
-    return blocks.size() > 1 || cutNearestToMiddleOf(blocks.get(0)).map(routine::split).isPresent();
+    blocks.subList(1, blocks.size()).forEach(block -> routine.split(block.getRangeHandler().getStartAddress(), -1));
+    return blocks.size() > 1 || cutNearestToMiddleOf(blocks.get(0)).map(address -> routine.split(address, -1)).isPresent();
   }
 
   private Optional<Integer> cutNearestToMiddleOf(Block block) {

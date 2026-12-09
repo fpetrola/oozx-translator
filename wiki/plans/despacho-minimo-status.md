@@ -2,8 +2,8 @@
 
 - **Current Phase**: fase 8 (regla de pila, implementación)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: 8a aprobada (segunda revisión) y commiteada: el marco que ataja se elige por la pila en el runtime (`ownAddress(entered, before, addresses)`), CALL y RST empujan su retorno si pueden desenrollar; 12 juegos con los mismos cuadros, contadores y M6 iguales; batería 382/0; neto −14 en código. `before` sin test de comportamiento: plazo hasta 8c.
-- **Next Action**: 8b, fuera la condición prudente.
+- **Last Action**: 8b aprobada (segunda revisión) y commiteada: toda tarea de un ciclo entra en su cabeza, las regiones de aterrizaje son rutinas propias, `handOverFacts` único dueño de los retornos descartados; 12 juegos con los mismos cuadros; M1 Sir Fred 87→52, HoH 51→25, Skool Daze 132→96; M3 sube 1 a 6 en algunos juegos (lo poda la fase 10); M6 igual; neto −26; batería 385/0.
+- **Next Action**: 8c, `LD SP,nn` seguido de un salto libera los marcos muertos.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -73,7 +73,7 @@
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ✅ Aprobada y commiteada (opción A) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ✅ Aprobada y commiteada (solo H; el despacho de aterrizajes queda para después de 8 y 10) |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
-| 8 | Regla de pila: implementación | 🔄 En curso: 8a-0 y 8a commiteadas; 8b implementando |
+| 8 | Regla de pila: implementación | 🔄 En curso: 8a-0, 8a y 8b commiteadas; 8c implementando |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated`: solo entradas del emulador | ⬜ Pendiente |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |

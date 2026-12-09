@@ -88,6 +88,14 @@ del Z80.
   la batería entera pasa (382, solo cambia el texto esperado): ningún test ni juego distingue hoy `antes` de la entrada,
   y no se pudo escribir uno (el marco que subió su pila, Emlyn BA29 reducido, ataja igual porque el desenrollado que
   se le escapa termina en el emulador y vuelve por `runTranslated`). `antes` queda por R2 y su caso está sin prueba.
+- **Prueba de `antes` (8b):** `aFrameThatMovedItsStackAboveWhereItEnteredCatchesTheUnwindingOfItsCallAndReturns`. 8010
+  pone la pila en FF00 (`LD SP,HL`, por encima de donde entró), llama a 8030, cuyo `RET` vuelve a 801B pasando por
+  encima del marco de 803A; 8010 vuelve a poner su pila y retorna a 8003, que llama a 8100. Con `antes` el marco de
+  8010 ataja (SP = FF00 ≤ `antes`) y el `CALL 8100` corre en Java. Con `antes` forzado a la entrada el marco da muerto,
+  el desenrollado llega al emulador, vuelve a 801B por `runTranslated`, y el `RET` de 8010 deja al emulador en 8003:
+  su `CALL 8100` va a una rutina que no es entrada por dirección y falla ("no translated routine at 8100"). Pasa igual
+  en `a0462ac` (es de 8a); la condición prudente no tenía que ver. `renegade128At7C46…` sin la condición no distingue
+  `antes`: con `antes` forzado pasa.
 
 **R3. Quién ataja.** `ownAddress(entrada, antes, lista)` devuelve −1 si el marco está muerto, aunque la dirección esté en
 la lista. Lo demás no cambia: mismas listas, mismo `goTo` / `tailJump`.
