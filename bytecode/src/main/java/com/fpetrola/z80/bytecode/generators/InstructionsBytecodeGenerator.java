@@ -25,6 +25,7 @@ import com.fpetrola.z80.opcodes.references.ConditionFlag;
 import com.fpetrola.z80.opcodes.references.ImmutableOpcodeReference;
 import com.fpetrola.z80.registers.Register;
 import com.fpetrola.z80.registers.RegisterName;
+import com.fpetrola.z80.routines.Routine;
 import com.fpetrola.z80.routines.RoutineManager;
 import com.fpetrola.z80.transformations.StackAnalyzer;
 import org.cojen.maker.Label;
@@ -386,50 +387,49 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
   }
 
   public boolean visitingCall(Call call) {
-    int jumpLabel = call.getJumpAddress();
+    createIfs(call, () -> call(call.getJumpAddress()));
+    return true;
+  }
+
+  private void call(int jumpLabel) {
     StackAnalyzer stackAnalyzer = routineByteCodeGenerator.context.symbolicExecutionAdapter.getStackAnalyzer();
     RegisterName trampoline = stackAnalyzer.trampolineRegister(jumpLabel);
-    int callSite = routineByteCodeGenerator.context.pc.read();
-    int returnAddress = routineByteCodeGenerator.context.routineManager.addressAfter(callSite), recordedSite = routineByteCodeGenerator.context.routineManager.originalAddress(callSite);
-    createIfs(call, () -> {
-      boolean pushes = routineByteCodeGenerator.pushesReturnAddress(recordedSite);
+    int callSite = routineByteCodeGenerator.context.pc.read(), returnAddress = routineByteCodeGenerator.context.routineManager.addressAfter(callSite), recordedSite = routineByteCodeGenerator.context.routineManager.originalAddress(callSite);
+    routineByteCodeGenerator.inPagedBank(jumpLabel, address -> {
+      Routine callee = routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(address);
+      boolean pushes = routineByteCodeGenerator.pushesReturnAddress(recordedSite, callee, trampoline != null);
       if (pushes)
         methodMaker.invoke("push", routineByteCodeGenerator.context.routineManager.originalAddress(returnAddress));
-      Variable pushedAt = pushes ? methodMaker.invoke("SP") : null;
-      routineByteCodeGenerator.inPagedBank(jumpLabel, address -> {
-        Label resumed = methodMaker.label();
-        routineByteCodeGenerator.resumeAddress = returnAddress;
-        routineByteCodeGenerator.resumeLabel = resumed;
-        if (routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(address) != null)
-          routineByteCodeGenerator.invokeTransformedMethod(address);
-        else if (trampoline != null)
-          routineByteCodeGenerator.throughTrampoline(jumpLabel, trampoline, stackAnalyzer.calledThrough.get(recordedSite));
-        else
-          methodMaker.invoke("untranslated", jumpLabel);
-        routineByteCodeGenerator.resumeAddress = null;
-        if (pushes)
-          returnedFrom(pushedAt, recordedSite);
-        resumed.here();
-      });
+      Variable pushedAt = routineByteCodeGenerator.pushedAt = pushes ? methodMaker.invoke("SP") : null;
+      Label resumed = methodMaker.label();
+      routineByteCodeGenerator.resumeAddress = returnAddress;
+      routineByteCodeGenerator.resumeLabel = resumed;
+      if (callee != null)
+        routineByteCodeGenerator.invokeTransformedMethod(address);
+      else if (trampoline != null)
+        routineByteCodeGenerator.throughTrampoline(jumpLabel, trampoline, stackAnalyzer.calledThrough.get(recordedSite));
+      else
+        methodMaker.invoke("untranslated", jumpLabel);
+      routineByteCodeGenerator.resumeAddress = null;
+      routineByteCodeGenerator.pushedAt = null;
+      if (pushes)
+        returnedFrom(pushedAt, recordedSite);
+      resumed.here();
     });
-    return true;
   }
 
   /** After a call that pushed its return address: at or under where it was pushed, the callee's RET left it on top; taken without a shifted return, the callee's RET went back to our caller. */
   private void returnedFrom(Variable pushedAt, int callSite) {
     Variable sp = methodMaker.invoke("SP");
     boolean shifted = routineByteCodeGenerator.context.symbolicExecutionAdapter.getStackAnalyzer().callContinuations.containsKey(callSite);
-    routineByteCodeGenerator.ifStackAtOrUnder(pushedAt, sp, () -> methodMaker.invoke("pop"), () -> {
+    pushedAt.sub(sp).and(0xffff).ifLt(0x8000, () -> methodMaker.invoke("pop"), () -> {
       if (!shifted)
         sp.ifEq(pushedAt.add(2).and(0xffff), routineByteCodeGenerator::returnFromMethod);
     });
   }
 
   public void visitingRst(RST rst) {
-    if (routineByteCodeGenerator.context.routineManager.findRoutineRunningFrom(rst.getP()) != null)
-      routineByteCodeGenerator.invokeTransformedMethod(rst.getP());
-    else
-      methodMaker.invoke("untranslated", rst.getP());
+    call(rst.getP());
   }
 
   private void createIfs(Instruction instruction, Runnable runnable) {

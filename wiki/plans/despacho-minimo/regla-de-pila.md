@@ -83,6 +83,11 @@ del Z80.
   `SP ≤ max(entrada, antes)`, con `entrada` = SP al entrar al método y `antes` = SP antes de esa llamada;
 - en el sitio que lo origina con `LD SP`: `SP ≤ entrada`;
 - un POP debido cuenta como hecho (SP + 2); el que lo ataja lo ejecuta (`popInto`), como hace hoy `unwound()`.
+- **Decisión (8a):** `antes` es el SP antes de la llamada solo en las llamadas que empujaron su retorno; en partes,
+  saltos de cola y despachos es la entrada del método, hasta 8b/8c. Con `antes` forzado a la entrada en todos los sitios
+  la batería entera pasa (382, solo cambia el texto esperado): ningún test ni juego distingue hoy `antes` de la entrada,
+  y no se pudo escribir uno (el marco que subió su pila, Emlyn BA29 reducido, ataja igual porque el desenrollado que
+  se le escapa termina en el emulador y vuelve por `runTranslated`). `antes` queda por R2 y su caso está sin prueba.
 
 **R3. Quién ataja.** `ownAddress(entrada, antes, lista)` devuelve −1 si el marco está muerto, aunque la dirección esté en
 la lista. Lo demás no cambia: mismas listas, mismo `goTo` / `tailJump`.

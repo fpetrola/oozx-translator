@@ -40,6 +40,48 @@ public class SpectrumApplicationTest {
   }
 
   @Test
+  public void aFrameCatchesWhileItsReturnOrTheOneOfItsCallIsStillOnTheStack() {
+    game.SP(0xFEFC);
+    game.unwind(0x8010);
+    assertEquals(-1, game.ownAddress(0xFEFE, 0xFEF0, new int[]{0x8020}));
+    assertEquals(0x8010, game.ownAddress(0xFEFE, 0xFEF0, new int[]{0x8010}));
+    assertFalse(game.unwinding());
+    game.SP(0xFF00);
+    game.unwind(0x8010);
+    assertEquals(0x8010, game.ownAddress(0x9000, 0xFF00, new int[]{0x8010}));
+  }
+
+  @Test
+  public void aFrameWhoseReturnAndTheOneOfItsCallWereTakenLetsTheUnwindingGoOn() {
+    game.SP(0xFF00);
+    game.unwind(0x8010);
+    assertEquals(-1, game.ownAddress(0xFEFE, 0xFEFE, new int[]{0x8010}));
+    assertTrue(game.unwinding());
+  }
+
+  @Test
+  public void theOwedPopCountsAsDoneAndTheFrameThatCatchesDoesIt() {
+    game.SP(0xFEFC);
+    game.mem[0xFEFC] = 0x34;
+    game.mem[0xFEFD] = 0x12;
+    game.unwind(0x8010, "HL");
+    assertEquals(-1, game.ownAddress(0xFEFC, 0xFEFC, new int[]{0x8010}));
+    assertEquals(0x8010, game.ownAddress(0xFEFE, 0xFEFE, new int[]{0x8010}));
+    assertEquals(0x1234, game.HL());
+    assertEquals(0xFEFE, game.SP());
+    assertFalse(game.unwinding());
+  }
+
+  @Test
+  public void theStackComparisonWrapsAtTheTopOfMemory() {
+    game.SP(0xFFFE);
+    game.unwind(0x8010, "HL");
+    assertEquals(-1, game.ownAddress(0xFFFE, 0xFFFE, new int[]{0x8010}));
+    assertEquals(0x8010, game.ownAddress(0x0000, 0x0000, new int[]{0x8010}));
+    assertEquals(0x0000, game.SP());
+  }
+
+  @Test
   public void goingOnFromCodeWithoutAMethodRunsItUntilTranslatedCode() {
     // Batman EB3F: AND 1F, two bytes where the chain expected one, leaves the emulator at EB41, inside the chain
     game.mem[0x8000] = 0x04;

@@ -105,6 +105,12 @@ public abstract class SpectrumApplication {
     return own;
   }
 
+  /** The same for a frame that is still alive: its return ({@code entered}) or the one of the code that just came back ({@code before}, the SP before it) is on the stack, counting the POP the unwinding owes, which is done here. */
+  public int ownAddress(int entered, int before, int[] integers) {
+    int sp = SP + (unwoundInto.isEmpty() ? 0 : 2), own = unwindingTo;
+    return ((entered - sp & 0xffff) < 0x8000 || (before - sp & 0xffff) < 0x8000) && Arrays.stream(integers).anyMatch(a -> a == own) ? unwound() : -1;
+  }
+
   /** The unwinding stops here, re-entering this routine at its target. */
   public boolean isOwnAddress(int... integers) {
     int own = ownAddress(integers);
@@ -161,7 +167,7 @@ public abstract class SpectrumApplication {
         int pushedAt = SP;
         jump(call.calculateJumpAddress());
         if (unwinding())
-          ownAddress(returnAddress);
+          ownAddress(pushedAt + 2, pushedAt + 2, new int[]{returnAddress});
         else if (SP == pushedAt)
           pop();
       }
@@ -332,15 +338,9 @@ public abstract class SpectrumApplication {
     return (value1 + 1) & 0xffff;
   }
 
-
   public int dec16(int value1) {
     return (value1 - 1) & 0xffff;
   }
-
-
-
-
-
 
   public void SP(int value) {
     SP = value;

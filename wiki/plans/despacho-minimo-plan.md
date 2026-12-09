@@ -409,6 +409,8 @@ Las subfases las fija la parada 3. Forma esperada [I], cada una commiteable sola
   Emlyn 6 regiones menos [I]. El test de Renegade pasa al ejecutar sin la condición.
 - **8c.** `LD SP,nn` seguido de un salto: los marcos muertos se van. Emlyn: 2, 8, 14, 20 marcos al llegar a 5F84 pasan
   a ser constantes. Test chico con la misma forma. M6.
+- **Plazo de `before` (decidido en la revisión de 8a):** 8b u 8c traen un test que falla con `before` forzado al SP de
+  entrada (candidato: `renegade128At7C46` sin la condición prudente). Si 8c cierra sin ese test, `before` se borra.
 - **Neto:** negativo [I]; si 8a suma más de lo que 8b borra, se informa en la parada.
 
 ### Fase 9: `runTranslated` con un solo lugar por dirección
