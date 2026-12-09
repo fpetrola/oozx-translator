@@ -34,6 +34,9 @@
 
 ## Pendientes anotados (fuera de las fases)
 
+- (8b, revisión) Al absorber una rutina que ya tuvo una región sacada, un retorno descartado guardado a propósito se pierde (`other.handOverFacts(this, -1)` no lo mueve y `merge` borra `other`). Hoy ningún paso lo hace; si una fase futura lo hace: al absorber, todo retorno descartado pasa a la rutina que absorbe.
+- (8b) `before` en regiones llamadas sin `push` es el SP de entrada del método; anotado en Riesgos de la fase 8b.
+- (8b) Emlyn `$BA29` 32.230 bytes y Sir Fred `$9F25` 28,9 KB, cerca de 32 KB.
 - **Saboteur 2** (ya fallaba en la fase 0): `StackOverflowError` en el intérprete por tabla 7743–7757 (`$7757`/`$9891`/`$98FF`); el cuadro donde corta se mueve con la forma del código (8097 base, 4677 hoy).
 - **Vueltas de llamadas de partes sacadas** (`ofItsParts=true`): el método de entrada las ataja sin el chequeo de pila que ahora tienen las de sus propias llamadas (arreglo de Skool Daze, `9d9252f`); argumentado en la revisión, no reproducido.
 - **`afterInvoke`** emite un chequeo de desenrollado antes de un `return` aunque las dos ramas vuelvan igual (+23 en Emlyn, +8 en Turbo Esprit con la fase 5): limpieza aparte.
