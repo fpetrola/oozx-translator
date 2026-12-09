@@ -56,11 +56,13 @@ public class RoutineBytecodeGenerator {
   public Map<String, Variable> registers = new HashMap<>();
   public Field memory;
   public MethodMaker mm;
-  private Label start, unwound;
+  private Label unwound;
+  /** The SP where this activation entered, when it may take the return of a call it made: one that did not make it lets it go on. */
+  private Variable entered;
   /** The instruction whose code the method emits right after each one: a fall through to any other needs a jump. */
   private final Map<Integer, Integer> emittedAfter = new HashMap<>();
   private final Map<Integer, InstructionGenerator> generators = new LinkedHashMap<>();
-  private Set<Integer> landings, reentries;
+  private Set<Integer> landings, caught, returnsOfOwnCalls;
   /** The call being generated: an unwinding to its return address goes on after it. */
   public Integer resumeAddress;
   public Label resumeLabel;
@@ -109,15 +111,9 @@ public class RoutineBytecodeGenerator {
   }
 
   public void generate() {
-    MethodMaker method = getMethod(routine.getEntryPoint());
-    String body = createLabelName(routine.getEntryPoint()) + "_body";
-    if (landsBackInItself())
-      reentries = new TreeSet<>();
-    mm = reentries != null ? createMethod(routine.getEntryPoint(), body) : method;
+    mm = getMethod(routine.getEntryPoint());
     addInstructions();
     returnFromMethod();
-    if (reentries != null)
-      callBodyAgainWhileItLandsBack(method, body);
   }
 
   protected void addVariables() {
@@ -236,8 +232,6 @@ public class RoutineBytecodeGenerator {
     });
 
     mm.nop();
-    start = mm.label();
-    start.here();
     generators.values().forEach(g -> g.scopeAdjuster().run());
     generators.values().forEach(g -> g.scopeAdjuster().run());
     generators.values().forEach(g -> g.labelGenerator().run());
@@ -245,9 +239,9 @@ public class RoutineBytecodeGenerator {
     List<Integer> entries = entriesOf(routine).stream().filter(generators::containsKey).toList();
     context.dispatchedEntries.addAll(entries);
     Stream.concat(entries.stream(), context.routineManager.outlined.values().stream().filter(part -> part.parent() == routine).flatMap(part -> part.exits().stream().map(RoutineManager.Outlined.Continuation::to)).filter(routine::contains)).forEach(this::addLabel);
-    if (reentries != null)
-      reentries.addAll(reentriesFromUnwinding());
-    List<Integer> dispatched = Stream.of(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream()), Stream.ofNullable(reentries).flatMap(Set::stream).filter(at -> at != routine.getEntryPoint())).flatMap(each -> each).toList();
+    if (!returnsOfOwnCalls().isEmpty())
+      entered = mm.invoke("SP");
+    List<Integer> dispatched = Stream.concat(entries.stream(), partEntries.values().stream().filter(part -> context.routineManager.outlined.get(part).parent() == routine).flatMap(part -> entriesOf(part).stream())).toList();
     dispatchEntries(dispatched);
 
     Label label = getLabel(routine.getEntryPoint());
@@ -644,90 +638,60 @@ public class RoutineBytecodeGenerator {
       handling.remove(key);
       handlerStarts.remove(key);
     }
-    if (resumeAddress != null && landings().contains(resumeAddress))
+    boolean resumes = resumeAddress != null && landings().contains(resumeAddress);
+    if (resumes)
       mm.invoke("ownAddress", addresses(List.of(resumeAddress))).ifNe(-1, resumeLabel::goto_);
-    if (leaving().isEmpty() && (reentries != null || entriesBackFromUnwinding().isEmpty()))
+    if (Stream.concat(points.stream(), Stream.of(resumes ? resumeAddress : -1)).toList().containsAll(caught()))
       returnFromMethod();
-    else {
-      if (unwound == null)
-        unwound = mm.label();
-      unwound.goto_();
-    }
+    else
+      (unwound == null ? unwound = mm.label() : unwound).goto_();
   }
 
-  /** The one place where an unwinding that reached this routine's frame finds out whether it comes back into it, as the catch around the whole method did. */
+  /** The one place where an unwinding that reached this routine's frame finds out whether it goes on at one of the addresses the frame catches. */
   private void emitUnwound() {
     if (unwound == null)
       return;
     unwound.here();
-    List<Integer> leaving = leaving();
-    if (!leaving.isEmpty()) {
-      Variable own = mm.invoke("ownAddress", addresses(leaving));
-      leaving.forEach(at -> own.ifEq(at, () -> tailJump(at, -1)));
-    }
-    if (reentries == null)
-      comeBackAt(start, entriesBackFromUnwinding());
+    Set<Integer> unguarded = new TreeSet<>(caught()), guarded = new TreeSet<>(unguarded);
+    guarded.retainAll(returnsOfOwnCalls());
+    unguarded.removeAll(guarded);
+    goOnAtLanding(unguarded);
+    if (!guarded.isEmpty())
+      ifStackAtOrUnder(entered, mm.invoke("SP"), () -> goOnAtLanding(guarded), () -> {});
     returnFromMethod();
   }
 
-  /** The landings outside this routine and its own parts (in a sibling too), where an unwinding that reached this frame goes on with a jump. */
-  private List<Integer> leaving() {
-    return elsewhere().stream().filter(at -> reentries == null || !inOwnPart(at)).toList();
+  private void goOnAtLanding(Set<Integer> caught) {
+    if (caught.isEmpty())
+      return;
+    Variable own = mm.invoke("ownAddress", addresses(caught));
+    caught.forEach(at -> own.ifEq(at, () -> {
+      if (getLabel(at) != null)
+        goTo(at);
+      else
+        tailJump(at, -1);
+    }));
   }
 
-  /** An unwinding that lands at one of these addresses goes on there, through the dispatch at the start. */
-  private void comeBackAt(Label start, Set<Integer> back) {
-    if (back.remove(routine.getEntryPoint()))
-      mm.invoke("ownAddress", addresses(List.of(routine.getEntryPoint()))).ifNe(-1, start::goto_);
-    if (!back.isEmpty())
-      mm.invoke("isOwnAddress", addresses(back)).ifTrue(start::goto_);
+  /** Where an unwinding that reached this frame goes on: its landings here or in another routine, its dropped return points and the returns of the calls its parts went out through. */
+  private Set<Integer> caught() {
+    if (caught != null)
+      return caught;
+    caught = new TreeSet<>(routine.getReturnPointsDropped().values());
+    landings().stream().filter(at -> getLabel(at) != null || context.routineManager.findRoutineAt(at) != null).forEach(caught::add);
+    caught.addAll(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), true));
+    return caught;
   }
 
-  /** The routine's entries back from an unwinding, the landings in its parts and the returns of the calls its parts went out through, all dispatched at the body's start. */
-  private Set<Integer> reentriesFromUnwinding() {
-    Set<Integer> back = entriesBackFromUnwinding();
-    elsewhere().stream().filter(this::inOwnPart).forEach(back::add);
-    back.addAll(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), true));
-    return back;
-  }
-
-  /** An unwinding may land back in this routine: Fernflower cannot decompile a method where every call that may unwind also goes back to its top, so the code goes in a body that returns and the routine's method calls it again. */
-  private boolean landsBackInItself() {
-    return !routine.getReturnPointsDropped().isEmpty() || landings().stream().anyMatch(at -> routine.contains(at) || inOwnPart(at));
-  }
-
-  private void callBodyAgainWhileItLandsBack(MethodMaker method, String body) {
-    mm = method;
-    Set<Integer> ownCallReturns = new TreeSet<>(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), false));
-    ownCallReturns.retainAll(reentries);
-    Set<Integer> others = new TreeSet<>(reentries);
-    others.removeAll(ownCallReturns);
-    Variable entered = ownCallReturns.isEmpty() ? null : mm.invoke("SP");
-    Label again = mm.label().here();
-    Variable result = mm.invoke(body);
-    mm.invoke("unwinding").ifTrue(() -> {
-      comeBackAt(again, others);
-      if (entered != null)
-        ifStackAtOrUnder(entered, mm.invoke("SP"), () -> comeBackAt(again, new TreeSet<>(ownCallReturns)), () -> {});
-    });
-    if (result == null)
-      mm.return_();
-    else
-      mm.return_(result);
+  /** The returns of the calls this routine and its parts made that a non-local return takes: only the activation that made the call takes them. */
+  private Set<Integer> returnsOfOwnCalls() {
+    if (returnsOfOwnCalls == null)
+      returnsOfOwnCalls = Stream.of(false, true).flatMap(ofItsParts -> context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), ofItsParts).stream()).collect(Collectors.toSet());
+    return returnsOfOwnCalls;
   }
 
   public void ifStackAtOrUnder(Variable mark, Variable sp, Runnable under, Runnable above) {
     mark.sub(sp).and(0xffff).ifLt(0x8000, under, above);
-  }
-
-  private List<Integer> elsewhere() {
-    return landings().stream().filter(at -> getLabel(at) == null && context.routineManager.findRoutineAt(at) != null).sorted().toList();
-  }
-
-  private Set<Integer> entriesBackFromUnwinding() {
-    Set<Integer> entries = new TreeSet<>(routine.getReturnPointsDropped().values());
-    landings().stream().filter(at -> getLabel(at) != null).forEach(entries::add);
-    return entries;
   }
 
   private Set<Integer> landings() {
@@ -775,7 +739,7 @@ public class RoutineBytecodeGenerator {
       List<Integer> causes = new ArrayList<>();
       if (external ? manager.isJumpedIntoFromOtherRoutine(routine, address) : entered.contains(address) || manager.isEnteredAt(routine, address, Set.of(), sites))
         causes.add(1);
-      if (landings().contains(address) || routine.getReturnPointsDropped().containsValue(address) || reentries != null && reentries.contains(address))
+      if (landings().contains(address) || routine.getReturnPointsDropped().containsValue(address))
         causes.add(2);
       if (partContaining(address) != null || manager.outlined.containsKey(routine))
         causes.add(4);

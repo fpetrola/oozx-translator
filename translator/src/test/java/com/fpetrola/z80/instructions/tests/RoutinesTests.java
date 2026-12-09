@@ -646,46 +646,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              int var1 = this.SP();
-
-              int[] var2;
-              do {
-                 this.$0_body();
-                 if(!this.unwinding() || (var1 - this.SP() & '\\uffff') >= '\\u8000') {
-                    break;
-                 }
-
-                 var2 = new int[]{2};
-              } while(this.isOwnAddress(var2));
-
-           }
-
-           public void $6() {
-              this.D = 4;
-              this.$11();
-              if(this.unwinding()) {
-                 int[] var1 = new int[]{16};
-                 if(this.ownAddress(var1) == 16) {
-                    this.HL(8);
-                    this.unwind(17);
-                 }
-
-              } else {
-                 this.unwind(this.pop());
-              }
-           }
-
-           public void $11() {
-              this.A = this.alu("dec", this.A);
-              if(this.flag(64, true)) {
-                 this.unwind(16, "HL");
-              } else {
-                 this.E = 8;
-              }
-           }
-
-           public void $0_body() {
               label26: {
+                 this.SP();
                  if(!this.isNextPC(2)) {
                     this.A = 2;
                     this.push(2);
@@ -721,6 +683,30 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               }
 
               this.C = 5;
+           }
+
+           public void $6() {
+              this.D = 4;
+              this.$11();
+              if(this.unwinding()) {
+                 int[] var1 = new int[]{16};
+                 if(this.ownAddress(var1) == 16) {
+                    this.HL(8);
+                    this.unwind(17);
+                 }
+
+              } else {
+                 this.unwind(this.pop());
+              }
+           }
+
+           public void $11() {
+              this.A = this.alu("dec", this.A);
+              if(this.flag(64, true)) {
+                 this.unwind(16, "HL");
+              } else {
+                 this.E = 8;
+              }
            }
 
            public void $2() {
@@ -794,18 +780,67 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              int var1 = this.SP();
+              label52: {
+                 label43: {
+                    int var1 = this.SP();
+                    if(!this.isNextPC(2)) {
+                       this.A = 2;
+                       this.push(2);
+                       int var4 = this.SP();
+                       this.$7();
+                       if(this.unwinding()) {
+                          int[] var6 = new int[]{19};
+                          if(this.ownAddress(var6) == 19) {
+                             this.HL(this.pop());
+                             break label43;
+                          }
 
-              int[] var2;
-              do {
-                 this.$0_body();
-                 if(!this.unwinding() || (var1 - this.SP() & '\\uffff') >= '\\u8000') {
-                    break;
+                          int[] var7 = new int[]{2};
+                          if(this.ownAddress(var7) == -1) {
+                             return;
+                          }
+                       } else {
+                          int var5 = this.SP();
+                          if((var4 - var5 & '\\uffff') >= '\\u8000') {
+                             if(var5 == (var4 + 2 & '\\uffff')) {
+                                return;
+                             }
+                          } else {
+                             this.pop();
+                          }
+                       }
+                    }
+
+                    while(true) {
+                       this.C = 2;
+                       this.$22();
+                       if(!this.unwinding()) {
+                          break label52;
+                       }
+
+                       int[] var2 = new int[]{19};
+                       if(this.ownAddress(var2) == 19) {
+                          this.HL(4);
+                          break;
+                       }
+
+                       if((var1 - this.SP() & '\\uffff') >= '\\u8000') {
+                          return;
+                       }
+
+                       int[] var3 = new int[]{2};
+                       if(this.ownAddress(var3) != 2) {
+                          return;
+                       }
+                    }
                  }
 
-                 var2 = new int[]{2};
-              } while(this.isOwnAddress(var2));
+                 this.A = 61;
+                 this.B = 62;
+              }
 
+              this.C = 3;
+              this.C = 5;
            }
 
            public void $7() {
@@ -838,59 +873,6 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               this.D = 41;
               this.E = 51;
               this.unwind(19, "HL");
-           }
-
-           public void $0_body() {
-              label36: {
-                 label38: {
-                    if(!this.isNextPC(2)) {
-                       this.A = 2;
-                       this.push(2);
-                       int var2 = this.SP();
-                       this.$7();
-                       if(this.unwinding()) {
-                          int[] var4 = new int[]{19};
-                          if(this.ownAddress(var4) == 19) {
-                             this.HL(this.pop());
-                             break label38;
-                          }
-
-                          int[] var5 = new int[]{2};
-                          if(this.ownAddress(var5) == -1) {
-                             return;
-                          }
-                       } else {
-                          int var3 = this.SP();
-                          if((var2 - var3 & '\\uffff') >= '\\u8000') {
-                             if(var3 == (var2 + 2 & '\\uffff')) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
-                          }
-                       }
-                    }
-
-                    this.C = 2;
-                    this.$22();
-                    if(!this.unwinding()) {
-                       break label36;
-                    }
-
-                    int[] var1 = new int[]{19};
-                    if(this.ownAddress(var1) != 19) {
-                       return;
-                    }
-
-                    this.HL(4);
-                 }
-
-                 this.A = 61;
-                 this.B = 62;
-              }
-
-              this.C = 3;
-              this.C = 5;
            }
 
            public void $2() {
@@ -1703,30 +1685,56 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              while(true) {
-                 this.$0_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{18};
-                    if(this.isOwnAddress(var1)) {
-                       continue;
-                    }
+              int[] var1;
+              if(!this.isNextPC(18)) {
+                 this.$2();
+                 if(!this.unwinding()) {
+                    return;
                  }
 
-                 return;
+                 var1 = new int[]{18};
+                 if(this.ownAddress(var1) != 18) {
+                    return;
+                 }
               }
+
+              do {
+                 this.C = 20;
+                 this.D = 30;
+                 this.setNextAddress(7);
+                 this.$2();
+                 if(!this.unwinding()) {
+                    return;
+                 }
+
+                 var1 = new int[]{18};
+              } while(this.ownAddress(var1) == 18);
+
            }
 
            public void $2() {
+              if(!this.isNextPC(7)) {
+                 ;
+              }
+
               while(true) {
-                 this.$2_body();
-                 if(this.unwinding()) {
+                 while(true) {
+                    this.A = 1;
+                    this.$8();
+                    if(!this.unwinding()) {
+                       this.B = 8;
+                       this.$12();
+                       if(!this.unwinding()) {
+                          this.C = 8;
+                          continue;
+                       }
+                    }
+
                     int[] var1 = new int[]{7};
-                    if(this.isOwnAddress(var1)) {
-                       continue;
+                    if(this.ownAddress(var1) != 7) {
+                       return;
                     }
                  }
-
-                 return;
               }
            }
 
@@ -1755,62 +1763,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $16() {
-              while(true) {
-                 this.$16_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{16};
-                    if(this.ownAddress(var1) != -1) {
-                       continue;
-                    }
-                 }
+              int[] var1;
+              do {
+                 this.H = 1;
+                 this.SP('\\uffff');
+                 this.unwind(18);
+                 var1 = new int[]{16};
+              } while(this.ownAddress(var1) == 16);
 
-                 return;
-              }
-           }
-
-           public void $0_body() {
-              if(!this.isNextPC(18)) {
-                 this.$2();
-                 if(!this.unwinding()) {
-                    ;
-                 }
-              } else {
-                 this.C = 20;
-                 this.D = 30;
-                 this.setNextAddress(7);
-                 this.$2();
-                 if(!this.unwinding()) {
-                    ;
-                 }
-              }
-           }
-
-           public void $2_body() {
-              if(!this.isNextPC(7)) {
-                 ;
-              }
-
-              while(true) {
-                 this.A = 1;
-                 this.$8();
-                 if(this.unwinding()) {
-                    return;
-                 }
-
-                 this.B = 8;
-                 this.$12();
-                 if(this.unwinding()) {
-                    return;
-                 }
-
-                 this.C = 8;
-              }
-           }
-
-           public void $16_body() {
-              this.H = 1;
-              this.SP('\\uffff');
-              this.unwind(18);
            }
 
            public void $18() {
@@ -1873,21 +1833,28 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $1() {
-              while(true) {
-                 this.$1_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{1};
-                    if(this.ownAddress(var1) != -1) {
-                       continue;
-                    }
+              if(!this.isNextPC(2)) {
+                 this.SP('\\ufc00');
+              }
 
-                    int[] var2 = new int[]{2};
-                    if(this.isOwnAddress(var2)) {
-                       continue;
-                    }
+              while(true) {
+                 this.B = 5;
+                 this.$7();
+                 if(!this.unwinding()) {
+                    this.$9();
+                    this.B = 3;
+                    return;
                  }
 
-                 return;
+                 int[] var1 = new int[]{1, 2};
+                 int var2 = this.ownAddress(var1);
+                 if(var2 != 1) {
+                    if(var2 != 2) {
+                       return;
+                    }
+                 } else {
+                    this.SP('\\ufc00');
+                 }
               }
            }
 
@@ -1903,19 +1870,6 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
            public void $9() {
               this.B = 4;
-           }
-
-           public void $1_body() {
-              if(!this.isNextPC(2)) {
-                 this.SP('\\ufc00');
-              }
-
-              this.B = 5;
-              this.$7();
-              if(!this.unwinding()) {
-                 this.$9();
-                 this.B = 3;
-              }
            }
 
            public void $2() {

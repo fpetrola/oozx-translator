@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: parada 2 (espera a Fernando)
+- **Current Phase**: fase 8 (regla de pila, implementación)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: cierre de la etapa B con los 32 juegos (`despacho-minimo/cierre-b.md`): 28 de 32 pasan (Skool Daze con `9d9252f`); en los 27 que pasan en ambas, M1 4254 → 1120 (−74 %), M2 5660 → 1384 (−76 %), M3 2097 → 1988 (−5 %); ningún juego necesitó el reintento por tamaño (en la fase 0, 10).
-- **Next Action**: decisiones de la parada 2 (G, H, reintento, visto bueno de la fase 6).
+- **Last Action**: fase 6 (solo H) aprobada y commiteada: sin `$DIR_body`, un método por rutina; 10 juegos + JSW con los mismos cuadros; M1 igual (aterrizajes siguen despachados), un marco menos por rutina con aterrizajes (Sir Fred mínimos 7,3,4,4,10 → 5,2,2,2,5); neto −35. Cierre en `despacho-minimo-phase-6-complete.md`.
+- **Next Action**: fase 8a según `despacho-minimo/regla-de-pila.md`.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -45,6 +45,8 @@
 
 ## Decisiones tomadas
 
+- **2026-12-09 (Fernando), fase 6:** la fase 6 queda en H solamente: se borran `$DIR_body` y su envoltorio y los aterrizajes se resuelven después de la llamada, pero siguen despachados al principio (el runtime todavía entra a algunos por dirección: `LD SP` + `RET`, desenrollados que pasan por encima de todo marco vivo). Sacar ese despacho pasa a después de las fases 8 y 10. La batería exige solo el bytecode (lockstep); la fuente se descompila y compila cuando Fernflower puede, y un método no descompilado se informa sin hacer fallar el test.
+
 - **2026-12-09 (Fernando), parada 2:** (1) se borra la rama del reintento por `VerifyError` en `BytecodeGeneration`; queda solo "Code limit reached" como último recurso. (2) G confirmada: `methodBytes` 1500, tramo mínimo 3 y máximo 400 como constantes, se borran `translation.copyBytes` y `translation.headBytes`. (3) H aprobada: la fase 6 borra `$DIR_body` y su envoltorio; el chequeo de pila del arreglo de Skool Daze pasa al bloque de aterrizajes. Skool Daze se suma a los juegos de verificación.
 
 - **2026-12-08 (Fernando), fase 5:** `Routine.splitVirtualRoutines` (tercera regla que parte rutinas en entradas desde otra rutina, sin condición de flujo) se deja como está; en la fase 8, cuando la regla nueva pierda las exclusiones de pila, se mide si alguna de las viejas se puede borrar.
@@ -69,7 +71,7 @@
 | 3 | Ciclos enteros en la cabeza, con la condición prudente | ✅ Aprobada y commiteada |
 | 4 | Tamaño: frames de cojen y lo que haga falta (P7) | ✅ Aprobada y commiteada (cojen 2.9.1) |
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ✅ Aprobada y commiteada (opción A) |
-| 6 | Aterrizajes resueltos después de la llamada (P1a) | ⬜ Pendiente |
+| 6 | Aterrizajes resueltos después de la llamada (P1a) | ✅ Aprobada y commiteada (solo H; el despacho de aterrizajes queda para después de 8 y 10) |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ⬜ Pendiente |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |

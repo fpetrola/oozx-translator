@@ -40,7 +40,7 @@ public class Decompiler {
   private SimpleBytecodeProvider bytecodeProvider;
   /** What Fernflower reports from WARN up: why a method or the whole class could not be decompiled. */
   private final ByteArrayOutputStream log = new ByteArrayOutputStream();
-  private static final Pattern FAILED_METHOD = Pattern.compile("\\$([0-9A-F]+)(?:_body)? ?\\(\\)[IV] couldn't be decompiled");
+  private static final Pattern FAILED_METHOD = Pattern.compile("\\$([0-9A-F]+) ?\\(\\)[IV] couldn't be decompiled");
 
   public Decompiler() {
     saver = new SimpleResultSaverFor();
@@ -79,7 +79,7 @@ public class Decompiler {
     HashMap<String, Object> customProperties = new HashMap<>();
     customProperties.put("lit", "1");
     customProperties.put("asc", "1");
-    // seconds per method: past them Fernflower reports the method as not decompiled, and its routine is split; a loop head cannot be, and Sir Fred's main loop ($9F25_body, 22K) takes minutes on a busy machine. On JDK 20+ Thread.stop throws into that same report and the thread runs on until System.exit anyway, so a long limit burns no more than a short one
+    // seconds per method: past them Fernflower reports the method as not decompiled, and its routine is split; a loop head cannot be, and Sir Fred's main loop ($9F25, 22K) takes minutes on a busy machine. On JDK 20+ Thread.stop throws into that same report and the thread runs on until System.exit anyway, so a long limit burns no more than a short one
     customProperties.put("mpm", "600");
 
 

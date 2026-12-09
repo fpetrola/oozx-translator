@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface BytecodeGeneration {
+  String NOT_DECOMPILED = "throw new IllegalStateException(\"not decompiled\");";
   default String getDecompiledSource(String className, String targetFolder, State state, boolean translation, SymbolicExecutionAdapter symbolicExecutionAdapter, String base64Memory, GameData gameData) {
     for (int attempt = 0; ; attempt++) {
       StateBytecodeGenerator bytecodeGenerator = getBytecodeGenerator(className, state, translation, symbolicExecutionAdapter, base64Memory, gameData);
@@ -59,7 +60,7 @@ public interface BytecodeGeneration {
       if (undecompiled.isEmpty() || attempt == 5 || !undecompiled.stream().allMatch(bytecodeGenerator::splitRoutineAt)) {
         if (source == null)
           throw new IllegalStateException("Fernflower produced no source:\n" + decompiler.warnings());
-        return source.replace("// $FF: Couldn't be decompiled", "throw new IllegalStateException(\"not decompiled\");");
+        return source.replace("// $FF: Couldn't be decompiled", NOT_DECOMPILED);
       }
     }
   }
