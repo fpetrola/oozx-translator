@@ -446,6 +446,9 @@ Las subfases las fija la parada 3. Forma esperada [I], cada una commiteable sola
 ### Fase 11: medir el código reescrito (P5) y las entradas a bucles desde otra rutina (P6)
 
 - **No se diseña antes de tener los números.** Se corre sobre las clases que deja la fase 8.
+- **Para el plan de la fuente:** por región irreducible y por juego, tamaño en bytes y porcentaje de su método, cantidad
+  de entradas (y cuáles usa la grabación), cuánto habría que copiar para sacarla y si es el bucle principal. Ver
+  `wiki/workshop/fuente-regiones-irreducibles.idea.md` (sección 6).
 - **P5:** por región reescrita y por juego: cuántas variantes, por cuántas direcciones se entra, qué cambia entre
   variantes (operando, destino de salto, opcode, largo). Casos a mirar: `$c0_9BBF` de Emlyn (30 de sus 74 casos),
   9AFC a 9B0C de Emlyn, los 45 sitios mutantes de Sir Fred, `$D9B5` de Bomb Jack (falta diagnosticarlo). Sale de los
