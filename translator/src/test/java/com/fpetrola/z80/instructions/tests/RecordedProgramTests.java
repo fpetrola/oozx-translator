@@ -3882,17 +3882,18 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              while(true) {
+              int var1 = this.SP();
+
+              int[] var2;
+              do {
                  this.$8100_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{0x8108};
-                    if(this.isOwnAddress(var1)) {
-                       continue;
-                    }
+                 if(!this.unwinding() || (var1 - this.SP() & 0xFFFF) >= 0x8000) {
+                    break;
                  }
 
-                 return;
-              }
+                 var2 = new int[]{0x8108};
+              } while(this.isOwnAddress(var2));
+
            }
 
            public void $8200() {
@@ -4004,6 +4005,32 @@ public class RecordedProgramTests {
         8602  C9  RET
         """));
     System.err.println("JAVA<<" + withoutTiming(java) + ">>JAVA");
+  }
+
+  @Test
+  public void aRetOfARoutineEnteredAgainFromItsOwnCallUnwindsThroughTheFramesBetween() {
+    // Skool Daze 6773: the main loop 6767 calls 6226, whose chain jumps to 61B0, and 61B0's RET takes 6776; folded into 61B0, the innermost $61B0 caught 6776 and ran the main loop a Java frame deeper every turn (StackOverflowError at frame 1795)
+    String java = translate(listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8100  0C  INC C
+        8101  79  LD A, C
+        8102  FE 41  CP A, 0x41
+        8104  C8  RET Z
+        8105  7A  LD A, D
+        8106  B7  OR A, A
+        8107  C0  RET NZ
+        8108  C3 00 82  JP 0x8200
+        8200  CD 00 83  CALL 0x8300
+        8203  16 00  LD D, 0x00
+        8205  C3 00 81  JP 0x8100
+        8300  14  INC D
+        8301  CD 00 84  CALL 0x8400
+        8304  C9  RET
+        8400  E1  POP HL
+        8401  C3 00 81  JP 0x8100
+        """));
+    Assert.assertEquals(0x41, endValue("C"));
   }
 
   @Test

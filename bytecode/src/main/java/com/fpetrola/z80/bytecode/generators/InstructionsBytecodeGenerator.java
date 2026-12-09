@@ -18,18 +18,13 @@
 
 package com.fpetrola.z80.bytecode.generators;
 
-import com.fpetrola.z80.bytecode.generators.helpers.Composed16BitRegisterVariable;
-import com.fpetrola.z80.bytecode.generators.helpers.VariableDelegator;
-import com.fpetrola.z80.bytecode.generators.helpers.WriteArrayVariable;
 import com.fpetrola.z80.base.InstructionVisitor;
-import com.fpetrola.z80.helpers.Helper;
 import com.fpetrola.z80.instructions.impl.*;
 import com.fpetrola.z80.instructions.types.*;
 import com.fpetrola.z80.opcodes.references.ConditionFlag;
 import com.fpetrola.z80.opcodes.references.ImmutableOpcodeReference;
 import com.fpetrola.z80.registers.Register;
 import com.fpetrola.z80.registers.RegisterName;
-import com.fpetrola.z80.routines.Routine;
 import com.fpetrola.z80.routines.RoutineManager;
 import com.fpetrola.z80.transformations.StackAnalyzer;
 import org.cojen.maker.Label;
@@ -38,7 +33,6 @@ import org.cojen.maker.Variable;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.Supplier;
 
 @SuppressWarnings("ALL")
 public class InstructionsBytecodeGenerator implements InstructionVisitor<Object> {
@@ -282,7 +276,6 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
 
   public void visitingInc16(Inc16 inc16) {
     VariableHandlingInstructionVisitor visitor = new VariableHandlingInstructionVisitor((s, t) -> {
-//      t.set(t.add(1).and(0xffff));
       t.set(methodMaker.invoke("inc16", t.get()));
     }, routineByteCodeGenerator);
     inc16.accept(visitor);
@@ -291,7 +284,6 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
   @Override
   public void visitingDec16(Dec16 dec16) {
     VariableHandlingInstructionVisitor visitor = new VariableHandlingInstructionVisitor((s, t) -> {
-//      t.set(t.sub(1).and(0xffff));
       t.set(methodMaker.invoke("dec16", t.get()));
     }, routineByteCodeGenerator);
     dec16.accept(visitor);
@@ -354,12 +346,6 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
       routineByteCodeGenerator.getExistingVariable("A").set(methodMaker.invoke("ldAI"));
       return;
     }
-//    if (ld.getTarget() instanceof Register register && register.getName().equals("SP"))
-//      return;
-//
-//    if (ld.getSource() instanceof Register register && register.getName().equals("SP"))
-//      return;
-
     ld.accept(new VariableHandlingInstructionVisitor((s, t) -> t.set(s), routineByteCodeGenerator));
   }
 
@@ -433,7 +419,7 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
   private void returnedFrom(Variable pushedAt, int callSite) {
     Variable sp = methodMaker.invoke("SP");
     boolean shifted = routineByteCodeGenerator.context.symbolicExecutionAdapter.getStackAnalyzer().callContinuations.containsKey(callSite);
-    pushedAt.sub(sp).and(0xffff).ifLt(0x8000, () -> methodMaker.invoke("pop"), () -> {
+    routineByteCodeGenerator.ifStackAtOrUnder(pushedAt, sp, () -> methodMaker.invoke("pop"), () -> {
       if (!shifted)
         sp.ifEq(pushedAt.add(2).and(0xffff), routineByteCodeGenerator::returnFromMethod);
     });
@@ -487,7 +473,6 @@ public class InstructionsBytecodeGenerator implements InstructionVisitor<Object>
       createIfs(conditionalInstruction, () -> {
         if (routineByteCodeGenerator.virtualPopOnBranch(address)) {
           routineByteCodeGenerator.throwAfterVirtualPop(address);
-//          routineByteCodeGenerator.getField("nextAddress").set(nextAddress);
           incPopsAdded = true;
         } else
           routineByteCodeGenerator.tailJump(i, address);

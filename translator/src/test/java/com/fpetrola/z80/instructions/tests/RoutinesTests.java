@@ -646,17 +646,18 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              while(true) {
+              int var1 = this.SP();
+
+              int[] var2;
+              do {
                  this.$0_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{2};
-                    if(this.isOwnAddress(var1)) {
-                       continue;
-                    }
+                 if(!this.unwinding() || (var1 - this.SP() & '\\uffff') >= '\\u8000') {
+                    break;
                  }
 
-                 return;
-              }
+                 var2 = new int[]{2};
+              } while(this.isOwnAddress(var2));
+
            }
 
            public void $6() {
@@ -793,17 +794,18 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
         public class JSW extends SpectrumApplication {
            public void $0() {
-              while(true) {
+              int var1 = this.SP();
+
+              int[] var2;
+              do {
                  this.$0_body();
-                 if(this.unwinding()) {
-                    int[] var1 = new int[]{2};
-                    if(this.isOwnAddress(var1)) {
-                       continue;
-                    }
+                 if(!this.unwinding() || (var1 - this.SP() & '\\uffff') >= '\\u8000') {
+                    break;
                  }
 
-                 return;
-              }
+                 var2 = new int[]{2};
+              } while(this.isOwnAddress(var2));
+
            }
 
            public void $7() {

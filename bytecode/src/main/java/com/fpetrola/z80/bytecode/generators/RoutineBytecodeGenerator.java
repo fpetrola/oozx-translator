@@ -26,15 +26,12 @@ import com.fpetrola.z80.opcodes.references.*;
 import com.fpetrola.z80.instructions.impl.JP;
 import com.fpetrola.z80.instructions.impl.Ld;
 import com.fpetrola.z80.instructions.impl.Pop;
-import com.fpetrola.z80.instructions.impl.Push;
 import com.fpetrola.z80.transformations.StackAnalyzer;
 import com.fpetrola.z80.instructions.impl.Ret;
 import com.fpetrola.z80.instructions.impl.Call;
 import com.fpetrola.z80.bytecode.generators.helpers.*;
 import com.fpetrola.z80.helpers.Helper;
 import com.fpetrola.z80.instructions.types.AbstractInstruction;
-import com.fpetrola.z80.instructions.types.ConditionalInstruction;
-import com.fpetrola.z80.instructions.types.DefaultTargetFlagInstruction;
 import com.fpetrola.z80.instructions.types.Instruction;
 import com.fpetrola.z80.tstates.UncontendedTiming;
 import com.fpetrola.z80.instructions.types.RepeatingInstruction;
@@ -44,7 +41,6 @@ import com.fpetrola.z80.registers.RegisterName;
 import com.fpetrola.z80.routines.Routine;
 import com.fpetrola.z80.routines.RoutineVisitor;
 import org.apache.commons.collections4.MultiValuedMap;
-import org.apache.commons.collections4.MultiSet;
 import org.cojen.maker.Field;
 import org.cojen.maker.Label;
 import org.cojen.maker.MethodMaker;
@@ -307,12 +303,8 @@ public class RoutineBytecodeGenerator {
       label = mm.label();
       labels.put(labelLine, label);
       positionedLabels.add(labelLine);
-
-      if (insertLabels.get(labelLine) == null) {
-        insertLabels.put(labelLine, mm.label());
-      }
+      insertLabels.computeIfAbsent(labelLine, line -> mm.label());
     }
-
     return label;
   }
 
@@ -323,15 +315,11 @@ public class RoutineBytecodeGenerator {
   public void hereLabel(int labelName) {
     Label insertLabel = insertLabels.get(labelName);
     if (insertLabel != null) insertLabel.here();
-
     Label label = getLabel(labelName);
-    if (label == null) {
+    if (label == null)
       label = addLabel(labelName);
-    }
-
     label.here();
     positionedLabels.remove(labelName);
-
   }
 
   public MethodMaker getMethod(int address) {
@@ -345,13 +333,9 @@ public class RoutineBytecodeGenerator {
   public MethodMaker findOrCreateMethodAt(int address) {
     String methodName = createLabelName(address);
     MethodMaker methodMaker = context.methods.get(address);
-
-    if (methodMaker == null) {
+    if (methodMaker == null)
       methodMaker = createMethod(address, methodName);
-    }
-
     context.methods.put(address, methodMaker);
-
     return methodMaker;
   }
 
@@ -360,10 +344,6 @@ public class RoutineBytecodeGenerator {
     RoutineManager.Outlined part = context.routineManager.outlined.get(owner);
     boolean entry = owner != null && owner.getEntryPoint() == address;
     return context.cm.addMethod(entry && (isJumpMember(owner) || part != null && part.reports()) ? int.class : void.class, methodName).public_();
-  }
-
-  public  Variable getField(String name) {
-    return registers.get(name);
   }
 
   public Variable setVariable(String name, Supplier<Object> value) {
@@ -718,13 +698,26 @@ public class RoutineBytecodeGenerator {
 
   private void callBodyAgainWhileItLandsBack(MethodMaker method, String body) {
     mm = method;
+    Set<Integer> ownCallReturns = new TreeSet<>(context.routineManager.returnsOfCallsInTakenByNonLocalReturns(routine, stackAnalyzer(), false));
+    ownCallReturns.retainAll(reentries);
+    Set<Integer> others = new TreeSet<>(reentries);
+    others.removeAll(ownCallReturns);
+    Variable entered = ownCallReturns.isEmpty() ? null : mm.invoke("SP");
     Label again = mm.label().here();
     Variable result = mm.invoke(body);
-    mm.invoke("unwinding").ifTrue(() -> comeBackAt(again, new TreeSet<>(reentries)));
+    mm.invoke("unwinding").ifTrue(() -> {
+      comeBackAt(again, others);
+      if (entered != null)
+        ifStackAtOrUnder(entered, mm.invoke("SP"), () -> comeBackAt(again, new TreeSet<>(ownCallReturns)), () -> {});
+    });
     if (result == null)
       mm.return_();
     else
       mm.return_(result);
+  }
+
+  public void ifStackAtOrUnder(Variable mark, Variable sp, Runnable under, Runnable above) {
+    mark.sub(sp).and(0xffff).ifLt(0x8000, under, above);
   }
 
   private List<Integer> elsewhere() {
