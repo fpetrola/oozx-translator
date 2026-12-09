@@ -45,6 +45,8 @@
 
 ## Decisiones tomadas
 
+- **2026-12-09 (Fernando), parada 2:** (1) se borra la rama del reintento por `VerifyError` en `BytecodeGeneration`; queda solo "Code limit reached" como último recurso. (2) G confirmada: `methodBytes` 1500, tramo mínimo 3 y máximo 400 como constantes, se borran `translation.copyBytes` y `translation.headBytes`. (3) H aprobada: la fase 6 borra `$DIR_body` y su envoltorio; el chequeo de pila del arreglo de Skool Daze pasa al bloque de aterrizajes. Skool Daze se suma a los juegos de verificación.
+
 - **2026-12-08 (Fernando), fase 5:** `Routine.splitVirtualRoutines` (tercera regla que parte rutinas en entradas desde otra rutina, sin condición de flujo) se deja como está; en la fase 8, cuando la regla nueva pierda las exclusiones de pila, se mide si alguna de las viejas se puede borrar.
 
 - **2026-12-08 (Fernando):** fase 5 con la opción A (quedan las dos reglas; `splitAtEntriesFromOutside` se borra en la fase 8 si la nueva, sin exclusiones, cubre sus cortes). Subir cojen-maker a 2.9.1 (`dependencyManagement` en el `pom.xml` de este repo). Excepción a la regla 5 por la fase 9: +1 marco de Java por entrada del emulador en el medio de una rutina (Emlyn, primera ventana 1 → 2). Parada 3: regla de pila aprobada con las recomendaciones de `regla-de-pila.md` (push del retorno en toda llamada que puede desenrollar; `returnedFrom` queda como está; 8c solo en los `LD SP` marcados; 8d con la fase 10; la fuga de Renegade 48K en F28C se anota hasta 8c; `$E622` de Turbo Esprit se mira aparte).

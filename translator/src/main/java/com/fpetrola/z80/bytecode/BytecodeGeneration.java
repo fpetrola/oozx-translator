@@ -42,9 +42,8 @@ public interface BytecodeGeneration {
         Map<String, byte[]> bytecode = bytecodeGenerator.getBytecode();
         bytecode.forEach((key, value) -> decompiler.addClass(value, createFile(key, targetFolder, value)));
         linked(className, bytecode.get(className));
-      } catch (IllegalStateException | VerifyError rejected) {
-        boolean cut = rejected instanceof VerifyError ? Decompiler.routinesNamedIn(rejected.getMessage()).stream().filter(bytecodeGenerator::splitRoutineAt).count() > 0 : "Code limit reached".equals(rejected.getMessage()) && bytecodeGenerator.splitBiggestRoutine();
-        if (attempt == 5 || !cut)
+      } catch (IllegalStateException rejected) {
+        if (attempt == 5 || !"Code limit reached".equals(rejected.getMessage()) || !bytecodeGenerator.splitBiggestRoutine())
           throw rejected;
         System.out.println("CODE LIMIT (attempt " + attempt + "): " + rejected.getMessage().lines().findFirst().orElse(""));
         continue;
