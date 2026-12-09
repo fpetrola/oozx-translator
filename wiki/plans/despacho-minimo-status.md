@@ -34,6 +34,10 @@
 
 ## Pendientes anotados (fuera de las fases)
 
+- **Saboteur 2** (ya fallaba en la fase 0): `StackOverflowError` en el intérprete por tabla 7743–7757 (`$7757`/`$9891`/`$98FF`); el cuadro donde corta se mueve con la forma del código (8097 base, 4677 hoy).
+- **Vueltas de llamadas de partes sacadas** (`ofItsParts=true`): el método de entrada las ataja sin el chequeo de pila que ahora tienen las de sus propias llamadas (arreglo de Skool Daze, `9d9252f`); argumentado en la revisión, no reproducido.
+- **`afterInvoke`** emite un chequeo de desenrollado antes de un `return` aunque las dos ramas vuelvan igual (+23 en Emlyn, +8 en Turbo Esprit con la fase 5): limpieza aparte.
+
 - `RoutineManager.spanOf` busca con la dirección reubicada: un `CALL` con datos en una copia de región deja un hueco en la rutina. Hoy no se ve; si se toca, solo para copias de región, y con un ayudante común a `ranInTheRecording` e `isCode`.
 - En copias de banco todo byte es código: un `CALL` con datos en otro banco decodificaría los datos. Se podría derivar de `BankedCode.instructions`.
 - La regla de entradas a la ROM marca como entrada el destino de un `JP (HL)` interno de la ROM (por ejemplo el despacho de la calculadora). Inocuo, ya existía.
