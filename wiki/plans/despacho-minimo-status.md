@@ -2,8 +2,8 @@
 
 - **Current Phase**: fase 11 (medir código reescrito y regiones irreducibles; después parada 4)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 10 cerrada: 10a, 10b y su ajuste commiteados. M3 baja en todos los juegos (Emlyn 111→27, HoH 200→33, Sir Fred 132→84, Turbo 127→77, Renegade 77→26); Zynaps y Turbo dejan de pasar por jump/goOnFrom; mismos cuadros.
-- **Next Action**: fase 11: medición (sin cambios de código) y parada 4.
+- **Last Action**: fase 11 medida (`despacho-minimo/reescrito-y-bucles.md`): 137 casos de M1 que nada puede alcanzar; CALL de código reescrito con versiones que siguen en M3; 103 regiones irreducibles (76 son el bucle principal).
+- **Next Action**: parada 4: el usuario decide 12a–12d y qué queda como despacho aceptado.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -91,6 +91,6 @@
 | 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
-| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | 🔄 En curso: midiendo |
+| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 pendiente |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |
