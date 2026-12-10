@@ -2,8 +2,8 @@
 
 - **Current Phase**: fase 10 (runTranslated solo con entradas del emulador)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: 10a aprobada y commiteada: M3 baja en los 12 juegos (Emlyn 111→27, HoH 200→53, Sir Fred 132→106), Zynaps 571.959 entradas por jump → 0, mismos cuadros, M1/M2/M5/M6 iguales, neto 0.
-- **Next Action**: 10b (R3: continuación del código mutante en el sitio); medir también cases = métodos ∩ enteredByAddress.
+- **Last Action**: 10b aprobada y commiteada: el código mutante sigue en el sitio; M3 Sir Fred 106→84, Turbo 95→77, Renegade 54→26, HoH 53→33, Renegade 128 114→79; Turbo goOnFrom 487→0; mismos cuadros; neto −6.
+- **Next Action**: seguimiento de la revisión de 10b (sitio = address en goOnAt, destinos solo de CALL calculados una vez, test que pase por la salida del sitio), después cerrar la fase 10 y pasar a la 11.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -33,6 +33,7 @@
 - Test sintético de la fase 4 (método > 32 KB con salto hacia adelante, que el reintento no pueda cortar): borrador listo; hay que confirmar que da rojo con 2.5.4.
 
 ## Pendientes anotados (fuera de las fases)
+- 2026-12-10 (10b): 31 direcciones de `enteredByAddress` dentro de código traducido no son casos (la mezcla de `StateBytecodeGenerator` l.143 decide los métodos). Ninguna corrida entró en ellas. Antes de hacer de `enteredByAddress` el único dueño, medir cuáles se usan y achicar sus productores (`virtualPop`, `landingsOf`) en vez de sumar casos muertos. También: `emulatedTargets()` sigue alimentando `jumpedToFromOutside`/`entriesOf` con destinos que ya se resuelven en el sitio; posible despacho muerto para achicar.
 - 2026-12-10 (fase 10): R2 se aplica con la excepción conservadora (se quedan los aterrizajes de una rutina que además tiene una entrada del runtime), elegida sin consultar porque solo conserva casos. Es inferida, no demostrada; 8d la reemplazaría y sacaría 27 casos más. Para revisar con el usuario.
 - 2026-12-10 (fase 10): los casos de la ROM salvo 0038 (Sir Fred 11, Emlyn 3) quedan; sacarlos obliga a separar el vector en la huella.
 - 2026-12-10 (8c-2): `recordedResets` también se llena con los forks (`learnFromForks`), no solo con la grabación. Sin daño observado; excluirlos es +1 línea (`forked.recordedResets.clear()`). Decisión del usuario pendiente.
@@ -89,7 +90,7 @@
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
-| 10 | `runTranslated` solo con entradas del emulador | 🔄 En curso: 10a commiteada; 10b implementando |
+| 10 | `runTranslated` solo con entradas del emulador | 🔄 En curso: 10a y 10b commiteadas; seguimiento de la revisión |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |

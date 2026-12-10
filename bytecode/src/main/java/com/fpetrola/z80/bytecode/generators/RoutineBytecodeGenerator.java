@@ -265,13 +265,7 @@ public class RoutineBytecodeGenerator {
           Label overlapping = getLabel(inside);
           executedUpTo.ifEq(inside, overlapping::goto_);
         }
-      int target = instruction instanceof Call ? -1 : RoutineManager.fixedJumpTarget(instruction);
-      if (target != -1 && getLabel(target) != null)
-        executedUpTo.ifEq(target, getLabel(target)::goto_);
-      executedUpTo.ifNe(-1, () -> {
-        mm.invoke("goOnFrom", executedUpTo);
-        afterInvoke();
-      });
+      executedUpTo.ifNe(-1, () -> goOnAt(executedUpTo, context.routineManager.goesOnAt(address, routine, stackAnalyzer(), false).stream().filter(target -> target != next).toList(), -1, true, "goOnFrom"));
       returnFromMethod();
     };
     if (fallsThrough(address, instruction))
@@ -855,7 +849,7 @@ public class RoutineBytecodeGenerator {
         Variable value = mm.invoke("pop");
         List<Integer> consumers = stackAnalyzer().dataConsumedBy.entries().stream().filter(e -> e.getValue() == push && !stackAnalyzer().shiftedReturns.containsKey(e.getKey())).map(Map.Entry::getKey).toList();
         if (!consumers.isEmpty())
-          goOnAt(value, consumers.stream().flatMap(ret -> stackAnalyzer().dynamicInvocation.get(ret).stream()).toList(), site, pushes.size() == 1);
+          goOnAt(value, consumers.stream().flatMap(ret -> stackAnalyzer().dynamicInvocation.get(ret).stream()).toList(), site, pushes.size() == 1, "jump");
         done.here();
       }
     }
@@ -872,14 +866,14 @@ public class RoutineBytecodeGenerator {
     return alone || getLabel(target) != null;
   }
 
-  /** The same at the recorded target a value names, in the emulator when it is none of them. */
-  private void goOnAt(Variable value, Collection<Integer> targets, int site, boolean alone) {
+  /** The same at the recorded target a value names, through {@code fallback} (jump, goOnFrom) when it is none of them. */
+  private void goOnAt(Variable value, Collection<Integer> targets, int site, boolean alone, String fallback) {
     Label reached = mm.label();
     targets.stream().distinct().sorted().forEach(target -> value.ifEq(target, () -> {
       if (!goOnAt(target, site, alone))
         reached.goto_();
     }));
-    mm.invoke("jump", value);
+    mm.invoke(fallback, value);
     afterInvoke();
     reached.here();
   }

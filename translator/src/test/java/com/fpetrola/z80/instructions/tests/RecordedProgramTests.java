@@ -6728,6 +6728,16 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aJumpWhoseRecordedVersionsGoToTwoTargetsReachesBothOnSiteAndNeitherIsDispatchedByAddress() {
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0x21, 0x20, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x21, 0x23, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8018, 0x37, 0xDA, 0x00, 0x00, 0xC9),
+        at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9)));
+    Assert.assertFalse(dispatch, dispatch.contains("$8020()") || dispatch.contains("$8023()"));
+    Assert.assertEquals(0x0102, endValue("BC"));
+  }
+
+  @Test
   public void twoPopsOfReturnAddressesUnwindTwoLevels() {
     // JSW 37046/37047: JP Z into POP HL; POP HL when Willy dies
     String java = translate(
