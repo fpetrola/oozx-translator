@@ -88,7 +88,12 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
   private final java.util.BitSet readByTheExploration = new java.util.BitSet();
 
   public void stepUntilComplete(int startAddress) {
-    symbolicExecutionAdapter.stepUntilComplete(this, this.getState(), startAddress, RemoteZ80Translator.SCREEN_END, 0x10000);
+    routineManager.enteredByTheRunTime(List.of(startAddress));
+    explore(startAddress);
+  }
+
+  private void explore(int address) {
+    symbolicExecutionAdapter.stepUntilComplete(this, this.getState(), address, RemoteZ80Translator.SCREEN_END, 0x10000);
   }
 
   public void exploreRecording(RemoteZ80Translator.Footprint footprint, int start, int... entries) {
@@ -101,16 +106,12 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
     routineManager.setSpans(footprint.executed());
     footprint.bankedCode().values().forEach(banked -> banked.instructions().keySet().stream().filter(address -> !footprint.codeBytes().containsKey(address)).forEach(routineManager.bankedOnly::add));
     getStackAnalyzer().codeVersions.mutant().addAll(footprint.modifiedCode());
-    routineManager.externalEntries.addAll(footprint.externalEntries());
-    routineManager.externalEntries.add(start);
+    routineManager.enteredByTheRunTime(footprint.externalEntries());
     getState().getMemory().addMemoryReadListener((address, value, fetching) -> readByTheExploration.set(address));
     stepUntilComplete(start);
     Stream.of(IntStream.of(entries).boxed(), footprint.externalEntries().stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().stream())
-        .flatMap(addresses -> addresses).forEach(this::stepUntilComplete);
-    footprint.codeBytes().keySet().stream().sorted().filter(site -> site >= 0x4000 && routineManager.getInstructionAt(site) == null).forEach(site -> {
-      routineManager.externalEntries.add(site);
-      stepUntilComplete(site);
-    });
+        .flatMap(addresses -> addresses).forEach(this::explore);
+    footprint.codeBytes().keySet().stream().sorted().filter(site -> site >= 0x4000 && routineManager.getInstructionAt(site) == null).forEach(this::stepUntilComplete);
     translateBankedCode(footprint);
     translateRewrittenRegions(stackAnalyzer.codeVersions);
     translateRomRoutines(footprint.romEntries().stream().filter(entry -> stackAnalyzer.trampolineRegister(entry) == null).mapToInt(Integer::intValue).toArray());
@@ -118,7 +119,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
 
   public void translateRomRoutines(int... entries) {
     for (int entry : entries) {
-      routineManager.externalEntries.add(entry);
+      routineManager.enteredByTheRunTime(List.of(entry));
       symbolicExecutionAdapter.stepUntilComplete(this, this.getState(), entry, 0, 0x4000);
     }
   }
@@ -170,7 +171,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
   private boolean exploreEntriesOf(List<RoutineManager.CodeVariant> copies) {
     RoutineManager.CodeVariant first = copies.get(0);
     List<Integer> entries = routineManager.entriesInto(first.start(), first.end()).stream().filter(entry -> routineManager.codeVariantsAt(entry).stream().anyMatch(copy -> !routineManager.externalEntries.contains(copy.relocated(entry)))).toList();
-    entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> stepUntilComplete(copy.relocated(entry))));
+    entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> explore(copy.relocated(entry))));
     entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> routineManager.externalEntries.add(copy.relocated(entry))));
     return !entries.isEmpty();
   }
@@ -261,9 +262,9 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
       stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> instructions.containsKey(jump.getKey())).toList().forEach(jump -> stackAnalyzer.dynamicInvocation.put(variant.relocated(jump.getKey()), jump.getValue()));
       entries.addAll(stackAnalyzer.dynamicInvocation.values());
       entries.removeIf(entry -> !instructions.containsKey(entry));
-      entries.forEach(entry -> routineManager.externalEntries.add(variant.relocated(entry)));
+      routineManager.enteredByTheRunTime(entries.stream().map(variant::relocated).toList());
       java.util.stream.Stream.concat(entries.stream(), instructions.keySet().stream().sorted())
-          .map(variant::relocated).filter(entry -> routineManager.getInstructionAt(entry) == null).forEach(this::stepUntilComplete);
+          .map(variant::relocated).filter(entry -> routineManager.getInstructionAt(entry) == null).forEach(this::explore);
     });
   }
 

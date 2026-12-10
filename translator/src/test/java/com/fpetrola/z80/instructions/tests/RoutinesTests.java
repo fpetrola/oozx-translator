@@ -1896,11 +1896,6 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                  ;
               }
            }
-
-           public void $7() {
-              this.setNextAddress(7);
-              this.$2();
-           }
         }
         """, resultingJava);
 

@@ -2,8 +2,8 @@
 
 - **Current Phase**: fase 10 (runTranslated solo con entradas del emulador)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 10 medida (`despacho-minimo/fase10-medicion.md`): de 132/127/111 casos de runTranslated (Sir Fred/Turbo/Emlyn) se usan 6/11/6; el respaldo jump(var) no se dispara nunca. Meta M3 55/73/26.
-- **Next Action**: 10a (R1 ya resuelto en el sitio + R2 aterrizaje que ataja un marco, con la excepción conservadora), después 10b (R3 continuación del código mutante).
+- **Last Action**: 10a aprobada y commiteada: M3 baja en los 12 juegos (Emlyn 111→27, HoH 200→53, Sir Fred 132→106), Zynaps 571.959 entradas por jump → 0, mismos cuadros, M1/M2/M5/M6 iguales, neto 0.
+- **Next Action**: 10b (R3: continuación del código mutante en el sitio); medir también cases = métodos ∩ enteredByAddress.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -54,6 +54,8 @@
 - La calculadora de la ROM traducida (`RST 28`) diverge en `3363` en un test sintético en otro banco. Sin investigar.
 
 ## Decisiones tomadas
+- 2026-12-10 (10a): Zynaps y Skool Daze dejaron de pasar con R1. Decisión del usuario: A + B. Los destinos de RET que toman datos ajenos (`dataConsumedBy`) quedan como entradas del emulador; `entriesOf` no depende del conjunto reducido; se arregla el arranque de JSW; y antes de commitear se hace la regla de Wally (cada `jump(var)` recibe todos los destinos grabados para ese código).
+- 2026-12-10 (10a, al aprobar): el usuario aceptó commitear 10a como quedó: `entriesOf` sigue con el conjunto reducido (el despacho de Skool Daze lo ataja su marco en el lugar; M1 volvió a 96 con A) y la regla de Wally es de la grabación (un `RET` justo después de `LD SP,registro` anota su destino), no una unión de destinos por sitio.
 
 - **2026-12-09, 8c-2 (regla C):** se agrega después de commitear 8c-A. Se marca desde la grabación todo `LD SP,nn` con operando inmediato que sube el SP menos de 200 bytes y no forma parte de un guardar/restaurar; en los juegos de verificación solo agrega Emlyn 6E0E. Detalle en `despacho-minimo/ld-sp-sin-marca.md`.
 - **2026-12-09, 8c:** opción A: la regla R4 se aplica a los `LD SP` marcados también cuando se llega desde otra rutina (arregla Renegade F28C). Emlyn 6E0E no está marcado; se investiga una regla de marcado acotada (opción C) que no toque el dibujo con la pila de Skool Daze, y se decide con el resultado.
@@ -87,7 +89,7 @@
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
-| 10 | `runTranslated` solo con entradas del emulador | 🔄 En curso: medida; 10a implementando |
+| 10 | `runTranslated` solo con entradas del emulador | 🔄 En curso: 10a commiteada; 10b implementando |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |

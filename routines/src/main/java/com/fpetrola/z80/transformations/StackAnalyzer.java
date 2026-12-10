@@ -89,7 +89,7 @@ public class StackAnalyzer implements java.io.Serializable {
   private boolean learnedFromRecording;
   public CodeVersions codeVersions = new CodeVersions();
   private int pcValue;
-  private int stackResetTo = -1, interruptDroppedTo = -1;
+  private int stackResetTo = -1, interruptDroppedTo = -1, stackLoadedTo = -1;
   private boolean returnsDropped;
   public boolean knowsWholeStack = true;
   private final transient List<Integer> simulatedRets = new ArrayList<>();
@@ -347,6 +347,7 @@ public class StackAnalyzer implements java.io.Serializable {
           int[] left = place == -1 ? null : leftStacks.remove(place);
           reentered = left != null && left[3] != -1 ? left : null;
           boolean saved = lastStorePlace != -1, repointing = saved && place != lastStorePlace;
+          stackLoadedTo = place == -1 ? newSpAddress : -1;
           leaving = collecting() && repointing ? new int[]{pcValue, lastStorePlace, newSpAddress, -1, -1} : null;
           lastStorePlace = -1;
           callSinceLoad = false;
@@ -410,8 +411,8 @@ public class StackAnalyzer implements java.io.Serializable {
         if (stackSwitches.containsKey(pcValue))
           return true;
         Entry entry = entryAtSp();
-        boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo;
-        stackResetTo = -1;
+        boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo, onLoadedStack = state.getRegisterSP().read() == stackLoadedTo;
+        stackResetTo = stackLoadedTo = -1;
         if (interruptDropped)
           interruptDroppedTo = -1;
         Frame closed = frames.get(state.getRegisterSP().read());
@@ -426,7 +427,7 @@ public class StackAnalyzer implements java.io.Serializable {
             callsLeftWithoutFrame.add(site);
             layoutCallSites.add(site);
           });
-        if (entry == null && afterStackReset && knowsWholeStack)
+        if (entry == null && knowsWholeStack && (afterStackReset || collecting() && onLoadedStack))
           jumpingUsingRet(ret, state.getMemory().read16Bits(state.getRegisterSP().read()), null);
         else if (entry == null)
           lastEvent = l -> l.returningToUnknownAddress(pcValue);

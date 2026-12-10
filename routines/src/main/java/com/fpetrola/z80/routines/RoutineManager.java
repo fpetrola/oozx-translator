@@ -155,14 +155,15 @@ public class RoutineManager {
   public void planEntries(StackAnalyzer stackAnalyzer) {
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     externalEntries.addAll(stackAnalyzer.calledThrough.values());
-    stackAnalyzer.shiftedReturns.keySet().forEach(ret -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));
+    stackAnalyzer.shiftedReturns.keySet().forEach(ret -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(ret)));
+    stackAnalyzer.stackSwitches.keySet().forEach(ret -> runTimeEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));
     stackAnalyzer.callContinuations.entrySet().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue())).forEach(e -> externalEntries.add(e.getValue()));
     externalEntries.addAll(stackAnalyzer.codeVersions.successors());
     splitAtEntriesFromOutside();
     stackAnalyzer.dataConsumedBy.entries().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue()))
-        .forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
+        .forEach(e -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     Stream.concat(routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()), stackAnalyzer.recordedResets.stream()).filter(pop -> getInstructionAt(pop) instanceof Ld).toList().forEach(reset -> {
-      externalEntries.add(addressAfter(reset));
+      enteredByTheRunTime(List.of(addressAfter(reset)));
       Optional.ofNullable(findRoutineAt(reset)).ifPresent(owner -> owner.getVirtualPop().putIfAbsent(reset, reset));
     });
   }
@@ -254,7 +255,7 @@ public class RoutineManager {
   }
 
   public final List<CodeVariant> codeVariants = new ArrayList<>();
-  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>();
+  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>();
   private int codeStart, codeEnd = 0x10000;
   private Map<Integer, Integer> spans = Map.of();
   private final java.util.Set<Integer> interiors = new java.util.HashSet<>();
@@ -623,12 +624,10 @@ public class RoutineManager {
     return landings;
   }
 
-  /** Where the routine's frame takes back code that left it: its landings, its dropped return points and what follows its virtual pops. */
-  public java.util.Set<Integer> caughtBy(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
-    java.util.Set<Integer> caught = landingsOf(routine, stackAnalyzer, ancestorJumps);
-    caught.addAll(routine.getReturnPointsDropped().values());
-    routine.getVirtualPop().values().forEach(pop -> caught.add(addressAfter(pop)));
-    return caught;
+  /** The run time goes to these addresses by address (runTranslated); code outside their routines enters there too. */
+  public void enteredByTheRunTime(java.util.Collection<Integer> entries) {
+    runTimeEntries.addAll(entries);
+    externalEntries.addAll(entries);
   }
 
   /** Whether the address is in the routine or in a part of it: what a part does, its parent does. */
@@ -767,6 +766,7 @@ public class RoutineManager {
     pushedReturnSites.clear();
     codeVariants.clear();
     externalEntries.clear();
+    runTimeEntries.clear();
     spans = Map.of();
     interiors.clear();
     bankedOnly.clear();

@@ -35,7 +35,7 @@ public class BytecodeGenerationContext {
   public Map<Integer, MethodMaker> methods;
   /** Addresses a method's start dispatches to: each gets an entry method, for whoever reaches it by address at run time. */
   public final java.util.Set<Integer> dispatchedEntries = new java.util.TreeSet<>();
-  private java.util.Set<Integer> emulatedTargets, jumpedToByAddress, enteredByAddress;
+  private java.util.Set<Integer> emulatedTargets, enteredByAddress;
   public Register pc;
   public SymbolicExecutionAdapter symbolicExecutionAdapter;
   public GameData gameData;
@@ -90,15 +90,6 @@ public class BytecodeGenerationContext {
     return emulatedTargets;
   }
 
-  /** Where code goes by address at run time: the targets of code the emulator runs, of jumps through a register and of RETs used as jumps. */
-  public java.util.Set<Integer> jumpedToByAddress() {
-    if (jumpedToByAddress == null) {
-      jumpedToByAddress = new java.util.HashSet<>(emulatedTargets());
-      jumpedToByAddress.addAll(symbolicExecutionAdapter.getStackAnalyzer().dynamicInvocation.values());
-    }
-    return jumpedToByAddress;
-  }
-
   /** What code outside the routine goes to by address inside it: the targets of code the emulator runs, of jumps through a register and RETs of other routines, and where their simulated calls go on; the routine's own go to their labels. */
   public java.util.Set<Integer> jumpedToFromOutside(com.fpetrola.z80.routines.Routine routine) {
     java.util.Set<Integer> targets = new java.util.HashSet<>(emulatedTargets());
@@ -108,13 +99,20 @@ public class BytecodeGenerationContext {
     return targets;
   }
 
-  /** Where the run time enters translated code by address (runTranslated), known before any method is emitted: what code jumps to by address, external entries and landings. */
+  /** Where the run time enters translated code by address (runTranslated): its own entries, where code the emulator runs goes, what follows virtual pops and dropped returns, and the landings of the routines it enters or leaves calls without a frame in, the only ones no live frame may be left to catch. */
   public java.util.Set<Integer> enteredByAddress() {
     if (enteredByAddress == null) {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-      enteredByAddress = new java.util.HashSet<>(routineManager.externalEntries);
-      enteredByAddress.addAll(jumpedToByAddress());
-      routineManager.getRoutines().forEach(routine -> enteredByAddress.addAll(routineManager.caughtBy(routine, stackAnalyzer, ancestorJumps())));
+      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.concat(routineManager.runTimeEntries.stream(), stackAnalyzer.callsLeftWithoutFrame.stream()).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
+      enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
+      enteredByAddress.addAll(emulatedTargets());
+      enteredByAddress.addAll(stackAnalyzer.codeVersions.successors());
+      routineManager.getRoutines().forEach(routine -> {
+        if (outermost.contains(routineManager.topParent(routine)))
+          enteredByAddress.addAll(routineManager.landingsOf(routine, stackAnalyzer, ancestorJumps()));
+        enteredByAddress.addAll(routine.getReturnPointsDropped().values());
+        routine.getVirtualPop().values().forEach(pop -> enteredByAddress.add(routineManager.addressAfter(pop)));
+      });
     }
     return enteredByAddress;
   }

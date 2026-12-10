@@ -719,7 +719,7 @@ public class RoutineBytecodeGenerator {
     if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps()), manager.callSitesByTarget()) || context.enteredByAddress().contains(piece.getEntryPoint())))
       entries.add(piece.getEntryPoint());
     entries.addAll(manager.entriesFromOutside(piece, stackAnalyzer(), context.ancestorJumps()));
-    (piece == routine ? context.jumpedToFromOutside(routine) : context.jumpedToByAddress()).stream().filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
+    (piece == routine ? context.jumpedToFromOutside(routine).stream() : Stream.concat(context.emulatedTargets().stream(), stackAnalyzer().dynamicInvocation.values().stream())).filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
     return new ArrayList<>(entries);
   }
 

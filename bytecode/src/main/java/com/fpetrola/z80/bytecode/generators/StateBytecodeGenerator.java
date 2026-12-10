@@ -140,7 +140,7 @@ public class StateBytecodeGenerator {
       new RoutineBytecodeGenerator(bytecodeGenerationContext, routine).generate();
     });
 
-    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets()).flatMap(Set::stream).distinct().forEach(entry -> {
+    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets()).flatMap(Set::stream).distinct().filter(bytecodeGenerationContext.enteredByAddress()::contains).forEach(entry -> {
       Routine owner = routineManager.findRoutineRunningFrom(entry);
       if (owner != null && owner.getEntryPoint() != entry && !bytecodeGenerationContext.methods.containsKey(entry)) {
         MethodMaker entryMethod = new RoutineBytecodeGenerator(bytecodeGenerationContext, owner).getMethod(entry);

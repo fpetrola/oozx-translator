@@ -623,11 +623,65 @@ public class RecordedProgramTests {
   @Test
   public void theDispatchByAddressHasOnlyWhatArrivesByAddress() {
     // Saboteur: runTranslated had a case for each of its 218 methods, and a lockstep of the whole recording used 3 (the start, the interrupt and a return on the snapshot's stack)
-    String java = translate(at(0x8000, 0xCD, 0x10, 0x80, 0x76, 0x18, 0xFD), at(0x8010, 0x04, 0xC9));
-    String dispatch = java.substring(java.indexOf("boolean runTranslated(int var1) {"));
-    dispatch = dispatch.substring(0, dispatch.indexOf("\n   }\n"));
+    String dispatch = dispatchByAddress(translate(at(0x8000, 0xCD, 0x10, 0x80, 0x76, 0x18, 0xFD), at(0x8010, 0x04, 0xC9)));
     Assert.assertTrue(dispatch, dispatch.contains("$8000()"));
     Assert.assertFalse(dispatch, dispatch.contains("$8010()"));
+  }
+
+  @Test
+  public void aComputedJumpWithTwoRecordedTargetsReachesBothOnSiteAndNeitherIsDispatchedByAddress() {
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0x21, 0x20, 0x80, 0xCD, 0x10, 0x80, 0x21, 0x30, 0x80, 0xCD, 0x10, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8010, 0xE9),
+        at(0x8020, 0x04, 0xC9),
+        at(0x8030, 0x0C, 0xC9)));
+    Assert.assertFalse(dispatch, dispatch.contains("$8020()"));
+    Assert.assertFalse(dispatch, dispatch.contains("$8030()"));
+    Assert.assertEquals(0x0101, endValue("BC"));
+  }
+
+  @Test
+  public void aLandingItsCallersFrameCatchesIsNotDispatchedByAddress() {
+    // the RET of 8206 that the POP of 8207 turns into a jump goes back to 8108 over the frame of 8200: the frame of 8100 is alive and takes it
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+        at(0x8100, 0x04, 0x78, 0xFE, 0x06, 0xC8, 0xCD, 0x00, 0x82, 0x0C, 0x18, 0xF5),
+        at(0x8200, 0x78, 0xFE, 0x03, 0xC2, 0x07, 0x82, 0xC9, 0xE1, 0xC3, 0x00, 0x81)));
+    Assert.assertFalse(dispatch, dispatch.contains("8108"));
+  }
+
+  @Test
+  public void aRetThatPopsATableTheStackWasPointedAtTakesTheTargetsItWasSeenTaking() {
+    // Zynaps 8796: each sprite segment ends in POP HL, LD SP,HL, RET and goes on at the segment the table names
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0xFD, 0x21, 0x00, 0x90, 0xED, 0x73, 0x00, 0x81, 0xFD, 0xF9, 0xC9),
+        at(0x8010, 0xE1, 0x04, 0xF9, 0xC9),
+        at(0x8020, 0xE1, 0x0C, 0xF9, 0xC9),
+        at(0x8030, 0xED, 0x7B, 0x00, 0x81, 0x76, 0x18, 0xFD),
+        at(0x9000, 0x10, 0x80, 0x10, 0x90, 0x00, 0x00),
+        at(0x9010, 0x20, 0x80, 0x20, 0x90, 0x00, 0x00),
+        at(0x9020, 0x20, 0x80, 0x30, 0x90, 0x00, 0x00),
+        at(0x9030, 0x30, 0x80)));
+    Assert.assertEquals(Set.of(0x8020, 0x8030), Set.copyOf(stackAnalyzer.dynamicInvocation.get(0x8023)));
+    Assert.assertFalse(dispatch, dispatch.contains("$8020()") || dispatch.contains("$8030()"));
+    Assert.assertEquals(0x0102, endValue("BC"));
+  }
+
+  @Test
+  public void anEntryIntoACopyOfRewrittenCodeIsNotDispatchedByAddress() {
+    // Emlyn: 48 of its 111 cases were entries into copies of rewritten regions, which the code reaches by the hash of their content
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0xCD, 0x00, 0x81, 0x21, 0x00, 0x82, 0x11, 0x00, 0x81, 0x01, 0x04, 0x00, 0xED, 0xB0, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+        at(0x8100, 0x3C, 0xC9, 0x00, 0x00),
+        at(0x8200, 0xCD, 0x00, 0x83, 0xC9),
+        at(0x8300, 0x0C, 0xC9)));
+    Assert.assertFalse(dispatch, dispatch.contains("$c0_8100()"));
+    Assert.assertFalse(dispatch, dispatch.contains("$c1_8100()"));
+  }
+
+  private static String dispatchByAddress(String java) {
+    String dispatch = java.substring(java.indexOf("boolean runTranslated(int var1) {"));
+    return dispatch.substring(0, dispatch.indexOf("\n   }\n"));
   }
 
   @Test
@@ -4172,11 +4226,6 @@ public class RecordedProgramTests {
                  this.unwind(0x8206, "HL");
               }
            }
-
-           public void $8108() {
-              this.setNextAddress(0x8108);
-              this.$8100();
-           }
         }
         """, withoutTiming(java));
   }
@@ -4344,11 +4393,6 @@ public class RecordedProgramTests {
               this.setNextAddress(0x8300);
               this.$8100();
            }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
-              this.$8100();
-           }
         }
         """, withoutTiming(java));
   }
@@ -4419,11 +4463,6 @@ public class RecordedProgramTests {
                  }
 
               }
-           }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
-              this.$8100();
            }
         }
         """, withoutTiming(java));
@@ -4791,11 +4830,6 @@ public class RecordedProgramTests {
               this.setNextAddress(0x8310);
               this.$8100();
            }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
-              this.$8100();
-           }
         }
         """, withoutTiming(java));
   }
@@ -4917,11 +4951,6 @@ public class RecordedProgramTests {
 
            public void $8130() {
               this.setNextAddress(0x8130);
-              this.$8100();
-           }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
               this.$8100();
            }
         }
@@ -5054,16 +5083,6 @@ public class RecordedProgramTests {
 
            public void $8300() {
               this.setNextAddress(0x8300);
-              this.$8100();
-           }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
-              this.$8100();
-           }
-
-           public void $8400() {
-              this.setNextAddress(0x8400);
               this.$8100();
            }
         }
@@ -5941,21 +5960,6 @@ public class RecordedProgramTests {
                     }
                  }
               }
-           }
-
-           public void $8200() {
-              this.setNextAddress(0x8200);
-              this.$8100();
-           }
-
-           public void $8300() {
-              this.setNextAddress(0x8300);
-              this.$8100();
-           }
-
-           public void $8400() {
-              this.setNextAddress(0x8400);
-              this.$8100();
            }
         }
         """, withoutTiming(java));
