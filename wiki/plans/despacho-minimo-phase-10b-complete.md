@@ -96,7 +96,15 @@ Cuando el emulador corre una instrucción mutante (`executeMutantCode`) y no ter
 
 **Riesgos:**
 - `goOnAt` con `alone = true` sigue en un destino de otra rutina con `tailJump` (como un `JP` común: `jumpInto` y volver). Antes ese camino pasaba por `goOnFrom` → `runTranslated`, que entraba por el método del dueño con la misma dirección. Si un destino necesitara desenrollar distinto, se vería en el lockstep; en los 12 juegos no pasó.
+- En un sitio emulado, `goesOnAt(…, false)` trae también los destinos grabados de un `RET` o de un `JP (rr)` (`getInvocationsSet`) y las copias de una región reescrita (`codeVariantsAt`). Todos siguen ahora con `tailJump` en el sitio, no por `goOnFrom` → `runTranslated`.
+- Movimientos en las clases que no son M3 (dm-f10b contra dm-f10a-c): en Zynaps el método irreducible pasa de `$85AD` a `$85BA` (talones 8/2 → 7/3). Los chequeos de desenrollado suben: Zynaps 190 → 192, Turbo Esprit 655 → 660, Renegade 227 → 228. Son las salidas nuevas por `tailJump` en sitios emulados.
 - Un destino de versión no grabada sigue yendo por `goOnFrom`. Si fuera código traducido que ya no es caso, `goOnFrom` lo emularía en silencio (más lento, no incorrecto). En Sir Fred y Turbo: 0 pasos emulados.
+
+**Ajuste posterior (revisión):**
+- El sitio emulado pasa su dirección a `goOnAt`, y `goOnAt(int, site, alone)` la pasa a `tailJump`. La salida se comporta como un `JP` traducido en esa dirección: `mine.exit(address, site)`, `takesTheReturnOfACallIn` y `leaveWithOwnData(site)`. `leaveWithOwnData` pasa -1, como hacía de hecho antes (`goOnAt(int)` no usaba `site`), para no volver a sí mismo.
+- `enteredByAddress()` toma, por sitio, los destinos de `CALL` de la instrucción explorada y de sus versiones (un visitante con `visitingCall`), en lugar de `goesOnAt(true) \ goesOnAt(false)`. Un destino de `CALL` que es también destino de un `JP` en otra versión ya no se pierde.
+- Test nuevo `aMutantJumpRunByTheEmulatorGoesOnAtAnotherRoutineOnSite`: contenido explorado `JP 8030` en un sitio mutante. El código generado pasa por `executeMutantCode` → `if (var == 0x8030) { $8030(); return; }` → `goOnFrom`. Es una guarda: verde también en 671adc7.
+- `runs/dm-f10b-b`: los 12 juegos llegan a los mismos cuadros, y M1/M2/M3/M5 son iguales a dm-f10b. Solo cambia la clase de Head over Heels: `$7321` (+59 bytes de método, +78 de clase), porque su sitio emulado ahora toma los datos que la rutina dejó para otros (`peek`/`pop` contra 72D5…72F2) como lo haría el `JP`. Las otras 11 clases y JSW son idénticas.
 
 **Git Commit Message:**
 ```

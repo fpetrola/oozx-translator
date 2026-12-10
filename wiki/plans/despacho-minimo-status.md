@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 10 (runTranslated solo con entradas del emulador)
+- **Current Phase**: fase 11 (medir código reescrito y regiones irreducibles; después parada 4)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: 10b aprobada y commiteada: el código mutante sigue en el sitio; M3 Sir Fred 106→84, Turbo 95→77, Renegade 54→26, HoH 53→33, Renegade 128 114→79; Turbo goOnFrom 487→0; mismos cuadros; neto −6.
-- **Next Action**: seguimiento de la revisión de 10b (sitio = address en goOnAt, destinos solo de CALL calculados una vez, test que pase por la salida del sitio), después cerrar la fase 10 y pasar a la 11.
+- **Last Action**: fase 10 cerrada: 10a, 10b y su ajuste commiteados. M3 baja en todos los juegos (Emlyn 111→27, HoH 200→33, Sir Fred 132→84, Turbo 127→77, Renegade 77→26); Zynaps y Turbo dejan de pasar por jump/goOnFrom; mismos cuadros.
+- **Next Action**: fase 11: medición (sin cambios de código) y parada 4.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -90,7 +90,7 @@
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
 | 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
-| 10 | `runTranslated` solo con entradas del emulador | 🔄 En curso: 10a y 10b commiteadas; seguimiento de la revisión |
-| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |
+| 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
+| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | 🔄 En curso: midiendo |
 | 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |

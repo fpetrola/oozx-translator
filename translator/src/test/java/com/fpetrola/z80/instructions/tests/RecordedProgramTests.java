@@ -7315,6 +7315,19 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aMutantJumpRunByTheEmulatorGoesOnAtAnotherRoutineOnSite() {
+    // Turbo Esprit FFFF: the explored content of a site the game may rewrite leaves the emulator at a routine that is called elsewhere too
+    fallsBackToTheEmulator = true;
+    String dispatch = dispatchByAddress(translate(
+        at(0x8000, 0xCD, 0x30, 0x80, 0xCD, 0x20, 0x80, 0xAF, 0x28, 0x03, 0x32, 0x20, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8020, 0xC3, 0x30, 0x80),
+        at(0x8030, 0x04, 0xC9)));
+    Assert.assertTrue(stackAnalyzer.codeVersions.mutant().contains(0x8020));
+    Assert.assertFalse(dispatch, dispatch.contains("$8030()"));
+    Assert.assertEquals(0x02, endValue("B"));
+  }
+
+  @Test
   public void aMutantCallRunByTheEmulatorFindsItsTargetByAddress() {
     // Head over Heels 9200: CALL 8D18 runs in the emulator, which calls 8D18 through runTranslated; 05370a5f4 left 8D18 out of it and the lockstep stopped at frame 8166
     fallsBackToTheEmulator = true;

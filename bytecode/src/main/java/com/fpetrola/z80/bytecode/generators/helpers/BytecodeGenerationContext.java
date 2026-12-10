@@ -106,7 +106,11 @@ public class BytecodeGenerationContext {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
       java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.concat(routineManager.runTimeEntries.stream(), stackAnalyzer.callsLeftWithoutFrame.stream()).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
       enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
-      emulatedSites().forEach(site -> enteredByAddress.addAll(org.apache.commons.collections4.SetUtils.difference(routineManager.goesOnAt(site, routineManager.findRoutineAt(site), stackAnalyzer, true), routineManager.goesOnAt(site, routineManager.findRoutineAt(site), stackAnalyzer, false))));
+      emulatedSites().flatMap(site -> java.util.stream.Stream.concat(java.util.stream.Stream.of(routineManager.getInstructionAt(site)), stackAnalyzer.codeVersions.instructionVersions(site).stream().map(bytes -> stackAnalyzer.codeVersions.decode(site, bytes)))).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
+        public boolean visitingCall(com.fpetrola.z80.instructions.impl.Call call) {
+          return enteredByAddress.add(call.getJumpAddress());
+        }
+      }));
       routineManager.getRoutines().forEach(routine -> {
         if (outermost.contains(routineManager.topParent(routine)))
           enteredByAddress.addAll(routineManager.landingsOf(routine, stackAnalyzer, ancestorJumps()));

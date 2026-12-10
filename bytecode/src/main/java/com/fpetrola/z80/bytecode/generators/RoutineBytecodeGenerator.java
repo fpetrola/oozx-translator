@@ -265,7 +265,7 @@ public class RoutineBytecodeGenerator {
           Label overlapping = getLabel(inside);
           executedUpTo.ifEq(inside, overlapping::goto_);
         }
-      executedUpTo.ifNe(-1, () -> goOnAt(executedUpTo, context.routineManager.goesOnAt(address, routine, stackAnalyzer(), false).stream().filter(target -> target != next).toList(), -1, true, "goOnFrom"));
+      executedUpTo.ifNe(-1, () -> goOnAt(executedUpTo, context.routineManager.goesOnAt(address, routine, stackAnalyzer(), false).stream().filter(target -> target != next).toList(), address, true, "goOnFrom"));
       returnFromMethod();
     };
     if (fallsThrough(address, instruction))
@@ -836,7 +836,7 @@ public class RoutineBytecodeGenerator {
     for (int push : pushes) {
       Integer continuation = plantedContinuation(push);
       if (continuation != null && !context.routineManager.pushedForReal(push, stackAnalyzer()))
-        goOnAt(continuation, site, pushes.size() == 1);
+        goOnAt(continuation, -1, pushes.size() == 1);
       else {
         Label take = mm.label(), done = mm.label();
         Set<Integer> pushed = new TreeSet<>(stackAnalyzer().pushedValues.get(push));
@@ -849,7 +849,7 @@ public class RoutineBytecodeGenerator {
         Variable value = mm.invoke("pop");
         List<Integer> consumers = stackAnalyzer().dataConsumedBy.entries().stream().filter(e -> e.getValue() == push && !stackAnalyzer().shiftedReturns.containsKey(e.getKey())).map(Map.Entry::getKey).toList();
         if (!consumers.isEmpty())
-          goOnAt(value, consumers.stream().flatMap(ret -> stackAnalyzer().dynamicInvocation.get(ret).stream()).toList(), site, pushes.size() == 1, "jump");
+          goOnAt(value, consumers.stream().flatMap(ret -> stackAnalyzer().dynamicInvocation.get(ret).stream()).toList(), -1, pushes.size() == 1, "jump");
         done.here();
       }
     }
@@ -860,7 +860,7 @@ public class RoutineBytecodeGenerator {
     if (getLabel(target) != null)
       goTo(target);
     else if (alone)
-      tailJump(target, -1);
+      tailJump(target, site);
     else
       jumpInto(target);
     return alone || getLabel(target) != null;
