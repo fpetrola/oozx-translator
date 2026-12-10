@@ -150,7 +150,7 @@ public class RoutineManager {
   /**
    * Every entry the recording's facts imply, decided once the exploration is over: where non-local RETs and CALL-JUMP land and what rewritten
    * code goes on to, which split routines; then the landings that depend on which routine owns what: where a RET takes data another routine
-   * pushed, and where a stack reset that drops returns goes on, which no caller may be left to catch: it unwinds wherever it is reached.
+   * pushed, and where a stack reset that drops frames goes on, which no caller may be left to catch: it unwinds wherever it is reached.
    */
   public void planEntries(StackAnalyzer stackAnalyzer) {
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
@@ -161,7 +161,7 @@ public class RoutineManager {
     splitAtEntriesFromOutside();
     stackAnalyzer.dataConsumedBy.entries().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue()))
         .forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
-    routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()).filter(pop -> getInstructionAt(pop) instanceof Ld).toList().forEach(reset -> {
+    Stream.concat(routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()), stackAnalyzer.recordedResets.stream()).filter(pop -> getInstructionAt(pop) instanceof Ld).toList().forEach(reset -> {
       externalEntries.add(addressAfter(reset));
       Optional.ofNullable(findRoutineAt(reset)).ifPresent(owner -> owner.getVirtualPop().putIfAbsent(reset, reset));
     });

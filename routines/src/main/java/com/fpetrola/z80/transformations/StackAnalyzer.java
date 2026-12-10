@@ -62,7 +62,7 @@ public class StackAnalyzer implements java.io.Serializable {
   public final MultiValuedMap<Integer, Integer> returnsConsumedBy = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> pushedValues = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> calledThrough = new HashSetValuedHashMap<>();
-  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>();
+  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), recordedResets = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>();
   /** The PUSH that put a return back, with that return: the exploration takes the push of that word for that return even when it got there without the POP. */
   public final Map<Integer, Entry> pushesPuttingBack = new HashMap<>();
   /** What records a return pushed back, still on the stack, as put back: a RET that returns through it runs it. */
@@ -359,8 +359,11 @@ public class StackAnalyzer implements java.io.Serializable {
               usingStackAsRepository(newSpAddress, oldSpAddress);
             stackResetTo = newSpAddress;
             returnsDropped = false;
-          } else if (distance(oldSpAddress, newSpAddress) < 200 && !repointing)
+          } else if (distance(oldSpAddress, newSpAddress) < 200 && !repointing) {
+            if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
+              recordedResets.add(pcValue);
             droppingReturnAddresses(oldSpAddress, newSpAddress);
+          }
         }
       }
 
@@ -677,6 +680,7 @@ public class StackAnalyzer implements java.io.Serializable {
     simulatedCallsPcs.clear();
     simulatedRets.clear();
     pushesTakenByPops.clear();
+    recordedResets.clear();
     abandoningRets.clear();
     returnSlots.clear();
     layoutCallSites.clear();
@@ -697,6 +701,7 @@ public class StackAnalyzer implements java.io.Serializable {
     recorded.jumpTableSites.forEach(this::jumpTableAt);
     recorded.shiftedReturns.entries().forEach(e -> learnContinuation(e.getKey(), e.getValue(), recorded.callContinuations.get(e.getValue())));
     recordedPops.addAll(recorded.recordedPops);
+    recorded.recordedResets.stream().filter(reset -> !codeVersions.isVersioned(reset)).forEach(recordedResets::add);
     pushesTakenByPops.addAll(recorded.pushesTakenByPops);
     returnsPutBack.addAll(recorded.returnsPutBack);
     pushesPuttingBack.putAll(recorded.pushesPuttingBack);

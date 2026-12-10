@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 8 (regla de pila, implementación)
+- **Current Phase**: fase 10 (runTranslated solo con entradas del emulador)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: 8c-A aprobada y commiteada: un `LD SP` marcado desenrolla también cuando se llega desde otra rutina; Renegade 48K en F28C deja de acumular marcos (2…20 → 6 u 8); 12 juegos con los mismos cuadros; M1–M5 iguales; batería 387/0; neto 0.
-- **Next Action**: 8c-2, regla C (marcar desde la grabación el `LD SP` de Emlyn 6E0E).
+- **Last Action**: 8c-2 (regla C) aprobada y commiteada; fase 8 cerrada. Emlyn deja de acumular marcos (mínimos 2,1,8,8,13,18 → 2,1,3,3,3,3; en 6E0E 6,11,16 → 6,6,6); 12 juegos con los mismos cuadros; batería 390/0; neto +5 en StackAnalyzer.
+- **Next Action**: chore chico (achicar 2 líneas de StackAnalyzer moviendo el registro a droppingReturnAddresses; limpiar recordedPops en forgetLearned), después fase 10.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -33,6 +33,9 @@
 - Test sintético de la fase 4 (método > 32 KB con salto hacia adelante, que el reintento no pueda cortar): borrador listo; hay que confirmar que da rojo con 2.5.4.
 
 ## Pendientes anotados (fuera de las fases)
+- 2026-12-10 (8c-2): `recordedResets` también se llena con los forks (`learnFromForks`), no solo con la grabación. Sin daño observado; excluirlos es +1 línea (`forked.recordedResets.clear()`). Decisión del usuario pendiente.
+- 2026-12-10 (8c-2): `recordedPops` no se limpia en `forgetLearned`, así que la batería depende del orden de los tests. Arreglo de una línea, en un commit aparte.
+- 2026-12-10 (8c-2): la regla C marca también Head over Heels FF77 (`LD SP,FFFF; JP 7030`), que la grabación sí corre (M3 +1). Más adelante la regla C podría reemplazar el marcado por exploración para `LD SP,nn` inmediatos.
 
 - (8c, revisión) Posible carrera en `MiniZX.switchStack()` (MiniZX.java:102-126): `stacks` es un `HashMap` compartido entre hilos virtuales y `runningStack = mine` se escribe antes de leer `stacks`/`unpark`. Sería la causa del fallo intermitente de `aStackRebuiltFromScratchStartsANewCoroutineInsteadOfResumingTheParkedOne` (PC 8080 vs 808B, una vez en una batería completa). No es de este plan.
 - (8c, investigación) Hay texto ASCII decodificado como código en las clases: Skool Daze E2F0–E4E8 (24 `LD SP`), Sir Fred DABF–DB61, Turbo Esprit F7D0–F820, Renegade 128 F354/F366, Head over Heels B803. Nunca corre; falta ver por qué la exploración lo toma como código.
@@ -80,7 +83,7 @@
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ✅ Aprobada y commiteada (opción A) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ✅ Aprobada y commiteada (solo H; el despacho de aterrizajes queda para después de 8 y 10) |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
-| 8 | Regla de pila: implementación | 🔄 En curso: 8a-0, 8a, 8b y 8c-A commiteadas; 8c-2 (regla C) implementando |
+| 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated`: solo entradas del emulador | ⬜ Pendiente |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |

@@ -1410,6 +1410,37 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aStackResetOverWordsTheGameOverwroteDropsTheFramesItLeavesBehind() {
+    // Emlyn 6E0E: the game wrote data over the returns of the menu, then LD SP,DC61 and JP 5F84 go back to it every round
+    framesOverStack = 3;
+    translate(
+        at(0x8000, 0xCD, 0x20, 0x80, 0x76),
+        at(0x8020, 0x0C, 0xCD, 0x40, 0x80, 0xC9),
+        at(0x8040, 0xCD, 0x60, 0x80, 0xC9),
+        at(0x8060, 0x21, 0x00, 0x00, 0x22, 0xFA, 0xFE, 0x22, 0xFC, 0xFE, 0x31, 0xFE, 0xFE, 0xC3, 0x20, 0x80));
+    Assert.assertTrue(endValue("C") > 3);
+  }
+
+  @Test
+  public void aStackPointerRaisedBetweenSavingAndRestoringItUnwindsNothing() {
+    savesStackPointerAt(0x8050);
+    String java = translate(
+        at(0x8000, 0xCD, 0x10, 0x80, 0x76),
+        at(0x8010, 0xED, 0x73, 0x50, 0x80, 0x31, 0x00, 0xFF, 0xED, 0x7B, 0x50, 0x80, 0xC9));
+    Assert.assertFalse(java.contains("unwind("));
+  }
+
+  @Test
+  public void aStackPointerRestoredThroughTheOperandItWasSavedIntoUnwindsNothing() {
+    // Emlyn 989B: LD (989C),SP saves the stack into the operand of a later LD SP,nn, which puts it back after the stack was moved down
+    savesStackPointerAt(0x8019);
+    String java = translate(
+        at(0x8000, 0xCD, 0x10, 0x80, 0xCD, 0x10, 0x80, 0x76),
+        at(0x8010, 0xED, 0x73, 0x19, 0x80, 0xE5, 0xE5, 0x00, 0x00, 0x31, 0x00, 0x00, 0xC9));
+    Assert.assertFalse(java.contains("unwind("));
+  }
+
+  @Test
   public void aStackPointerLoadedAsADataPointerUnwindsNothingWhereverItIsReached() {
     // Renegade 128 9792: LD SP,HL reads data through POP, also when another routine jumps into it
     savesStackPointerAt(0x8050);
@@ -8750,7 +8781,7 @@ public class RecordedProgramTests {
   @Test
   public void discardingPushedDataByResettingTheStackPointerIsNotAReturn() {
     translate(at(0x8000, 0x21, 0x34, 0x12, 0xE5, 0x31, 0x00, 0xFF, 0x06, 0x01, 0x76, 0x18, 0xFD));
-    Assert.assertEquals("8000", routines());
+    Assert.assertEquals("8000 8007", routines());
     Assert.assertTrue(routineManager.nonLocalReturns.isEmpty());
   }
 
