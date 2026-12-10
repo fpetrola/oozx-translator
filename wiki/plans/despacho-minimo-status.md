@@ -2,8 +2,8 @@
 
 - **Current Phase**: fase 8 (regla de pila, implementación)
 - **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: 8b aprobada (segunda revisión) y commiteada: toda tarea de un ciclo entra en su cabeza, las regiones de aterrizaje son rutinas propias, `handOverFacts` único dueño de los retornos descartados; 12 juegos con los mismos cuadros; M1 Sir Fred 87→52, HoH 51→25, Skool Daze 132→96; M3 sube 1 a 6 en algunos juegos (lo poda la fase 10); M6 igual; neto −26; batería 385/0.
-- **Next Action**: 8c, `LD SP,nn` seguido de un salto libera los marcos muertos.
+- **Last Action**: 8c-A aprobada y commiteada: un `LD SP` marcado desenrolla también cuando se llega desde otra rutina; Renegade 48K en F28C deja de acumular marcos (2…20 → 6 u 8); 12 juegos con los mismos cuadros; M1–M5 iguales; batería 387/0; neto 0.
+- **Next Action**: 8c-2, regla C (marcar desde la grabación el `LD SP` de Emlyn 6E0E).
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -34,6 +34,8 @@
 
 ## Pendientes anotados (fuera de las fases)
 
+- (8c, revisión) Posible carrera en `MiniZX.switchStack()` (MiniZX.java:102-126): `stacks` es un `HashMap` compartido entre hilos virtuales y `runningStack = mine` se escribe antes de leer `stacks`/`unpark`. Sería la causa del fallo intermitente de `aStackRebuiltFromScratchStartsANewCoroutineInsteadOfResumingTheParkedOne` (PC 8080 vs 808B, una vez en una batería completa). No es de este plan.
+- (8c, investigación) Hay texto ASCII decodificado como código en las clases: Skool Daze E2F0–E4E8 (24 `LD SP`), Sir Fred DABF–DB61, Turbo Esprit F7D0–F820, Renegade 128 F354/F366, Head over Heels B803. Nunca corre; falta ver por qué la exploración lo toma como código.
 - (8b, revisión) Al absorber una rutina que ya tuvo una región sacada, un retorno descartado guardado a propósito se pierde (`other.handOverFacts(this, -1)` no lo mueve y `merge` borra `other`). Hoy ningún paso lo hace; si una fase futura lo hace: al absorber, todo retorno descartado pasa a la rutina que absorbe.
 - (8b) `before` en regiones llamadas sin `push` es el SP de entrada del método; anotado en Riesgos de la fase 8b.
 - (8b) Emlyn `$BA29` 32.230 bytes y Sir Fred `$9F25` 28,9 KB, cerca de 32 KB.
@@ -48,6 +50,8 @@
 
 ## Decisiones tomadas
 
+- **2026-12-09, 8c-2 (regla C):** se agrega después de commitear 8c-A. Se marca desde la grabación todo `LD SP,nn` con operando inmediato que sube el SP menos de 200 bytes y no forma parte de un guardar/restaurar; en los juegos de verificación solo agrega Emlyn 6E0E. Detalle en `despacho-minimo/ld-sp-sin-marca.md`.
+- **2026-12-09, 8c:** opción A: la regla R4 se aplica a los `LD SP` marcados también cuando se llega desde otra rutina (arregla Renegade F28C). Emlyn 6E0E no está marcado; se investiga una regla de marcado acotada (opción C) que no toque el dibujo con la pila de Skool Daze, y se decide con el resultado.
 - **2026-12-09 (Fernando), fase 6:** la fase 6 queda en H solamente: se borran `$DIR_body` y su envoltorio y los aterrizajes se resuelven después de la llamada, pero siguen despachados al principio (el runtime todavía entra a algunos por dirección: `LD SP` + `RET`, desenrollados que pasan por encima de todo marco vivo). Sacar ese despacho pasa a después de las fases 8 y 10. La batería exige solo el bytecode (lockstep); la fuente se descompila y compila cuando Fernflower puede, y un método no descompilado se informa sin hacer fallar el test.
 
 - **2026-12-09 (Fernando), parada 2:** (1) se borra la rama del reintento por `VerifyError` en `BytecodeGeneration`; queda solo "Code limit reached" como último recurso. (2) G confirmada: `methodBytes` 1500, tramo mínimo 3 y máximo 400 como constantes, se borran `translation.copyBytes` y `translation.headBytes`. (3) H aprobada: la fase 6 borra `$DIR_body` y su envoltorio; el chequeo de pila del arreglo de Skool Daze pasa al bloque de aterrizajes. Skool Daze se suma a los juegos de verificación.
@@ -76,7 +80,7 @@
 | 5 | Entradas fuera de bucle como rutinas propias (→ cierre de la etapa B, parada 2) | ✅ Aprobada y commiteada (opción A) |
 | 6 | Aterrizajes resueltos después de la llamada (P1a) | ✅ Aprobada y commiteada (solo H; el despacho de aterrizajes queda para después de 8 y 10) |
 | 7 | Regla de pila: investigación y diseño (→ parada 3) | ✅ Hecha; parada 3 aprobada |
-| 8 | Regla de pila: implementación | 🔄 En curso: 8a-0, 8a y 8b commiteadas; 8c implementando |
+| 8 | Regla de pila: implementación | 🔄 En curso: 8a-0, 8a, 8b y 8c-A commiteadas; 8c-2 (regla C) implementando |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated`: solo entradas del emulador | ⬜ Pendiente |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ⬜ Pendiente |

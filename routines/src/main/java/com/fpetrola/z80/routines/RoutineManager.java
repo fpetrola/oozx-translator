@@ -150,21 +150,21 @@ public class RoutineManager {
   /**
    * Every entry the recording's facts imply, decided once the exploration is over: where non-local RETs and CALL-JUMP land and what rewritten
    * code goes on to, which split routines; then the landings that depend on which routine owns what: where a RET takes data another routine
-   * pushed, and where the exception of a stack reset that drops returns goes on, which no translated caller may be left to catch.
+   * pushed, and where a stack reset that drops returns goes on, which no caller may be left to catch: it unwinds wherever it is reached.
    */
   public void planEntries(StackAnalyzer stackAnalyzer) {
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     externalEntries.addAll(stackAnalyzer.calledThrough.values());
     stackAnalyzer.shiftedReturns.keySet().forEach(ret -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));
-    stackAnalyzer.callContinuations.forEach((site, continuation) -> {
-      if (findRoutineAt(site) != findRoutineAt(continuation))
-        externalEntries.add(continuation);
-    });
+    stackAnalyzer.callContinuations.entrySet().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue())).forEach(e -> externalEntries.add(e.getValue()));
     externalEntries.addAll(stackAnalyzer.codeVersions.successors());
     splitAtEntriesFromOutside();
     stackAnalyzer.dataConsumedBy.entries().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue()))
         .forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
-    routines.forEach(routine -> routine.getVirtualPop().values().stream().filter(pop -> getInstructionAt(pop) instanceof Ld).forEach(reset -> externalEntries.add(addressAfter(reset))));
+    routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()).filter(pop -> getInstructionAt(pop) instanceof Ld).toList().forEach(reset -> {
+      externalEntries.add(addressAfter(reset));
+      Optional.ofNullable(findRoutineAt(reset)).ifPresent(owner -> owner.getVirtualPop().putIfAbsent(reset, reset));
+    });
   }
 
   public void planNonLocalReturns(StackAnalyzer stackAnalyzer, java.util.Set<Routine> jumpMembers) {

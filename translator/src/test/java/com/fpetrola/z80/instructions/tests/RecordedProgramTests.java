@@ -449,11 +449,14 @@ public class RecordedProgramTests {
         public class Program extends MiniZX {
            public void $691A() {
               int var1 = this.SP();
+              int var2;
+              int var3;
+              int var4;
               if(!this.isNextPC(0x691D)) {
                  this.SP(0xFFFF);
-              }
-
-              while(true) {
+                 this.unwind(0x691D);
+                 var2 = var1;
+              } else {
                  this.$9DCF();
                  this.$9DE5();
                  this.$7D48();
@@ -467,10 +470,10 @@ public class RecordedProgramTests {
                  this.$DB9E();
                  this.$A09E();
                  this.push(0x9DA2);
-                 int var3 = this.SP();
+                 var3 = this.SP();
                  this.$B5CE();
                  if(!this.unwinding()) {
-                    int var4 = this.SP();
+                    var4 = this.SP();
                     if((var3 - var4 & 0xFFFF) >= 0x8000) {
                        if(var4 == (var3 + 2 & 0xFFFF)) {
                           return;
@@ -483,15 +486,53 @@ public class RecordedProgramTests {
                     return;
                  }
 
-                 int var2 = var3 + 2;
-                 int[] var5 = new int[]{0x691A, 0x691D};
-                 int var6 = this.ownAddress(var1, var2, var5);
-                 if(var6 != 26906) {
-                    if(var6 != 26909) {
-                       return;
+                 var2 = var3 + 2;
+              }
+
+              while(true) {
+                 while(true) {
+                    int[] var5 = new int[]{0x691A, 0x691D};
+                    int var6 = this.ownAddress(var1, var2, var5);
+                    if(var6 != 26906) {
+                       if(var6 != 26909) {
+                          return;
+                       }
+
+                       this.$9DCF();
+                       this.$9DE5();
+                       this.$7D48();
+                       this.$9E07();
+                       this.$9F21();
+                       this.$BB98();
+                       this.$C6A0();
+                       this.$C892();
+                       this.$C47E();
+                       this.$C41C();
+                       this.$DB9E();
+                       this.$A09E();
+                       this.push(0x9DA2);
+                       var3 = this.SP();
+                       this.$B5CE();
+                       if(!this.unwinding()) {
+                          var4 = this.SP();
+                          if((var3 - var4 & 0xFFFF) >= 0x8000) {
+                             if(var4 == (var3 + 2 & 0xFFFF)) {
+                                return;
+                             }
+                          } else {
+                             this.pop();
+                          }
+
+                          this.$9DCF();
+                          return;
+                       }
+
+                       var2 = var3 + 2;
+                    } else {
+                       this.SP(0xFFFF);
+                       this.unwind(0x691D);
+                       var2 = var1;
                     }
-                 } else {
-                    this.SP(0xFFFF);
                  }
               }
            }
@@ -1350,6 +1391,35 @@ public class RecordedProgramTests {
            }
         }
         """, withoutTiming(java));
+  }
+
+  @Test
+  public void aStackResetReachedByAJumpFromThreeCallsDeepDropsTheFramesItLeavesBehind() {
+    // Renegade F28C: the exploration sees the LD SP dropping returns only when F37D jumps to it, never from F3AA, three calls deep, which jumps to it every round; the clear stands for that missing mark
+    framesOverStack = 3;
+    explore(
+        at(0x8000, 0xCD, 0x20, 0x80, 0x76),
+        at(0x8020, 0xC3, 0x40, 0x80),
+        at(0x8040, 0x00, 0x31, 0x00, 0xFF, 0x0C, 0xCD, 0x60, 0x80, 0x76),
+        at(0x8060, 0xCD, 0x70, 0x80, 0xC9),
+        at(0x8070, 0xCD, 0x80, 0x80, 0xC9),
+        at(0x8080, 0xC3, 0x41, 0x80));
+    routineManager.findRoutineAt(0x8080).getVirtualPop().clear();
+    generated();
+    Assert.assertTrue(endValue("C") > 3);
+  }
+
+  @Test
+  public void aStackPointerLoadedAsADataPointerUnwindsNothingWhereverItIsReached() {
+    // Renegade 128 9792: LD SP,HL reads data through POP, also when another routine jumps into it
+    savesStackPointerAt(0x8050);
+    String java = translate(
+        at(0x8000, 0xCD, 0x10, 0x80, 0xCD, 0x30, 0x80, 0x76),
+        at(0x8010, 0xED, 0x73, 0x50, 0x80, 0x21, 0x00, 0xC0, 0xF9, 0xD1, 0xED, 0x7B, 0x50, 0x80, 0xC9),
+        at(0x8030, 0xED, 0x73, 0x50, 0x80, 0xC3, 0x14, 0x80),
+        at(0xC000, 0x34, 0x12));
+    Assert.assertFalse(java.contains("unwind("));
+    Assert.assertEquals(0x1234, endValue("DE"));
   }
 
   @Test

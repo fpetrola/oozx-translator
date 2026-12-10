@@ -1946,17 +1946,20 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
 
            public void $1() {
               int var1 = this.SP();
+              int var2;
+              int var3;
+              int var4;
               if(!this.isNextPC(2)) {
                  this.SP('\\ufc00');
-              }
-
-              while(true) {
+                 this.unwind(2);
+                 var2 = var1;
+              } else {
                  this.B = 5;
                  this.push(4);
-                 int var3 = this.SP();
+                 var3 = this.SP();
                  this.$7();
                  if(!this.unwinding()) {
-                    int var4 = this.SP();
+                    var4 = this.SP();
                     if((var3 - var4 & '\\uffff') >= '\\u8000') {
                        if(var4 == (var3 + 2 & '\\uffff')) {
                           return;
@@ -1970,15 +1973,43 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                     return;
                  }
 
-                 int var2 = var3 + 2;
-                 int[] var5 = new int[]{1, 2};
-                 int var6 = this.ownAddress(var1, var2, var5);
-                 if(var6 != 1) {
-                    if(var6 != 2) {
-                       return;
+                 var2 = var3 + 2;
+              }
+
+              while(true) {
+                 while(true) {
+                    int[] var5 = new int[]{1, 2};
+                    int var6 = this.ownAddress(var1, var2, var5);
+                    if(var6 != 1) {
+                       if(var6 != 2) {
+                          return;
+                       }
+
+                       this.B = 5;
+                       this.push(4);
+                       var3 = this.SP();
+                       this.$7();
+                       if(!this.unwinding()) {
+                          var4 = this.SP();
+                          if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                             if(var4 == (var3 + 2 & '\\uffff')) {
+                                return;
+                             }
+                          } else {
+                             this.pop();
+                          }
+
+                          this.$9();
+                          this.B = 3;
+                          return;
+                       }
+
+                       var2 = var3 + 2;
+                    } else {
+                       this.SP('\\ufc00');
+                       this.unwind(2);
+                       var2 = var1;
                     }
-                 } else {
-                    this.SP('\\ufc00');
                  }
               }
            }
