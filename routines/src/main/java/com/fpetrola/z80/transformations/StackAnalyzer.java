@@ -360,30 +360,23 @@ public class StackAnalyzer implements java.io.Serializable {
             stackResetTo = newSpAddress;
             returnsDropped = false;
           } else if (distance(oldSpAddress, newSpAddress) < 200 && !repointing) {
-            if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
-              recordedResets.add(pcValue);
-            droppingReturnAddresses(oldSpAddress, newSpAddress);
+            droppingReturnAddresses(oldSpAddress, newSpAddress, place);
           }
         }
       }
 
-      private void droppingReturnAddresses(int oldSpAddress, int newSpAddress) {
-        Entry outermost = null;
-        for (int address = oldSpAddress; address < newSpAddress; address += 2) {
-          Entry entry = entries.get(address);
-          if (entry != null && entry.returnAddress() && entry.pc() != -1)
-            outermost = entry;
-        }
-        Entry dropped = outermost;
+      private void droppingReturnAddresses(int oldSpAddress, int newSpAddress, int place) {
+        if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
+          recordedResets.add(pcValue);
+        Entry dropped = java.util.stream.IntStream.iterate(oldSpAddress, address -> address < newSpAddress, address -> address + 2).mapToObj(entries::get).filter(entry -> entry != null && entry.returnAddress() && entry.pc() != -1).reduce((first, last) -> last).orElse(null);
         if (dropped != null) {
           stackResetTo = newSpAddress;
           returnsDropped = true;
+          lastEvent = l -> l.droppingReturnValues(pcValue, newSpAddress, oldSpAddress, dropped);
         }
         int interrupt = interruptsPending.nextSetBit(oldSpAddress);
         if (interrupt != -1 && interrupt < newSpAddress)
           interruptDroppedTo = newSpAddress;
-        if (dropped != null)
-          lastEvent = l -> l.droppingReturnValues(pcValue, newSpAddress, oldSpAddress, dropped);
       }
 
       private void usingStackAsRepository(int newSpAddress, int oldSpAddress) {
@@ -681,6 +674,7 @@ public class StackAnalyzer implements java.io.Serializable {
     simulatedRets.clear();
     pushesTakenByPops.clear();
     recordedResets.clear();
+    recordedPops.clear();
     abandoningRets.clear();
     returnSlots.clear();
     layoutCallSites.clear();
