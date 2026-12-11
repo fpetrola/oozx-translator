@@ -53,7 +53,7 @@ public class BytecodeGenerationContext {
 
   public java.util.Collection<Integer> callSitesOf(int target) {
     if (callSitesByTarget == null)
-      callSitesByTarget = routineManager.callSitesByTarget();
+      callSitesByTarget = routineManager.callSitesByTarget(symbolicExecutionAdapter.getStackAnalyzer().codeVersions);
     return callSitesByTarget.get(target);
   }
 
@@ -87,23 +87,23 @@ public class BytecodeGenerationContext {
     return emulatedSites.stream();
   }
 
-  /** What code outside the routine goes to by address inside it: where code the emulator runs outside its family goes on, the targets of jumps through a register and RETs of translated routines, and where their simulated calls go on; the routine's own go to their labels. */
+  /** What code outside the routine goes to by address inside it: where code the emulator runs outside its family goes on, the targets of jumps through a register and RETs of translated routines outside its family (a part's own leave through its exits, but a simulated call from a part calls its target by address), and where their simulated calls go on; the routine's own go to their labels. */
   public java.util.Set<Integer> jumpedToFromOutside(com.fpetrola.z80.routines.Routine routine) {
     java.util.Set<Integer> targets = new java.util.HashSet<>();
     com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     emulatedSites().filter(site -> !routineManager.owns(routine, site)).forEach(site -> targets.addAll(routineManager.goesOnAt(site, routineManager.findRoutineAt(site), stackAnalyzer, true)));
-    stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> !routine.contains(jump.getKey()) && routineManager.findRoutineAt(jump.getKey()) != null).forEach(jump -> targets.add(jump.getValue()));
+    stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> routineManager.findRoutineAt(jump.getKey()) != null && !routine.contains(jump.getKey()) && (!routineManager.owns(routine, jump.getKey()) || routineManager.exitOfJump(jump.getKey(), routineManager.findRoutineAt(jump.getKey()), stackAnalyzer) == RoutineManager.Exit.SIMULATED_CALL)).forEach(jump -> targets.add(jump.getValue()));
     stackAnalyzer.getSimulatedCallsPcs().stream().filter(site -> !routine.contains(site)).flatMap(site -> stackAnalyzer.dataOnTopAt.get(site).stream()).forEach(push -> targets.addAll(stackAnalyzer.pushedValues.get(push)));
     return targets;
   }
 
-  /** Where the run time enters translated code by address (runTranslated): its own entries, where code the emulator runs calls (where it jumps, the site goes on itself), what follows virtual pops and dropped returns, and the landings of the routines it enters or leaves calls without a frame in, the only ones no live frame may be left to catch. */
+  /** Where the run time enters translated code by address (runTranslated): its own entries, where code the emulator runs calls (where it jumps, the site goes on itself; the recorded versions of a site call on site), what follows virtual pops and dropped returns, and the landings of the routines it enters or leaves calls without a frame in, the only ones no live frame may be left to catch. */
   public java.util.Set<Integer> enteredByAddress() {
     if (enteredByAddress == null) {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
       java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.concat(routineManager.runTimeEntries.stream(), stackAnalyzer.callsLeftWithoutFrame.stream()).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
       enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
-      emulatedSites().flatMap(site -> java.util.stream.Stream.concat(java.util.stream.Stream.of(routineManager.getInstructionAt(site)), stackAnalyzer.codeVersions.instructionVersions(site).stream().map(bytes -> stackAnalyzer.codeVersions.decode(site, bytes)))).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
+      emulatedSites().filter(site -> stackAnalyzer.codeVersions.instructionVersions(site).isEmpty()).map(routineManager::getInstructionAt).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
         public boolean visitingCall(com.fpetrola.z80.instructions.impl.Call call) {
           return enteredByAddress.add(call.getJumpAddress());
         }

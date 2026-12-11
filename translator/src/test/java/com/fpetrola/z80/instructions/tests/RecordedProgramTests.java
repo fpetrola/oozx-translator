@@ -6679,13 +6679,15 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aCallWhoseTargetIsRewrittenSwitchesOverTheRecordedTargets() {
+  public void aCallWhoseTargetIsRewrittenSwitchesOverTheRecordedTargetsAndNeitherIsDispatchedByAddress() {
     // Dizzy E299, Equinox D015
-    String java = translate(
+    String dispatch = dispatchByAddress(translate(
         at(0x8000, 0x21, 0x20, 0x80, 0x22, 0x19, 0x80, 0xCD, 0x18, 0x80, 0x21, 0x23, 0x80, 0x22, 0x19, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD),
         at(0x8018, 0xCD, 0x00, 0x00, 0xC9),
-        at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9));
+        at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9)));
     Assert.assertEquals("8000 8018 8020 8023", routines());
+    Assert.assertFalse(dispatch, dispatch.contains("$8020()") || dispatch.contains("$8023()"));
+    Assert.assertEquals(0x0102, endValue("BC"));
     Assert.assertEquals(CodeVersions.Kind.INSTRUCTION, versions.kinds().get(0x8018));
     Assert.assertEquals(2, versions.instructionVersions(0x8018).size());
   }
@@ -9357,6 +9359,61 @@ public class RecordedProgramTests {
     Assert.assertEquals(routines(), routineManager.findRoutineAt(0x8100), routineManager.outlined.get(routineManager.findRoutineAt(0x8102)).parent());
     org.objectweb.asm.tree.AbstractInsnNode part = Arrays.stream(translatedMethods().get("$8100").instructions.toArray()).filter(instruction -> calls(instruction, "$8101")).findFirst().orElseThrow();
     Assert.assertTrue(java, calls(executedAfter(part), "unwinding"));
+  }
+
+  @Test
+  public void aJumpThroughARegisterFromAPartBackToItsParentIsNotDispatchedAtTheParentsStart() {
+    translateWithMethodBytes(5, listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  0C  INC C
+        8102  21 09 81  LD HL, 0x8109
+        8105  14  INC D
+        8106  14  INC D
+        8107  14  INC D
+        8108  E9  JP 0x0000
+        8109  78  LD A, B
+        810A  FE 03  CP A, 0x03
+        810C  20 F2  JR NZ, 0x8100
+        810E  C9  RET
+        """));
+    Assert.assertEquals(routines(), routineManager.findRoutineAt(0x8100), routineManager.outlined.get(routineManager.findRoutineAt(0x8108)).parent());
+    Assert.assertEquals(List.of(), callsIn("$8100", "isNextPC"));
+    Assert.assertEquals(0x03, endValue("B"));
+  }
+
+  @Test
+  public void aRecordedCallIntoItsOwnLoopEntersTheLoopsMethodThere() {
+    // Renegade 128 8482: recorded versions of a CALL go to 8C08 and 92BD, parts of the loop $844F the CALL is in
+    translateWithMethodBytes(5, listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  04  INC B
+        8101  78  LD A, B
+        8102  FE 03  CP A, 0x03
+        8104  C8  RET Z
+        8105  FE 01  CP A, 0x01
+        8107  20 05  JR NZ, 0x810E
+        8109  21 00 82  LD HL, 0x8200
+        810C  18 03  JR 0x8111
+        810E  21 01 82  LD HL, 0x8201
+        8111  22 15 81  LD (0x8115), HL
+        8114  CD 00 00  CALL 0x0000
+        8117  76  HALT
+        8200  0C  INC C
+        8201  14  INC D
+        8202  14  INC D
+        8203  14  INC D
+        8204  C3 00 83  JP 0x8300
+        8300  E1  POP HL
+        8301  C3 00 81  JP 0x8100
+        """));
+    Assert.assertTrue(routines(), callsIn("$8100", "isNextPC").contains(0x8201));
+    Assert.assertEquals(0x0301, endValue("BC"));
+    Assert.assertEquals(0x0600, endValue("DE"));
   }
 
   @Test

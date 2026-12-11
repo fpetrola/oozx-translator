@@ -710,17 +710,17 @@ public class RoutineBytecodeGenerator {
   private List<Integer> entriesOf(Routine piece) {
     RoutineManager manager = context.routineManager;
     Set<Integer> entries = new LinkedHashSet<>(), landings = manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps());
-    if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), landings, manager.callSitesByTarget()) || context.enteredByAddress().contains(piece.getEntryPoint())))
+    if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), landings, manager.callSitesByTarget(codeVersions())) || context.enteredByAddress().contains(piece.getEntryPoint())))
       entries.add(piece.getEntryPoint());
-    entries.addAll(manager.entriesFromOutside(piece, manager.outlined.containsKey(piece) ? landings : landings.stream().filter(context.enteredByAddress()::contains).collect(Collectors.toSet())));
+    entries.addAll(manager.entriesFromOutside(piece, manager.outlined.containsKey(piece) ? landings : landings.stream().filter(context.enteredByAddress()::contains).collect(Collectors.toSet()), codeVersions()));
     context.jumpedToFromOutside(routine).stream().filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
     return new ArrayList<>(entries);
   }
 
   private void reportEntries(List<Integer> addresses) {
     RoutineManager manager = context.routineManager;
-    MultiValuedMap<Integer, Integer> sites = manager.callSitesByTarget();
-    Set<Integer> entered = manager.entriesFromOutside(routine, landings());
+    MultiValuedMap<Integer, Integer> sites = manager.callSitesByTarget(codeVersions());
+    Set<Integer> entered = manager.entriesFromOutside(routine, landings(), codeVersions());
     addresses.stream().distinct().forEach(address -> {
       boolean external = manager.externalEntries.contains(address);
       List<Integer> causes = new ArrayList<>();

@@ -107,9 +107,7 @@ public class RoutineManager {
   }
 
   public List<Routine> getRoutines() {
-    return this.routines.stream()
-        .sorted(comparingInt(Routine::getStartAddress))
-        .toList();
+    return routines.stream().sorted(comparingInt(Routine::getStartAddress)).toList();
   }
 
   public void optimizeAll() {
@@ -310,7 +308,7 @@ public class RoutineManager {
       graph.addVertex(to);
       graph.addEdge(from, to);
     }));
-    MultiValuedMap<Integer, Integer> callSites = callSitesByTarget();
+    MultiValuedMap<Integer, Integer> callSites = callSitesByTarget(stackAnalyzer.codeVersions);
     return new org.jgrapht.alg.connectivity.KosarajuStrongConnectivityInspector<>(graph).stronglyConnectedSets().stream().filter(members -> members.size() > 1).map(members -> {
       MultiValuedMap<String, Integer> entries = new HashSetValuedHashMap<>();
       edges(stackAnalyzer, false, (from, target) -> {
@@ -416,15 +414,17 @@ public class RoutineManager {
     return new AncestorJumps(targets, landings);
   }
 
-  /** Where each CALL or RST goes, by target: a target inside another routine is entered there, through its owner's dispatch. */
-  public MultiValuedMap<Integer, Integer> callSitesByTarget() {
+  /** Where each CALL or RST goes, by target, also in the recorded versions of rewritten code: a target inside another routine is entered there, through its owner's dispatch. */
+  public MultiValuedMap<Integer, Integer> callSitesByTarget(CodeVersions versions) {
     MultiValuedMap<Integer, Integer> sites = new HashSetValuedHashMap<>();
-    instructions.forEach((address, instruction) -> {
-      if (instruction instanceof Call call)
-        sites.put(call.getJumpAddress(), address);
-      else if (instruction instanceof com.fpetrola.z80.instructions.impl.RST rst)
+    instructions.forEach((address, recorded) -> Stream.concat(Stream.of(recorded), versions.instructionVersions(address).stream().map(bytes -> versions.decode(address, bytes))).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
+      public boolean visitingCall(Call call) {
+        return sites.put(call.getJumpAddress(), address);
+      }
+      public void visitingRst(com.fpetrola.z80.instructions.impl.RST rst) {
         sites.put(rst.getP(), address);
-    });
+      }
+    })));
     return sites;
   }
 
@@ -592,8 +592,8 @@ public class RoutineManager {
   }
 
   /** The addresses of the routine, other than its entry, that code outside it comes in at: {@link #isEnteredAt} (from outside its owner's family, one of the given landings, or any CALL or RST, since in Java a call enters the method again), or a jump from outside it and its own parts; what its method dispatches and what its parent forwards to it. */
-  public java.util.Set<Integer> entriesFromOutside(Routine routine, java.util.Set<Integer> landings) {
-    MultiValuedMap<Integer, Integer> sites = callSitesByTarget();
+  public java.util.Set<Integer> entriesFromOutside(Routine routine, java.util.Set<Integer> landings, CodeVersions versions) {
+    MultiValuedMap<Integer, Integer> sites = callSitesByTarget(versions);
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
     candidates.addAll(sites.keySet());

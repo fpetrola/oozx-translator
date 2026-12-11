@@ -218,7 +218,7 @@ public class StateBytecodeGenerator {
   private void foldJumpCyclesIntoTheirHeads() {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     RoutineManager.AncestorJumps ancestorJumps = routineManager.ancestorJumps(stackAnalyzer);
-    MultiValuedMap<Integer, Integer> callSites = routineManager.callSitesByTarget();
+    MultiValuedMap<Integer, Integer> callSites = routineManager.callSitesByTarget(stackAnalyzer.codeVersions);
     routineManager.jumpCycleComponents(stackAnalyzer).forEach(cycle -> {
       if (cycle.members().stream().anyMatch(from -> cycle.members().stream().anyMatch(to -> ancestorJumps.goesBack(from, to)))) {
         if (Boolean.getBoolean("translation.reportRoutines"))
@@ -274,7 +274,7 @@ public class StateBytecodeGenerator {
   }
 
   private Set<Integer> entriesOf(Routine routine, RoutineManager.AncestorJumps ancestorJumps) {
-    Set<Integer> entries = routineManager.entriesFromOutside(routine, routineManager.landingsOf(routine, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps));
+    Set<Integer> entries = routineManager.entriesFromOutside(routine, routineManager.landingsOf(routine, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps), symbolicExecutionAdapter.getStackAnalyzer().codeVersions);
     entries.addAll(routineManager.catchPointsOfCallsIn(routine).values());
     return entries;
   }

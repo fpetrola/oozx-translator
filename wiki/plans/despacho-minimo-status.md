@@ -81,6 +81,14 @@
 - Commiteada. La corrida A/B contra `fa336da` mostró que el cambio de orden de exploración de `successors()` causaba D3A4 en Turbo Esprit y el `goOnFrom` 158→44 de Renegade 128; se restauró el orden por dirección y se volvió a verificar (`runs/dm-f12a2`): los 12 juegos pasan, el conjunto de casos de `runTranslated` es el mismo en todos, M3 igual. Herramienta nueva `rt-diff.sh` para comparar el conjunto de casos.
 - Para 12b (de la revisión): usar `owns` en las cláusulas de `dynamicInvocation` y llamadas simuladas de `jumpedToFromOutside`, y no reenviar los aterrizajes de una parte en la cabeza de su rutina.
 
+### 12b (2026-12-11)
+- La primera versión rompió Renegade 128 (cuadro 585): el CALL grabado de 8482 llama a 8C08 y 92BD, partes del mismo `$844F`, que dejaron de despacharse. El usuario eligió la opción A: `callSitesByTarget` cuenta también los CALL de las versiones grabadas (una sola regla para CALL estáticos y grabados). Se repite la verificación completa en `runs/dm-f12b2`.
+- (b) de la revisión de 12a se descartó: no cambia nada en la batería ni en 8 juegos.
+- Pendiente fuera de la fase (ya roto en `7196a76`): una llamada simulada cuyo retorno empujado está en su propia rutina vuelve a entrar con `setNextAddress(0x810B)` sin `isNextPC`.
+
+### 12d nueva (2026-12-11, pedida por el usuario)
+- Después de 12c: retomar después de un `LD SP` que tira la pila con una referencia a método en vez de una dirección (como la excepción de Wally o `nextAddress` con el método guardado), y llamar directo al arranque y a la interrupción (`0038` en IM 1, el vector grabado en IM 2). Así esos casos usados salen de `runTranslated`, que queda para lo dinámico (retornos de la pila previa a la grabación, desenrollados nacidos en la interrupción de Turbo Esprit, casos preventivos). Reemplaza a la 12d vieja (IX+d), que no se hace.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -97,5 +105,10 @@
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
-| 12 | Lo que salga de la parada 4 | 🔄 En curso: 12a commiteada; 12b implementando |
+| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c implementando · 12d ⬜ |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |
+
+
+### 12b commiteada (2026-12-11)
+- Arreglo de la revisión: la cláusula de saltos por registro mantiene `contains` para los sitios SIMULATED_CALL. Sin test en rojo: ningún programa chico llega al caso; queda como protección. Pendiente aparte (misma familia que el bug de HEAD): `$8100` reenvía la continuación 814B a la parte `$8101`, que no la despacha.
+- Clases idénticas byte a byte a dm-f12b2 (runs/dm-f12b3-check). Neto: código 0, tests +57.
