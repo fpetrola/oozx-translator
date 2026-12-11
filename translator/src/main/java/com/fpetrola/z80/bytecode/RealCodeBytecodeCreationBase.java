@@ -109,7 +109,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
     routineManager.enteredByTheRunTime(footprint.externalEntries());
     getState().getMemory().addMemoryReadListener((address, value, fetching) -> readByTheExploration.set(address));
     stepUntilComplete(start);
-    Stream.of(IntStream.of(entries).boxed(), footprint.externalEntries().stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().stream())
+    Stream.of(IntStream.of(entries).boxed(), footprint.externalEntries().stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().values().stream().distinct().sorted())
         .flatMap(addresses -> addresses).forEach(this::explore);
     footprint.codeBytes().keySet().stream().sorted().filter(site -> site >= 0x4000 && routineManager.getInstructionAt(site) == null).forEach(this::stepUntilComplete);
     translateBankedCode(footprint);
@@ -170,9 +170,9 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
   /** Explores every copy of a region from the entries into the region known so far; true when there were new ones. */
   private boolean exploreEntriesOf(List<RoutineManager.CodeVariant> copies) {
     RoutineManager.CodeVariant first = copies.get(0);
-    List<Integer> entries = routineManager.entriesInto(first.start(), first.end()).stream().filter(entry -> routineManager.codeVariantsAt(entry).stream().anyMatch(copy -> !routineManager.externalEntries.contains(copy.relocated(entry)))).toList();
+    List<Integer> entries = routineManager.entriesInto(first.start(), first.end()).stream().filter(entry -> routineManager.codeVariantsAt(entry).stream().anyMatch(copy -> !routineManager.jumpsOutsideTheFlow.containsKey(copy.relocated(entry)))).toList();
     entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> explore(copy.relocated(entry))));
-    entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> routineManager.externalEntries.add(copy.relocated(entry))));
+    entries.forEach(entry -> routineManager.codeVariantsAt(entry).forEach(copy -> routineManager.jumpsOutsideTheFlow.put(copy.relocated(entry), entry)));
     return !entries.isEmpty();
   }
 

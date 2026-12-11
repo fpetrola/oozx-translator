@@ -53,7 +53,7 @@ public class RoutineManager {
 
   public ListValuedMap<Integer, Integer> callers = new ArrayListValuedHashMap<>();
   public ListValuedMap<Integer, Integer> callees = new ArrayListValuedHashMap<>();
-  public ListValuedMap<Integer, Integer> jumpsAfterStackReset = new ArrayListValuedHashMap<>();
+  public final ListValuedMap<Integer, Integer> jumpsOutsideTheFlow = new ArrayListValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> returnPoints = new HashSetValuedHashMap<>();
   private final MultiValuedMap<Integer, Integer> siteReturnPoints = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> nonLocalReturns = new HashSetValuedHashMap<>();
@@ -153,12 +153,12 @@ public class RoutineManager {
    * pushed, and where a stack reset that drops frames goes on, which no caller may be left to catch: it unwinds wherever it is reached.
    */
   public void planEntries(StackAnalyzer stackAnalyzer) {
-    stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> externalEntries.addAll(stackAnalyzer.dynamicInvocation.get(e.getKey())));
+    stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> stackAnalyzer.dynamicInvocation.get(e.getKey()).forEach(target -> jumpsOutsideTheFlow.put(target, e.getKey())));
     externalEntries.addAll(stackAnalyzer.calledThrough.values());
     stackAnalyzer.shiftedReturns.keySet().forEach(ret -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(ret)));
     stackAnalyzer.stackSwitches.keySet().forEach(ret -> runTimeEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));
     stackAnalyzer.callContinuations.entrySet().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue())).forEach(e -> externalEntries.add(e.getValue()));
-    externalEntries.addAll(stackAnalyzer.codeVersions.successors());
+    stackAnalyzer.codeVersions.successors().entries().forEach(e -> jumpsOutsideTheFlow.put(e.getValue(), e.getKey()));
     splitAtEntriesFromOutside();
     stackAnalyzer.dataConsumedBy.entries().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue()))
         .forEach(e -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(e.getKey())));
@@ -591,15 +591,14 @@ public class RoutineManager {
     return !(getInstructionAt(callAddress) instanceof Call call && isCode(call.getJumpAddress()) && !routine.contains(call.getJumpAddress()));
   }
 
-  /** The addresses of the routine, other than its entry, that code outside it comes in at: {@link #isEnteredAt} (from outside its owner's family, a landing, or any CALL or RST, since in Java a call enters the method again), or a jump from outside it and its own parts; what its method dispatches and what its parent forwards to it. */
-  public java.util.Set<Integer> entriesFromOutside(Routine routine, StackAnalyzer stackAnalyzer, AncestorJumps ancestorJumps) {
-    java.util.Set<Integer> landings = landingsOf(routine, stackAnalyzer, ancestorJumps);
+  /** The addresses of the routine, other than its entry, that code outside it comes in at: {@link #isEnteredAt} (from outside its owner's family, one of the given landings, or any CALL or RST, since in Java a call enters the method again), or a jump from outside it and its own parts; what its method dispatches and what its parent forwards to it. */
+  public java.util.Set<Integer> entriesFromOutside(Routine routine, java.util.Set<Integer> landings) {
     MultiValuedMap<Integer, Integer> sites = callSitesByTarget();
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
     candidates.addAll(sites.keySet());
     candidates.addAll(landings);
-    candidates.addAll(jumpsAfterStackReset.keySet());
+    candidates.addAll(jumpsOutsideTheFlow.keySet());
     candidates.addAll(returnPoints.values());
     candidates.addAll(siteReturnPoints.values());
     instructions.forEach((address, instruction) -> {
@@ -645,7 +644,7 @@ public class RoutineManager {
   }
 
   public boolean isEnteredFromOutside(Routine owner, int address) {
-    return owner.getEntryPoint() != address && (jumpsAfterStackReset.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || instructions.entrySet().stream().anyMatch(e -> fallsThrough(e.getValue()) && addressAfter(e.getKey()) == address && !owns(owner, e.getKey()) && findRoutineAt(e.getKey()) != null)
+    return owner.getEntryPoint() != address && (jumpsOutsideTheFlow.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || instructions.entrySet().stream().anyMatch(e -> fallsThrough(e.getValue()) && addressAfter(e.getKey()) == address && !owns(owner, e.getKey()) && findRoutineAt(e.getKey()) != null)
         || externalEntries.contains(address) || isJumpedIntoFromOtherRoutine(owner, address) || isReturnPointOfCallFromOutside(owner, address));
   }
 
@@ -659,7 +658,7 @@ public class RoutineManager {
   private void splitAtEntriesFromOutside() {
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
-    candidates.addAll(jumpsAfterStackReset.keySet());
+    candidates.addAll(jumpsOutsideTheFlow.keySet());
     instructions.forEach((address, instruction) -> {
       candidates.add(fixedJumpTarget(instruction));
       if (fallsThrough(instruction))
@@ -758,7 +757,7 @@ public class RoutineManager {
     outlined.clear();
     callees.clear();
     callers.clear();
-    jumpsAfterStackReset.clear();
+    jumpsOutsideTheFlow.clear();
     returnPoints.clear();
     siteReturnPoints.clear();
     nonLocalReturns.clear();

@@ -706,21 +706,21 @@ public class RoutineBytecodeGenerator {
       Optional.ofNullable(getLabel(target)).orElseThrow(() -> new IllegalStateException("no label for " + Helper.formatAddress(target) + " (at " + Helper.formatAddress(context.pc.read()) + ", carrying " + Helper.formatAddress(carry) + ") in " + routine)).goto_();
   }
 
-  /** The addresses of this routine or of a part of it that code outside it comes in at, code that goes there by address too: a part's entry when code outside the family, a call or the run time goes there, and what the piece's own method dispatches. */
+  /** The addresses of this routine or of a part of it that code outside it comes in at, code that goes there by address too: a part's entry when code outside the family, a call or the run time goes there, and what the piece's own method dispatches; a routine's own landings only where the run time enters, its frame takes the rest on site. */
   private List<Integer> entriesOf(Routine piece) {
     RoutineManager manager = context.routineManager;
-    Set<Integer> entries = new LinkedHashSet<>();
-    if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps()), manager.callSitesByTarget()) || context.enteredByAddress().contains(piece.getEntryPoint())))
+    Set<Integer> entries = new LinkedHashSet<>(), landings = manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps());
+    if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), landings, manager.callSitesByTarget()) || context.enteredByAddress().contains(piece.getEntryPoint())))
       entries.add(piece.getEntryPoint());
-    entries.addAll(manager.entriesFromOutside(piece, stackAnalyzer(), context.ancestorJumps()));
-    (piece == routine ? context.jumpedToFromOutside(routine).stream() : Stream.concat(context.emulatedTargets().stream(), stackAnalyzer().dynamicInvocation.values().stream())).filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
+    entries.addAll(manager.entriesFromOutside(piece, manager.outlined.containsKey(piece) ? landings : landings.stream().filter(context.enteredByAddress()::contains).collect(Collectors.toSet())));
+    context.jumpedToFromOutside(routine).stream().filter(at -> piece.contains(at) && at != piece.getEntryPoint()).sorted().forEach(entries::add);
     return new ArrayList<>(entries);
   }
 
   private void reportEntries(List<Integer> addresses) {
     RoutineManager manager = context.routineManager;
     MultiValuedMap<Integer, Integer> sites = manager.callSitesByTarget();
-    Set<Integer> entered = manager.entriesFromOutside(routine, stackAnalyzer(), context.ancestorJumps());
+    Set<Integer> entered = manager.entriesFromOutside(routine, landings());
     addresses.stream().distinct().forEach(address -> {
       boolean external = manager.externalEntries.contains(address);
       List<Integer> causes = new ArrayList<>();
@@ -730,7 +730,7 @@ public class RoutineBytecodeGenerator {
         causes.add(2);
       if (partContaining(address) != null || manager.outlined.containsKey(routine))
         causes.add(4);
-      if (external || context.emulatedTargets().contains(address))
+      if (external || manager.jumpsOutsideTheFlow.containsKey(address))
         causes.add(5);
       System.out.println("ENTRY " + Helper.formatAddress(routine.getEntryPoint()) + " " + Helper.formatAddress(address) + " cause=" + causes.stream().map(String::valueOf).collect(Collectors.joining(",")));
     });

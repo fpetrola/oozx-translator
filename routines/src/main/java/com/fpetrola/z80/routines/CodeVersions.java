@@ -111,12 +111,12 @@ public class CodeVersions implements java.io.Serializable {
     return modified;
   }
 
-  public Set<Integer> successors() {
-    Set<Integer> successors = new TreeSet<>();
+  public org.apache.commons.collections4.MultiValuedMap<Integer, Integer> successors() {
+    org.apache.commons.collections4.MultiValuedMap<Integer, Integer> successors = new org.apache.commons.collections4.multimap.HashSetValuedHashMap<>();
     kinds.forEach((address, kind) -> instructionVersions(address).forEach(bytes -> {
       Instruction instruction = decode(address, bytes);
       if (RoutineManager.fixedJumpTarget(instruction) != -1)
-        successors.add(RoutineManager.fixedJumpTarget(instruction));
+        successors.put(address, RoutineManager.fixedJumpTarget(instruction));
     }));
     return successors;
   }

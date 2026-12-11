@@ -345,7 +345,7 @@ public class RoutineFinder {
     if (instruction instanceof ConditionalInstruction<?> conditionalInstruction) {
       if (conditionalInstruction.getNextPC() != -1 && !(instruction instanceof Call))
         if (jumpsToNewCodeAfterStackReset(instruction)) {
-          routineManager.jumpsAfterStackReset.put(conditionalInstruction.getNextPC(), pcValue);
+          routineManager.jumpsOutsideTheFlow.put(conditionalInstruction.getNextPC(), pcValue);
         } else if (!(instruction instanceof Ret)) {
 //          routineManager.callees.put(35211, 34762);
 //          routineManager.callers.put(34762, 35211);

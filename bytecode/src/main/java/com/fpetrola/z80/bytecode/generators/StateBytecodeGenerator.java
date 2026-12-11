@@ -140,7 +140,7 @@ public class StateBytecodeGenerator {
       new RoutineBytecodeGenerator(bytecodeGenerationContext, routine).generate();
     });
 
-    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries, bytecodeGenerationContext.emulatedTargets()).flatMap(Set::stream).distinct().filter(bytecodeGenerationContext.enteredByAddress()::contains).forEach(entry -> {
+    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(bytecodeGenerationContext.enteredByAddress()::contains).forEach(entry -> {
       Routine owner = routineManager.findRoutineRunningFrom(entry);
       if (owner != null && owner.getEntryPoint() != entry && !bytecodeGenerationContext.methods.containsKey(entry)) {
         MethodMaker entryMethod = new RoutineBytecodeGenerator(bytecodeGenerationContext, owner).getMethod(entry);
@@ -190,7 +190,7 @@ public class StateBytecodeGenerator {
     StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
     Map<String, Set<Integer>> sources = new LinkedHashMap<>();
     sources.put("externalEntries", routineManager.externalEntries);
-    sources.put("emulatedTargets", bytecodeGenerationContext.emulatedTargets());
+    sources.put("jumpsOutsideTheFlow", routineManager.jumpsOutsideTheFlow.keySet());
     sources.put("dynamicInvocation", new HashSet<>(stackAnalyzer.dynamicInvocation.values()));
     sources.put("landingsOf", routines.stream().flatMap(routine -> routineManager.landingsOf(routine, stackAnalyzer, bytecodeGenerationContext.ancestorJumps()).stream()).collect(Collectors.toSet()));
     sources.put("returnPointsDropped", routines.stream().flatMap(routine -> routine.getReturnPointsDropped().values().stream()).collect(Collectors.toSet()));
@@ -274,7 +274,7 @@ public class StateBytecodeGenerator {
   }
 
   private Set<Integer> entriesOf(Routine routine, RoutineManager.AncestorJumps ancestorJumps) {
-    Set<Integer> entries = routineManager.entriesFromOutside(routine, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps);
+    Set<Integer> entries = routineManager.entriesFromOutside(routine, routineManager.landingsOf(routine, symbolicExecutionAdapter.getStackAnalyzer(), ancestorJumps));
     entries.addAll(routineManager.catchPointsOfCallsIn(routine).values());
     return entries;
   }

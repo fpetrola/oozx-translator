@@ -648,6 +648,7 @@ public class RecordedProgramTests {
         at(0x8100, 0x04, 0x78, 0xFE, 0x06, 0xC8, 0xCD, 0x00, 0x82, 0x0C, 0x18, 0xF5),
         at(0x8200, 0x78, 0xFE, 0x03, 0xC2, 0x07, 0x82, 0xC9, 0xE1, 0xC3, 0x00, 0x81)));
     Assert.assertFalse(dispatch, dispatch.contains("8108"));
+    Assert.assertEquals(List.of(), callsIn("$8100", "isNextPC"));
   }
 
   @Test
@@ -4164,28 +4165,23 @@ public class RecordedProgramTests {
 
            public void $8100() {
               int var1 = this.SP();
-              int var3;
-              if(this.isNextPC(0x8108)) {
-                 var3 = this.C();
-                 this.C(this.alu("inc", var3));
-              }
 
               while(true) {
                  while(true) {
-                    int var4 = this.B();
-                    this.B(this.alu("inc", var4));
+                    int var3 = this.B();
+                    this.B(this.alu("inc", var3));
                     this.A(this.B());
-                    int var5 = this.A();
-                    this.alu("cp", var5, 6);
+                    int var4 = this.A();
+                    this.alu("cp", var4, 6);
                     if(this.flag(64, false)) {
                        return;
                     }
 
                     this.push(0x8108);
-                    int var6 = this.SP();
+                    int var5 = this.SP();
                     this.$8200();
                     if(this.unwinding()) {
-                       int var2 = var6 + 2;
+                       int var2 = var5 + 2;
                        int[] var8 = new int[]{0x8206};
                        if(this.ownAddress(var1, var2, var8) != 0x8206) {
                           int[] var10 = new int[]{0x8108};
@@ -4200,9 +4196,9 @@ public class RecordedProgramTests {
                           }
                        }
                     } else {
-                       int var7 = this.SP();
-                       if((var6 - var7 & 0xFFFF) >= 0x8000) {
-                          if(var7 == (var6 + 2 & 0xFFFF)) {
+                       int var6 = this.SP();
+                       if((var5 - var6 & 0xFFFF) >= 0x8000) {
+                          if(var6 == (var5 + 2 & 0xFFFF)) {
                              return;
                           }
                        } else {
@@ -4210,8 +4206,8 @@ public class RecordedProgramTests {
                        }
                     }
 
-                    var3 = this.C();
-                    this.C(this.alu("inc", var3));
+                    int var7 = this.C();
+                    this.C(this.alu("inc", var7));
                  }
               }
            }
@@ -6722,7 +6718,7 @@ public class RecordedProgramTests {
         at(0x8000, 0x21, 0x20, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x21, 0x23, 0x80, 0x22, 0x1A, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD),
         at(0x8018, 0x37, 0xDA, 0x00, 0x00, 0xC9),
         at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9));
-    Assert.assertEquals("8000 8018 8020 8023", routines());
+    Assert.assertEquals("8000 8018 8023", routines());
     Assert.assertEquals(CodeVersions.Kind.INSTRUCTION, versions.kinds().get(0x8019));
     Assert.assertEquals(2, versions.instructionVersions(0x8019).size());
   }
@@ -6735,6 +6731,13 @@ public class RecordedProgramTests {
         at(0x8020, 0x06, 0x01, 0xC9, 0x0E, 0x02, 0xC9)));
     Assert.assertFalse(dispatch, dispatch.contains("$8020()") || dispatch.contains("$8023()"));
     Assert.assertEquals(0x0102, endValue("BC"));
+  }
+
+  @Test
+  public void aRewrittenJumpToItsOwnRoutineGoesOnAtTheLabelsThatNothingDispatches() {
+    String java = translate(at(0x8000, 0x21, 0x20, 0x80, 0x22, 0x1C, 0x80, 0xCD, 0x18, 0x80, 0x21, 0x23, 0x80, 0x22, 0x1C, 0x80, 0xCD, 0x18, 0x80, 0x76, 0x18, 0xFD), at(0x8018, 0x3E, 0x02, 0x37, 0xDA, 0x00, 0x00, 0x18, 0x00, 0x04, 0x00, 0x00, 0x0C, 0x3D, 0x20, 0xF3, 0xC9));
+    Assert.assertEquals(java, List.of(), callsIn("$8018", "isNextPC"));
+    Assert.assertEquals(0x0204, endValue("BC"));
   }
 
   @Test

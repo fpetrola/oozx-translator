@@ -60,14 +60,14 @@ public class CodeVersionsTest {
   public void theTargetsOfARewrittenCallAreSuccessors() {
     site(0xD015, b(0xCD, 0x7B, 0xD0), b(0xCD, 0x3B, 0xD0));
     assertEquals(INSTRUCTION, kind(0xD015));
-    assertEquals(Set.of(0xD03B, 0xD07B), versions.successors());
+    assertEquals(Set.of(0xD03B, 0xD07B), Set.copyOf(versions.successors().values()));
   }
 
   @Test
   public void theTargetsOfARewrittenConditionalJumpAreSuccessors() {
     site(0xCEC1, b(0xDA, 0xC4, 0xCE), b(0xDA, 0xFC, 0xCE));
     assertEquals(INSTRUCTION, kind(0xCEC1));
-    assertEquals(Set.of(0xCEC4, 0xCEFC), versions.successors());
+    assertEquals(Set.of(0xCEC4, 0xCEFC), Set.copyOf(versions.successors().values()));
   }
 
   @Test

@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 11 (medir código reescrito y regiones irreducibles; después parada 4)
+- **Current Phase**: fase 12 (12a, 12b, 12c)
 - **Plan Phases**: 2 de 14 (fase 1)
 - **Last Action**: fase 11 medida (`despacho-minimo/reescrito-y-bucles.md`): 137 casos de M1 que nada puede alcanzar; CALL de código reescrito con versiones que siguen en M3; 103 regiones irreducibles (76 son el bucle principal).
-- **Next Action**: parada 4: el usuario decide 12a–12d y qué queda como despacho aceptado.
+- **Next Action**: 12a: sacar los casos de M1 que nada puede alcanzar.
 - **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -55,6 +55,7 @@
 - La calculadora de la ROM traducida (`RST 28`) diverge en `3363` en un test sintético en otro banco. Sin investigar.
 
 ## Decisiones tomadas
+- 2026-12-10 (parada 4): fase 12 = 12a (casos de M1 inalcanzables), 12b (CALL de código reescrito con versiones fuera de runTranslated) y 12c (sitio mutante con un solo contenido grabado lo toma como versión). 12d (IX+d como operando) no. Se aceptan por ahora como despacho: la excepción prudente de R2 (8d), las entradas a la ROM salvo 0038 y los destinos de RET con datos ajenos de Skool Daze; además las entradas reales del emulador, P6 en bucles principales, las variantes de Emlyn y los saltos de Bomb Jack a $DAE6.
 - 2026-12-10 (10a): Zynaps y Skool Daze dejaron de pasar con R1. Decisión del usuario: A + B. Los destinos de RET que toman datos ajenos (`dataConsumedBy`) quedan como entradas del emulador; `entriesOf` no depende del conjunto reducido; se arregla el arranque de JSW; y antes de commitear se hace la regla de Wally (cada `jump(var)` recibe todos los destinos grabados para ese código).
 - 2026-12-10 (10a, al aprobar): el usuario aceptó commitear 10a como quedó: `entriesOf` sigue con el conjunto reducido (el despacho de Skool Daze lo ataja su marco en el lugar; M1 volvió a 96 con A) y la regla de Wally es de la grabación (un `RET` justo después de `LD SP,registro` anota su destino), no una unión de destinos por sitio.
 
@@ -76,6 +77,10 @@
 - 2026-12-06 — D: en cada fase se verifican Sir Fred, Turbo Esprit y Emlyn, con JSW y Dynamite Dan de control, más Lords of Midnight, Renegade, Manic Miner y Bruce Lee. Los 32, al cerrar cada etapa. El orden no cambia.
 - Modelos: Mad Hatter en Opus; Queen of Hearts en Fable para las fases 1, 3, 6 y 8 y en Opus para el resto; la fase 7 se diseña en Fable; las mediciones se corren y tabulan con Sonnet.
 
+### 12a (2026-12-11)
+- Commiteada. La corrida A/B contra `fa336da` mostró que el cambio de orden de exploración de `successors()` causaba D3A4 en Turbo Esprit y el `goOnFrom` 158→44 de Renegade 128; se restauró el orden por dirección y se volvió a verificar (`runs/dm-f12a2`): los 12 juegos pasan, el conjunto de casos de `runTranslated` es el mismo en todos, M3 igual. Herramienta nueva `rt-diff.sh` para comparar el conjunto de casos.
+- Para 12b (de la revisión): usar `owns` en las cláusulas de `dynamicInvocation` y llamadas simuladas de `jumpedToFromOutside`, y no reenviar los aterrizajes de una parte en la cabeza de su rutina.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -91,6 +96,6 @@
 | 8 | Regla de pila: implementación | ✅ Commiteada: 8a-0, 8a, 8b, 8c-A y 8c-2 (regla C) |
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
-| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 pendiente |
-| 12 | Lo que salga de la parada 4 | ⬜ Pendiente |
+| 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
+| 12 | Lo que salga de la parada 4 | 🔄 En curso: 12a commiteada; 12b implementando |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |

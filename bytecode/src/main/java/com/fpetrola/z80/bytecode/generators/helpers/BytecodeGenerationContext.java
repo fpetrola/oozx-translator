@@ -35,7 +35,8 @@ public class BytecodeGenerationContext {
   public Map<Integer, MethodMaker> methods;
   /** Addresses a method's start dispatches to: each gets an entry method, for whoever reaches it by address at run time. */
   public final java.util.Set<Integer> dispatchedEntries = new java.util.TreeSet<>();
-  private java.util.Set<Integer> emulatedTargets, enteredByAddress;
+  private java.util.Set<Integer> enteredByAddress;
+  private java.util.List<Integer> emulatedSites;
   public Register pc;
   public SymbolicExecutionAdapter symbolicExecutionAdapter;
   public GameData gameData;
@@ -80,22 +81,18 @@ public class BytecodeGenerationContext {
     return !versions.instructionVersions(address).isEmpty() || java.util.stream.IntStream.range(0, instruction.getLength()).anyMatch(i -> versions.mutant().contains(address + i) && !operands.contains(i));
   }
 
-  /** Where code the emulator runs jumps or calls. */
-  public java.util.Set<Integer> emulatedTargets() {
-    if (emulatedTargets == null)
-      emulatedTargets = emulatedSites().map(site -> RoutineManager.fixedJumpTarget(routineManager.getInstructionAt(site))).filter(target -> target != -1).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
-    return emulatedTargets;
-  }
-
   private java.util.stream.Stream<Integer> emulatedSites() {
-    return routineManager.getRoutines().stream().flatMap(routine -> java.util.stream.IntStream.rangeClosed(routine.getStartAddress(), routine.getEndAddress()).filter(address -> routine.contains(address) && routineManager.getInstructionAt(address) != null && runsInTheEmulator(address)).boxed());
+    if (emulatedSites == null)
+      emulatedSites = routineManager.getRoutines().stream().flatMap(routine -> java.util.stream.IntStream.rangeClosed(routine.getStartAddress(), routine.getEndAddress()).filter(address -> routine.contains(address) && routineManager.getInstructionAt(address) != null && runsInTheEmulator(address)).boxed()).toList();
+    return emulatedSites.stream();
   }
 
-  /** What code outside the routine goes to by address inside it: the targets of code the emulator runs, of jumps through a register and RETs of other routines, and where their simulated calls go on; the routine's own go to their labels. */
+  /** What code outside the routine goes to by address inside it: where code the emulator runs outside its family goes on, the targets of jumps through a register and RETs of translated routines, and where their simulated calls go on; the routine's own go to their labels. */
   public java.util.Set<Integer> jumpedToFromOutside(com.fpetrola.z80.routines.Routine routine) {
-    java.util.Set<Integer> targets = new java.util.HashSet<>(emulatedTargets());
+    java.util.Set<Integer> targets = new java.util.HashSet<>();
     com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-    stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> !routine.contains(jump.getKey())).forEach(jump -> targets.add(jump.getValue()));
+    emulatedSites().filter(site -> !routineManager.owns(routine, site)).forEach(site -> targets.addAll(routineManager.goesOnAt(site, routineManager.findRoutineAt(site), stackAnalyzer, true)));
+    stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> !routine.contains(jump.getKey()) && routineManager.findRoutineAt(jump.getKey()) != null).forEach(jump -> targets.add(jump.getValue()));
     stackAnalyzer.getSimulatedCallsPcs().stream().filter(site -> !routine.contains(site)).flatMap(site -> stackAnalyzer.dataOnTopAt.get(site).stream()).forEach(push -> targets.addAll(stackAnalyzer.pushedValues.get(push)));
     return targets;
   }
