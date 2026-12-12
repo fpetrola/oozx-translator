@@ -165,7 +165,7 @@ public abstract class SpectrumApplication {
       if (taken) {
         push(returnAddress);
         int pushedAt = SP;
-        jump(call.calculateJumpAddress());
+        goOnFrom(call.calculateJumpAddress());
         if (unwinding())
           ownAddress(pushedAt + 2, pushedAt + 2, new int[]{returnAddress});
         else if (SP == pushedAt)

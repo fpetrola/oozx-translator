@@ -105,10 +105,16 @@
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
-| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c implementando · 12d ⬜ |
+| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c ✅ · 12d implementando |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |
 
 
 ### 12b commiteada (2026-12-11)
 - Arreglo de la revisión: la cláusula de saltos por registro mantiene `contains` para los sitios SIMULATED_CALL. Sin test en rojo: ningún programa chico llega al caso; queda como protección. Pendiente aparte (misma familia que el bug de HEAD): `$8100` reenvía la continuación 814B a la parte `$8101`, que no la despacha.
 - Clases idénticas byte a byte a dm-f12b2 (runs/dm-f12b3-check). Neto: código 0, tests +57.
+
+### 12c commiteada (2026-12-12)
+- Un sitio mutante que corrió con un solo contenido lo toma como versión (`CodeVersions.patched` sobre `mutant()`), salvo si toca una región de bloque. HoH deja de entrar 503.458 veces al emulador, Sir Fred 24; M3 Sir Fred 64→63 (`7325`).
+- Revisión: aprobada; agregados: tests del respaldo (sitio reescrito después de la grabación), guarda de regiones de bloque, y la rama CALL de `executeMutantCode` sigue con `goOnFrom` en vez de tirar en `untranslated`.
+- Batman The Movie no traduce ni con ni sin 12c (`Code limit reached` en `$D207`; antes NPE en `addressAfter`): pendiente aparte. Zynaps dio una clase distinta una vez (orden de partes en 85AD–85C9) y al retraducir salió idéntica: no determinismo conocido.
+- Neto: código +3, tests +28.

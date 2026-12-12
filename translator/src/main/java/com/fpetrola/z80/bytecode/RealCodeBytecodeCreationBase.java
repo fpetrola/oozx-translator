@@ -112,8 +112,11 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
     Stream.of(IntStream.of(entries).boxed(), footprint.externalEntries().stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().values().stream().distinct().sorted())
         .flatMap(addresses -> addresses).forEach(this::explore);
     footprint.codeBytes().keySet().stream().sorted().filter(site -> site >= 0x4000 && routineManager.getInstructionAt(site) == null).forEach(this::stepUntilComplete);
+    CodeVersions versions = stackAnalyzer.codeVersions;
+    versions.patched(versions.mutant(), footprint.codeBytes().entrySet().stream().filter(site -> IntStream.rangeClosed(site.getKey() - 1, site.getKey() + site.getValue().length).noneMatch(versions::inBlock)).collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey, java.util.Map.Entry::getValue)));
+    versions.decodeWith(RemoteZ80Translator.decoder());
     translateBankedCode(footprint);
-    translateRewrittenRegions(stackAnalyzer.codeVersions);
+    translateRewrittenRegions(versions);
     translateRomRoutines(footprint.romEntries().stream().filter(entry -> stackAnalyzer.trampolineRegister(entry) == null).mapToInt(Integer::intValue).toArray());
   }
 

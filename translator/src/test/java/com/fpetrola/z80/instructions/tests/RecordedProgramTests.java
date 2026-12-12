@@ -6856,6 +6856,17 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aMutantSiteRightAfterARewrittenBlockTakesNoVersionThatWouldGrowTheBlock() {
+    // the RET after the block 8031-8033 is the target of a store the recording never runs; as a version it would join the block, whose recorded contents would no longer span it; without a version the RET runs in the emulator
+    fallsBackToTheEmulator = true;
+    translate(
+        at(0x8000, 0xAF, 0x28, 0x03, 0x32, 0x33, 0x80, 0x21, 0x3C, 0x3C, 0x22, 0x31, 0x80, 0xCD, 0x30, 0x80, 0x21, 0xC6, 0x05, 0x22, 0x31, 0x80, 0xCD, 0x30, 0x80, 0x76, 0x18, 0xFD),
+        at(0x8030, 0x47, 0x00, 0x00, 0xC9));
+    Assert.assertEquals(List.of(List.of(0x8031, 0x8033)), versions.blockRegions().stream().map(region -> List.of(region[0], region[1])).toList());
+    Assert.assertEquals(2, routineManager.codeVariants.size());
+  }
+
+  @Test
   public void aCallToAJumpThroughHlInTheGameCallsTheTarget() {
     // like Emlyn's CALL 162C, but with the JP (HL) in the game's own code
     String java = translate(
@@ -7309,9 +7320,30 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aMutantJumpRunByTheEmulatorContinuesAtItsTargetInsideTheRoutine() {
-    // Head over Heels FFFF: the game can store its interrupt entry JR FFF4, so the JR runs in the emulator and lands at FFF4, a label of the same routine with no method of its own
+  public void aMutantCallRewrittenAfterTheRecordingRunsInTheEmulatorAndReachesItsTarget() {
+    // the recording saw CALL 8030 at 8020; after it ended the program makes it CALL Z,8030, which 12b left out of runTranslated
+    rewriteAfterTheRecording(0xCC, at(0x8020, 0xCD, 0x30, 0x80, 0xC9), at(0x8030, 0x04, 0xC9));
+    Assert.assertEquals(0x01, endValue("B"));
+  }
+
+  @Test
+  public void aPrefixedMutantInstructionRewrittenAfterTheRecordingRunsInTheEmulatorWithItsTwoFetches() {
+    // Batman The Movie EFEF: LD IX,9000 becomes LD IY,9000 after the recording; R and the fetch count come from the emulator's fetch
+    rewriteAfterTheRecording(0xFD, at(0x8020, 0xDD, 0x21, 0x00, 0x90, 0xC9));
+    Assert.assertEquals(0x9000, endValue("IY"));
+  }
+
+  /** Calls the site at 8020, loops past the steps the recording takes, stores the opcode at 8020 and calls it again. */
+  private void rewriteAfterTheRecording(int opcode, int[]... site) {
+    maxSteps = 5000;
     fallsBackToTheEmulator = true;
+    translate(Stream.concat(Stream.<int[]>of(at(0x8000, 0xCD, 0x20, 0x80, 0x16, 0x08, 0x10, 0xFE, 0x15, 0x20, 0xFB, 0x3E, opcode, 0x32, 0x20, 0x80, 0xCD, 0x20, 0x80, 0x76, 0x18, 0xFD)), Arrays.stream(site)).toArray(int[][]::new));
+    Assert.assertEquals(1, stackAnalyzer.codeVersions.instructionVersions(0x8020).size());
+  }
+
+  @Test
+  public void aMutantJumpThatRanWithOneContentContinuesAtItsTargetInsideTheRoutine() {
+    // Head over Heels FFFF: the game can store its interrupt entry JR FFF4, so the JR runs as its recorded version and lands at FFF4, a label of the same routine with no method of its own
     translate(
         at(0x8000, 0xCD, 0x20, 0x80, 0xAF, 0x28, 0x03, 0x32, 0x20, 0x80, 0x76, 0x18, 0xFD),
         at(0x8020, 0x18, 0x01, 0x00, 0x06, 0x01, 0xC9));
@@ -7320,9 +7352,8 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aMutantJumpRunByTheEmulatorGoesOnAtAnotherRoutineOnSite() {
-    // Turbo Esprit FFFF: the explored content of a site the game may rewrite leaves the emulator at a routine that is called elsewhere too
-    fallsBackToTheEmulator = true;
+  public void aMutantJumpThatRanWithOneContentGoesOnAtAnotherRoutineOnSite() {
+    // Turbo Esprit FFFF: the explored content of a site the game may rewrite goes on at a routine that is called elsewhere too
     String dispatch = dispatchByAddress(translate(
         at(0x8000, 0xCD, 0x30, 0x80, 0xCD, 0x20, 0x80, 0xAF, 0x28, 0x03, 0x32, 0x20, 0x80, 0x76, 0x18, 0xFD),
         at(0x8020, 0xC3, 0x30, 0x80),
@@ -7333,14 +7364,14 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aMutantCallRunByTheEmulatorFindsItsTargetByAddress() {
-    // Head over Heels 9200: CALL 8D18 runs in the emulator, which calls 8D18 through runTranslated; 05370a5f4 left 8D18 out of it and the lockstep stopped at frame 8166
-    fallsBackToTheEmulator = true;
-    translate(
+  public void aMutantCallThatRanWithOneContentRunsItOnSiteAndItsTargetIsNotDispatchedByAddress() {
+    // Sir Fred 7045, Head over Heels 9200: the store into the CALL never runs in the recording, so the one content it ran with is its version
+    String dispatch = dispatchByAddress(translate(
         at(0x8000, 0xCD, 0x20, 0x80, 0xAF, 0x28, 0x03, 0x32, 0x20, 0x80, 0x76, 0x18, 0xFD),
         at(0x8020, 0xCD, 0x30, 0x80, 0xC9),
-        at(0x8030, 0x04, 0xC9));
-    Assert.assertTrue(stackAnalyzer.codeVersions.mutant().contains(0x8020));
+        at(0x8030, 0x04, 0xC9)));
+    Assert.assertEquals(1, stackAnalyzer.codeVersions.instructionVersions(0x8020).size());
+    Assert.assertFalse(dispatch, dispatch.contains("$8030()"));
     Assert.assertEquals(0x01, endValue("B"));
   }
 
@@ -7507,7 +7538,6 @@ public class RecordedProgramTests {
   @Test
   public void codeRewrittenSoThatAnOperandBecomesAnOpcodeIsModifiedCode() {
     // Batman The Movie EB27: LD A,(611A) ran there, and later EB28 ran as LD C,A after the region was rewritten
-    fallsBackToTheEmulator = true;
     translate(
         at(0x8000, 0xCD, 0x20, 0x80, 0x21, 0x00, 0x81, 0x11, 0x21, 0x80, 0x01, 0x02, 0x00, 0xED, 0xB0, 0x3E, 0x05, 0xCD, 0x21, 0x80, 0x76, 0x18, 0xFD),
         at(0x8020, 0x3A, 0x00, 0x90, 0xC9),
@@ -7576,8 +7606,7 @@ public class RecordedProgramTests {
 
   @Test
   public void aPatchedJumpToTheNextAddressGoesOnInTheRoutineThere() {
-    // Target: Renegade BFBF: JP BFC2 is a store target, so it runs through the emulator fallback; BFC2 starts another routine
-    fallsBackToTheEmulator = true;
+    // Target: Renegade BFBF: JP BFC2 is a store target, so it runs as its recorded version; BFC2 starts another routine
     translate(
         at(0x8000, 0xC3, 0x03, 0x80, 0x04, 0xC9),
         at(0x8020, 0x3A, 0x00, 0x90, 0xB7, 0x28, 0x03, 0x32, 0x00, 0x80, 0xCD, 0x03, 0x80, 0x76, 0x18, 0xFD),
@@ -8386,9 +8415,8 @@ public class RecordedProgramTests {
   }
 
   @Test
-  public void aPrefixedInstructionRunByTheEmulatorFallbackAdvancesRByItsTwoFetches() {
-    // Batman The Movie EFEF: the ISR starts with PUSH IX, a mutant site because a store the recording never ran targets it; R and the fetch count come from the emulator's fetch
-    fallsBackToTheEmulator = true;
+  public void aPrefixedMutantInstructionAdvancesRByItsTwoFetches() {
+    // Batman The Movie EFEF: the ISR starts with PUSH IX, a mutant site because a store the recording never ran targets it
     translate(
         at(0x8000, 0x3E, 0x00, 0xB7, 0x28, 0x03, 0x32, 0x09, 0x80, 0xDD, 0x21, 0x00, 0x90, 0x76, 0x18, 0xFD));
     Assert.assertTrue(stackAnalyzer.codeVersions.mutant().contains(0x8009));
