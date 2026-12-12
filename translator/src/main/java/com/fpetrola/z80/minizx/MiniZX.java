@@ -37,34 +37,11 @@ public abstract class MiniZX extends SpectrumApplication {
     init();
   }
 
-  public MiniZX(MiniZXIO miniZXIO) {
-    io = miniZXIO;
-    init();
-  }
-
-  public MiniZX(MiniZXIO miniZXIO, Predicate<Integer> interruptionCondition) {
-    this(miniZXIO);
-    this.interruptionCondition = interruptionCondition;
-  }
-
   public void setInterruptionCondition(Predicate<Integer> interruptionCondition) {
     this.interruptionCondition = interruptionCondition;
   }
 
-  public void enterMethod(String methodName) {
-  }
-
-  public void exitMethod(String name) {
-  }
-
   public void pc(int address, int rdelta) {
-//    super.pc(address, rdelta);
-//    if (address > 0) {
-//      int stackDelta = getStackDelta();
-//      if (stackDelta != 0)
-//        System.out.println(address);
-//    }
-
     PC = address;
     int early = enteringHandler ? rdelta : 0;
     enteringHandler = false;
@@ -216,8 +193,6 @@ public abstract class MiniZX extends SpectrumApplication {
 
     IY(0x5c3a);
     customizeMemory();
-
-    syncChecker.init(this);
   }
 
   protected void customizeMemory() {

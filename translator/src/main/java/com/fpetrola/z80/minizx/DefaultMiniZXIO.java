@@ -133,20 +133,6 @@ public class DefaultMiniZXIO implements MiniZXIO {
     return resultEmu;
   }
 
-  public synchronized int in2(int port) {
-    PortInput portInput = processLastInputs(port, inputs.stream().allMatch(i -> i.resultJava == null));
-    Integer resultJava = portInput.resultJava;
-
-    portInput.resultJava = null;
-
-    removeIfReady(portInput);
-
-//    System.out.printf("java IN: %d -> %d= %d%n", javaPC, port, resultJava);
-
-//    System.out.println("java IN: " + port + "= " + resultJava);
-    return resultJava;
-  }
-
   private synchronized PortInput processLastInputs(int port, boolean readNew) {
     if (readNew) {
       Integer in = in0(port);

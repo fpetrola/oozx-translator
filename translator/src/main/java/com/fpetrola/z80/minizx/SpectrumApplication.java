@@ -33,18 +33,10 @@ import com.fpetrola.z80.instructions.impl.*;
 import com.fpetrola.z80.registers.RegisterName;
 import com.fpetrola.z80.cpu.State;
 import com.fpetrola.z80.cpu.IO;
-import com.fpetrola.z80.minizx.sync.SyncChecker;
 import java.util.*;
 
 public abstract class SpectrumApplication {
-  public SyncChecker syncChecker = new SyncChecker() {
-    public int getByteFromEmu(Integer index) {
-      return mem[index];
-    }
-  };
-
   public static final int INITIAL_SP_VALUE = 1234, ROM_END = 0x4000;
-  public Deque<Integer> methodStack = new ArrayDeque<>();
   protected int A;
   protected int F;
   protected int B;
@@ -59,8 +51,6 @@ public abstract class SpectrumApplication {
   public int IYL;
   public int IYH;
 
-  private int lastStackDepth;
-
   /** Told where to go on at: the previous address must have been taken by a dispatch, or the method entered to go on at it ran from its start. */
   public void setNextAddress(int nextAddress) {
     if (this.nextAddress != 0 && this.nextAddress != nextAddress)
@@ -69,7 +59,6 @@ public abstract class SpectrumApplication {
   }
 
   public int nextAddress = 0;
-  public int initial;
 
   public int[] mem = new int[0x10000];
   static public IO io;
@@ -493,11 +482,6 @@ public abstract class SpectrumApplication {
     }
   }
 
-  public static void waitNanos(int i) {
-    long start = System.nanoTime();
-    while (start + i >= System.nanoTime()) ;
-  }
-
   public void pc(int address, int rdelta) {
     PC = address;
   }
@@ -684,10 +668,6 @@ public abstract class SpectrumApplication {
     IY = value & 0xffff;
   }
 
-  public int pair(int a, int f) {
-    return ((a & 0xFF) << 8) | (f & 0xFF);
-  }
-
   public int AF;
   public int BC;
   public int DE;
@@ -802,72 +782,8 @@ public abstract class SpectrumApplication {
     return IY;
   }
 
-  public int[] getMem() {
-    return mem;
-  }
-
   public int in(int port) {
     return io.in(port);
-  }
-
-  public int A_16() {
-    return AF >> 8;
-  }
-
-  public int AF_8() {
-    return A << 8 | AF & 0xff;
-  }
-
-  public int B_16() {
-    int i = BC >> 8;
-    B = i & 0xff;
-    return B;
-  }
-
-  public int C_16() {
-    int i = BC & 0xff;
-    C = i;
-    return C;
-  }
-
-  public int BC_8() {
-    int i = B << 8 | BC & 0xff;
-    BC = i;
-    return BC;
-  }
-
-  public int D_16() {
-    int i = DE >> 8;
-    D = i;
-    return D;
-  }
-
-  public int E_16() {
-    int i = DE & 0xff;
-    E = i;
-    return E;
-  }
-
-  public int DE_8() {
-    return D << 8 | DE & 0xff;
-  }
-
-  public int H_16() {
-    int i = HL >> 8;
-    H = i;
-    return H;
-  }
-
-  public int L_16() {
-    int i = HL & 0xff;
-    L = i;
-    return L;
-  }
-
-  public int HL_8() {
-    int i = H << 8 | HL & 0xff;
-    HL = i;
-    return i;
   }
 
   public int A() {
@@ -897,20 +813,11 @@ public abstract class SpectrumApplication {
     BC = B << 8 | BC & 0xff;
   }
 
-  public void B_16(int b) {
-    BC = BC & 0xff | ((b & 0xff) << 8);
-  }
-
   public int C() {
     return C;
   }
 
   public void C(int c) {
-    C = c;
-    BC = BC & 0xff00 | c & 0xff;
-  }
-
-  public void C_16(int c) {
     C = c;
     BC = BC & 0xff00 | c & 0xff;
   }
@@ -990,16 +897,4 @@ public abstract class SpectrumApplication {
   public void I(int i) {
     I = i;
   }
-
-  public int getR() {
-    return R;
-  }
-
-  public void setR(int r) {
-    R = r;
-  }
-
-    protected void pc(char c) {
-      pc(c, 1);
-    }
 }

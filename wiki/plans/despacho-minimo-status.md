@@ -91,6 +91,8 @@
 
 - **12d commiteada (2026-12-12):** arranque, interrupciones grabadas y continuación de un `LD SP` que tira la pila se llaman directo (`start`/`interruptTo` comparan `pagedCopy`, con respaldo `goOnFrom`/`jump`). M3 baja en 12 de 14 juegos (Emlyn 27→23, Renegade 128 62→57, Bomb Jack 11→8). Tres revisiones; se sacaron dos caminos sin test (el respaldo de `unwindTo` vuelve a dar error, y la protección de un `LD SP` emulado queda pendiente). La partición de Turbo depende del orden de exploración (HashSet): pendiente ordenarlo.
 
+- **13, limpieza commiteada (2026-12-12):** −298 líneas de runtime que nada llama (accesos viejos a registros, `getMem`, `getR`/`setR`, constructores de `MiniZX`, `SyncSpectrumApplication`, `SyncChecker`). Clases idénticas, 12 juegos iguales. Quedan vivos: `isOwnAddress`/`ownAddress`/`StackException` (los llama el catálogo, se van con el plan de la fuente) y `runJumps` más las partes de varias salidas (decisión I: ningún juego de los 32 las produce, pero el último recurso de "Code limit" sí puede; se decide en la parada 5). El overlay `nightly/patches/dm-f10-measure` copia versiones viejas de `MiniZX`/`SpectrumApplication`: queda obsoleto.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -107,8 +109,8 @@
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
-| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c ✅ · 12d ✅ |
-| 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |
+| 12 | Lo que salga de la parada 4 | ✅ 12a, 12b, 12c y 12d commiteadas (f46cfe1) |
+| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Limpieza commiteada; corrida final de los 32 |
 
 
 ### 12b commiteada (2026-12-11)
