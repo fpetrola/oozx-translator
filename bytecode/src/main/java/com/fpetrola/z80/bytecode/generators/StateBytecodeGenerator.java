@@ -140,32 +140,7 @@ public class StateBytecodeGenerator {
       new RoutineBytecodeGenerator(bytecodeGenerationContext, routine).generate();
     });
 
-    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(bytecodeGenerationContext.enteredByAddress()::contains).forEach(entry -> {
-      Routine owner = routineManager.findRoutineRunningFrom(entry);
-      if (owner != null && owner.getEntryPoint() != entry && !bytecodeGenerationContext.methods.containsKey(entry)) {
-        MethodMaker entryMethod = new RoutineBytecodeGenerator(bytecodeGenerationContext, owner).getMethod(entry);
-        enterThrough(entryMethod, entry, bytecodeGenerationContext);
-        entryMethod.return_();
-      }
-    });
-
-    MethodMaker runTranslated = classMaker.addMethod(boolean.class, "runTranslated", int.class).protected_();
-    int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && bytecodeGenerationContext.enteredByAddress().contains(address)).mapToInt(Integer::intValue).sorted().toArray();
-    if (Boolean.getBoolean("translation.reportRoutines"))
-      reportRunTranslated(translated, routines, bytecodeGenerationContext);
-    Label[] entries = java.util.stream.IntStream.range(0, translated.length).mapToObj(i -> runTranslated.label()).toArray(Label[]::new);
-    Label none = runTranslated.label();
-    runTranslated.invoke("pagedCopy", runTranslated.param(0)).switch_(none, translated, entries);
-    for (int i = 0; i < translated.length; i++) {
-      entries[i].here();
-      if (routineManager.findRoutineAt(translated[i]).getEntryPoint() == translated[i])
-        enterThrough(runTranslated, translated[i], bytecodeGenerationContext);
-      else
-        runTranslated.invoke(RoutineBytecodeGenerator.createLabelName(routineManager, translated[i]));
-      runTranslated.return_(true);
-    }
-    none.here();
-    runTranslated.return_(false);
+    addRunTimeEntries(classMaker, routines, bytecodeGenerationContext);
 
     if (jumpMembers.length > 0) {
       Variable next = runJumps.var(int.class).set(runJumps.param(0));
@@ -198,15 +173,44 @@ public class StateBytecodeGenerator {
     Arrays.stream(translated).forEach(address -> System.out.println("RT " + Helper.formatAddress(address) + " from=" + sources.entrySet().stream().filter(source -> source.getValue().contains(address)).map(Map.Entry::getKey).collect(Collectors.joining(","))));
   }
 
-  /** Entering translated code at an address: through the method of the routine that runs its loop, with the address as where to go on when it is not that method's start. */
-  private void enterThrough(MethodMaker mm, int address, BytecodeGenerationContext context) {
-    Routine top = routineManager.topParent(routineManager.findRoutineAt(address));
-    if (address != top.getEntryPoint())
-      mm.invoke("setNextAddress", address);
-    if (context.routinesInJumpCycles().contains(top))
-      mm.invoke("runJumps", top.getEntryPoint());
-    else
-      mm.invoke(RoutineBytecodeGenerator.createLabelName(routineManager, top.getEntryPoint()));
+  /** Where the run time goes into the translated code: runTranslated by address, start and the interrupt handlers through their methods. */
+  private void addRunTimeEntries(ClassMaker classMaker, List<Routine> routines, BytecodeGenerationContext bytecodeGenerationContext) {
+    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(entry -> java.util.stream.Stream.of(bytecodeGenerationContext.enteredByAddress(), routineManager.starts, routineManager.interruptHandlers).anyMatch(entered -> entered.contains(entry))).forEach(bytecodeGenerationContext::addEntryMethod);
+    MethodMaker runTranslated = classMaker.addMethod(boolean.class, "runTranslated", int.class).protected_();
+    int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && bytecodeGenerationContext.enteredByAddress().contains(address)).mapToInt(Integer::intValue).sorted().toArray();
+    if (Boolean.getBoolean("translation.reportRoutines"))
+      reportRunTranslated(translated, routines, bytecodeGenerationContext);
+    Label[] entries = java.util.stream.IntStream.range(0, translated.length).mapToObj(i -> runTranslated.label()).toArray(Label[]::new);
+    Label none = runTranslated.label();
+    runTranslated.invoke("pagedCopy", runTranslated.param(0)).switch_(none, translated, entries);
+    for (int i = 0; i < translated.length; i++) {
+      entries[i].here();
+      enter(runTranslated, translated[i], bytecodeGenerationContext);
+      runTranslated.return_(true);
+    }
+    none.here();
+    runTranslated.return_(false);
+    addEntries(classMaker, "start", routineManager.starts, "goOnFrom", bytecodeGenerationContext);
+    addEntries(classMaker, "interruptTo", routineManager.interruptHandlers, "jump", bytecodeGenerationContext);
+  }
+
+  /** A method of the run time that enters the translated code at these addresses through their methods, and anywhere else as {@code fallback} does. */
+  private void addEntries(ClassMaker classMaker, String name, Set<Integer> addresses, String fallback, BytecodeGenerationContext context) {
+    List<Integer> translated = addresses.stream().filter(address -> routineManager.findRoutineAt(address) != null).toList();
+    if (translated.isEmpty())
+      return;
+    MethodMaker entries = classMaker.addMethod(null, name, int.class).protected_();
+    Variable copy = entries.invoke("pagedCopy", entries.param(0));
+    translated.forEach(address -> copy.ifEq(address, () -> enter(entries, address, context).return_()));
+    entries.invoke(fallback, entries.param(0));
+  }
+
+  /** Entering translated code at an address as the run time does: at a routine's start through the method that runs its loop, else through the address's own method. */
+  private MethodMaker enter(MethodMaker mm, int address, BytecodeGenerationContext context) {
+    if (routineManager.findRoutineAt(address).getEntryPoint() == address)
+      return context.enterThrough(mm, address);
+    mm.invoke(RoutineBytecodeGenerator.createLabelName(routineManager, address));
+    return mm;
   }
 
   /** Z80 bytes a method takes at most (-Dtranslation.methodBytes). */

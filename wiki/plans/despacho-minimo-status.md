@@ -89,6 +89,8 @@
 ### 12d nueva (2026-12-11, pedida por el usuario)
 - Después de 12c: retomar después de un `LD SP` que tira la pila con una referencia a método en vez de una dirección (como la excepción de Wally o `nextAddress` con el método guardado), y llamar directo al arranque y a la interrupción (`0038` en IM 1, el vector grabado en IM 2). Así esos casos usados salen de `runTranslated`, que queda para lo dinámico (retornos de la pila previa a la grabación, desenrollados nacidos en la interrupción de Turbo Esprit, casos preventivos). Reemplaza a la 12d vieja (IX+d), que no se hace.
 
+- **12d commiteada (2026-12-12):** arranque, interrupciones grabadas y continuación de un `LD SP` que tira la pila se llaman directo (`start`/`interruptTo` comparan `pagedCopy`, con respaldo `goOnFrom`/`jump`). M3 baja en 12 de 14 juegos (Emlyn 27→23, Renegade 128 62→57, Bomb Jack 11→8). Tres revisiones; se sacaron dos caminos sin test (el respaldo de `unwindTo` vuelve a dar error, y la protección de un `LD SP` emulado queda pendiente). La partición de Turbo depende del orden de exploración (HashSet): pendiente ordenarlo.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -105,7 +107,7 @@
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
-| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c ✅ · 12d implementando |
+| 12 | Lo que salga de la parada 4 | 🔄 12a ✅ · 12b ✅ · 12c ✅ · 12d ✅ |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | ⬜ Pendiente |
 
 

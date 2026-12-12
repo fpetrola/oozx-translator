@@ -101,7 +101,7 @@ public class BytecodeGenerationContext {
   public java.util.Set<Integer> enteredByAddress() {
     if (enteredByAddress == null) {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.concat(routineManager.runTimeEntries.stream(), stackAnalyzer.callsLeftWithoutFrame.stream()).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
+      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.of(routineManager.runTimeEntries, routineManager.starts, routineManager.interruptHandlers, routineManager.resumptions, stackAnalyzer.callsLeftWithoutFrame).flatMap(java.util.Collection::stream).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
       enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
       emulatedSites().filter(site -> stackAnalyzer.codeVersions.instructionVersions(site).isEmpty()).map(routineManager::getInstructionAt).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
         public boolean visitingCall(com.fpetrola.z80.instructions.impl.Call call) {
@@ -111,11 +111,42 @@ public class BytecodeGenerationContext {
       routineManager.getRoutines().forEach(routine -> {
         if (outermost.contains(routineManager.topParent(routine)))
           enteredByAddress.addAll(routineManager.landingsOf(routine, stackAnalyzer, ancestorJumps()));
-        enteredByAddress.addAll(routine.getReturnPointsDropped().values());
-        routine.getVirtualPop().values().forEach(pop -> enteredByAddress.add(routineManager.addressAfter(pop)));
+        java.util.stream.Stream.concat(routine.getReturnPointsDropped().values().stream(), routine.getVirtualPop().values().stream().map(routineManager::addressAfter)).filter(at -> !routineManager.resumptions.contains(at)).forEach(enteredByAddress::add);
       });
     }
     return enteredByAddress;
+  }
+
+  /** Unwinds to where a stack reset that drops every frame goes on, handing the run time the method that enters there as runTranslated does. */
+  public void unwindTo(MethodMaker mm, int address) {
+    com.fpetrola.z80.routines.Routine routine = routineManager.findRoutineAt(address), top = routineManager.topParent(routine);
+    if (routine.getEntryPoint() == address && (top != routine || routinesInJumpCycles().contains(top)))
+      throw new IllegalStateException("no method enters %04X as runTranslated does".formatted(address));
+    addEntryMethod(address);
+    java.lang.invoke.MethodType run = java.lang.invoke.MethodType.methodType(void.class);
+    mm.invoke("unwind", address, mm.var(java.lang.invoke.LambdaMetafactory.class).indy("metafactory", run, mm.this_().methodHandle(null, com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator.createLabelName(routineManager, address)), run).invoke(Runnable.class, "run", new Object[]{cm}, mm.this_()));
+  }
+
+  /** The method the run time enters at an address inside a routine through. */
+  public void addEntryMethod(int entry) {
+    com.fpetrola.z80.routines.Routine owner = routineManager.findRoutineRunningFrom(entry);
+    if (owner != null && owner.getEntryPoint() != entry && !methods.containsKey(entry)) {
+      MethodMaker entryMethod = new com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator(this, owner).getMethod(entry);
+      enterThrough(entryMethod, entry);
+      entryMethod.return_();
+    }
+  }
+
+  /** Entering translated code at an address: through the method of the routine that runs its loop, with the address as where to go on when it is not that method's start. */
+  public MethodMaker enterThrough(MethodMaker mm, int address) {
+    com.fpetrola.z80.routines.Routine top = routineManager.topParent(routineManager.findRoutineAt(address));
+    if (address != top.getEntryPoint())
+      mm.invoke("setNextAddress", address);
+    if (routinesInJumpCycles().contains(top))
+      mm.invoke("runJumps", top.getEntryPoint());
+    else
+      mm.invoke(com.fpetrola.z80.bytecode.generators.RoutineBytecodeGenerator.createLabelName(routineManager, top.getEntryPoint()));
+    return mm;
   }
 
   public BytecodeGenerationContext(RoutineManager routineManager, ClassMaker classMaker, Register pc1, SymbolicExecutionAdapter symbolicExecutionAdapter, GameData gameData, boolean direct) {

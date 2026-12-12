@@ -107,9 +107,11 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
     footprint.bankedCode().values().forEach(banked -> banked.instructions().keySet().stream().filter(address -> !footprint.codeBytes().containsKey(address)).forEach(routineManager.bankedOnly::add));
     getStackAnalyzer().codeVersions.mutant().addAll(footprint.modifiedCode());
     routineManager.enteredByTheRunTime(footprint.externalEntries());
+    Stream.of(routineManager.externalEntries, routineManager.starts).forEach(entered -> entered.add(start));
+    Stream.of(routineManager.externalEntries, routineManager.interruptHandlers).forEach(entered -> entered.addAll(footprint.interruptHandlers()));
     getState().getMemory().addMemoryReadListener((address, value, fetching) -> readByTheExploration.set(address));
-    stepUntilComplete(start);
-    Stream.of(IntStream.of(entries).boxed(), footprint.externalEntries().stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().values().stream().distinct().sorted())
+    explore(start);
+    Stream.of(IntStream.of(entries).boxed(), Stream.concat(footprint.externalEntries().stream(), footprint.interruptHandlers().stream().filter(handler -> !footprint.romEntries().contains(handler))).collect(java.util.stream.Collectors.toSet()).stream(), stackAnalyzer.dynamicInvocation.values().stream(), stackAnalyzer.calledThrough.values().stream(), stackAnalyzer.codeVersions.successors().values().stream().distinct().sorted())
         .flatMap(addresses -> addresses).forEach(this::explore);
     footprint.codeBytes().keySet().stream().sorted().filter(site -> site >= 0x4000 && routineManager.getInstructionAt(site) == null).forEach(this::stepUntilComplete);
     CodeVersions versions = stackAnalyzer.codeVersions;
@@ -122,7 +124,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
 
   public void translateRomRoutines(int... entries) {
     for (int entry : entries) {
-      routineManager.enteredByTheRunTime(List.of(entry));
+      Stream.of(routineManager.externalEntries, routineManager.interruptHandlers.contains(entry) ? routineManager.interruptHandlers : routineManager.runTimeEntries).forEach(entered -> entered.add(entry));
       symbolicExecutionAdapter.stepUntilComplete(this, this.getState(), entry, 0, 0x4000);
     }
   }

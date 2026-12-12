@@ -161,7 +161,7 @@ public class RoutineManager {
     stackAnalyzer.dataConsumedBy.entries().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue()))
         .forEach(e -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     Stream.concat(routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()), stackAnalyzer.recordedResets.stream()).filter(pop -> getInstructionAt(pop) instanceof Ld).toList().forEach(reset -> {
-      enteredByTheRunTime(List.of(addressAfter(reset)));
+      Stream.of(externalEntries, resumptions).forEach(entries -> entries.add(addressAfter(reset)));
       Optional.ofNullable(findRoutineAt(reset)).ifPresent(owner -> owner.getVirtualPop().putIfAbsent(reset, reset));
     });
   }
@@ -253,7 +253,8 @@ public class RoutineManager {
   }
 
   public final List<CodeVariant> codeVariants = new ArrayList<>();
-  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>();
+  /** The run time enters starts, interruptHandlers and resumptions (where a stack reset goes on, whose site hands the method) through their methods, not by address. */
+  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>(), starts = new java.util.TreeSet<>(), interruptHandlers = new java.util.TreeSet<>(), resumptions = new java.util.TreeSet<>();
   private int codeStart, codeEnd = 0x10000;
   private Map<Integer, Integer> spans = Map.of();
   private final java.util.Set<Integer> interiors = new java.util.HashSet<>();
@@ -764,8 +765,7 @@ public class RoutineManager {
     nonLocalReturnPoints.clear();
     pushedReturnSites.clear();
     codeVariants.clear();
-    externalEntries.clear();
-    runTimeEntries.clear();
+    Stream.of(externalEntries, runTimeEntries, starts, interruptHandlers, resumptions).forEach(java.util.Set::clear);
     spans = Map.of();
     interiors.clear();
     bankedOnly.clear();

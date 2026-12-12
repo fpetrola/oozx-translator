@@ -780,7 +780,7 @@ public class RoutineBytecodeGenerator {
     if (instruction instanceof Pop popped)
       mm.invoke("unwind", context.routineManager.addressAfter(pop), ((Register) popped.getTarget()).getName());
     else
-      mm.invoke("unwind", context.routineManager.addressAfter(pop));
+      context.unwindTo(mm, context.routineManager.addressAfter(pop));
     stopUnwindingHere();
   }
 

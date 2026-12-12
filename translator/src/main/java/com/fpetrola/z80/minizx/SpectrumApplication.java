@@ -92,6 +92,23 @@ public abstract class SpectrumApplication {
     unwoundInto = poppedInto;
   }
 
+  private int resumedAt = -1;
+  private Runnable resumption;
+
+  /** A stack reset that drops every frame: when no translated caller owns {@code nextPC}, the run loop goes on with {@code goOn}, with no lookup. */
+  public void unwind(int nextPC, Runnable goOn) {
+    unwind(nextPC);
+    resumedAt = nextPC;
+    resumption = goOn;
+  }
+
+  /** What goes on at the address: the method a stack reset handed for it, else the code there. */
+  protected Runnable resumption(int address) {
+    Runnable goOn = address == resumedAt ? resumption : () -> goOnFrom(address);
+    resumedAt = -1;
+    return goOn;
+  }
+
   public boolean unwinding() {
     return unwindingTo != -1;
   }
@@ -416,10 +433,6 @@ public abstract class SpectrumApplication {
     }
   }
 
-
-
-
-
   public boolean isNextPC(int nextPC) {
     boolean matches = nextAddress == nextPC;
     if (matches)
@@ -593,7 +606,6 @@ public abstract class SpectrumApplication {
     F(F & (copy ? ~0x16 : ~0x05) | (copy ? 0 : carry) | (BC() != 0 ? 0x04 : 0));
   }
 
-
   public void loadState(State state) {
     System.arraycopy(state.getMemory().getData(), 0, mem, 0, mem.length);
     if (state.getMemory() instanceof MockedMemory memory && memory.banks != null)
@@ -640,8 +652,6 @@ public abstract class SpectrumApplication {
     return iff;
   }
 
-
-
   public void AF(int value) {
     AF = value & 0xffff;
     A = AF >> 8;
@@ -677,12 +687,6 @@ public abstract class SpectrumApplication {
   public int pair(int a, int f) {
     return ((a & 0xFF) << 8) | (f & 0xFF);
   }
-
-
-
-
-
-
 
   public int AF;
   public int BC;
@@ -811,9 +815,7 @@ public abstract class SpectrumApplication {
   }
 
   public int AF_8() {
-    int i = A << 8 | AF & 0xff;
-//    AF= i;
-    return i;
+    return A << 8 | AF & 0xff;
   }
 
   public int B_16() {
@@ -847,9 +849,7 @@ public abstract class SpectrumApplication {
   }
 
   public int DE_8() {
-    int i = D << 8 | DE & 0xff;
-//    DE = i;
-    return i;
+    return D << 8 | DE & 0xff;
   }
 
   public int H_16() {
@@ -902,9 +902,6 @@ public abstract class SpectrumApplication {
   }
 
   public int C() {
-//    int i = BC & 0xff;
-//    if (i != C)
-//      System.out.println("asfsaf");
     return C;
   }
 
@@ -937,9 +934,6 @@ public abstract class SpectrumApplication {
   }
 
   public int H() {
-    int i = (HL & 0xff00) >> 8;
-//    if (i != H)
-//      System.out.println("asfsaf");
     return H;
   }
 
@@ -949,9 +943,6 @@ public abstract class SpectrumApplication {
   }
 
   public int L() {
-    int i = (HL & 0xff);
-//    if (i != L)
-//      System.out.println("asfsaf");
     return L;
   }
 

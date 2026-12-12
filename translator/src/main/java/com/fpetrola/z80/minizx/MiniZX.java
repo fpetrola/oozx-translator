@@ -77,15 +77,29 @@ public abstract class MiniZX extends SpectrumApplication {
     fetchCounter += rdelta - early;
   }
 
+  /** The game's start: the translated class enters it through its method. */
+  protected void start(int entry) {
+    goOnFrom(entry);
+  }
+
+  /** The interrupt handler: the translated class enters each recorded one through its method. */
+  protected void interruptTo(int handler) {
+    jump(handler);
+  }
+
   public void run(int entry) {
-    for (int address = entry; ; )
+    goOn(() -> start(entry));
+  }
+
+  private void goOn(Runnable first) {
+    for (Runnable next = first; ; )
       try {
-        goOnFrom(address);
-        address = unwinding() ? unwound() : pop();
+        next.run();
+        next = resumption(unwinding() ? unwound() : pop());
       } catch (StackException unwound) {
         if (!unwound.getPoppedInto().isEmpty())
           popInto(unwound.getPoppedInto());
-        address = unwound.getNextPC();
+        next = resumption(unwound.getNextPC());
       }
   }
 
@@ -108,7 +122,7 @@ public abstract class MiniZX extends SpectrumApplication {
     if (other == null || other.top() != mem16(SP, -1)) {
       Thread started = Thread.ofVirtual().unstarted(() -> {
         try {
-          run(pop());
+          goOn(resumption(pop()));
         } catch (Throwable e) {
           failure = e;
         }
@@ -166,14 +180,14 @@ public abstract class MiniZX extends SpectrumApplication {
       int interrupted = PC;
       push(interrupted);
       int sp = SP;
-      jump(handler);
+      interruptTo(handler);
       if (!unwinding() && SP == sp) {
         if (pop() != interrupted)
           unwind(mem16(sp, -1));
       } else if (!unwinding() && SP == (sp + 2 & 0xffff))
         unwind(pop());
     } else
-      jump(handler);
+      interruptTo(handler);
     interrupts++;
     if (unwinding())
       throw new StackException(unwound());

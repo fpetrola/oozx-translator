@@ -1877,13 +1877,14 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            public void $16() {
               int var1 = this.SP();
 
-              int[] var3;
+              int[] var4;
               do {
                  this.H = 1;
                  this.SP('\\uffff');
-                 this.unwind(18);
-                 var3 = new int[]{16};
-              } while(this.ownAddress(var1, var1, var3) == 16);
+                 Runnable var3 = this::$18;
+                 this.unwind(18, var3);
+                 var4 = new int[]{16};
+              } while(this.ownAddress(var1, var1, var4) == 16);
 
            }
 
@@ -1944,9 +1945,11 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               int var2;
               int var3;
               int var4;
+              Runnable var7;
               if(!this.isNextPC(2)) {
                  this.SP('\\ufc00');
-                 this.unwind(2);
+                 var7 = this::$2;
+                 this.unwind(2, var7);
                  var2 = var1;
               } else {
                  this.B = 5;
@@ -2002,7 +2005,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
                        var2 = var3 + 2;
                     } else {
                        this.SP('\\ufc00');
-                       this.unwind(2);
+                       var7 = this::$2;
+                       this.unwind(2, var7);
                        var2 = var1;
                     }
                  }
@@ -2013,7 +2017,8 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
               this.D = this.B;
               if(this.flag(64, true)) {
                  this.SP('\\ufc00');
-                 this.unwind(2);
+                 Runnable var1 = this::$2;
+                 this.unwind(2, var1);
               } else {
                  this.$9();
               }

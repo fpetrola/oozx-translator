@@ -64,13 +64,6 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 public class RemoteZ80Translator {
   private RealCodeBytecodeCreationBase realCodeBytecodeCreationBase;
 
-//  {
-//    InstructionSpy registerTransformerInstructionSpy1 = new NullInstructionSpy();
-//    State state1 = new State(new MockedIO(), new SpyRegisterBankFactory(registerTransformerInstructionSpy1).createBank(), registerTransformerInstructionSpy1.wrapMemory(new MockedMemory(true)));
-//    final RegisterTransformerInstructionSpy registerTransformerInstructionSpy2 = new RegisterTransformerInstructionSpy(RealCodeBytecodeCreationBase.routineManager);
-//    realCodeBytecodeCreationBase = new RealCodeBytecodeCreationBase(registerTransformerInstructionSpy2, new RoutineManager(), state1, new SpyInstructionExecutor(registerTransformerInstructionSpy2));
-//  }
-
   public static void main(String[] args) {
     RemoteZ80Translator remoteZ80Translator = new RemoteZ80Translator();
 
@@ -108,7 +101,7 @@ public class RemoteZ80Translator {
   }
 
   public record Footprint(Map<Integer, int[]> codeBytes, Map<Integer, int[]> explored, StackAnalyzer learned, Set<Integer> externalEntries, int[] finalMemory, CodeVersions versions, Set<Integer> romEntries,
-                          Map<Integer, BankedCode> bankedCode) implements java.io.Serializable {
+                          Map<Integer, BankedCode> bankedCode, Set<Integer> interruptHandlers) implements java.io.Serializable {
     /** Bytes that ran with more than one value: versions of an instruction, and opcodes that ran where another recorded instruction had a different operand byte. */
     public Set<Integer> modifiedCode() {
       Set<Integer> modified = new HashSet<>(versions.modifiedBytes());
@@ -163,7 +156,7 @@ public class RemoteZ80Translator {
 
     public static Footprint combine(List<Footprint> footprints) {
       Map<Integer, int[]> codeBytes = new HashMap<>(), explored = new HashMap<>();
-      Set<Integer> externalEntries = new HashSet<>(), romEntries = new HashSet<>();
+      Set<Integer> externalEntries = new HashSet<>(), romEntries = new HashSet<>(), interruptHandlers = new HashSet<>();
       Map<Integer, BankedCode> bankedCode = new HashMap<>();
       StackAnalyzer learned = new StackAnalyzer(null);
       CodeVersions versions = new CodeVersions();
@@ -178,10 +171,11 @@ public class RemoteZ80Translator {
         footprint.explored.forEach(explored::putIfAbsent);
         externalEntries.addAll(footprint.externalEntries);
         romEntries.addAll(footprint.romEntries);
+        interruptHandlers.addAll(footprint.interruptHandlers);
         learned.learnFrom(footprint.learned);
       });
       learned.codeVersions = versions;
-      return new Footprint(codeBytes, explored, learned, externalEntries, footprints.get(footprints.size() - 1).finalMemory, versions, romEntries, bankedCode);
+      return new Footprint(codeBytes, explored, learned, externalEntries, footprints.get(footprints.size() - 1).finalMemory, versions, romEntries, bankedCode, interruptHandlers);
     }
 
     public void install(Memory memory, int stackPointer) {
@@ -273,7 +267,7 @@ public class RemoteZ80Translator {
     Forks forks = new Forks(codeBytes, new HashSet<>(), explored, new HashMap<>(), new HashSet<>());
     ConditionalInstruction<?>[] pending = {null};
     int[] pendingAddress = {-1}, previousAt = {-1}, startingBank = {-1};
-    Set<Integer> patched = new HashSet<>(), romEntries = new HashSet<>();
+    Set<Integer> patched = new HashSet<>(), romEntries = new HashSet<>(), interruptHandlers = new HashSet<>();
     Map<Integer, BankedCode> bankedCode = new HashMap<>();
     Instruction[] previous = {null};
     emulator[0] = emulatorFor.apply(stackAnalyzer).listening(new FetchListener() {
@@ -320,7 +314,7 @@ public class RemoteZ80Translator {
 
       public void interruptedTo(int vector) {
         if (started[0]) {
-          (vector < 0x4000 ? romEntries : externalEntries).add(vector);
+          (vector < 0x4000 ? List.of(interruptHandlers, romEntries) : List.of(interruptHandlers)).forEach(handlers -> handlers.add(vector));
           stackAnalyzer.interrupted();
         }
       }
@@ -340,7 +334,7 @@ public class RemoteZ80Translator {
       bankedCode.values().removeIf(code -> code.instructions().isEmpty());
       bankedCode.replaceAll((bank, code) -> new BankedCode(code.instructions(), code.modified(), banks.contents(bank, emulator[0].ooz80.getState().getMemory().getData())));
     }
-    return new Footprint(codeBytes, explored, stackAnalyzer, externalEntries, finalMemory, versions, romEntries, bankedCode).forgettingJumpsIntoData();
+    return new Footprint(codeBytes, explored, stackAnalyzer, externalEntries, finalMemory, versions, romEntries, bankedCode, interruptHandlers).forgettingJumpsIntoData();
   }
 
   /** A contiguous run of another bank's instructions that all have the bytes the starting bank ran there (the interrupt handler every bank holds) is the starting bank's code. */
@@ -552,7 +546,6 @@ public class RemoteZ80Translator {
   private File getRemoteFile(String url, String suffix, String pathname) {
     try {
       File tempFile = new File(pathname);
-      // File tempFile = File.createTempFile("zx-" + gameName + "-", suffix);
       Path target = tempFile.toPath();
       Files.copy(create(url).toURL().openStream(), target, REPLACE_EXISTING);
       return tempFile;

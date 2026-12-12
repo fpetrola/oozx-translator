@@ -38,9 +38,9 @@ public abstract class ManualBytecodeGenerationTest extends TransformInstructions
     return java;
   }
 
-  /** The translation without the dispatch by address every class generates the same way. */
+  /** The translation without the dispatch by address and the run time's own entries every class generates the same way. */
   public static String withoutDispatch(String java) {
-    return java.replaceAll("(?s)\\n   protected boolean runTranslated\\(int var1\\) \\{.*?\\n   \\}\\n", "");
+    return java.replaceAll("(?s)\\n   protected (boolean runTranslated|void start|void interruptTo)\\(int var1\\) \\{.*?\\n   \\}\\n", "");
   }
 
   @Override
