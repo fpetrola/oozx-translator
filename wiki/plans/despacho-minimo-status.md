@@ -93,6 +93,14 @@
 
 - **13, limpieza commiteada (2026-12-12):** −298 líneas de runtime que nada llama (accesos viejos a registros, `getMem`, `getR`/`setR`, constructores de `MiniZX`, `SyncSpectrumApplication`, `SyncChecker`). Clases idénticas, 12 juegos iguales. Quedan vivos: `isOwnAddress`/`ownAddress`/`StackException` (los llama el catálogo, se van con el plan de la fuente) y `runJumps` más las partes de varias salidas (decisión I: ningún juego de los 32 las produce, pero el último recurso de "Code limit" sí puede; se decide en la parada 5). El overlay `nightly/patches/dm-f10-measure` copia versiones viejas de `MiniZX`/`SpectrumApplication`: queda obsoleto.
 
+- **12e nueva (2026-12-12, pedida por el usuario):** encadenar la pila inicial en el arranque. Las direcciones de retorno de la pila con la que empieza la grabación (Emlyn `FE5B`, `FD37`; Sir Fred `5D01`, `E799`; Manic Miner `8636`) dejan de ser casos de `runTranslated`: el runtime las entra por un método generado, como 12d con arranque e interrupciones. La corrida final de los 32 (`dm-close`) sigue sobre `cc849f4`; 12e se verifica aparte en los 12 juegos.
+
+- **Pausa (2026-12-12 17:30, pedida por el usuario):** se frenan hasta la noche la corrida final `dm-close` (6 de 32 hechas; se retoma con los juegos que faltan), 12e (árbol sin commitear) y la investigación de Rainbow Islands (regresión: se corta en el cuadro 373, `no translated routine at EB75`; pasaba hasta 8a). Mientras tanto se mide dónde se va el tiempo de traducción para acelerarla.
+
+- **12e, revisión 1 (2026-12-12): NEEDS_REVISION.** Los análisis de las bifurcaciones también anotaban retornos (se filtra por `RECORDING`), y `startingStack` era un tercer lector de la pila inicial. **Decisión del usuario:** arreglar `StackAnalyzer.init()` (recorría hacia abajo del SP) y reusar sus entradas; ese arreglo se mide solo primero (`dm-f12e-init`) y 12e encima (`dm-f12e2`).
+
+- **12e commiteada** (2026-12-13): `init()` lee SP±18 y corre en `from`; 12e usa sus entradas `-1` (sin mapa paralelo), solo en la grabación. dm-f12e-init: clases idénticas a dm-f13. dm-f12e2: 12 juegos con los cuadros de siempre; salen 18 casos en 9 juegos (Sir Fred `5D01` incluido; Turbo `E615` y Skool `6791` siguen). Neto código +2, tests +71. Siguiente: arreglo de Rainbow Islands.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -109,7 +117,7 @@
 | 9 | `runTranslated`: un solo lugar por dirección | ✅ Aprobada y commiteada (excepción a la regla 5 aceptada) |
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
-| 12 | Lo que salga de la parada 4 | ✅ 12a, 12b, 12c y 12d commiteadas (f46cfe1) |
+| 12 | Lo que salga de la parada 4 | ✅ 12a–12e aprobadas y commiteadas |
 | 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Limpieza commiteada; corrida final de los 32 |
 
 

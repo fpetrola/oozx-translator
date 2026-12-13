@@ -253,8 +253,8 @@ public class RoutineManager {
   }
 
   public final List<CodeVariant> codeVariants = new ArrayList<>();
-  /** The run time enters starts, interruptHandlers and resumptions (where a stack reset goes on, whose site hands the method) through their methods, not by address. */
-  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>(), starts = new java.util.TreeSet<>(), interruptHandlers = new java.util.TreeSet<>(), resumptions = new java.util.TreeSet<>();
+  /** The run time enters starts, interruptHandlers, resumptions (where a stack reset goes on, whose site hands the method) and startingStackReturns (what it pops off the stack the recording started with) through their methods, not by address. */
+  public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>(), starts = new java.util.TreeSet<>(), interruptHandlers = new java.util.TreeSet<>(), resumptions = new java.util.TreeSet<>(), startingStackReturns = new java.util.TreeSet<>();
   private int codeStart, codeEnd = 0x10000;
   private Map<Integer, Integer> spans = Map.of();
   private final java.util.Set<Integer> interiors = new java.util.HashSet<>();
@@ -765,7 +765,7 @@ public class RoutineManager {
     nonLocalReturnPoints.clear();
     pushedReturnSites.clear();
     codeVariants.clear();
-    Stream.of(externalEntries, runTimeEntries, starts, interruptHandlers, resumptions).forEach(java.util.Set::clear);
+    Stream.of(externalEntries, runTimeEntries, starts, interruptHandlers, resumptions, startingStackReturns).forEach(java.util.Set::clear);
     spans = Map.of();
     interiors.clear();
     bankedOnly.clear();

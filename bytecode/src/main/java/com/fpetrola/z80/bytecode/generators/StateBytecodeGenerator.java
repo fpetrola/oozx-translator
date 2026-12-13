@@ -173,9 +173,9 @@ public class StateBytecodeGenerator {
     Arrays.stream(translated).forEach(address -> System.out.println("RT " + Helper.formatAddress(address) + " from=" + sources.entrySet().stream().filter(source -> source.getValue().contains(address)).map(Map.Entry::getKey).collect(Collectors.joining(","))));
   }
 
-  /** Where the run time goes into the translated code: runTranslated by address, start and the interrupt handlers through their methods. */
+  /** Where the run time goes into the translated code: runTranslated by address, start, the interrupt handlers and the returns off the starting stack through their methods. */
   private void addRunTimeEntries(ClassMaker classMaker, List<Routine> routines, BytecodeGenerationContext bytecodeGenerationContext) {
-    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(entry -> java.util.stream.Stream.of(bytecodeGenerationContext.enteredByAddress(), routineManager.starts, routineManager.interruptHandlers).anyMatch(entered -> entered.contains(entry))).forEach(bytecodeGenerationContext::addEntryMethod);
+    java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(entry -> java.util.stream.Stream.of(bytecodeGenerationContext.enteredByAddress(), routineManager.starts, routineManager.interruptHandlers, routineManager.startingStackReturns).anyMatch(entered -> entered.contains(entry))).forEach(bytecodeGenerationContext::addEntryMethod);
     MethodMaker runTranslated = classMaker.addMethod(boolean.class, "runTranslated", int.class).protected_();
     int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && bytecodeGenerationContext.enteredByAddress().contains(address)).mapToInt(Integer::intValue).sorted().toArray();
     if (Boolean.getBoolean("translation.reportRoutines"))
@@ -192,6 +192,7 @@ public class StateBytecodeGenerator {
     runTranslated.return_(false);
     addEntries(classMaker, "start", routineManager.starts, "goOnFrom", bytecodeGenerationContext);
     addEntries(classMaker, "interruptTo", routineManager.interruptHandlers, "jump", bytecodeGenerationContext);
+    addEntries(classMaker, "returnTo", routineManager.startingStackReturns, "goOnFrom", bytecodeGenerationContext);
   }
 
   /** A method of the run time that enters the translated code at these addresses through their methods, and anywhere else as {@code fallback} does. */

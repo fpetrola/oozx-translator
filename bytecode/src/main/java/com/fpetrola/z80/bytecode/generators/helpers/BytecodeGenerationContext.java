@@ -101,7 +101,7 @@ public class BytecodeGenerationContext {
   public java.util.Set<Integer> enteredByAddress() {
     if (enteredByAddress == null) {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.of(routineManager.runTimeEntries, routineManager.starts, routineManager.interruptHandlers, routineManager.resumptions, stackAnalyzer.callsLeftWithoutFrame).flatMap(java.util.Collection::stream).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
+      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.of(routineManager.runTimeEntries, routineManager.starts, routineManager.interruptHandlers, routineManager.resumptions, routineManager.startingStackReturns, stackAnalyzer.callsLeftWithoutFrame).flatMap(java.util.Collection::stream).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
       enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
       emulatedSites().filter(site -> stackAnalyzer.codeVersions.instructionVersions(site).isEmpty()).map(routineManager::getInstructionAt).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
         public boolean visitingCall(com.fpetrola.z80.instructions.impl.Call call) {

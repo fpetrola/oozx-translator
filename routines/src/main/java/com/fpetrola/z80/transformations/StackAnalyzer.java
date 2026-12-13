@@ -62,7 +62,7 @@ public class StackAnalyzer implements java.io.Serializable {
   public final MultiValuedMap<Integer, Integer> returnsConsumedBy = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> pushedValues = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> calledThrough = new HashSetValuedHashMap<>();
-  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), recordedResets = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>();
+  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), recordedResets = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>(), startingStackReturns = new HashSet<>();
   /** The PUSH that put a return back, with that return: the exploration takes the push of that word for that return even when it got there without the POP. */
   public final Map<Integer, Entry> pushesPuttingBack = new HashMap<>();
   /** What records a return pushed back, still on the stack, as put back: a RET that returns through it runs it. */
@@ -165,6 +165,7 @@ public class StackAnalyzer implements java.io.Serializable {
 
   public StackAnalyzer learning(Source source) {
     this.source = source;
+    initialized = false;
     return this;
   }
 
@@ -239,8 +240,7 @@ public class StackAnalyzer implements java.io.Serializable {
 
   public void init() {
     int start = state.getRegisterSP().read();
-    for (int count = 0; count < Math.min(20, start); count += 2) {
-      int address = start - count;
+    for (int address = Math.max(start - 18, 0); address < Math.min(start + 20, 0xffff); address += 2) {
       int value = state.getMemory().read16Bits(address);
       if (value > 23296)
         entries.put(address, new Entry(value, -1, true));
@@ -528,7 +528,7 @@ public class StackAnalyzer implements java.io.Serializable {
         Entry consumedReturn = consumedReturns.get(poppedSlot());
         Entry entry = entries.remove(poppedSlot());
         if (entry != null && entry.returnAddress()) {
-          returnsConsumedBy.put(pcValue, entry.pc());
+          tookReturn(entry, nextPC);
           lastReturn = new PoppedReturn(poppedSlot(), entry, pcValue, pushedBackBefore(entry));
           lastReturn.pushedBackBefore().run();
           if (collecting() && callContinuations.containsKey(entry.pc()))
@@ -563,6 +563,13 @@ public class StackAnalyzer implements java.io.Serializable {
         return state.getRegisterSP().read() - 2 & 0xFFFF;
       }
     });
+  }
+
+  /** A RET took a return: the call that pushed it, and where it went when the word was on the stack the recording started with. */
+  private void tookReturn(Entry entry, int target) {
+    returnsConsumedBy.put(pcValue, entry.pc());
+    if (entry.pc() == -1 && entry.value() == target && source == Source.RECORDING)
+      startingStackReturns.add(target);
   }
 
   /** A POP, or an exchange with the top (Movie F74A EX (SP),IX), takes the word at the slot. */
@@ -659,27 +666,13 @@ public class StackAnalyzer implements java.io.Serializable {
     leaving = reentered = null;
     lastStorePlace = -1;
     callContinuations.clear();
-    shiftedReturns.clear();
-    dataConsumedBy.clear();
-    dataOnTopAt.clear();
-    poppedCallSites.clear();
-    returnsConsumedBy.clear();
-    pushedValues.clear();
-    calledThrough.clear();
-    jumpTableSites.clear();
-    returnsPutBack.clear();
+    java.util.stream.Stream.of(shiftedReturns, dataConsumedBy, dataOnTopAt, poppedCallSites, returnsConsumedBy, pushedValues, calledThrough, returnSlots, abandoningRets).forEach(MultiValuedMap::clear);
+    java.util.stream.Stream.of(jumpTableSites, returnsPutBack, pushesTakenByPops, recordedResets, recordedPops, startingStackReturns, layoutCallSites, callsLeftWithoutFrame).forEach(Set::clear);
     pushesPuttingBack.clear();
     jumpingFar.clear();
     poppedBeforeInterrupt.clear();
     simulatedCallsPcs.clear();
     simulatedRets.clear();
-    pushesTakenByPops.clear();
-    recordedResets.clear();
-    recordedPops.clear();
-    abandoningRets.clear();
-    returnSlots.clear();
-    layoutCallSites.clear();
-    callsLeftWithoutFrame.clear();
     frames.clear();
     poppedInside.clear();
     depthDependentSlots.clear();
@@ -696,6 +689,7 @@ public class StackAnalyzer implements java.io.Serializable {
     recorded.jumpTableSites.forEach(this::jumpTableAt);
     recorded.shiftedReturns.entries().forEach(e -> learnContinuation(e.getKey(), e.getValue(), recorded.callContinuations.get(e.getValue())));
     recordedPops.addAll(recorded.recordedPops);
+    startingStackReturns.addAll(recorded.startingStackReturns);
     recorded.recordedResets.stream().filter(reset -> !codeVersions.isVersioned(reset)).forEach(recordedResets::add);
     pushesTakenByPops.addAll(recorded.pushesTakenByPops);
     returnsPutBack.addAll(recorded.returnsPutBack);

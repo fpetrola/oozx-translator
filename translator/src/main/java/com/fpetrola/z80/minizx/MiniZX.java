@@ -64,6 +64,11 @@ public abstract class MiniZX extends SpectrumApplication {
     jump(handler);
   }
 
+  /** A return the run loop pops: the translated class enters each one the recording popped off the stack it started with through its method. */
+  protected void returnTo(int address) {
+    goOnFrom(address);
+  }
+
   public void run(int entry) {
     goOn(() -> start(entry));
   }
@@ -72,7 +77,9 @@ public abstract class MiniZX extends SpectrumApplication {
     for (Runnable next = first; ; )
       try {
         next.run();
-        next = resumption(unwinding() ? unwound() : pop());
+        while (!unwinding())
+          returnTo(pop());
+        next = resumption(unwound());
       } catch (StackException unwound) {
         if (!unwound.getPoppedInto().isEmpty())
           popInto(unwound.getPoppedInto());

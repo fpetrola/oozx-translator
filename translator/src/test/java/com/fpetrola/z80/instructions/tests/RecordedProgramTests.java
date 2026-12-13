@@ -669,6 +669,77 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void theReturnsOnTheStackTheRecordingStartsWithAreEnteredThroughTheirMethodsNotByAddress() {
+    // Emlyn FE5B and FD37: the recording starts inside FE61, called from FE58; the run loop pops FE5B when the outermost method returns, and FD37, the word below it, when FE58 does
+    String java = translateFrom(0x8000, 0xFF00, with(listing("""
+        8000  0C  INC C
+        8001  C9  RET
+        8010  CD 00 80  CALL 0x8000
+        8013  04  INC B
+        8014  78  LD A, B
+        8015  FE 03  CP A, 0x03
+        8017  20 F7  JR NZ, 0x8010
+        8019  C9  RET
+        8040  0C  INC C
+        8041  76  HALT
+        8042  18 FD  JR 0x8041
+        """), at(0xFF00, 0x13, 0x80, 0x40, 0x80)));
+    Assert.assertFalse(java, dispatchByAddress(java).contains("8013") || dispatchByAddress(java).contains("8040"));
+    Assert.assertTrue(java, java.matches("(?s).*void returnTo\\(int var1\\) \\{[^}]*pagedCopy\\(var1\\)[^}]*\\{\\s*this\\.\\$8013\\(\\);\\s*\\}.*this\\.\\$8040\\(\\);\\s*\\} else \\{\\s*this\\.goOnFrom\\(var1\\);.*"));
+    Assert.assertEquals(0x0304, endValue("BC"));
+  }
+
+  @Test
+  public void aWordOfTheStartingStackACallPushesOverAnotherIsNotOneOfItsReturns() {
+    // the POP takes 8013 and the CALL pushes 8004 into its slot: the RET of 8030 takes a return of the recording to 8004, which is also the starting stack's next word, never popped
+    String java = translateFrom(0x8000, 0xFF00, with(listing("""
+        8000  E1  POP HL
+        8001  CD 30 80  CALL 0x8030
+        8004  04  INC B
+        8005  76  HALT
+        8006  18 FD  JR 0x8005
+        8030  0C  INC C
+        8031  C9  RET
+        """), at(0xFF00, 0x13, 0x80, 0x04, 0x80)));
+    Assert.assertFalse(java, java.contains("returnTo"));
+    Assert.assertEquals(0x0101, endValue("BC"));
+  }
+
+  @Test
+  public void aReturnAForkTakesIsNotOneOfTheRecordingsReturns() {
+    // the fork that runs the untaken CALL Z starts with 8006 on top of its own stack, which its RET takes; 8006 is on the starting stack too, but the recording never popped it
+    String java = translateFrom(0x8000, 0xFF00, with(listing("""
+        8000  3E 01  LD A, 0x01
+        8002  B7  OR A, A
+        8003  CC 30 80  CALL Z, 0x8030
+        8006  0C  INC C
+        8007  76  HALT
+        8008  18 FD  JR 0x8007
+        8030  04  INC B
+        8031  C9  RET
+        """), at(0xFF00, 0x06, 0x80)));
+    Assert.assertFalse(java, java.contains("returnTo"));
+    Assert.assertEquals(0x0001, endValue("BC"));
+  }
+
+  @Test
+  public void aReturnOffTheStartingStackIntoUntranslatedCodeGoesOnInTheEmulator() {
+    // a game started from BASIC: the word below the top of the starting stack goes back into the ROM, which returns to the game through the next one
+    fallsBackToTheEmulator = true;
+    String java = translateFrom(0x8000, 0xFF00, with(listing("""
+        8000  0C  INC C
+        8001  C9  RET
+        3000  04  INC B
+        3001  C9  RET
+        8030  0C  INC C
+        8031  76  HALT
+        8032  18 FD  JR 0x8031
+        """), at(0xFF00, 0x00, 0x30, 0x30, 0x80)));
+    Assert.assertTrue(java, java.matches("(?s).*void returnTo\\(int var1\\) \\{[^}]*pagedCopy\\(var1\\)[^}]*\\{\\s*this\\.\\$8030\\(\\);\\s*\\} else \\{\\s*this\\.goOnFrom\\(var1\\);.*"));
+    Assert.assertEquals(0x0102, endValue("BC"));
+  }
+
+  @Test
   public void aComputedJumpWithTwoRecordedTargetsReachesBothOnSiteAndNeitherIsDispatchedByAddress() {
     String dispatch = dispatchByAddress(translate(
         at(0x8000, 0x21, 0x20, 0x80, 0xCD, 0x10, 0x80, 0x21, 0x30, 0x80, 0xCD, 0x10, 0x80, 0x76, 0x18, 0xFD),

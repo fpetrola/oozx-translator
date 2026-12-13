@@ -106,7 +106,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
     routineManager.setSpans(footprint.executed());
     footprint.bankedCode().values().forEach(banked -> banked.instructions().keySet().stream().filter(address -> !footprint.codeBytes().containsKey(address)).forEach(routineManager.bankedOnly::add));
     getStackAnalyzer().codeVersions.mutant().addAll(footprint.modifiedCode());
-    routineManager.enteredByTheRunTime(footprint.externalEntries());
+    footprint.externalEntries().forEach(entry -> Stream.of(routineManager.externalEntries, stackAnalyzer.startingStackReturns.contains(entry) ? routineManager.startingStackReturns : routineManager.runTimeEntries).forEach(entered -> entered.add(entry)));
     Stream.of(routineManager.externalEntries, routineManager.starts).forEach(entered -> entered.add(start));
     Stream.of(routineManager.externalEntries, routineManager.interruptHandlers).forEach(entered -> entered.addAll(footprint.interruptHandlers()));
     getState().getMemory().addMemoryReadListener((address, value, fetching) -> readByTheExploration.set(address));
