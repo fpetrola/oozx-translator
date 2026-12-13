@@ -8799,6 +8799,41 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aSavedFootprintIsKeyedByEveryRoutinesAndTranslatorClassTheReplayLoads() throws Throwable {
+    List<Class<?>> defined = new ArrayList<>();
+    java.net.URL[] classpath = Stream.of(System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")).split(java.io.File.pathSeparator)).map(entry -> {
+      try {
+        return java.nio.file.Path.of(entry).toUri().toURL();
+      } catch (java.net.MalformedURLException e) {
+        throw new RuntimeException(e);
+      }
+    }).toArray(java.net.URL[]::new);
+    try (java.net.URLClassLoader fresh = new java.net.URLClassLoader(classpath, ClassLoader.getPlatformClassLoader()) {
+      protected Class<?> findClass(String name) throws ClassNotFoundException {
+        Class<?> found = super.findClass(name);
+        defined.add(found);
+        return found;
+      }
+    }) {
+      Class<?> emulatorType = fresh.loadClass(EmulatedMiniZX.class.getName());
+      java.lang.invoke.MethodHandle ofProgram = java.lang.invoke.MethodHandles.publicLookup().findStatic(emulatorType, "ofProgram", java.lang.invoke.MethodType.methodType(emulatorType, int[].class, int.class, int.class, int.class, fresh.loadClass(StackAnalyzer.class.getName())));
+      int[] memory = memoryOf(at(0x8000, 0xCD, 0x10, 0x80, 0x2A, 0x06, 0x01, 0x76, 0x18, 0xFD), at(0x8010, 0xE1, 0x23, 0xE9));
+      java.util.function.Function<Object, Object> emulator = stackAnalyzer -> {
+        try {
+          return ofProgram.invoke(memory, START, STACK, 1000, stackAnalyzer);
+        } catch (Throwable e) {
+          throw new RuntimeException(e);
+        }
+      };
+      java.lang.invoke.MethodHandles.publicLookup().findStatic(fresh.loadClass(RemoteZ80Translator.class.getName()), "footprint", java.lang.invoke.MethodType.methodType(fresh.loadClass(RemoteZ80Translator.Footprint.class.getName()), java.util.function.Function.class, int.class)).invoke(emulator, START);
+    }
+    Set<String> modules = Set.of(RemoteZ80Translator.class, StackAnalyzer.class).stream().map(type -> type.getProtectionDomain().getCodeSource().getLocation().toString()).collect(Collectors.toSet());
+    List<String> replayed = defined.stream().filter(type -> modules.contains(type.getProtectionDomain().getCodeSource().getLocation().toString())).map(type -> type.getName().replace('.', '/') + ".class").toList();
+    Assert.assertTrue(replayed.toString(), replayed.contains("com/fpetrola/z80/routines/Space.class"));
+    Assert.assertEquals(List.of(), replayed.stream().filter(RemoteZ80Translator.REPLAYED.negate()).toList());
+  }
+
+  @Test
   public void aRoutineThatUsesTheStackAsADataPointerStillReturnsToItsCaller() {
     // Emlyn: LD (nn),SP / LD SP,data / POPs / LD SP,(nn), the pops are reads of a table, not returns
     savesStackPointerAt(0x9020);

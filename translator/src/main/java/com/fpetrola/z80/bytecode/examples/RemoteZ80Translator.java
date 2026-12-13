@@ -198,6 +198,9 @@ public class RemoteZ80Translator {
     }
   }
 
+  /** The classes of the routines and translator modules the replay loads (-Xlog:class+load), the only ones of those modules in a footprint's key, so a change to the planning or the generator keeps the saved footprints; a class the replay starts loading goes here. */
+  public static final java.util.function.Predicate<String> REPLAYED = Pattern.compile("/(RemoteZ80Translator|EmulatedMiniZX|DefaultMiniZXIO|ZXScreenComponent|StackAnalyzer|StackAsRepositoryState|CodeVersions|StackListener|Space)[$.]").asPredicate();
+
   public static Footprint footprint(String rzxFile, int from) {
     try {
       Path saved = Path.of("target", "footprints", footprintKey(rzxFile, from) + ".ser");
@@ -207,27 +210,32 @@ public class RemoteZ80Translator {
         }
       Footprint footprint = footprint(stackAnalyzer -> EmulatedMiniZX.ofRecording(rzxFile, -1, stackAnalyzer), from);
       Files.createDirectories(saved.getParent());
-      try (java.io.ObjectOutputStream out = new java.io.ObjectOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(saved)))) {
+      Path written = Files.createTempFile(saved.getParent(), saved.getFileName().toString(), ".tmp");
+      try (java.io.ObjectOutputStream out = new java.io.ObjectOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(written)))) {
         out.writeObject(footprint);
+        out.close();
+        Files.move(written, saved, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+      } finally {
+        Files.deleteIfExists(written);
       }
       return footprint;
-    } catch (IOException | ClassNotFoundException e) {
+    } catch (IOException | ClassNotFoundException | java.security.GeneralSecurityException e) {
       throw new RuntimeException(e);
     }
   }
 
-  private static String footprintKey(String rzxFile, int from) throws IOException {
-    java.security.MessageDigest digest = sha256();
+  private static String footprintKey(String rzxFile, int from) throws IOException, java.security.GeneralSecurityException {
+    java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
     digest.update(Files.readAllBytes(Path.of(rzxFile)));
     digest.update(Integer.toString(from).getBytes());
-    digestCode(digest, com.fpetrola.z80.cpu.OOZ80.class, name -> true);
+    digestCode(digest, OOZ80.class, name -> true);
+    digestCode(digest, SnapshotLoader.class, name -> true);
     digestCode(digest, com.fpetrola.z80.minizx.RzxPlayback.class, name -> name.contains("/minizx/") || name.contains("/rzx/"));
-    digestCode(digest, StackAnalyzer.class, name -> name.contains("/StackAnalyzer") || name.contains("/StackAsRepositoryState") || name.contains("/CodeVersions") || name.contains("/StackListener"));
-    digestCode(digest, RemoteZ80Translator.class, name -> name.contains("RemoteZ80Translator") || name.contains("/minizx/"));
+    digestCode(digest, StackAnalyzer.class, REPLAYED);
+    digestCode(digest, RemoteZ80Translator.class, REPLAYED);
     return java.util.HexFormat.of().formatHex(digest.digest());
   }
 
-  /** Only the classes of that class's jar the footprint runs, so a change to the planning or the generator keeps the cached footprints. */
   private static void digestCode(java.security.MessageDigest digest, Class<?> of, java.util.function.Predicate<String> runByTheFootprint) throws IOException {
     Path location = Path.of(of.getProtectionDomain().getCodeSource().getLocation().getPath());
     java.util.function.Predicate<String> part = name -> name.endsWith(".class") && runByTheFootprint.test(name);
@@ -241,14 +249,6 @@ public class RemoteZ80Translator {
         for (java.util.jar.JarEntry entry : jar.stream().filter(e -> part.test(e.getName())).sorted(java.util.Comparator.comparing(java.util.jar.JarEntry::getName)).toList())
           digest.update(jar.getInputStream(entry).readAllBytes());
       }
-  }
-
-  private static java.security.MessageDigest sha256() {
-    try {
-      return java.security.MessageDigest.getInstance("SHA-256");
-    } catch (java.security.NoSuchAlgorithmException e) {
-      throw new IllegalStateException(e);
-    }
   }
 
   public static String emulateProgram(RealCodeBytecodeCreationBase realCodeBytecodeCreationBase, int[] memory, int entry, int stack) {
