@@ -70,7 +70,7 @@ public class Routine {
   }
 
   public List<Block> getBlocks() {
-    return blocks;
+    return Collections.unmodifiableList(blocks);
   }
 
   public boolean contains(int address) {
@@ -85,7 +85,8 @@ public class Routine {
   }
 
   public void removeBlocks(List<Block> innerBlocks) {
-    getBlocks().removeAll(innerBlocks);
+    routineManager.membershipChanged();
+    blocks.removeAll(innerBlocks);
   }
 
   public void removeBlock(Block block) {
@@ -130,6 +131,7 @@ public class Routine {
   }
 
   public void addBlock(Block block) {
+    routineManager.membershipChanged();
     if (!blocks.contains(block))
       blocks.add(block);
   }
@@ -341,14 +343,6 @@ public class Routine {
 
   public boolean contains(Routine routine) {
     return getAllRoutines().stream().anyMatch(i -> i == routine);
-  }
-
-  public Routine findRoutineAt(int address) {
-    Optional<Block> b1 = new ArrayList<>(getBlocks()).stream().filter(i -> i != null && i.contains(address)).findFirst();
-
-    if (b1.isPresent())
-      return this;
-    return null;
   }
 
   public boolean isFinished() {

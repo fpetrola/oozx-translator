@@ -23,6 +23,7 @@ import com.fpetrola.z80.bytecode.examples.RemoteZ80Translator;
 import com.fpetrola.z80.routines.CodeVersions;
 import com.fpetrola.z80.blocks.Block;
 import com.fpetrola.z80.routines.Routine;
+import com.fpetrola.z80.routines.RoutineManager;
 import com.fpetrola.z80.se.SymbolicExecutionAdapter;
 import io.exemplary.guice.Modules;
 import io.exemplary.guice.TestRunner;
@@ -2228,4 +2229,114 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
         """, generateAndDecompile());
   }
 
+
+  @Test
+  public void findRoutineAtFollowsSplitsMergesAndRemovals() {
+    setUpMemory();
+    getSymbolicExecutionAdapter().new SymbolicInstructionFactoryDelegator() {
+      {
+        add(Call(t(), c(4)));
+        add(Call(t(), c(7)));
+        add(Ret(t()));
+        add(Nop());
+        add(Ld(r(B), c(1)));  // 4
+        add(Inc(r(E)));
+        add(Ret(t()));
+        add(Ld(r(C), c(2)));  // 7
+        add(Inc(r(D)));
+        add(Ret(t()));
+      }
+    };
+    stepUntilComplete();
+    RoutineManager manager = getRoutineManager();
+    assertFindsAsTheScan(manager);
+    Routine second = manager.findRoutineAt(4), part = second.split(5, -1);
+    assertFindsAsTheScan(manager);
+    manager.merge(part, second);
+    assertFindsAsTheScan(manager);
+    manager.findRoutineAt(7).splitAt(8);
+    assertFindsAsTheScan(manager);
+    manager.removeRoutine(manager.findRoutineAt(0));
+    assertFindsAsTheScan(manager);
+  }
+
+  private static void assertFindsAsTheScan(RoutineManager manager) {
+    for (int address = 0; address < 12; address++) {
+      int at = address;
+      Assert.assertSame("at " + address, manager.getRoutines().stream().filter(routine -> routine.contains(at)).findFirst().orElse(null), manager.findRoutineAt(address));
+    }
+  }
+
+  @Test
+  public void inverseIndexesAnswerAsTheScansDidAlsoWhenATargetIsRecomputed() {
+    setUpMemory();
+    getSymbolicExecutionAdapter().new SymbolicInstructionFactoryDelegator() {
+      {
+        add(Call(t(), c(6)));
+        add(JP(c(4), t()));
+        add(Nop());
+        add(Nop());
+        add(Inc(r(E)));  // 4
+        add(Ret(t()));
+        add(Ld(r(B), c(1)));  // 6
+        add(Nop());
+        add(JP(c(4), nz()));
+        add(Ret(t()));
+      }
+    };
+    stepUntilComplete();
+    RoutineManager manager = getRoutineManager();
+    CodeVersions versions = new CodeVersions();
+    versions.record(7, new int[]{0x00}, new int[]{0xFF});
+    versions.record(7, new int[]{0x00}, new int[]{0xC7});
+    versions.decodeWith(RemoteZ80Translator.decoder());
+    manager.addReturnPoint(0, 5);
+    Map<Integer, Integer> siteReturnPoints = Map.of(0, 5);
+    assertIndexesAnswerAsTheScans(manager, versions, siteReturnPoints);
+    manager.forgetCode(1, 2);
+    manager.recordInstruction(7, manager.getInstructionAt(0));
+    assertIndexesAnswerAsTheScans(manager, versions, siteReturnPoints);
+    ((com.fpetrola.z80.instructions.types.ConditionalInstruction<?>) manager.getInstructionAt(8)).setJumpAddress(5);
+    assertIndexesAnswerAsTheScans(manager, versions, siteReturnPoints);
+  }
+
+  private static void assertIndexesAnswerAsTheScans(RoutineManager manager, CodeVersions versions, Map<Integer, Integer> siteReturnPoints) {
+    List<Integer> recorded = java.util.stream.IntStream.range(0, 0x40).filter(address -> manager.getInstructionAt(address) != null).boxed().toList();
+    org.apache.commons.collections4.MultiValuedMap<Integer, Integer> sites = new org.apache.commons.collections4.multimap.HashSetValuedHashMap<>();
+    recorded.forEach(address -> java.util.stream.Stream.concat(java.util.stream.Stream.of(manager.getInstructionAt(address)), versions.instructionVersions(address).stream().map(bytes -> versions.decode(address, bytes))).forEach(instruction -> {
+      if (instruction instanceof com.fpetrola.z80.instructions.impl.Call call)
+        sites.put(call.getJumpAddress(), address);
+      if (instruction instanceof com.fpetrola.z80.instructions.impl.RST rst)
+        sites.put(rst.getP(), address);
+    }));
+    Assert.assertEquals(sites, manager.callSitesByTarget(versions));
+    java.util.function.BiPredicate<Routine, Integer> jumpedInto = (routine, entry) -> java.util.stream.Stream.concat(recorded.stream().filter(address -> !(manager.getInstructionAt(address) instanceof com.fpetrola.z80.instructions.impl.Call) && RoutineManager.fixedJumpTarget(manager.getInstructionAt(address)) == entry), manager.callers.get(entry).stream())
+        .anyMatch(pc -> !manager.owns(routine, pc) && manager.findRoutineAt(pc) != null);
+    java.util.function.BiPredicate<Routine, Integer> enteredFromOutside = (owner, address) -> owner.getEntryPoint() != address && (manager.jumpsOutsideTheFlow.get(address).stream().anyMatch(caller -> !manager.owns(owner, caller))
+        || recorded.stream().anyMatch(from -> RoutineManager.fallsThrough(manager.getInstructionAt(from)) && manager.addressAfter(from) == address && !manager.owns(owner, from) && manager.findRoutineAt(from) != null)
+        || manager.externalEntries.contains(address) || jumpedInto.test(owner, address)
+        || manager.returnPoints.entries().stream().anyMatch(point -> point.getValue() == address && recorded.stream().anyMatch(site -> manager.getInstructionAt(site) instanceof com.fpetrola.z80.instructions.impl.Call call && call.getJumpAddress() == point.getKey() && !manager.owns(owner, site)))
+        || siteReturnPoints.entrySet().stream().anyMatch(point -> point.getValue() == address && !manager.owns(owner, point.getKey())));
+    for (Routine routine : manager.getRoutines()) {
+      Set<Integer> landings = Set.of(5), candidates = new java.util.TreeSet<>(manager.externalEntries);
+      candidates.addAll(manager.callers.keySet());
+      candidates.addAll(sites.keySet());
+      candidates.addAll(landings);
+      candidates.addAll(manager.jumpsOutsideTheFlow.keySet());
+      candidates.addAll(manager.returnPoints.values());
+      candidates.addAll(siteReturnPoints.values());
+      recorded.forEach(address -> {
+        if (RoutineManager.fallsThrough(manager.getInstructionAt(address)) && !routine.contains(address))
+          candidates.add(manager.addressAfter(address));
+        if (RoutineManager.fixedJumpTarget(manager.getInstructionAt(address)) != -1)
+          candidates.add(RoutineManager.fixedJumpTarget(manager.getInstructionAt(address)));
+      });
+      candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || manager.getInstructionAt(address) == null || !(enteredFromOutside.test(routine, address) || landings.contains(address) || !sites.get(address).isEmpty()) && manager.callers.get(address).stream().allMatch(caller -> manager.owns(routine, caller)));
+      Assert.assertEquals(routine.toString(), candidates, manager.entriesFromOutside(routine, landings, versions));
+      for (int address = 0; address < 12; address++) {
+        Assert.assertEquals(routine + " entered at " + address, enteredFromOutside.test(routine, address), manager.isEnteredFromOutside(routine, address));
+        Assert.assertEquals(routine + " jumped into at " + address, jumpedInto.test(routine, address), manager.isJumpedIntoFromOtherRoutine(routine, address));
+      }
+    }
+  }
 }

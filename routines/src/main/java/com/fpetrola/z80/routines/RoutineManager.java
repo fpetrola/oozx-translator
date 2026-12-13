@@ -43,7 +43,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -63,6 +62,11 @@ public class RoutineManager {
   private List<Routine> routines = new ArrayList<>();
 
   private final Map<Integer, Instruction> instructions = new HashMap<>();
+  /** owners: findRoutineAt's answers since routines last changed; jumpSites, the sites with a fixed jump target (read live: generating recomputes it), and fallenFrom, by next address, the sites that fall through, built at indexedAt, the count of instructionEdits they reflect. */
+  private Map<Integer, Optional<Routine>> owners = new HashMap<>();
+  private int instructionEdits, indexedAt = -1;
+  private final List<Integer> jumpSites = new ArrayList<>();
+  private final MultiValuedMap<Integer, Integer> fallenFrom = new HashSetValuedHashMap<>();
 
   public RoutineManager() {
     this(new BlocksManager(new NullBlockChangesListener(), true));
@@ -79,12 +83,11 @@ public class RoutineManager {
   }
 
   public Routine findRoutineAt(int address) {
-    for (int i = 0; i < routines.size(); i++) {
-      Routine routine = routines.get(i);
-      if (routine != null && routine.contains(address))
-        return routine.findRoutineAt(address);
-    }
-    return null;
+    return owners.computeIfAbsent(address, at -> routines.stream().filter(routine -> routine.contains(at)).findFirst()).orElse(null);
+  }
+
+  void membershipChanged() {
+    owners = new HashMap<>();
   }
 
   public Routine findRoutineRunningFrom(int address) {
@@ -93,6 +96,7 @@ public class RoutineManager {
 
   public void forgetCode(int from, int to) {
     instructions.keySet().removeIf(address -> address >= from && address < to);
+    instructionEdits++;
     new ArrayList<>(routines).forEach(routine -> {
       routine.removeBlocks(routine.getBlocks().stream().filter(block -> block.getRangeHandler().getStartAddress() >= from && block.getRangeHandler().getEndAddress() < to).toList());
       if (routine.getBlocks().isEmpty())
@@ -102,6 +106,7 @@ public class RoutineManager {
 
   public Routine addRoutine(Routine routine) {
     routines.add(routine);
+    membershipChanged();
     routine.setRoutineManager(this);
     return routine;
   }
@@ -115,15 +120,7 @@ public class RoutineManager {
   }
 
   public void createVirtualRoutines() {
-    boolean changes;
-
-    do {
-      changes = false;
-      ArrayList<Routine> routines1 = new ArrayList<>(routines);
-      Collections.reverse(routines1);
-      for (Routine routine : routines1)
-        changes |= routine.splitVirtualRoutines();
-    } while (changes);
+    while (new ArrayList<>(routines).reversed().stream().map(Routine::splitVirtualRoutines).reduce(false, Boolean::logicalOr)) ;
     routines.removeIf(routine -> routine.getBlocks().isEmpty());
   }
 
@@ -138,6 +135,7 @@ public class RoutineManager {
 
   public void recordInstruction(int address, Instruction instruction) {
     instructions.put(address, instruction);
+    instructionEdits++;
   }
 
   public void addReturnPoint(int callSite, int point) {
@@ -272,12 +270,27 @@ public class RoutineManager {
 
   public java.util.Set<Integer> entriesInto(int start, int end) {
     java.util.Set<Integer> entries = new java.util.TreeSet<>(List.of(start));
-    instructions.forEach((address, instruction) -> {
-      if ((address < start || address >= end) && fixedJumpTarget(instruction) >= start && fixedJumpTarget(instruction) < end) {
-        entries.add(fixedJumpTarget(instruction));
-      }
-    });
+    indexed(jumpSites).stream().filter(site -> (site < start || site >= end) && targetOf(site) >= start && targetOf(site) < end).forEach(site -> entries.add(targetOf(site)));
     return entries;
+  }
+
+  private int targetOf(int site) {
+    return fixedJumpTarget(instructions.get(site));
+  }
+
+  private <T> T indexed(T index) {
+    if (indexedAt != instructionEdits) {
+      indexedAt = instructionEdits;
+      jumpSites.clear();
+      fallenFrom.clear();
+      instructions.forEach((address, instruction) -> {
+        if (fixedJumpTarget(instruction) != -1)
+          jumpSites.add(address);
+        if (fallsThrough(instruction))
+          fallenFrom.put(addressAfter(address), address);
+      });
+    }
+    return index;
   }
 
   public int originalAddress(int address) {
@@ -304,11 +317,7 @@ public class RoutineManager {
   /** The groups of routines that jump to each other without a CALL in between (the ones {@link #routinesInJumpCycles} finds), each with where it is entered from outside: a CALL to a member, a jump into one, an external entry. */
   public List<JumpCycle> jumpCycleComponents(StackAnalyzer stackAnalyzer) {
     org.jgrapht.Graph<Routine, org.jgrapht.graph.DefaultEdge> graph = new org.jgrapht.graph.DefaultDirectedGraph<>(org.jgrapht.graph.DefaultEdge.class);
-    flow(stackAnalyzer, false).forEach((from, targets) -> targets.forEach(to -> {
-      graph.addVertex(from);
-      graph.addVertex(to);
-      graph.addEdge(from, to);
-    }));
+    flow(stackAnalyzer, false).forEach((from, targets) -> targets.forEach(to -> org.jgrapht.Graphs.addEdgeWithVertices(graph, from, to)));
     MultiValuedMap<Integer, Integer> callSites = callSitesByTarget(stackAnalyzer.codeVersions);
     return new org.jgrapht.alg.connectivity.KosarajuStrongConnectivityInspector<>(graph).stronglyConnectedSets().stream().filter(members -> members.size() > 1).map(members -> {
       MultiValuedMap<String, Integer> entries = new HashSetValuedHashMap<>();
@@ -340,14 +349,7 @@ public class RoutineManager {
 
     /** The exit that goes on at this address from this instruction, or from any when the instruction is not known (-1); -1 when there is none. */
     public int exit(int to, int from) {
-      int byAddress = -1;
-      for (int i = 0; i < exits.size(); i++)
-        if (exits.get(i).to() == to) {
-          if (exits.get(i).from() == from)
-            return i;
-          byAddress = byAddress == -1 ? i : byAddress;
-        }
-      return byAddress;
+      return java.util.stream.IntStream.range(0, exits.size()).filter(i -> exits.get(i).to() == to).boxed().min(comparingInt(i -> exits.get(i).from() == from ? 0 : 1)).orElse(-1);
     }
   }
 
@@ -602,12 +604,8 @@ public class RoutineManager {
     candidates.addAll(jumpsOutsideTheFlow.keySet());
     candidates.addAll(returnPoints.values());
     candidates.addAll(siteReturnPoints.values());
-    instructions.forEach((address, instruction) -> {
-      if (fallsThrough(instruction) && !routine.contains(address))
-        candidates.add(addressAfter(address));
-      if (fixedJumpTarget(instruction) != -1)
-        candidates.add(fixedJumpTarget(instruction));
-    });
+    indexed(jumpSites).forEach(site -> candidates.add(targetOf(site)));
+    indexed(fallenFrom).entries().stream().filter(e -> !routine.contains(e.getValue())).forEach(e -> candidates.add(e.getKey()));
     candidates.removeIf(address -> !routine.contains(address) || address == routine.getEntryPoint() || getInstructionAt(address) == null || !isEnteredAt(routine, address, landings, sites) && callers.get(address).stream().allMatch(caller -> owns(routine, caller)));
     return candidates;
   }
@@ -645,13 +643,13 @@ public class RoutineManager {
   }
 
   public boolean isEnteredFromOutside(Routine owner, int address) {
-    return owner.getEntryPoint() != address && (jumpsOutsideTheFlow.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || instructions.entrySet().stream().anyMatch(e -> fallsThrough(e.getValue()) && addressAfter(e.getKey()) == address && !owns(owner, e.getKey()) && findRoutineAt(e.getKey()) != null)
+    return owner.getEntryPoint() != address && (jumpsOutsideTheFlow.get(address).stream().anyMatch(caller -> !owns(owner, caller)) || indexed(fallenFrom).get(address).stream().anyMatch(from -> !owns(owner, from) && findRoutineAt(from) != null)
         || externalEntries.contains(address) || isJumpedIntoFromOtherRoutine(owner, address) || isReturnPointOfCallFromOutside(owner, address));
   }
 
   private boolean isReturnPointOfCallFromOutside(Routine owner, int address) {
     return returnPoints.entries().stream().anyMatch(point -> point.getValue() == address
-        && instructions.entrySet().stream().anyMatch(e -> e.getValue() instanceof Call call && call.getJumpAddress() == point.getKey() && !owns(owner, e.getKey())))
+        && indexed(jumpSites).stream().anyMatch(site -> instructions.get(site) instanceof Call call && call.getJumpAddress() == point.getKey() && !owns(owner, site)))
         || siteReturnPoints.entries().stream().anyMatch(point -> point.getValue() == address && !owns(owner, point.getKey()));
   }
 
@@ -660,11 +658,8 @@ public class RoutineManager {
     java.util.Set<Integer> candidates = new java.util.TreeSet<>(externalEntries);
     candidates.addAll(callers.keySet());
     candidates.addAll(jumpsOutsideTheFlow.keySet());
-    instructions.forEach((address, instruction) -> {
-      candidates.add(fixedJumpTarget(instruction));
-      if (fallsThrough(instruction))
-        candidates.add(addressAfter(address));
-    });
+    indexed(jumpSites).forEach(site -> candidates.add(targetOf(site)));
+    candidates.addAll(indexed(fallenFrom).keySet());
     routines.forEach(routine -> routine.getBlocks().forEach(block -> candidates.add(block.getRangeHandler().getStartAddress())));
     for (boolean changed = true; changed; ) {
       changed = false;
@@ -682,7 +677,7 @@ public class RoutineManager {
 
   private boolean reachesOnlyItsOwnTail(Routine owner, int entry) {
     int end = owner.findBlockOf(entry).getRangeHandler().getEndAddress();
-    boolean enteredMidTail = instructions.entrySet().stream().anyMatch(e -> owner.contains(e.getKey()) && (e.getKey() < entry || e.getKey() > end) && fixedJumpTarget(e.getValue()) > entry && fixedJumpTarget(e.getValue()) <= end);
+    boolean enteredMidTail = indexed(jumpSites).stream().anyMatch(site -> owner.contains(site) && (site < entry || site > end) && targetOf(site) > entry && targetOf(site) <= end);
     java.util.Deque<Integer> pending = new java.util.ArrayDeque<>(List.of(entry));
     java.util.Set<Integer> seen = new java.util.HashSet<>();
     while (!enteredMidTail && !pending.isEmpty()) {
@@ -705,7 +700,7 @@ public class RoutineManager {
   }
 
   public boolean isJumpedIntoFromOtherRoutine(Routine routine, int entry) {
-    Stream<Integer> staticJumps = instructions.entrySet().stream().filter(e -> jumpsTo(e.getValue(), entry)).map(Map.Entry::getKey);
+    Stream<Integer> staticJumps = indexed(jumpSites).stream().filter(site -> jumpsTo(instructions.get(site), entry));
     return Stream.concat(staticJumps, callers.get(entry).stream()).anyMatch(pc -> !owns(routine, pc) && findRoutineAt(pc) != null);
   }
 
@@ -752,31 +747,21 @@ public class RoutineManager {
   }
 
   public void reset() {
-    instructions.clear();
     blocksManager.clear();
-    routines.clear();
-    outlined.clear();
-    callees.clear();
-    callers.clear();
-    jumpsOutsideTheFlow.clear();
-    returnPoints.clear();
-    siteReturnPoints.clear();
-    nonLocalReturns.clear();
-    nonLocalReturnPoints.clear();
-    pushedReturnSites.clear();
-    codeVariants.clear();
-    Stream.of(externalEntries, runTimeEntries, starts, interruptHandlers, resumptions, startingStackReturns).forEach(java.util.Set::clear);
+    Stream.of(instructions, outlined).forEach(Map::clear);
+    Stream.of(callees, callers, jumpsOutsideTheFlow, returnPoints, siteReturnPoints, nonLocalReturns, nonLocalReturnPoints).forEach(MultiValuedMap::clear);
+    Stream.of(routines, codeVariants, pushedReturnSites, externalEntries, runTimeEntries, starts, interruptHandlers, resumptions, startingStackReturns, interiors, bankedOnly).forEach(java.util.Collection::clear);
     spans = Map.of();
-    interiors.clear();
-    bankedOnly.clear();
     planned = false;
+    membershipChanged();
+    instructionEdits++;
   }
 
   public void removeRoutine(Routine routine) {
     routines.remove(routine);
+    membershipChanged();
   }
 
-  /** A push of one code address loaded right before it, as a routine plants where the one it jumps to must return. */
   /** The routine a PUSH plants as the continuation its data RET takes (LD r,(nn); PUSH r of one recorded value, never popped nor read by address), or null. */
   public Integer plantedContinuation(int push, StackAnalyzer stackAnalyzer) {
     java.util.Collection<Integer> values = stackAnalyzer.pushedValues.get(push);
