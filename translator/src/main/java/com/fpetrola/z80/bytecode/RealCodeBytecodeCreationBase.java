@@ -165,11 +165,16 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
         getState().getMemory().write(copy.relocatedAt() + i, copy.code()[i]);
       for (int offset : copy.varying())
         getStackAnalyzer().codeVersions.mutant().add(copy.relocated(variableStart + offset));
+      carryRecordedTargets(copy);
     });
     routineManager.codeVariants.addAll(copies);
     getState().getMemory().protect(relocationBase, relocationBase + size);
     while (exploreEntriesOf(copies)) ;
     return relocationBase + size;
+  }
+
+  private void carryRecordedTargets(RoutineManager.CodeVariant copy) {
+    getStackAnalyzer().dynamicInvocation.entries().stream().filter(jump -> copy.hasInstructionAt(jump.getKey())).toList().forEach(jump -> getStackAnalyzer().dynamicInvocation.put(copy.relocated(jump.getKey()), jump.getValue()));
   }
 
   /** Explores every copy of a region from the entries into the region known so far; true when there were new ones. */
@@ -264,7 +269,7 @@ public class RealCodeBytecodeCreationBase extends CPUExecutionContext implements
       banked.modified().forEach(address -> getStackAnalyzer().codeVersions.mutant().add(variant.relocated(address)));
       StackAnalyzer stackAnalyzer = getStackAnalyzer();
       java.util.Set<Integer> entries = new java.util.TreeSet<>(routineManager.entriesInto(start, end));
-      stackAnalyzer.dynamicInvocation.entries().stream().filter(jump -> instructions.containsKey(jump.getKey())).toList().forEach(jump -> stackAnalyzer.dynamicInvocation.put(variant.relocated(jump.getKey()), jump.getValue()));
+      carryRecordedTargets(variant);
       entries.addAll(stackAnalyzer.dynamicInvocation.values());
       entries.removeIf(entry -> !instructions.containsKey(entry));
       routineManager.enteredByTheRunTime(entries.stream().map(variant::relocated).toList());

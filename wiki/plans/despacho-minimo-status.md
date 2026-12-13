@@ -101,6 +101,8 @@
 
 - **12e commiteada** (2026-12-13): `init()` lee SP±18 y corre en `from`; 12e usa sus entradas `-1` (sin mapa paralelo), solo en la grabación. dm-f12e-init: clases idénticas a dm-f13. dm-f12e2: 12 juegos con los cuadros de siempre; salen 18 casos en 9 juegos (Sir Fred `5D01` incluido; Turbo `E615` y Skool `6791` siguen). Neto código +2, tests +71. Siguiente: arreglo de Rainbow Islands.
 
+- **Rainbow Islands arreglado** (2026-12-13): las copias de regiones reescritas se llevan los destinos grabados de sus `JP (HL)`/`RET` (`carryRecordedTargets`, un solo dueño con las copias por banco). dm-ri: Rainbow Islands llega a 136288 (M3 50); los otros 12 + JSW + Bomb Jack idénticos byte a byte a dm-f12e2. Neto código +5, test +11. Fase 2 de velocidad commiteada antes. Siguiente: fases 3 y 4 de velocidad, después los 32 y la parada 5.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |

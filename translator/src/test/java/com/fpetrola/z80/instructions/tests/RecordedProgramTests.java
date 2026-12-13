@@ -791,6 +791,17 @@ public class RecordedProgramTests {
     Assert.assertFalse(dispatch, dispatch.contains("$c1_8100()"));
   }
 
+  @Test
+  public void aJumpThroughARegisterInACopyOfRewrittenCodeGoesOnAtTheTargetTheRecordingSaw() {
+    // Rainbow Islands EDA1: the copy's JP (HL) had no recorded target and went to the run time, which had no method for EB75
+    translate(
+        at(0x8000, 0xCD, 0x00, 0x81, 0x21, 0x00, 0x82, 0x11, 0x00, 0x81, 0x01, 0x05, 0x00, 0xED, 0xB0, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+        at(0x8100, 0x00, 0x00, 0x00, 0x3C, 0xC9),
+        at(0x8200, 0x21, 0x00, 0x83, 0xE9, 0xC9),
+        at(0x8300, 0x0C, 0xC9));
+    Assert.assertEquals(0x0001, endValue("BC"));
+  }
+
   private static String dispatchByAddress(String java) {
     String dispatch = java.substring(java.indexOf("boolean runTranslated(int var1) {"));
     return dispatch.substring(0, dispatch.indexOf("\n   }\n"));
