@@ -8601,6 +8601,26 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aPopWhereInterruptsWerePushedKeepsTheReturnOfEveryCallUnderIt() {
+    interruptEvery = 6;
+    int[] table = new int[1 + 257];
+    table[0] = 0x9000;
+    Arrays.fill(table, 1, table.length, 0x80);
+    explore(
+        at(0x8000, 0x3E, 0x90, 0xED, 0x47, 0xED, 0x5E, 0xFB, 0xCD, 0x30, 0x80, 0xCD, 0x30, 0x80, 0xF3, 0x76, 0x18, 0xFD),
+        at(0x8030, 0x06, 0x14, 0xC5, 0xC1, 0x10, 0xFC, 0xC9),
+        at(0x8080, 0xFB, 0xED, 0x4D),
+        table);
+    Assert.assertTrue(stackAnalyzer.layoutCallSites.toString(), stackAnalyzer.layoutCallSites.containsAll(Set.of(StackAnalyzer.INTERRUPT, 0x8007, 0x800A)));
+  }
+
+  @Test
+  public void anInstructionRunWithDifferentPushesOnTopKnowsThemAll() {
+    explore(at(0x8000, 0x06, 0x02, 0xC5, 0x18, 0x01, 0xE5, 0xE1, 0x10, 0xFC, 0x76, 0x18, 0xFD));
+    Assert.assertEquals(Set.of(0x8002, 0x8005), Set.copyOf(stackAnalyzer.dataOnTopAt.get(0x8006)));
+  }
+
+  @Test
   public void aPlantedContinuationIsPushedForRealWhenTheStackIsReadByAddress() {
     // Skool Daze 6AE5: the planted 6AD7 sits between the main loop's 6779 and the handlers' frames that the random number walk reads
     translate(

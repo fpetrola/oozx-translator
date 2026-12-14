@@ -94,7 +94,7 @@ public class StackAnalyzer implements java.io.Serializable {
   public boolean knowsWholeStack = true;
   private final transient List<Integer> simulatedRets = new ArrayList<>();
   private final transient List<Integer> simulatedCallsPcs = new ArrayList<>();
-  private final transient Map<Integer, Entry> entries = new HashMap<>();
+  private final transient Entry[] entries = new Entry[0x10000];
   private final transient Map<Integer, Entry> consumedReturns = new HashMap<>();
   private transient PoppedReturn lastPoppedReturn, lastReturn;
   private final transient Map<Integer, PoppedReturn> poppedBeforeInterrupt = new HashMap<>();
@@ -105,14 +105,14 @@ public class StackAnalyzer implements java.io.Serializable {
   private final transient TreeMap<Integer, Frame> frames = new TreeMap<>();
   /** Frames one of whose inner calls had its return taken by a POP, with that call: the RET that closes the frame abandoned it. */
   private final transient Map<Frame, Integer> poppedInside = new IdentityHashMap<>();
-  private final transient Map<Integer, Frame> depthDependentSlots = new HashMap<>();
+  private final transient Frame[] depthDependentSlots = new Frame[0x10000];
+  /** How many of a slot's returnSlots a POP over an interrupt already added to layoutCallSites, and the push each instruction last found on top: the facts are sets, so adding again changes nothing. */
+  private final transient int[] slotsAdded = new int[0x10000], lastTopAt = new int[0x10000];
   private final transient BitSet stackWritten = new BitSet(0x10000), interruptsPending = new BitSet(0x10000);
   private int lowestObservedStackSlot = 0x10000;
   private final transient MemoryWriteListener forgetOverwritten = (address, value) -> {
-    entries.remove(address);
-    entries.remove((address - 1) & 0xFFFF);
-    depthDependentSlots.remove(address);
-    depthDependentSlots.remove(address - 1 & 0xffff);
+    entries[address] = entries[address - 1 & 0xffff] = null;
+    depthDependentSlots[address] = depthDependentSlots[address - 1 & 0xffff] = null;
     stackWritten.clear(address);
     interruptsPending.clear(address);
   };
@@ -123,7 +123,7 @@ public class StackAnalyzer implements java.io.Serializable {
   private boolean readingStack;
   private final transient MemoryReadListener readByAddress = (address, value, fetching) -> {
     if (collecting() && fetching == 0 && !readingStack && (address - spLoadedFrom & 0xffff) > 1) {
-      for (Frame frame = depthDependentSlots.containsKey(address) ? depthDependentSlots.get(address) : depthDependentSlots.get(address - 1 & 0xffff); frame != null; frame = frame.enclosing())
+      for (Frame frame = depthDependentSlots[address] != null ? depthDependentSlots[address] : depthDependentSlots[address - 1 & 0xffff]; frame != null; frame = frame.enclosing())
         layoutCallSites.add(frame.callSite());
       if (stackWritten.get(address))
         observeStackFrom(address - 1 & 0xffff);
@@ -160,6 +160,7 @@ public class StackAnalyzer implements java.io.Serializable {
   }
 
   public StackAnalyzer(State state) {
+    Arrays.fill(lastTopAt, -1);
     reset(state);
   }
 
@@ -187,7 +188,7 @@ public class StackAnalyzer implements java.io.Serializable {
       state.getMemory().addMemoryWriteListener(forgetOverwritten);
       state.getMemory().addMemoryReadListener(readByAddress);
     }
-    entries.clear();
+    Arrays.fill(entries, null);
     consumedReturns.clear();
     lastEvent = null;
     stackAsRepository = new StackAsRepositoryState();
@@ -229,7 +230,7 @@ public class StackAnalyzer implements java.io.Serializable {
   }
 
   public void forgetStack() {
-    entries.clear();
+    Arrays.fill(entries, null);
     consumedReturns.clear();
     lastEvent = null;
     stackAsRepository = new StackAsRepositoryState();
@@ -243,7 +244,7 @@ public class StackAnalyzer implements java.io.Serializable {
     for (int address = Math.max(start - 18, 0); address < Math.min(start + 20, 0xffff); address += 2) {
       int value = state.getMemory().read16Bits(address);
       if (value > 23296)
-        entries.put(address, new Entry(value, -1, true));
+        entries[address] = new Entry(value, -1, true);
     }
     initialized = true;
   }
@@ -252,24 +253,17 @@ public class StackAnalyzer implements java.io.Serializable {
   }
 
   public Saved copyEntries(int from, int length) {
-    Entry[] copy = new Entry[length];
-    for (int i = 0; i < length; i++)
-      copy[i] = entries.get(from + i);
-    return new Saved(copy, new HashMap<>(consumedReturns));
+    return new Saved(Arrays.copyOfRange(entries, from, from + length), new HashMap<>(consumedReturns));
   }
 
   public void restoreEntries(int from, Saved saved) {
-    for (int i = 0; i < saved.window().length; i++)
-      if (saved.window()[i] == null)
-        entries.remove(from + i);
-      else
-        entries.put(from + i, saved.window()[i]);
+    System.arraycopy(saved.window(), 0, entries, from, saved.window().length);
     consumedReturns.clear();
     consumedReturns.putAll(saved.consumedReturns());
   }
 
   private Entry entryAtSp() {
-    return entries.get(state.getRegisterSP().read());
+    return entries[state.getRegisterSP().read()];
   }
 
   public void beforeExecution(Instruction instruction) {
@@ -280,166 +274,170 @@ public class StackAnalyzer implements java.io.Serializable {
     spLoadedFrom = -1;
     readingStack = instruction instanceof Pop || instruction instanceof Ret || instruction instanceof Ex ex && !(ex.getTarget() instanceof Register);
     Entry top = entryAtSp();
-    if (top != null && !top.returnAddress() && top.pc() != -1)
-      dataOnTopAt.put(pcValue, top.pc());
-    instruction.accept(new InstructionVisitor<>() {
-      public void visitEx(Ex ex) {
-        if (readingStack)
-          takeReturn(state.getRegisterSP().read());
-      }
-
-      public void visitingPop(Pop pop) {
-        int sp = state.getRegisterSP().read();
-        if (interruptsPending.get(sp))
-          interruptDroppedTo = sp + 2 & 0xffff;
-        interruptsPending.clear(sp);
-        if (collecting() && returnSlots.get(sp).contains(INTERRUPT)) {
-          layoutCallSites.add(INTERRUPT);
-          layoutCallSites.addAll(returnSlots.get(sp + 2 & 0xffff));
-        }
-        Entry entry = entryAtSp();
-        if (collecting() && entry != null && !entry.returnAddress() && entry.pc() != -1) {
-          recordedPops.add(pcValue);
-          pushesTakenByPops.add(entry.pc());
-        }
-        if (entry != null && entry.returnAddress() && entry.pc() != -1 && !returnsPutBack.contains(pcValue) && (!recordedPops.contains(pcValue) || poppedCallSites.containsValue(pcValue)))
-          lastEvent = l -> l.returnAddressPopped(pcValue, entry.value(), entry.pc());
-      }
-
-      public boolean visitingJP(JP jp) {
-        if (jp.getPositionOpcodeReference() instanceof Register register) {
-          int jumpAddress = register.read();
-          int consumedSlot = state.getRegisterSP().read() - 2 & 0xffff;
-          if (consumedReturns.containsKey(consumedSlot) && returningShifted(jp, jumpAddress, consumedReturns.get(consumedSlot))) {
-            consumedReturns.remove(consumedSlot);
-            return true;
-          }
-          addDynamicInvocationData(jumpAddress);
-          Entry caller = entryAtSp();
-          if (collecting() && caller != null && caller.returnAddress() && state.getMemory().read16Bits(Space.address(caller.pc() + 1)) == pcValue)
-            calledThrough.put(caller.pc(), jumpAddress);
-          int sp = state.getRegisterSP().read();
-          if (sp >= 16384) {
-            Entry entry = entries.get(sp);
-            int top = state.getMemory().read16Bits(sp);
-            if (entry != null && !entry.returnAddress() && Math.abs(top - pcValue) < 20) {
-              lastEvent = l -> l.simulatedCall(pcValue, jumpAddress, getInvocationsSet(pcValue), top);
-              simulatedCallsPcs.add(pcValue);
-              simulatedRets.add(top);
-            }
-            return true;
-          }
-        }
-        return false;
-      }
-
-      public void visitingLd(Ld ld) {
-        ImmutableOpcodeReference source = ld.getSource();
-        OpcodeReference target = ld.getTarget();
-        if (source instanceof Register register && register.getName().equals(SP.name()))
-          lastStorePlace = placeOf(target);
-
-        if (target instanceof Register register && register.getName().equals(SP.name())) {
-          int place = placeOf(source);
-          spLoadedFrom = place;
-          int newSpAddress = source.read();
-          int oldSpAddress = register.read();
-          int[] left = place == -1 ? null : leftStacks.remove(place);
-          reentered = left != null && left[3] != -1 ? left : null;
-          boolean saved = lastStorePlace != -1, repointing = saved && place != lastStorePlace;
-          stackLoadedTo = place == -1 ? newSpAddress : -1;
-          leaving = collecting() && repointing ? new int[]{pcValue, lastStorePlace, newSpAddress, -1, -1} : null;
-          lastStorePlace = -1;
-          callSinceLoad = false;
-          if (stackSwitches.containsValue(pcValue)) {
-            switchHomeSp = oldSpAddress;
-            return;
-          }
-          if (distance(oldSpAddress, newSpAddress) > 2000) {
-            if (saved || stackAsRepository.active)
-              usingStackAsRepository(newSpAddress, oldSpAddress);
-            stackResetTo = newSpAddress;
-            returnsDropped = false;
-          } else if (distance(oldSpAddress, newSpAddress) < 200 && !repointing) {
-            droppingReturnAddresses(oldSpAddress, newSpAddress, place);
-          }
-        }
-      }
-
-      private void droppingReturnAddresses(int oldSpAddress, int newSpAddress, int place) {
-        if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
-          recordedResets.add(pcValue);
-        Entry dropped = java.util.stream.IntStream.iterate(oldSpAddress, address -> address < newSpAddress, address -> address + 2).mapToObj(entries::get).filter(entry -> entry != null && entry.returnAddress() && entry.pc() != -1).reduce((first, last) -> last).orElse(null);
-        if (dropped != null) {
-          stackResetTo = newSpAddress;
-          returnsDropped = true;
-          lastEvent = l -> l.droppingReturnValues(pcValue, newSpAddress, oldSpAddress, dropped);
-        }
-        int interrupt = interruptsPending.nextSetBit(oldSpAddress);
-        if (interrupt != -1 && interrupt < newSpAddress)
-          interruptDroppedTo = newSpAddress;
-      }
-
-      private void usingStackAsRepository(int newSpAddress, int oldSpAddress) {
-        if (!stackAsRepository.active) {
-          stackAsRepository.active = true;
-          stackAsRepository.lastSP = oldSpAddress;
-          lastEvent = l -> l.beginUsingStackAsRepository(pcValue, newSpAddress, oldSpAddress);
-        } else if (distance(newSpAddress, stackAsRepository.lastSP) < 200) {
-          int restoredSP = stackAsRepository.lastSP;
-          lastEvent = l -> l.endUsingStackAsRepository(pcValue, restoredSP, oldSpAddress);
-          stackAsRepository.clear();
-        }
-      }
-
-      public boolean visitingRet(Ret ret) {
-        if (endsAnInterrupt(ret, state.getRegisterSP().read()))
-          return false;
-        if (collecting() && !ret.getCondition().conditionMet(ret))
-          return true;
-        lastStorePlace = -1;
-        if (leaving != null && leaving[3] == -1 && !callSinceLoad && state.getRegisterSP().read() == leaving[2]) {
-          int[] memory = state.getMemory().getData();
-          leaving[3] = pcValue;
-          leaving[4] = memory[leaving[2]] | memory[leaving[2] + 1 & 0xffff] << 8;
-          leftStacks.put(leaving[1], leaving);
-          leaving = null;
-          if (reentered != null)
-            confirmSwitch(reentered);
-          reentered = null;
-        }
-        if (stackSwitches.containsKey(pcValue))
-          return true;
-        Entry entry = entryAtSp();
-        boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo, onLoadedStack = state.getRegisterSP().read() == stackLoadedTo;
-        stackResetTo = stackLoadedTo = -1;
-        if (interruptDropped)
-          interruptDroppedTo = -1;
-        Frame closed = frames.get(state.getRegisterSP().read());
-        Integer popped = entry != null && entry.returnAddress() && closed != null && isLive(state.getRegisterSP().read(), closed) ? poppedInside.remove(closed) : null;
-        boolean returning = entry != null && entry.returnAddress();
-        Abandon how = returning && (abandonsInnerCall(state.getRegisterSP().read()) || interruptDropped) ? Abandon.INNER_CALL_PENDING : returning && popped != null ? Abandon.POPPED_RETURN
-            : afterStackReset && !returnsDropped && entry == null && knowsWholeStack ? Abandon.UNKNOWN_STACK : null;
-        if (collecting() && how != null)
-          abandoningRets.put(pcValue, new AbandoningRet(state.getRegisterSP().read(), how, entry == null ? -1 : entry.pc(), how == Abandon.POPPED_RETURN ? popped : -1));
-        if (collecting() && interruptDropped)
-          entries.entrySet().stream().filter(pending -> pending.getKey() >= state.getRegisterSP().read() && pending.getValue().returnAddress() && pending.getValue().pc() >= 0).map(pending -> pending.getValue().pc()).forEach(site -> {
-            callsLeftWithoutFrame.add(site);
-            layoutCallSites.add(site);
-          });
-        if (entry == null && knowsWholeStack && (afterStackReset || collecting() && onLoadedStack))
-          jumpingUsingRet(ret, state.getMemory().read16Bits(state.getRegisterSP().read()), null);
-        else if (entry == null)
-          lastEvent = l -> l.returningToUnknownAddress(pcValue);
-        else if (!entry.returnAddress() && !simulatedRets.contains(entry.value()))
-          jumpingUsingRet(ret, entry.value(), consumedReturns.get(state.getRegisterSP().read()));
-        return true;
-      }
-    });
-
+    if (top != null && !top.returnAddress() && top.pc() != -1 && lastTopAt[pcValue] != top.pc())
+      dataOnTopAt.put(pcValue, lastTopAt[pcValue] = top.pc());
+    instruction.accept(before);
     if (lastEvent != null && stackListener != null)
       lastEvent.apply(stackListener);
   }
+
+  private final transient InstructionVisitor<Void> before = new InstructionVisitor<>() {
+    public void visitEx(Ex ex) {
+      if (readingStack)
+        takeReturn(state.getRegisterSP().read());
+    }
+
+    public void visitingPop(Pop pop) {
+      int sp = state.getRegisterSP().read();
+      if (interruptsPending.get(sp))
+        interruptDroppedTo = sp + 2 & 0xffff;
+      interruptsPending.clear(sp);
+      if (collecting() && returnSlots.get(sp).contains(INTERRUPT)) {
+        layoutCallSites.add(INTERRUPT);
+        Collection<Integer> interrupted = returnSlots.get(sp + 2 & 0xffff);
+        if (slotsAdded[sp + 2 & 0xffff] != interrupted.size())
+          layoutCallSites.addAll(interrupted);
+        slotsAdded[sp + 2 & 0xffff] = interrupted.size();
+      }
+      Entry entry = entryAtSp();
+      if (collecting() && entry != null && !entry.returnAddress() && entry.pc() != -1) {
+        recordedPops.add(pcValue);
+        pushesTakenByPops.add(entry.pc());
+      }
+      if (entry != null && entry.returnAddress() && entry.pc() != -1 && !returnsPutBack.contains(pcValue) && (!recordedPops.contains(pcValue) || poppedCallSites.containsValue(pcValue)))
+        lastEvent = l -> l.returnAddressPopped(pcValue, entry.value(), entry.pc());
+    }
+
+    public boolean visitingJP(JP jp) {
+      if (jp.getPositionOpcodeReference() instanceof Register register) {
+        int jumpAddress = register.read();
+        int consumedSlot = state.getRegisterSP().read() - 2 & 0xffff;
+        if (consumedReturns.containsKey(consumedSlot) && returningShifted(jp, jumpAddress, consumedReturns.get(consumedSlot))) {
+          consumedReturns.remove(consumedSlot);
+          return true;
+        }
+        addDynamicInvocationData(jumpAddress);
+        Entry caller = entryAtSp();
+        if (collecting() && caller != null && caller.returnAddress() && state.getMemory().read16Bits(Space.address(caller.pc() + 1)) == pcValue)
+          calledThrough.put(caller.pc(), jumpAddress);
+        int sp = state.getRegisterSP().read();
+        if (sp >= 16384) {
+          Entry entry = entries[sp];
+          int top = state.getMemory().read16Bits(sp);
+          if (entry != null && !entry.returnAddress() && Math.abs(top - pcValue) < 20) {
+            lastEvent = l -> l.simulatedCall(pcValue, jumpAddress, getInvocationsSet(pcValue), top);
+            simulatedCallsPcs.add(pcValue);
+            simulatedRets.add(top);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+
+    public void visitingLd(Ld ld) {
+      ImmutableOpcodeReference source = ld.getSource();
+      OpcodeReference target = ld.getTarget();
+      if (source instanceof Register register && register.getName().equals(SP.name()))
+        lastStorePlace = placeOf(target);
+
+      if (target instanceof Register register && register.getName().equals(SP.name())) {
+        int place = placeOf(source);
+        spLoadedFrom = place;
+        int newSpAddress = source.read();
+        int oldSpAddress = register.read();
+        int[] left = place == -1 ? null : leftStacks.remove(place);
+        reentered = left != null && left[3] != -1 ? left : null;
+        boolean saved = lastStorePlace != -1, repointing = saved && place != lastStorePlace;
+        stackLoadedTo = place == -1 ? newSpAddress : -1;
+        leaving = collecting() && repointing ? new int[]{pcValue, lastStorePlace, newSpAddress, -1, -1} : null;
+        lastStorePlace = -1;
+        callSinceLoad = false;
+        if (stackSwitches.containsValue(pcValue)) {
+          switchHomeSp = oldSpAddress;
+          return;
+        }
+        if (distance(oldSpAddress, newSpAddress) > 2000) {
+          if (saved || stackAsRepository.active)
+            usingStackAsRepository(newSpAddress, oldSpAddress);
+          stackResetTo = newSpAddress;
+          returnsDropped = false;
+        } else if (distance(oldSpAddress, newSpAddress) < 200 && !repointing) {
+          droppingReturnAddresses(oldSpAddress, newSpAddress, place);
+        }
+      }
+    }
+
+    private void droppingReturnAddresses(int oldSpAddress, int newSpAddress, int place) {
+      if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
+        recordedResets.add(pcValue);
+      Entry dropped = java.util.stream.IntStream.iterate(oldSpAddress, address -> address < newSpAddress, address -> address + 2).mapToObj(address -> entries[address]).filter(entry -> entry != null && entry.returnAddress() && entry.pc() != -1).reduce((first, last) -> last).orElse(null);
+      if (dropped != null) {
+        stackResetTo = newSpAddress;
+        returnsDropped = true;
+        lastEvent = l -> l.droppingReturnValues(pcValue, newSpAddress, oldSpAddress, dropped);
+      }
+      int interrupt = interruptsPending.nextSetBit(oldSpAddress);
+      if (interrupt != -1 && interrupt < newSpAddress)
+        interruptDroppedTo = newSpAddress;
+    }
+
+    private void usingStackAsRepository(int newSpAddress, int oldSpAddress) {
+      if (!stackAsRepository.active) {
+        stackAsRepository.active = true;
+        stackAsRepository.lastSP = oldSpAddress;
+        lastEvent = l -> l.beginUsingStackAsRepository(pcValue, newSpAddress, oldSpAddress);
+      } else if (distance(newSpAddress, stackAsRepository.lastSP) < 200) {
+        int restoredSP = stackAsRepository.lastSP;
+        lastEvent = l -> l.endUsingStackAsRepository(pcValue, restoredSP, oldSpAddress);
+        stackAsRepository.clear();
+      }
+    }
+
+    public boolean visitingRet(Ret ret) {
+      if (endsAnInterrupt(ret, state.getRegisterSP().read()))
+        return false;
+      if (collecting() && !ret.getCondition().conditionMet(ret))
+        return true;
+      lastStorePlace = -1;
+      if (leaving != null && leaving[3] == -1 && !callSinceLoad && state.getRegisterSP().read() == leaving[2]) {
+        int[] memory = state.getMemory().getData();
+        leaving[3] = pcValue;
+        leaving[4] = memory[leaving[2]] | memory[leaving[2] + 1 & 0xffff] << 8;
+        leftStacks.put(leaving[1], leaving);
+        leaving = null;
+        if (reentered != null)
+          confirmSwitch(reentered);
+        reentered = null;
+      }
+      if (stackSwitches.containsKey(pcValue))
+        return true;
+      Entry entry = entryAtSp();
+      boolean afterStackReset = state.getRegisterSP().read() == stackResetTo, interruptDropped = state.getRegisterSP().read() == interruptDroppedTo, onLoadedStack = state.getRegisterSP().read() == stackLoadedTo;
+      stackResetTo = stackLoadedTo = -1;
+      if (interruptDropped)
+        interruptDroppedTo = -1;
+      Frame closed = frames.get(state.getRegisterSP().read());
+      Integer popped = entry != null && entry.returnAddress() && closed != null && isLive(state.getRegisterSP().read(), closed) ? poppedInside.remove(closed) : null;
+      boolean returning = entry != null && entry.returnAddress();
+      Abandon how = returning && (abandonsInnerCall(state.getRegisterSP().read()) || interruptDropped) ? Abandon.INNER_CALL_PENDING : returning && popped != null ? Abandon.POPPED_RETURN
+          : afterStackReset && !returnsDropped && entry == null && knowsWholeStack ? Abandon.UNKNOWN_STACK : null;
+      if (collecting() && how != null)
+        abandoningRets.put(pcValue, new AbandoningRet(state.getRegisterSP().read(), how, entry == null ? -1 : entry.pc(), how == Abandon.POPPED_RETURN ? popped : -1));
+      if (collecting() && interruptDropped)
+        Arrays.stream(entries, state.getRegisterSP().read(), 0x10000).filter(pending -> pending != null && pending.returnAddress() && pending.pc() >= 0).map(Entry::pc).forEach(site -> {
+          callsLeftWithoutFrame.add(site);
+          layoutCallSites.add(site);
+        });
+      if (entry == null && knowsWholeStack && (afterStackReset || collecting() && onLoadedStack))
+        jumpingUsingRet(ret, state.getMemory().read16Bits(state.getRegisterSP().read()), null);
+      else if (entry == null)
+        lastEvent = l -> l.returningToUnknownAddress(pcValue);
+      else if (!entry.returnAddress() && !simulatedRets.contains(entry.value()))
+        jumpingUsingRet(ret, entry.value(), consumedReturns.get(state.getRegisterSP().read()));
+      return true;
+    }
+  };
 
   private void jumpingUsingRet(Ret ret, int target, Entry consumedReturn) {
     if (consumedReturn != null && returningShifted(ret, target, consumedReturn))
@@ -496,74 +494,73 @@ public class StackAnalyzer implements java.io.Serializable {
     return Math.abs(oldSpAddress - newSpAddress);
   }
 
-  public void afterExecution(Instruction instruction) {
-    instruction.accept(new InstructionVisitor<>() {
-      public boolean visitingCall(Call call) {
-        if (call.getNextPC() != -1)
-          remember(true);
-        return true;
-      }
+  private final transient InstructionVisitor<Void> after = new InstructionVisitor<>() {
+    public boolean visitingCall(Call call) {
+      if (call.getNextPC() != -1)
+        remember(true);
+      return true;
+    }
 
-      public void visitPush(Push push) {
+    public void visitPush(Push push) {
+      remember(false);
+    }
+
+    public void visitingLd(Ld ld) {
+      if (lastStorePlace != -1 && ld.getSource() instanceof Register register && register.getName().equals(SP.name()))
+        dependsOnDepth(lastStorePlace, enclosingFrame(register.read()));
+    }
+
+    public void visitEx(Ex ex) {
+      if (!(ex.getTarget() instanceof Register))
+        remember(false);
+    }
+
+    public boolean visitingRet(Ret ret) {
+      int nextPC = ret.getNextPC();
+      if (nextPC != -1)
+        lastPoppedReturn = poppedBeforeInterrupt.remove(poppedSlot());
+      interruptsPending.clear(poppedSlot());
+      if (endsAnInterrupt(ret, poppedSlot()) || nextPC == -1 || stackSwitches.containsKey(pcValue))
+        return false;
+      Entry consumedReturn = consumedReturns.get(poppedSlot());
+      Entry entry = entries[poppedSlot()];
+      entries[poppedSlot()] = null;
+      if (entry != null && entry.returnAddress()) {
+        tookReturn(entry, nextPC);
+        lastReturn = new PoppedReturn(poppedSlot(), entry, pcValue, pushedBackBefore(entry));
+        lastReturn.pushedBackBefore().run();
+        if (collecting() && callContinuations.containsKey(entry.pc()))
+          jumpTableAt(entry.pc());
+      }
+      if (entry != null && !entry.returnAddress()) {
+        if (entry.pc() != -1 && (collecting() || !learnedFromRecording))
+          dataConsumedBy.put(pcValue, entry.pc());
+        consumedReturns.remove(poppedSlot());
+        if (!simulatedRets.contains(nextPC))
+          jumpingUsingRet(ret, nextPC, consumedReturn);
+      }
+      return true;
+    }
+
+    public void visitingPop(Pop pop) {
+      takeReturn(poppedSlot());
+    }
+
+    /** Stepping SP back onto the return the last RET took, still in memory, leaves it on top for the code jumped back into, whose RET takes it (Movie FEAE DEC SP; DEC SP; JP NC,FAFC): a push of that word, and the call that left it there pushes it in Java. */
+    public void visitingDec16(Dec16 dec16) {
+      int sp = state.getRegisterSP().read();
+      if (lastReturn != null && lastReturn.slot() == sp && lastReturn.entry().value() == state.getMemory().read16Bits(sp) && dec16.getTarget() instanceof Register register && register.getName().equals(SP.name())) {
+        if (collecting())
+          layoutCallSites.add(lastReturn.entry().pc());
+        lastReturn = null;
         remember(false);
       }
+    }
 
-      public void visitingLd(Ld ld) {
-        if (lastStorePlace != -1 && ld.getSource() instanceof Register register && register.getName().equals(SP.name()))
-          dependsOnDepth(lastStorePlace, enclosingFrame(register.read()));
-      }
-
-      public void visitEx(Ex ex) {
-        if (!(ex.getTarget() instanceof Register))
-          remember(false);
-      }
-
-      public boolean visitingRet(Ret ret) {
-        int nextPC = ret.getNextPC();
-        if (nextPC != -1)
-          lastPoppedReturn = poppedBeforeInterrupt.remove(poppedSlot());
-        interruptsPending.clear(poppedSlot());
-        if (endsAnInterrupt(ret, poppedSlot()) || nextPC == -1 || stackSwitches.containsKey(pcValue))
-          return false;
-        Entry consumedReturn = consumedReturns.get(poppedSlot());
-        Entry entry = entries.remove(poppedSlot());
-        if (entry != null && entry.returnAddress()) {
-          tookReturn(entry, nextPC);
-          lastReturn = new PoppedReturn(poppedSlot(), entry, pcValue, pushedBackBefore(entry));
-          lastReturn.pushedBackBefore().run();
-          if (collecting() && callContinuations.containsKey(entry.pc()))
-            jumpTableAt(entry.pc());
-        }
-        if (entry != null && !entry.returnAddress()) {
-          if (entry.pc() != -1 && (collecting() || !learnedFromRecording))
-            dataConsumedBy.put(pcValue, entry.pc());
-          consumedReturns.remove(poppedSlot());
-          if (!simulatedRets.contains(nextPC))
-            jumpingUsingRet(ret, nextPC, consumedReturn);
-        }
-        return true;
-      }
-
-      public void visitingPop(Pop pop) {
-        takeReturn(poppedSlot());
-      }
-
-      /** Stepping SP back onto the return the last RET took, still in memory, leaves it on top for the code jumped back into, whose RET takes it (Movie FEAE DEC SP; DEC SP; JP NC,FAFC): a push of that word, and the call that left it there pushes it in Java. */
-      public void visitingDec16(Dec16 dec16) {
-        int sp = state.getRegisterSP().read();
-        if (lastReturn != null && lastReturn.slot() == sp && lastReturn.entry().value() == state.getMemory().read16Bits(sp) && dec16.getTarget() instanceof Register register && register.getName().equals(SP.name())) {
-          if (collecting())
-            layoutCallSites.add(lastReturn.entry().pc());
-          lastReturn = null;
-          remember(false);
-        }
-      }
-
-      private int poppedSlot() {
-        return state.getRegisterSP().read() - 2 & 0xFFFF;
-      }
-    });
-  }
+    private int poppedSlot() {
+      return state.getRegisterSP().read() - 2 & 0xFFFF;
+    }
+  };
 
   /** A RET took a return: the call that pushed it, and where it went when the word was on the stack the recording started with. */
   private void tookReturn(Entry entry, int target) {
@@ -574,7 +571,8 @@ public class StackAnalyzer implements java.io.Serializable {
 
   /** A POP, or an exchange with the top (Movie F74A EX (SP),IX), takes the word at the slot. */
   private void takeReturn(int slot) {
-    Entry entry = entries.remove(slot);
+    Entry entry = entries[slot];
+    entries[slot] = null;
     if (entry != null && entry.returnAddress()) {
       consumedReturns.put(slot, entry);
       lastPoppedReturn = new PoppedReturn(slot, entry, pcValue, pushedBackBefore(entry));
@@ -590,7 +588,7 @@ public class StackAnalyzer implements java.io.Serializable {
     callSinceLoad |= returnAddress;
     int sp = state.getRegisterSP().read();
     Entry entry = new Entry(state.getMemory().read16Bits(sp), state.getPc().read(), returnAddress);
-    entries.put(sp, returnAddress ? entry : returnPutBack(entry, sp));
+    entries[sp] = returnAddress ? entry : returnPutBack(entry, sp);
     if (returnAddress && collecting())
       returnSlots.put(sp, entry.pc());
     if (!returnAddress)
@@ -622,7 +620,7 @@ public class StackAnalyzer implements java.io.Serializable {
 
   /** RETN and RETI go back to what an interrupt interrupted, which is no return of a call, unless a call's return is what they find: a handler that restores the stack of the call it ends (Bomb Jack C46A LD SP,(F800); RETI). */
   private boolean endsAnInterrupt(Ret ret, int slot) {
-    Entry found = entries.get(slot);
+    Entry found = entries[slot];
     return ret instanceof RetN && (found == null || !found.returnAddress() || found.pc() == -1);
   }
 
@@ -640,7 +638,7 @@ public class StackAnalyzer implements java.io.Serializable {
   }
 
   private boolean isLive(int slot, Frame frame) {
-    Entry entry = entries.get(slot);
+    Entry entry = entries[slot];
     return entry != null && entry.returnAddress() && entry.pc() == frame.callSite();
   }
 
@@ -652,7 +650,7 @@ public class StackAnalyzer implements java.io.Serializable {
 
   private void dependsOnDepth(int slot, Frame enclosing) {
     if (collecting() && !stackAsRepository.active && enclosing != null)
-      depthDependentSlots.put(slot, enclosing);
+      depthDependentSlots[slot] = enclosing;
   }
 
   public boolean returnPoppedBelow(int sp) {
@@ -675,7 +673,9 @@ public class StackAnalyzer implements java.io.Serializable {
     simulatedRets.clear();
     frames.clear();
     poppedInside.clear();
-    depthDependentSlots.clear();
+    Arrays.fill(depthDependentSlots, null);
+    Arrays.fill(slotsAdded, 0);
+    Arrays.fill(lastTopAt, -1);
     stackWritten.clear();
     lowestObservedStackSlot = 0x10000;
     learnedFromRecording = false;
@@ -729,7 +729,7 @@ public class StackAnalyzer implements java.io.Serializable {
       }
 
       public void afterExecution(Instruction instruction) {
-        StackAnalyzer.this.afterExecution(instruction);
+        instruction.accept(after);
       }
     });
   }

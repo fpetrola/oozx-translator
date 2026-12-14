@@ -1,10 +1,10 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 12 (12a, 12b, 12c)
-- **Plan Phases**: 2 de 14 (fase 1)
-- **Last Action**: fase 11 medida (`despacho-minimo/reescrito-y-bucles.md`): 137 casos de M1 que nada puede alcanzar; CALL de código reescrito con versiones que siguen en M3; 103 regiones irreducibles (76 son el bucle principal).
-- **Next Action**: 12a: sacar los casos de M1 que nada puede alcanzar.
-- **Verificación del arreglo** (`runs/dm-f1-fix`, 22:45): pasan los 8 juegos. Las 9 clases, JSW incluido, son idénticas byte a byte a las de la base, y las líneas `ENTRY`/`CUT`/`LOOP`/`RT` también. El arreglo no cambia nada en estos juegos: el caso solo aparece con las partes más angostas de la fase 1.
+- **Current Phase**: fase 13, cierre (corrida final de los 32 juegos → parada 5)
+- **Plan Phases**: 13 de 14 (0 a 12 commiteadas; 13: limpieza y Rainbow Islands commiteadas)
+- **Last Action**: 12e (`3624255`) y el arreglo de Rainbow Islands (`9716c08`) commiteados (2026-12-13). Mientras tanto, el plan de velocidad (`velocidad-traduccion-status.md`) tiene las fases 1 a 3 hechas.
+- **Next Action**: terminar la fase 4 de velocidad; después, la corrida final de los 32 juegos, la tabla de cierre y la parada 5.
+- **Verificación del arreglo de la fase 1** (`runs/dm-f1-fix`): pasan los 8 juegos; clases idénticas byte a byte a la base.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
 
@@ -91,6 +91,9 @@
 
 - **12d commiteada (2026-12-12):** arranque, interrupciones grabadas y continuación de un `LD SP` que tira la pila se llaman directo (`start`/`interruptTo` comparan `pagedCopy`, con respaldo `goOnFrom`/`jump`). M3 baja en 12 de 14 juegos (Emlyn 27→23, Renegade 128 62→57, Bomb Jack 11→8). Tres revisiones; se sacaron dos caminos sin test (el respaldo de `unwindTo` vuelve a dar error, y la protección de un `LD SP` emulado queda pendiente). La partición de Turbo depende del orden de exploración (HashSet): pendiente ordenarlo.
 
+
+### 13, 12e y Rainbow Islands (2026-12-12 y 13)
+
 - **13, limpieza commiteada (2026-12-12):** −298 líneas de runtime que nada llama (accesos viejos a registros, `getMem`, `getR`/`setR`, constructores de `MiniZX`, `SyncSpectrumApplication`, `SyncChecker`). Clases idénticas, 12 juegos iguales. Quedan vivos: `isOwnAddress`/`ownAddress`/`StackException` (los llama el catálogo, se van con el plan de la fuente) y `runJumps` más las partes de varias salidas (decisión I: ningún juego de los 32 las produce, pero el último recurso de "Code limit" sí puede; se decide en la parada 5). El overlay `nightly/patches/dm-f10-measure` copia versiones viejas de `MiniZX`/`SpectrumApplication`: queda obsoleto.
 
 - **12e nueva (2026-12-12, pedida por el usuario):** encadenar la pila inicial en el arranque. Las direcciones de retorno de la pila con la que empieza la grabación (Emlyn `FE5B`, `FD37`; Sir Fred `5D01`, `E799`; Manic Miner `8636`) dejan de ser casos de `runTranslated`: el runtime las entra por un método generado, como 12d con arranque e interrupciones. La corrida final de los 32 (`dm-close`) sigue sobre `cc849f4`; 12e se verifica aparte en los 12 juegos.
@@ -102,6 +105,16 @@
 - **12e commiteada** (2026-12-13): `init()` lee SP±18 y corre en `from`; 12e usa sus entradas `-1` (sin mapa paralelo), solo en la grabación. dm-f12e-init: clases idénticas a dm-f13. dm-f12e2: 12 juegos con los cuadros de siempre; salen 18 casos en 9 juegos (Sir Fred `5D01` incluido; Turbo `E615` y Skool `6791` siguen). Neto código +2, tests +71. Siguiente: arreglo de Rainbow Islands.
 
 - **Rainbow Islands arreglado** (2026-12-13): las copias de regiones reescritas se llevan los destinos grabados de sus `JP (HL)`/`RET` (`carryRecordedTargets`, un solo dueño con las copias por banco). dm-ri: Rainbow Islands llega a 136288 (M3 50); los otros 12 + JSW + Bomb Jack idénticos byte a byte a dm-f12e2. Neto código +5, test +11. Fase 2 de velocidad commiteada antes. Siguiente: fases 3 y 4 de velocidad, después los 32 y la parada 5.
+
+### 12b commiteada (2026-12-11)
+- Arreglo de la revisión: la cláusula de saltos por registro mantiene `contains` para los sitios SIMULATED_CALL. Sin test en rojo: ningún programa chico llega al caso; queda como protección. Pendiente aparte (misma familia que el bug de HEAD): `$8100` reenvía la continuación 814B a la parte `$8101`, que no la despacha.
+- Clases idénticas byte a byte a dm-f12b2 (runs/dm-f12b3-check). Neto: código 0, tests +57.
+
+### 12c commiteada (2026-12-12)
+- Un sitio mutante que corrió con un solo contenido lo toma como versión (`CodeVersions.patched` sobre `mutant()`), salvo si toca una región de bloque. HoH deja de entrar 503.458 veces al emulador, Sir Fred 24; M3 Sir Fred 64→63 (`7325`).
+- Revisión: aprobada; agregados: tests del respaldo (sitio reescrito después de la grabación), guarda de regiones de bloque, y la rama CALL de `executeMutantCode` sigue con `goOnFrom` en vez de tirar en `untranslated`.
+- Batman The Movie no traduce ni con ni sin 12c (`Code limit reached` en `$D207`; antes NPE en `addressAfter`): pendiente aparte. Zynaps dio una clase distinta una vez (orden de partes en 85AD–85C9) y al retraducir salió idéntica: no determinismo conocido.
+- Neto: código +3, tests +28.
 
 ## Tabla de estado
 
@@ -120,15 +133,4 @@
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
 | 12 | Lo que salga de la parada 4 | ✅ 12a–12e aprobadas y commiteadas |
-| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Limpieza commiteada; corrida final de los 32 |
-
-
-### 12b commiteada (2026-12-11)
-- Arreglo de la revisión: la cláusula de saltos por registro mantiene `contains` para los sitios SIMULATED_CALL. Sin test en rojo: ningún programa chico llega al caso; queda como protección. Pendiente aparte (misma familia que el bug de HEAD): `$8100` reenvía la continuación 814B a la parte `$8101`, que no la despacha.
-- Clases idénticas byte a byte a dm-f12b2 (runs/dm-f12b3-check). Neto: código 0, tests +57.
-
-### 12c commiteada (2026-12-12)
-- Un sitio mutante que corrió con un solo contenido lo toma como versión (`CodeVersions.patched` sobre `mutant()`), salvo si toca una región de bloque. HoH deja de entrar 503.458 veces al emulador, Sir Fred 24; M3 Sir Fred 64→63 (`7325`).
-- Revisión: aprobada; agregados: tests del respaldo (sitio reescrito después de la grabación), guarda de regiones de bloque, y la rama CALL de `executeMutantCode` sigue con `goOnFrom` en vez de tirar en `untranslated`.
-- Batman The Movie no traduce ni con ni sin 12c (`Code limit reached` en `$D207`; antes NPE en `addressAfter`): pendiente aparte. Zynaps dio una clase distinta una vez (orden de partes en 85AD–85C9) y al retraducir salió idéntica: no determinismo conocido.
-- Neto: código +3, tests +28.
+| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Limpieza y Rainbow Islands commiteadas; falta la corrida final de los 32 |

@@ -92,10 +92,6 @@ public class RemoteZ80Translator {
     return emulate(realCodeBytecodeCreationBase, new EmulatedMiniZX(url, 1, false, emulateUntil, false, realCodeBytecodeCreationBase.getStackAnalyzer()));
   }
 
-  public static String emulateRecording(RealCodeBytecodeCreationBase realCodeBytecodeCreationBase, String rzxFile, int frames) {
-    return emulate(realCodeBytecodeCreationBase, EmulatedMiniZX.ofRecording(rzxFile, frames, realCodeBytecodeCreationBase.getStackAnalyzer()));
-  }
-
   /** What ran above C000 while a bank other than the starting one was paged there: its instructions, the bytes they changed between runs, and the bank at the end. */
   public record BankedCode(Map<Integer, int[]> instructions, Set<Integer> modified, int[] contents) implements java.io.Serializable {
   }
@@ -166,7 +162,7 @@ public class RemoteZ80Translator {
           a.modified().addAll(b.modified());
           return new BankedCode(a.instructions(), a.modified(), b.contents());
         }));
-        footprint.codeBytes.forEach((address, bytes) -> recordVersion(codeBytes, versions, address, bytes));
+        footprint.codeBytes.forEach((address, bytes) -> recordVersion(codeBytes, versions, address, bytes, 0, bytes.length));
         versions.addAll(footprint.versions);
         footprint.explored.forEach(explored::putIfAbsent);
         externalEntries.addAll(footprint.externalEntries);
@@ -266,7 +262,7 @@ public class RemoteZ80Translator {
     Map<Integer, int[]> explored = new HashMap<>();
     Forks forks = new Forks(codeBytes, new HashSet<>(), explored, new HashMap<>(), new HashSet<>());
     ConditionalInstruction<?>[] pending = {null};
-    int[] pendingAddress = {-1}, previousAt = {-1}, startingBank = {-1};
+    int[] pendingSite = {-1}, pendingNext = {-1}, previousAt = {-1}, startingBank = {-1};
     Set<Integer> patched = new HashSet<>(), romEntries = new HashSet<>(), interruptHandlers = new HashSet<>();
     Map<Integer, BankedCode> bankedCode = new HashMap<>();
     Instruction[] previous = {null};
@@ -279,36 +275,32 @@ public class RemoteZ80Translator {
         if (!started[0])
           return;
         if (pending[0] != null)
-          forks.exploreUntakenBranch(emulator[0].ooz80, pending[0], pendingAddress[0], address, forked, BRANCH_BUDGET);
+          forks.exploreUntakenBranch(emulator[0].ooz80, pending[0], pendingSite[0], address, forked, BRANCH_BUDGET);
         int[] memory = emulator[0].ooz80.getState().getMemory().getData();
         MemoryBanks banks = ((MockedMemory) emulator[0].ooz80.getState().getMemory()).banks;
         if (starting && banks != null)
           startingBank[0] = banks.bank();
-        int[] bytes = new int[instruction.getLength()];
-        for (int i = 0; i < bytes.length; i++)
-          bytes[i] = memory[address + i & 0xffff];
         if (address < 0x4000 && (previousAt[0] >= 0x4000 && !(previous[0] instanceof Ret) || previous[0] instanceof JP jump && jump.getPositionOpcodeReference() instanceof Register))
           romEntries.add(address);
         previous[0] = instruction;
         previousAt[0] = address;
         if (address >= MemoryBanks.WINDOW && banks != null && banks.bank() != startingBank[0]) {
           BankedCode banked = bankedCode.computeIfAbsent(banks.bank(), bank -> new BankedCode(new HashMap<>(), new HashSet<>(), null));
-          int[] seen = banked.instructions().putIfAbsent(address, bytes);
-          for (int i = 0; seen != null && i < bytes.length; i++)
-            if (seen[i] != bytes[i])
+          int[] seen = banked.instructions().putIfAbsent(address, bytesAt(memory, address, instruction.getLength()));
+          for (int i = 0; seen != null && i < instruction.getLength(); i++)
+            if (seen[i] != memory[address + i & 0xffff])
               banked.modified().add(address + i);
           pending[0] = null;
-          pendingAddress[0] = -1;
+          pendingNext[0] = -1;
           return;
         }
-        if (pendingAddress[0] != -1 && address != (pendingAddress[0] + codeBytes.get(pendingAddress[0]).length & 0xffff))
+        if (pendingNext[0] != -1 && address != pendingNext[0])
           forks.landings().add(address);
-        boolean conditional = isUntakenBranchCandidate(instruction);
-        pending[0] = conditional ? (ConditionalInstruction<?>) instruction : null;
-        pendingAddress[0] = address;
+        pending[0] = isUntakenBranchCandidate(instruction) ? (ConditionalInstruction<?>) instruction : null;
+        pendingSite[0] = address;
         for (int slot = emulator[0].ooz80.getState().getRegisterSP().read(); starting && slot < 0x10000 - 1 && externalEntries.size() < 10; slot += 2)
           externalEntries.add(memory[slot] | memory[slot + 1] << 8);
-        recordVersion(codeBytes, versions, address, bytes);
+        pendingNext[0] = address + recordVersion(codeBytes, versions, address, memory, address, instruction.getLength()) & 0xffff;
         patched.addAll(versions.fixedStoreTargets(address, instruction, memory));
       }
 
@@ -350,11 +342,19 @@ public class RemoteZ80Translator {
     runs.stream().filter(run -> run.stream().allMatch(address -> Arrays.equals(instructions.get(address), codeBytes.get(address)))).forEach(run -> run.forEach(instructions::remove));
   }
 
-  private static int[] recordVersion(Map<Integer, int[]> codeBytes, CodeVersions versions, int address, int[] bytes) {
-    int[] seen = codeBytes.putIfAbsent(address, bytes);
-    if (seen != null && !Arrays.equals(seen, bytes))
-      versions.record(address, seen, bytes);
-    return seen;
+  /** The code at the address is the length bytes of source from there on: its first version, or another one when they differ from it; the length of the first version. */
+  private static int recordVersion(Map<Integer, int[]> codeBytes, CodeVersions versions, int address, int[] source, int from, int length) {
+    int[] seen = codeBytes.get(address);
+    if (seen == null || from + length > source.length || !Arrays.equals(seen, 0, seen.length, source, from, from + length)) {
+      int[] bytes = bytesAt(source, from, length);
+      if (codeBytes.putIfAbsent(address, bytes) != null && !Arrays.equals(seen, bytes))
+        versions.record(address, seen, bytes);
+    }
+    return seen == null ? length : seen.length;
+  }
+
+  private static int[] bytesAt(int[] source, int from, int length) {
+    return java.util.stream.IntStream.range(0, length).map(i -> source[from + i & 0xffff]).toArray();
   }
 
   public static BiFunction<Integer, int[], Instruction> decoder() {
