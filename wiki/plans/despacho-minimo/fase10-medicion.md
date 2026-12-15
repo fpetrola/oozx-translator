@@ -156,3 +156,16 @@ reescrito como salto calculado" de la fase 12.
   `translate4-<juego>.log` (`RT dirección owner= from=…`, `EE dirección tipo`), `battery4.log` (lo mismo por test),
   `metrics/<juego>.txt` (M3, M2).
 - Sonda y scripts: `nightly/patches/dm-f10-measure/` (`src/`, `analyze2.py`, `rules3.py`).
+
+## Segunda medición: qué casos se usan después de 12e (2026-12-15)
+
+Clases de `runs/dm-final2` (`5ea2509`), contador en `runTranslated` por fuera del repo (`nightly/runs/rt-usage`). Los tres juegos llegan al final de su grabación.
+
+| juego | casos | usados | entradas |
+|---|---|---|---|
+| Emlyn | 21 | 0 | — |
+| Sir Fred | 59 | 1 | `E781` 1 (`returnTo`) |
+| Skool Daze | 114 | 3 | `67BC` 1512, `6AD7` 1016, `FA6A` 1 |
+
+- En Skool Daze, `6779` llega 1016 veces por `returnTo` sin caso: se emula hasta `67BC`.
+- Límite: solo prueba que la grabación no usa los demás. Sin caso, `goOnFrom` emula hasta encontrar uno o un RET, pero `jump` tira `no translated routine`.
