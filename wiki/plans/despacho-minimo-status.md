@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 13, cierre (corrida final `runs/dm-final2`, 2026-12-15)
-- **Plan Phases**: 13 de 14 (0 a 12 commiteadas; 13: limpieza y Rainbow Islands commiteadas)
-- **Last Action**: regresiones de Dizzy y Movie arregladas, revisadas (APPROVED) y commiteadas; batería 417, 15 juegos bien en `runs/rg-fix6b`. El resultado reemplaza lo que dice "Pausa (2026-12-14)" sobre arreglos sin commitear.
-- **Next Action**: cuando termine `runs/dm-final2`, tabla de cierre contra la fase 0 y parada 5.
+- **Current Phase**: terminado; parada 5, espera decisiones del usuario (2026-12-15)
+- **Plan Phases**: 14 de 14 (0 a 13)
+- **Last Action**: corrida final `runs/dm-final2` sobre `5ea2509` y tabla de cierre (`despacho-minimo/cierre-final.md`).
+- **Next Action**: decidir los puntos de "Parada 5".
 - **Verificación del arreglo de la fase 1** (`runs/dm-f1-fix`): pasan los 8 juegos; clases idénticas byte a byte a la base.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -132,6 +132,16 @@
 4. Parada 5 con los pendientes anotados.
 5. `despacho-minimo-complete.md`.
 
+## Parada 5 (2026-12-15)
+
+1. Decisión I: borrar o no `runJumps` y las partes de varias salidas.
+2. 8d y las entradas de la ROM: sacar los casos conservadores que quedan en `runTranslated`.
+3. Los juegos que no pasan: Saboteur 2 (`StackOverflowError`), Batman (límite de código), Avalon (no termina de traducir), Rebelstar (175), Ant Attack (0).
+4. Concentraciones de M1: Skool Daze `$7DEA` 69, Ant Attack `$2D28` 46, Sir Fred `$9F25` 31, Saboteur 2 `$88A8` 30.
+5. Limpiezas: cadena muerta de `ExecutionTracker`; unificar la lectura de la pila inicial de `init()` y `RemoteZ80Translator`; generalizar `enteredByTheRunTime`; recálculo de destinos de salto (`callSitesByTarget`).
+6. Otros: Sir Fred E781, orden de exploración por HashSet, guarda de LD SP emulado, continuación $8100, fase 3c de velocidad.
+7. Plan de la fuente: 204 regiones irreducibles como entrada.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -149,4 +159,4 @@
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
 | 12 | Lo que salga de la parada 4 | ✅ 12a–12e aprobadas y commiteadas |
-| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Arreglos de Dizzy y Movie commiteados; en curso la corrida final de los 32 (`dm-final2`) |
+| 13 | Limpieza del runtime y cierre (→ parada 5) | ✅ Corrida final y tabla de cierre hechas; parada 5 |
