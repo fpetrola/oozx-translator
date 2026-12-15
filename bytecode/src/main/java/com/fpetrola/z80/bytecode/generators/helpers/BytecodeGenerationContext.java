@@ -97,22 +97,18 @@ public class BytecodeGenerationContext {
     return targets;
   }
 
-  /** Where the run time enters translated code by address (runTranslated): its own entries, where code the emulator runs calls (where it jumps, the site goes on itself; the recorded versions of a site call on site), what follows virtual pops and dropped returns, and the landings of the routines it enters or leaves calls without a frame in, the only ones no live frame may be left to catch. */
+  /** Where the run time enters translated code by address (runTranslated), because no translated frame is left to go on there: its own entries, where code the emulator runs calls (where it jumps, the site goes on itself; the recorded versions of a site call on site), the returns of calls left without a frame or taken by the routine a stack reset goes on at, and what follows a POP of a return pushed before the recording. */
   public java.util.Set<Integer> enteredByAddress() {
     if (enteredByAddress == null) {
       com.fpetrola.z80.transformations.StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-      java.util.Set<com.fpetrola.z80.routines.Routine> outermost = java.util.stream.Stream.of(routineManager.runTimeEntries, routineManager.starts, routineManager.interruptHandlers, routineManager.resumptions, routineManager.startingStackReturns, stackAnalyzer.callsLeftWithoutFrame).flatMap(java.util.Collection::stream).map(routineManager::findRoutineAt).filter(java.util.Objects::nonNull).map(routineManager::topParent).collect(java.util.stream.Collectors.toSet());
       enteredByAddress = new java.util.HashSet<>(routineManager.runTimeEntries);
       emulatedSites().filter(site -> stackAnalyzer.codeVersions.instructionVersions(site).isEmpty()).map(routineManager::getInstructionAt).forEach(instruction -> instruction.accept(new com.fpetrola.z80.base.InstructionVisitor<>() {
         public boolean visitingCall(com.fpetrola.z80.instructions.impl.Call call) {
           return enteredByAddress.add(call.getJumpAddress());
         }
       }));
-      routineManager.getRoutines().forEach(routine -> {
-        if (outermost.contains(routineManager.topParent(routine)))
-          enteredByAddress.addAll(routineManager.landingsOf(routine, stackAnalyzer, ancestorJumps()));
-        java.util.stream.Stream.concat(routine.getReturnPointsDropped().values().stream(), routine.getVirtualPop().values().stream().map(routineManager::addressAfter)).filter(at -> !routineManager.resumptions.contains(at)).forEach(enteredByAddress::add);
-      });
+      java.util.stream.Stream<Integer> returnedToAfterAReset = stackAnalyzer.returnsConsumedBy.entries().stream().filter(e -> routineManager.findRoutineAt(e.getKey()) != null && routineManager.resumptions.contains(routineManager.findRoutineAt(e.getKey()).getEntryPoint())).map(Map.Entry::getValue);
+      java.util.stream.Stream.of(stackAnalyzer.callsLeftWithoutFrame.stream(), stackAnalyzer.startingStackPops.stream(), returnedToAfterAReset).flatMap(sites -> sites).filter(site -> routineManager.getInstructionAt(site) != null).map(routineManager::addressAfter).forEach(enteredByAddress::add);
     }
     return enteredByAddress;
   }

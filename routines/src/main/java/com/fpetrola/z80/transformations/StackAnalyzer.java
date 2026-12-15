@@ -62,7 +62,7 @@ public class StackAnalyzer implements java.io.Serializable {
   public final MultiValuedMap<Integer, Integer> returnsConsumedBy = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> pushedValues = new HashSetValuedHashMap<>();
   public final MultiValuedMap<Integer, Integer> calledThrough = new HashSetValuedHashMap<>();
-  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), recordedResets = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>(), startingStackReturns = new HashSet<>();
+  public final Set<Integer> jumpTableSites = new HashSet<>(), recordedPops = new HashSet<>(), recordedResets = new HashSet<>(), pushesTakenByPops = new HashSet<>(), returnsPutBack = new HashSet<>(), startingStackReturns = new HashSet<>(), startingStackPops = new HashSet<>();
   /** The PUSH that put a return back, with that return: the exploration takes the push of that word for that return even when it got there without the POP. */
   public final Map<Integer, Entry> pushesPuttingBack = new HashMap<>();
   /** What records a return pushed back, still on the stack, as put back: a RET that returns through it runs it. */
@@ -585,6 +585,8 @@ public class StackAnalyzer implements java.io.Serializable {
       lastPoppedReturn = new PoppedReturn(slot, entry, pcValue, pushedBackBefore(entry));
       if (entry.pc() != -1)
         poppedCallSites.put(entry.pc(), pcValue);
+      else if (source == Source.RECORDING)
+        startingStackPops.add(pcValue);
       Frame popped = frames.get(slot);
       if (popped != null && popped.enclosing() != null && popped.callSite() == entry.pc())
         poppedInside.put(popped.enclosing(), entry.pc());
@@ -677,7 +679,7 @@ public class StackAnalyzer implements java.io.Serializable {
     lastStorePlace = -1;
     callContinuations.clear();
     java.util.stream.Stream.of(shiftedReturns, dataConsumedBy, dataOnTopAt, poppedCallSites, returnsConsumedBy, pushedValues, calledThrough, returnSlots, abandoningRets).forEach(MultiValuedMap::clear);
-    java.util.stream.Stream.of(jumpTableSites, returnsPutBack, pushesTakenByPops, recordedResets, raisesAnotherStack, recordedPops, startingStackReturns, layoutCallSites, callsLeftWithoutFrame).forEach(Set::clear);
+    java.util.stream.Stream.of(jumpTableSites, returnsPutBack, pushesTakenByPops, recordedResets, raisesAnotherStack, recordedPops, startingStackReturns, startingStackPops, layoutCallSites, callsLeftWithoutFrame).forEach(Set::clear);
     pushesPuttingBack.clear();
     jumpingFar.clear();
     poppedBeforeInterrupt.clear();
@@ -702,6 +704,7 @@ public class StackAnalyzer implements java.io.Serializable {
     recorded.shiftedReturns.entries().forEach(e -> learnContinuation(e.getKey(), e.getValue(), recorded.callContinuations.get(e.getValue())));
     recordedPops.addAll(recorded.recordedPops);
     startingStackReturns.addAll(recorded.startingStackReturns);
+    startingStackPops.addAll(recorded.startingStackPops);
     recorded.recordedResets.stream().filter(reset -> !codeVersions.isVersioned(reset)).forEach(recordedResets::add);
     raisesAnotherStack.addAll(recorded.raisesAnotherStack);
     recordedResets.removeAll(raisesAnotherStack);

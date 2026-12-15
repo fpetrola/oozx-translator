@@ -142,6 +142,12 @@
 6. Otros: Sir Fred E781, orden de exploración por HashSet, guarda de LD SP emulado, continuación $8100, fase 3c de velocidad.
 7. Plan de la fuente: 204 regiones irreducibles como entrada.
 
+### Después de la parada 5 (2026-12-15, pedido por el usuario)
+
+- **Contador de emulación fijo en `Lockstep`** (herramientas de `nightly`, fuera de git): cada corrida dice cuántas instrucciones ejecutó el emulador, y `EMULATED MORE` cuenta como fallo. Los 27 juegos que llegan al final corren traducidos: solo emulan algo Rainbow Islands (0,03 %), Turbo Esprit (487 instrucciones) y Skool Daze (1016 en `6779`, que no emulaba en la fase 0: pendiente).
+- **Paso 1, casos de `runTranslated` sin uso: hecho.** Quedan solo las direcciones donde ya no hay un marco traducido que siga. 30 juegos (`dm-final2` → `rt-min5`): casos 714 → 281, `isNextPC` 509 → 355, `setNextAddress` 672 → 435. Emlyn 21 → 1 casos y 25 → 11 `isNextPC`. Mismos frames, nada emulado de más, batería 420, neto de producción −4. El usuario eligió devolver los 97 destinos de datos a los que llega `jump`. Detalle en `despacho-minimo/fase10-medicion.md`.
+- **Paso 2, en curso:** si a un método se entra por un solo punto, ese punto es su principio (Emlyn `$9BBF` → 9B23, `$BA29` → 93CB).
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |

@@ -149,10 +149,11 @@ public class RoutineManager {
    * pushed, and where a stack reset that drops frames goes on, which no caller may be left to catch: it unwinds wherever it is reached.
    */
   public void planEntries(StackAnalyzer stackAnalyzer) {
+    enteredByTheRunTime(unexplored.stream().filter(site -> !stackAnalyzer.codeVersions.inBlock(site) && isReachedByNoCode(site)).toList());
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> stackAnalyzer.dynamicInvocation.get(e.getKey()).forEach(target -> jumpsOutsideTheFlow.put(target, e.getKey())));
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> e.getValue().how() == StackAnalyzer.Abandon.UNKNOWN_STACK).forEach(e -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     externalEntries.addAll(stackAnalyzer.calledThrough.values());
-    stackAnalyzer.shiftedReturns.keySet().forEach(ret -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(ret)));
+    stackAnalyzer.shiftedReturns.keySet().forEach(site -> Stream.of(externalEntries, instructions.get(site) instanceof Ret ? runTimeEntries : externalEntries).forEach(entries -> entries.addAll(stackAnalyzer.dynamicInvocation.get(site))));
     stackAnalyzer.stackSwitches.keySet().forEach(ret -> runTimeEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));
     stackAnalyzer.callContinuations.entrySet().stream().filter(e -> findRoutineAt(e.getKey()) != findRoutineAt(e.getValue())).forEach(e -> externalEntries.add(e.getValue()));
     stackAnalyzer.codeVersions.successors().entries().forEach(e -> jumpsOutsideTheFlow.put(e.getValue(), e.getKey()));
@@ -254,6 +255,8 @@ public class RoutineManager {
   public final List<CodeVariant> codeVariants = new ArrayList<>();
   /** The run time enters starts, interruptHandlers, resumptions (where a stack reset goes on, whose site hands the method) and startingStackReturns (what it pops off the stack the recording started with) through their methods, not by address. */
   public final java.util.Set<Integer> externalEntries = new java.util.TreeSet<>(), runTimeEntries = new java.util.TreeSet<>(), starts = new java.util.TreeSet<>(), interruptHandlers = new java.util.TreeSet<>(), resumptions = new java.util.TreeSet<>(), startingStackReturns = new java.util.TreeSet<>();
+  /** Addresses that ran in the recording and the exploration did not get to on its own. */
+  public final java.util.Set<Integer> unexplored = new java.util.TreeSet<>();
   private int codeStart, codeEnd = 0x10000;
   private Map<Integer, Integer> spans = Map.of();
   private final java.util.Set<Integer> interiors = new java.util.HashSet<>();
@@ -751,7 +754,7 @@ public class RoutineManager {
     blocksManager.clear();
     Stream.of(instructions, outlined).forEach(Map::clear);
     Stream.of(callees, callers, jumpsOutsideTheFlow, returnPoints, siteReturnPoints, nonLocalReturns, nonLocalReturnPoints).forEach(MultiValuedMap::clear);
-    Stream.of(routines, codeVariants, pushedReturnSites, externalEntries, runTimeEntries, starts, interruptHandlers, resumptions, startingStackReturns, interiors, bankedOnly).forEach(java.util.Collection::clear);
+    Stream.of(routines, codeVariants, pushedReturnSites, externalEntries, runTimeEntries, starts, interruptHandlers, resumptions, startingStackReturns, unexplored, interiors, bankedOnly).forEach(java.util.Collection::clear);
     spans = Map.of();
     planned = false;
     membershipChanged();
@@ -839,6 +842,12 @@ public class RoutineManager {
     if (consumesData && !stackAnalyzer.shiftedReturns.containsKey(ret))
       return new RetExit(Exit.DISPATCH, -1);
     return new RetExit(Exit.RETURN, -1);
+  }
+
+  /** Code at a routine's entry that no other translated code falls, jumps or calls into. */
+  private boolean isReachedByNoCode(int address) {
+    Routine owner = findRoutineAt(address);
+    return owner != null && owner.getEntryPoint() == address && Stream.concat(indexed(fallenFrom).get(address).stream(), indexed(jumpSites).stream().filter(site -> targetOf(site) == address)).allMatch(site -> owns(owner, site) || findRoutineAt(site) == null);
   }
 
   /** A RET that only goes back to whoever called its routine, as a RET of no routine does: nothing on the stack is for it to take. */

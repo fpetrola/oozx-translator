@@ -169,3 +169,110 @@ Clases de `runs/dm-final2` (`5ea2509`), contador en `runTranslated` por fuera de
 
 - En Skool Daze, `6779` llega 1016 veces por `returnTo` sin caso: se emula hasta `67BC`.
 - Límite: solo prueba que la grabación no usa los demás. Sin caso, `goOnFrom` emula hasta encontrar uno o un RET, pero `jump` tira `no translated routine`.
+
+## Sacar los casos que el tiempo de ejecución no necesita (2026-12-15, sin commitear)
+
+### Uso medido en los 30 juegos
+
+La misma sonda sobre `runs/dm-final2` (todos menos Batman y Avalon; `nightly/runs/rt-usage/one.sh`). Origen de cada caso por la línea que lo agrega (`osrc/`, `org.sh`, `analyze.py`). Casos usados:
+
+| origen | usados |
+|---|---|
+| vuelta de una llamada que quedó sin marco (`callsLeftWithoutFrame`) | Turbo Esprit 740A F8ED F92E F94B F96E F9F5 FA15 FAFE, Bomb Jack E78A |
+| `RET` que desenrolla con datos de otra rutina | Skool Daze 67BC 6AD7 |
+| `RET` corrido (`shiftedReturns`) que vuelve al bucle de ejecución | Sir Fred E781, Ant Attack 2D39 2759 2B5D |
+| `RET` sobre una pila desconocida / cambio de pila | Dizzy D252 / Zynaps 8D72 |
+| `POP` de un retorno anterior a la grabación | Skool Daze FA6A |
+| pila al empezar | Ant Attack 1C52 1C5D 2D2B 3365 |
+| código de otro banco | Target Renegade C468 C667 C867 (por `pagedCopy`) |
+
+Nunca usados: los demás aterrizajes, los demás `virtualPop`, `returnPointsDropped`, las entradas a la ROM, lo no explorado, los demás `dataConsumedBy` (igual se quedan, ver la regla) y los `shiftedReturns` de un `JP`. Los 13 casos con puerta de Emlyn eran todos "no explorado": 10 son instrucciones de otro contenido de una región reescrita, 2 (9C8F, 9C97) solo los alcanzan las copias, y 6078 es la vuelta de un `CALL`.
+
+### Regla
+
+Una dirección es caso solo si **ningún marco traducido queda para seguir ahí** (`BytecodeGenerationContext.enteredByAddress`, `RoutineManager.planEntries`):
+
+1. vuelta de una llamada que quedó sin marco, o que toma un `RET` de la rutina en la que sigue un reset de pila;
+2. lo que sigue a un `POP` que en la grabación sacó un retorno de la pila inicial (dato nuevo: `StackAnalyzer.startingStackPops`);
+3. destinos de un `RET` corrido, sobre una pila desconocida o que cambia de pila;
+4. destinos de un `RET` que toma datos que metió otra rutina (`dataConsumedBy`). El `RET`, o la rutina que los metió, compara solo los valores grabados en ese sitio y con cualquier otro termina en `jump`. Skool Daze: el `RET` de 630B compara solo 633C; 6390 y 638C, grabados en el de 6426, pueden llegar ahí en otra partida;
+5. `CALL` que corre el emulador, entradas al código de otro banco y palabras de la pila al empezar: igual que antes;
+6. lo no explorado, solo si no está en una región reescrita y ningún otro código cae, salta o llama ahí (un manejador de interrupción que cambia su retorno).
+
+Salen de `runTimeEntries` pero siguen en `externalEntries` (cortes y entradas desde otro código): las entradas a la ROM y los destinos de un `JP` corrido.
+
+La 4 es la regla que ya existía y vuelve igual: son 97 casos, 72 en Skool Daze y uno en Emlyn (660D, principio de rutina, sin despacho). La sonda nunca los vio usados por `jump`; están por las partidas sin grabar.
+
+### Por qué la 4 no abarca todo salto calculado
+
+Medido con los sitios y destinos grabados de los 30 juegos (`runs/rt-facts`, `rt-usage/jumpable.py`), contando como caso el destino de todo sitio que puede terminar en `jump`:
+
+| regla | casos nuevos que nunca lo fueron | de ellos dentro de un método (puerta y `isNextPC`) |
+|---|---|---|
+| datos de otra rutina (elegida) | 0 | 0 |
+| todo `RET` que puede terminar en `jump` | 177 | 152 |
+| lo mismo más `JP (reg)` | 1086 | 777 |
+
+- Los 9 destinos del `JP` corrido de Turbo Esprit (A4B6) no entran: su salida es `DROP`, que compara y vuelve, sin `jump` en el sitio.
+- De las entradas a la ROM vuelven las 10 que también son datos de un `RET` (0A75 y 0A7A en Sir Fred, por ejemplo). Las 24 que son solo destino grabado de un `JP (HL)` no: la regla que las incluye es la última de la tabla.
+- 5 de los 97 no tienen respaldo en su propio sitio (Target Renegade D783, Head over Heels FF6A, Fairlight 6E2B, Lords of Midnight 0023, Movie F62F): la regla mira de quién es el dato antes de plegar los bucles. Se aceptan para no agregar otra condición.
+
+### Resultado
+
+Cada columna: `runs/dm-final2` → `runs/rt-min4` (sin la regla 4) → `runs/rt-min5` (ahora). Las emuladas de antes salen de `runs/lockstep-emu/dm-final2/all.txt`. Último cuadro y emuladas son iguales a los de antes en todos.
+
+| juego | isNextPC | setNextAddress | casos | bytes de clase | último cuadro | emuladas |
+|---|---|---|---|---|---|---|
+| sirfred | 42 → 19 → 19 | 48 → 15 → 16 | 59 → 6 → 10 | 554870 → 551726 → 551842 | 21576 | 0 |
+| emlyn | 25 → 11 → 11 | 25 → 11 → 11 | 21 → 0 → 1 | 545261 → 544924 → 544944 | 71451 | 0 |
+| skooldaze | 88 → 16 → 73 | 112 → 33 → 90 | 114 → 5 → 77 | 364616 → 357660 → 362754 | 133033 | 1016 |
+| bombjack | 19 → 16 → 16 | 30 → 27 → 27 | 8 → 2 → 2 | 307793 → 307438 → 307438 | 127371 | 0 |
+| zynaps | 15 → 11 → 11 | 16 → 11 → 11 | 21 → 13 → 14 | 295682 → 295322 → 295337 | 75680 | 0 |
+| turboesprit | 30 → 22 → 22 | 55 → 40 → 40 | 43 → 15 → 15 | 596618 → 595412 → 595412 | 36888 | 487 |
+| dizzy | 6 → 4 → 4 | 6 → 4 → 4 | 11 → 2 → 2 | 219535 → 219226 → 219226 | 129800 | 0 |
+| targetrenegade | 7 → 5 → 6 | 10 → 6 → 7 | 30 → 24 → 25 | 290637 → 290283 → 290374 | 56599 | 0 |
+| rainbowislands | 23 → 19 → 19 | 43 → 39 → 39 | 50 → 16 → 16 | 461663 → 461802 → 461802 | 136288 | 372429 |
+| headoverheels | 14 → 14 → 14 | 24 → 17 → 18 | 20 → 5 → 9 | 428381 → 427762 → 427880 | 174364 | 0 |
+| renegade128 | 30 → 14 → 14 | 50 → 27 → 27 | 57 → 26 → 28 | 384963 → 383320 → 383350 | 111690 | 0 |
+| equinox | 3 → 3 → 3 | 3 → 2 → 2 | 10 → 0 → 0 | 263922 → 263665 → 263665 | 69365 | 0 |
+| exolon | 10 → 4 → 4 | 12 → 4 → 4 | 17 → 0 → 0 | 283450 → 282307 → 282307 | 112474 | 0 |
+| renegade | 12 → 7 → 7 | 16 → 10 → 10 | 11 → 1 → 1 | 250797 → 250389 → 250389 | 29994 | 0 |
+| rtype | 11 → 9 → 9 | 10 → 2 → 2 | 17 → 5 → 5 | 293593 → 292727 → 292727 | 29994 | 0 |
+| monty | 1 → 1 → 1 | 1 → 1 → 1 | 7 → 1 → 2 | 279026 → 278919 → 278949 | 61198 | 0 |
+| greatescape | 7 → 7 → 7 | 9 → 7 → 7 | 6 → 0 → 0 | 355536 → 355313 → 355313 | 115438 | 0 |
+| dynamitedan2 | 7 → 5 → 5 | 7 → 2 → 2 | 8 → 0 → 0 | 242872 → 242387 → 242387 | 90625 | 0 |
+| manicminer | 17 → 1 → 1 | 17 → 1 → 1 | 16 → 0 → 0 | 118935 → 117447 → 117447 | 67812 | 0 |
+| fairlight | 7 → 7 → 7 | 8 → 5 → 6 | 5 → 0 → 1 | 217884 → 217665 → 217698 | 32586 | 0 |
+| dynamitedan | 1 → 1 → 1 | 2 → 2 → 2 | 2 → 0 → 0 | 218715 → 218666 → 218666 | 52879 | 0 |
+| wally | 2 → 2 → 2 | 2 → 2 → 2 | 4 → 2 → 2 | 232599 → 232569 → 232569 | 71968 | 0 |
+| quazatron | 1 → 1 → 1 | 2 → 1 → 1 | 3 → 2 → 2 | 361212 → 361141 → 361141 | 198070 | 0 |
+| lordsofmidnight | 3 → 2 → 2 | 3 → 2 → 2 | 4 → 1 → 2 | 326215 → 325146 → 325185 | 42451 | 0 |
+| antattack | 72 → 64 → 65 | 96 → 72 → 76 | 103 → 57 → 63 | 304014 → 301826 → 302157 | 0 | 0 |
+| movie | 11 → 8 → 9 | 12 → 8 → 9 | 18 → 0 → 3 | 292670 → 292090 → 292230 | 55354 | 0 |
+| saboteur | 10 → 9 → 9 | 13 → 7 → 7 | 14 → 1 → 1 | 272404 → 271839 → 271839 | 44396 | 0 |
+| brucelee | 4 → 4 → 4 | 4 → 4 → 4 | 2 → 0 → 0 | 197690 → 197641 → 197641 | 31264 | 0 |
+| saboteur2 | 31 → 9 → 9 | 36 → 7 → 7 | 30 → 0 → 0 | 352243 → 359741 → 359741 | 2801 | 0 |
+| rebelstar | 0 → 0 → 0 | 0 → 0 → 0 | 3 → 0 → 0 | 262409 → 262629 → 262629 | 175 | 189 |
+| **total** | **509 → 295 → 355** | **672 → 369 → 435** | **714 → 184 → 281** | **9576205 → 9558982 → 9565039** | | |
+
+- Batería: `OK (420 tests)`.
+- `rt-min5` tradujo los 30. Las 18 clases idénticas byte a byte a las de `rt-min4` conservan su comparación de ahí; las otras 12 se compararon de nuevo.
+- Ant Attack (1750 instrucciones), Rebelstar (1385584) y Saboteur 2 (18951755) fallan en la misma instrucción que antes.
+- Costo de la regla 4: 97 casos, 60 `isNextPC` (57 en Skool Daze, 1 en Target Renegade, Ant Attack y Movie), 66 `setNextAddress` y 6.057 bytes.
+- Puertas (dirección que solo pone un método que solo llama `runTranslated`, `doors.py`): 287 → 54 → 115.
+- Un caso nuevo: Turbo Esprit E623 (regla 2); es el principio de una rutina, sin puerta.
+- Saboteur 2 crece 7.498 bytes: es `StackMapTable` de `$88A8`; el código y las constantes se achican. Causa inferida: con menos entradas hay más variables locales asignadas con seguridad en cada marco. Rebelstar crece 220: la cabeza del bucle pasa de 6157 a 6144.
+
+### Qué puede llegar por `jump` y fallar
+
+`jump` es el respaldo de los saltos por registro y de los `RET` que despachan, después de comparar con los destinos grabados. Tira `no translated routine` si el valor no es un caso.
+
+- En las 30 grabaciones `jump` solo entró a casos de Target Renegade (C468, C667, C867), que se quedan. Ant Attack, Rebelstar y Saboteur 2 solo cuentan hasta donde paran.
+- Antes eran casos, salieron, y son destino grabado de un sitio con respaldo en `jump`: 24 entradas a la ROM y Target Renegade EF2C por `JP (reg)`; Skool Daze 6751, Turbo Esprit A7C5 y Ant Attack 1C7A, 1C82 y 3297 por un `RET` que toma datos de su propia rutina.
+- Salieron también los 9 de A4B6: solo llegarían por `jump` desde otro sitio.
+- Nunca fueron casos y siguen igual: los 1086 de la tabla de arriba.
+- Aterrizajes, `virtualPop` y no explorado son vueltas de llamadas o código interno: llegan por desenrollado o por el bucle de ejecución, que usan `goOnFrom` y emulan. Por `jump` solo si un `RET` que despacha saca justo esa vuelta [I].
+
+### Queda
+
+43 `isNextPC` siguen sin nadie que ponga su dirección (aterrizajes con `virtualPop`, `externalEntries` de la ROM y de bancos). Sacar las entradas a la ROM de `externalEntries` rompe 3 tests de la batería.

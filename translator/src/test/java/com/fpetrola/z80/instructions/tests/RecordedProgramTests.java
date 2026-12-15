@@ -812,6 +812,68 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void anInstructionOnlyTheCopiesOfRewrittenCodeRunIsNotEnteredByTheRunTime() {
+    // Emlyn 9AFC..9B0C: they ran in another content of the region, so the exploration of the one in memory never gets there, and the run time entered each one
+    String java = translate(
+        at(0x8000, 0xCD, 0x00, 0x81, 0x21, 0x00, 0x82, 0x11, 0x00, 0x81, 0x01, 0x05, 0x00, 0xED, 0xB0, 0xCD, 0x00, 0x81, 0x76, 0x18, 0xFD),
+        at(0x8100, 0x21, 0x00, 0x04, 0x3C, 0xC9),
+        at(0x8200, 0x00, 0x0C, 0x0C, 0x3C, 0xC9));
+    Assert.assertFalse(java, dispatchByAddress(java).contains("case") || dispatchByAddress(java).contains("if"));
+    Assert.assertEquals(java, List.of(), callsIn("$8100", "isNextPC"));
+    Assert.assertEquals(0x0002, endValue("BC"));
+  }
+
+  @Test
+  public void whatAFrameOfTheProgramCatchesIsNotEnteredByTheRunTime() {
+    // Skool Daze: most of its 114 cases were landings, virtual POPs and data taken by a RET, where a live frame goes on
+    String dispatch = dispatchByAddress(translate(listing("""
+        8000  CD 10 80  CALL 0x8010
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8010  CD 20 80  CALL 0x8020
+        8013  C9  RET
+        8020  E1  POP HL
+        8021  04  INC B
+        8022  C9  RET
+        """)));
+    Assert.assertFalse(dispatch, dispatch.contains("case") || dispatch.contains("if"));
+  }
+
+  @Test
+  public void aRetThatTakesAValueOnlyAnotherRetWasRecordedTakingGoesOnTranslated() {
+    // Skool Daze 630B compares only 633C: 6390, recorded at the RET of 6426, reaches it in another play and went to "no translated routine"
+    String java = translate(with(listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  CD 80 81  CALL 0x8180
+        8006  CD 90 81  CALL 0x8190
+        8009  76  HALT
+        800A  18 FD  JR 0x8009
+        8100  2A 00 90  LD HL, (0x9000)
+        8103  E5  PUSH HL
+        8104  C3 00 82  JP 0x8200
+        8180  2A 02 90  LD HL, (0x9002)
+        8183  E5  PUSH HL
+        8184  C3 20 82  JP 0x8220
+        8190  2A 02 90  LD HL, (0x9002)
+        8193  E5  PUSH HL
+        8194  C3 20 82  JP 0x8220
+        8200  0C  INC C
+        8201  C9  RET
+        8220  1C  INC E
+        8221  C9  RET
+        8300  04  INC B
+        8301  C9  RET
+        8310  14  INC D
+        8311  C9  RET
+        """), at(0x9000, 0x00, 0x83, 0x10, 0x83)));
+    Assert.assertTrue(java, callsTo("jump") > 0);
+    memory[0x9000] = 0x10;
+    assertRunsLikeTheEmulator(BytecodeGeneration.translatedProgram("Program", read(Path.of("Program.class"))), memory);
+    Assert.assertEquals(0x0001, endValue("BC"));
+    Assert.assertEquals(0x0302, endValue("DE"));
+  }
+
+  @Test
   public void aJumpThroughARegisterInACopyOfRewrittenCodeGoesOnAtTheTargetTheRecordingSaw() {
     // Rainbow Islands EDA1: the copy's JP (HL) had no recorded target and went to the run time, which had no method for EB75
     translate(
@@ -1359,11 +1421,6 @@ public class RecordedProgramTests {
               this.setNextAddress(0x7C77);
               this.$7C87();
            }
-
-           public void $7C3E() {
-              this.setNextAddress(0x7C3E);
-              this.$7C87();
-           }
         }
         """, withoutTiming(java));
   }
@@ -1596,11 +1653,6 @@ public class RecordedProgramTests {
 
            public void $F36E() {
               this.setNextAddress(0xF36E);
-              this.$F460();
-           }
-
-           public void $F280() {
-              this.setNextAddress(0xF280);
               this.$F460();
            }
         }

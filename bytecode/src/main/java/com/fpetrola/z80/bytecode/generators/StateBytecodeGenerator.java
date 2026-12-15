@@ -140,7 +140,7 @@ public class StateBytecodeGenerator {
       new RoutineBytecodeGenerator(bytecodeGenerationContext, routine).generate();
     });
 
-    addRunTimeEntries(classMaker, routines, bytecodeGenerationContext);
+    addRunTimeEntries(classMaker, bytecodeGenerationContext);
 
     if (jumpMembers.length > 0) {
       Variable next = runJumps.var(int.class).set(runJumps.param(0));
@@ -161,25 +161,13 @@ public class StateBytecodeGenerator {
     return classMaker;
   }
 
-  private void reportRunTranslated(int[] translated, List<Routine> routines, BytecodeGenerationContext bytecodeGenerationContext) {
-    StackAnalyzer stackAnalyzer = symbolicExecutionAdapter.getStackAnalyzer();
-    Map<String, Set<Integer>> sources = new LinkedHashMap<>();
-    sources.put("externalEntries", routineManager.externalEntries);
-    sources.put("jumpsOutsideTheFlow", routineManager.jumpsOutsideTheFlow.keySet());
-    sources.put("dynamicInvocation", new HashSet<>(stackAnalyzer.dynamicInvocation.values()));
-    sources.put("landingsOf", routines.stream().flatMap(routine -> routineManager.landingsOf(routine, stackAnalyzer, bytecodeGenerationContext.ancestorJumps()).stream()).collect(Collectors.toSet()));
-    sources.put("returnPointsDropped", routines.stream().flatMap(routine -> routine.getReturnPointsDropped().values().stream()).collect(Collectors.toSet()));
-    sources.put("virtualPop", routines.stream().flatMap(routine -> routine.getVirtualPop().values().stream()).map(routineManager::addressAfter).collect(Collectors.toSet()));
-    Arrays.stream(translated).forEach(address -> System.out.println("RT " + Helper.formatAddress(address) + " from=" + sources.entrySet().stream().filter(source -> source.getValue().contains(address)).map(Map.Entry::getKey).collect(Collectors.joining(","))));
-  }
-
   /** Where the run time goes into the translated code: runTranslated by address, start, the interrupt handlers and the returns off the starting stack through their methods. */
-  private void addRunTimeEntries(ClassMaker classMaker, List<Routine> routines, BytecodeGenerationContext bytecodeGenerationContext) {
+  private void addRunTimeEntries(ClassMaker classMaker, BytecodeGenerationContext bytecodeGenerationContext) {
     java.util.stream.Stream.of(routineManager.externalEntries, bytecodeGenerationContext.dispatchedEntries).flatMap(Set::stream).distinct().filter(entry -> java.util.stream.Stream.of(bytecodeGenerationContext.enteredByAddress(), routineManager.starts, routineManager.interruptHandlers, routineManager.startingStackReturns).anyMatch(entered -> entered.contains(entry))).forEach(bytecodeGenerationContext::addEntryMethod);
     MethodMaker runTranslated = classMaker.addMethod(boolean.class, "runTranslated", int.class).protected_();
     int[] translated = bytecodeGenerationContext.methods.keySet().stream().filter(address -> routineManager.findRoutineAt(address) != null && bytecodeGenerationContext.enteredByAddress().contains(address)).mapToInt(Integer::intValue).sorted().toArray();
     if (Boolean.getBoolean("translation.reportRoutines"))
-      reportRunTranslated(translated, routines, bytecodeGenerationContext);
+      Arrays.stream(translated).forEach(address -> System.out.println("RT " + Helper.formatAddress(address) + " from=" + (routineManager.runTimeEntries.contains(address) ? "runTimeEntries" : symbolicExecutionAdapter.getStackAnalyzer().dynamicInvocation.containsValue(address) ? "dynamicInvocation" : "returns")));
     Label[] entries = java.util.stream.IntStream.range(0, translated.length).mapToObj(i -> runTranslated.label()).toArray(Label[]::new);
     Label none = runTranslated.label();
     runTranslated.invoke("pagedCopy", runTranslated.param(0)).switch_(none, translated, entries);
