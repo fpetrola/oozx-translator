@@ -69,9 +69,11 @@ public class StackAnalyzer implements java.io.Serializable {
   private final transient Map<Entry, Runnable> pushedBack = new IdentityHashMap<>();
   private final Set<Integer> jumpingFar = new HashSet<>();
   public final Map<Integer, Integer> stackSwitches = new HashMap<>();
+  private static final int ANOTHER_STACK_DISTANCE = 2000;
   private transient int[] leaving, reentered;
   private final transient Map<Integer, int[]> leftStacks = new HashMap<>();
   private transient int switchHomeSp = -1, lastStorePlace = -1;
+  private final Set<Integer> raisesAnotherStack = new HashSet<>();
   private transient boolean callSinceLoad;
   /** How the frame a RET closes left an inner frame behind without its RET: a POP took the inner call's return, the inner call is still pending after a stack reset, or a reset left a stack the recording never saw being pushed. */
   public enum Abandon {POPPED_RETURN, INNER_CALL_PENDING, UNKNOWN_STACK}
@@ -357,7 +359,7 @@ public class StackAnalyzer implements java.io.Serializable {
           switchHomeSp = oldSpAddress;
           return;
         }
-        if (distance(oldSpAddress, newSpAddress) > 2000) {
+        if (distance(oldSpAddress, newSpAddress) > ANOTHER_STACK_DISTANCE) {
           if (saved || stackAsRepository.active)
             usingStackAsRepository(newSpAddress, oldSpAddress);
           stackResetTo = newSpAddress;
@@ -369,8 +371,13 @@ public class StackAnalyzer implements java.io.Serializable {
     }
 
     private void droppingReturnAddresses(int oldSpAddress, int newSpAddress, int place) {
-      if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1))
-        recordedResets.add(pcValue);
+      if (collecting() && newSpAddress > oldSpAddress && place == Space.next(pcValue, 1)) {
+        if (framesFarAbove(newSpAddress) || raisesAnotherStack.contains(pcValue)) {
+          raisesAnotherStack.add(pcValue);
+          recordedResets.remove(pcValue);
+        } else
+          recordedResets.add(pcValue);
+      }
       Entry dropped = java.util.stream.IntStream.iterate(oldSpAddress, address -> address < newSpAddress, address -> address + 2).mapToObj(address -> entries[address]).filter(entry -> entry != null && entry.returnAddress() && entry.pc() != -1).reduce((first, last) -> last).orElse(null);
       if (dropped != null) {
         stackResetTo = newSpAddress;
@@ -637,6 +644,11 @@ public class StackAnalyzer implements java.io.Serializable {
     return null;
   }
 
+  /** The nearest live frame lies far above: the stack moved there is another one, such as data read through POP (Movie F4EF), and raising it drops none of the frames, whatever other runs of the site find. */
+  private boolean framesFarAbove(int sp) {
+    return frames.tailMap(sp).entrySet().stream().filter(frame -> isLive(frame.getKey(), frame.getValue())).findFirst().filter(frame -> distance(sp, frame.getKey()) > ANOTHER_STACK_DISTANCE).isPresent();
+  }
+
   private boolean isLive(int slot, Frame frame) {
     Entry entry = entries[slot];
     return entry != null && entry.returnAddress() && entry.pc() == frame.callSite();
@@ -665,7 +677,7 @@ public class StackAnalyzer implements java.io.Serializable {
     lastStorePlace = -1;
     callContinuations.clear();
     java.util.stream.Stream.of(shiftedReturns, dataConsumedBy, dataOnTopAt, poppedCallSites, returnsConsumedBy, pushedValues, calledThrough, returnSlots, abandoningRets).forEach(MultiValuedMap::clear);
-    java.util.stream.Stream.of(jumpTableSites, returnsPutBack, pushesTakenByPops, recordedResets, recordedPops, startingStackReturns, layoutCallSites, callsLeftWithoutFrame).forEach(Set::clear);
+    java.util.stream.Stream.of(jumpTableSites, returnsPutBack, pushesTakenByPops, recordedResets, raisesAnotherStack, recordedPops, startingStackReturns, layoutCallSites, callsLeftWithoutFrame).forEach(Set::clear);
     pushesPuttingBack.clear();
     jumpingFar.clear();
     poppedBeforeInterrupt.clear();
@@ -691,6 +703,8 @@ public class StackAnalyzer implements java.io.Serializable {
     recordedPops.addAll(recorded.recordedPops);
     startingStackReturns.addAll(recorded.startingStackReturns);
     recorded.recordedResets.stream().filter(reset -> !codeVersions.isVersioned(reset)).forEach(recordedResets::add);
+    raisesAnotherStack.addAll(recorded.raisesAnotherStack);
+    recordedResets.removeAll(raisesAnotherStack);
     pushesTakenByPops.addAll(recorded.pushesTakenByPops);
     returnsPutBack.addAll(recorded.returnsPutBack);
     pushesPuttingBack.putAll(recorded.pushesPuttingBack);

@@ -1,9 +1,9 @@
 # Estado: despacho mínimo
 
-- **Current Phase**: fase 13, cierre (corrida final de los 32 juegos → parada 5)
+- **Current Phase**: fase 13, cierre (corrida final `runs/dm-final2`, 2026-12-15)
 - **Plan Phases**: 13 de 14 (0 a 12 commiteadas; 13: limpieza y Rainbow Islands commiteadas)
-- **Last Action**: 12e (`3624255`) y el arreglo de Rainbow Islands (`9716c08`) commiteados (2026-12-13). Mientras tanto, el plan de velocidad (`velocidad-traduccion-status.md`) tiene las fases 1 a 3 hechas.
-- **Next Action**: terminar la fase 4 de velocidad; después, la corrida final de los 32 juegos, la tabla de cierre y la parada 5.
+- **Last Action**: regresiones de Dizzy y Movie arregladas, revisadas (APPROVED) y commiteadas; batería 417, 15 juegos bien en `runs/rg-fix6b`. El resultado reemplaza lo que dice "Pausa (2026-12-14)" sobre arreglos sin commitear.
+- **Next Action**: cuando termine `runs/dm-final2`, tabla de cierre contra la fase 0 y parada 5.
 - **Verificación del arreglo de la fase 1** (`runs/dm-f1-fix`): pasan los 8 juegos; clases idénticas byte a byte a la base.
 
 ## Fase 9: lista, espera una decisión (2026-12-08)
@@ -116,6 +116,22 @@
 - Batman The Movie no traduce ni con ni sin 12c (`Code limit reached` en `$D207`; antes NPE en `addressAfter`): pendiente aparte. Zynaps dio una clase distinta una vez (orden de partes en 85AD–85C9) y al retraducir salió idéntica: no determinismo conocido.
 - Neto: código +3, tests +28.
 
+## Pausa (2026-12-14)
+
+**Corrida final `runs/dm-final`** (sobre `ac0a255`) contra la fase 0: 23 juegos con el mismo último frame, entre ellos los 12 de verificación y Rainbow Islands. Ant Attack llega más lejos. Regresiones:
+- **Movie** 55354 → 1442. Primer commit malo: `4c8099b` (8c2). `F4EF LD SP,842C` sube SP sobre una tabla que se lee con POP; se registraba como reset y emitía `unwind`. Arreglo sin commitear en `StackAnalyzer.droppingReturnAddresses`: los sitios donde el frame vivo más cercano está a más de 2000 bytes van al conjunto `raisesAnotherStack`. Test `aStackPointerRaisedOverDataReadThroughPopUnwindsNothing`. Falta un test para la parte de `learnFrom`.
+- **Dizzy** 129800 → 236. Primer commit malo: `b5a7376` (10a). El RET en F886, después de `F877 LD SP,5BFD`, vuelve a D252, que dejó de ser un caso de `runTranslated`, así que todo se emula. Arreglo parcial sin commitear en `SpectrumApplication.executeMutantCode`: un CALL cuyo destino saca su propio retorno devuelve -1. Test `aCallWhoseTargetPopsItsReturnReturnsOneLevelUp`. Con eso llega a 129800, pero emulado. **Decisión pendiente**: (1) agregar a `runTimeEntries` los destinos de RET en rutinas con `ldSpReset`; (2) que el reset le pase su método al run loop; (3) dejarlo emulado.
+  **Hecho (2026-12-15): opción 1**, por el abandono `UNKNOWN_STACK` del `RET` (F877 salta más de 2000 bytes, no es `recordedReset`); Dizzy 129800 traducido (pila Java no vacía en D571), M3 7 → 11; el arreglo de `executeMutantCode` sobró y se sacó. Test de `learnFrom` agregado. Verificación `runs/rg-fix6b`, batería 417. Detalle en `despacho-minimo/regresiones-dizzy-movie.md`.
+- **Saboteur 2** 4685 → 2801. Es un `StackOverflowError` y no tiene que ver con las otras dos; ya era inestable.
+- **Verificación** de los arreglos sin commitear (`runs/rg-fix5`): batería OK (416 tests). Movie llega a 55354 y Dizzy a 129800. Los 12 juegos y Rainbow Islands dan los mismos frames. No se corrió cerco.
+
+**Para retomar:**
+1. Decidir la opción para Dizzy y agregar el test de `learnFrom`.
+2. Revisión (queen-of-hearts) de los arreglos y commit.
+3. Volver a correr los 32 juegos y armar la tabla de cierre contra la fase 0.
+4. Parada 5 con los pendientes anotados.
+5. `despacho-minimo-complete.md`.
+
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
@@ -133,4 +149,4 @@
 | 10 | `runTranslated` solo con entradas del emulador | ✅ Commiteada: 10a, 10b y ajuste |
 | 11 | Medir el código reescrito (P5) y las entradas a bucles (P6) (→ parada 4) | ✅ Medida; parada 4 decidida |
 | 12 | Lo que salga de la parada 4 | ✅ 12a–12e aprobadas y commiteadas |
-| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Limpieza y Rainbow Islands commiteadas; falta la corrida final de los 32 |
+| 13 | Limpieza del runtime y cierre (→ parada 5) | 🔄 Arreglos de Dizzy y Movie commiteados; en curso la corrida final de los 32 (`dm-final2`) |

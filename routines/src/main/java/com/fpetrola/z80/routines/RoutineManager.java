@@ -150,6 +150,7 @@ public class RoutineManager {
    */
   public void planEntries(StackAnalyzer stackAnalyzer) {
     stackAnalyzer.abandoningRets.entries().stream().filter(e -> leavesJavaFrames(e.getKey(), e.getValue(), stackAnalyzer, false)).forEach(e -> stackAnalyzer.dynamicInvocation.get(e.getKey()).forEach(target -> jumpsOutsideTheFlow.put(target, e.getKey())));
+    stackAnalyzer.abandoningRets.entries().stream().filter(e -> e.getValue().how() == StackAnalyzer.Abandon.UNKNOWN_STACK).forEach(e -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(e.getKey())));
     externalEntries.addAll(stackAnalyzer.calledThrough.values());
     stackAnalyzer.shiftedReturns.keySet().forEach(ret -> enteredByTheRunTime(stackAnalyzer.dynamicInvocation.get(ret)));
     stackAnalyzer.stackSwitches.keySet().forEach(ret -> runTimeEntries.addAll(stackAnalyzer.dynamicInvocation.get(ret)));

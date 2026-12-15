@@ -669,6 +669,26 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void theReturnAfterAStackResetThatDropsEveryFrameIsEnteredByTheRunTime() {
+    // Dizzy F877: LD SP,5BFD; EXX; EI; RET takes D252 from the new stack and drops every frame, so the run time goes on at D252 by address
+    String java = translateFrom(0x8000, 0x9000, with(listing("""
+        8000  CD 10 80  CALL 0x8010
+        8003  76  HALT
+        8010  CD 20 80  CALL 0x8020
+        8013  76  HALT
+        8020  F3  DI
+        8021  31 FD 5B  LD SP, 0x5BFD
+        8024  FB  EI
+        8025  C9  RET
+        8030  04  INC B
+        8031  0C  INC C
+        8032  18 FE  JR 0x8032
+        """), at(0x5BFD, 0x30, 0x80)));
+    Assert.assertTrue(java, dispatchByAddress(java).contains("8030"));
+    Assert.assertEquals(0x0101, endValue("BC"));
+  }
+
+  @Test
   public void theReturnsOnTheStackTheRecordingStartsWithAreEnteredThroughTheirMethodsNotByAddress() {
     // Emlyn FE5B and FD37: the recording starts inside FE61, called from FE58; the run loop pops FE5B when the outermost method returns, and FD37, the word below it, when FE58 does
     String java = translateFrom(0x8000, 0xFF00, with(listing("""
@@ -1622,6 +1642,29 @@ public class RecordedProgramTests {
         at(0x8000, 0xCD, 0x10, 0x80, 0x76),
         at(0x8010, 0xED, 0x73, 0x50, 0x80, 0x31, 0x00, 0xFF, 0xED, 0x7B, 0x50, 0x80, 0xC9));
     Assert.assertFalse(java.contains("unwind("));
+  }
+
+  @Test
+  public void aStackPointerRaisedOverDataReadThroughPopUnwindsNothing() {
+    // Movie F4EF: LD SP,842C moves a little inside the data F29B reads through POP after saving the stack into F524
+    savesStackPointerAt(0x8021);
+    String java = translate(
+        at(0x8000, 0xCD, 0x10, 0x80, 0x76),
+        at(0x8010, 0xED, 0x73, 0x21, 0x80, 0x31, 0x00, 0xC0, 0xE1, 0x31, 0x04, 0xC0, 0xD1, 0xC3, 0x20, 0x80),
+        at(0x8020, 0x31, 0x00, 0x00, 0xC9),
+        at(0xC000, 0x34, 0x12, 0x00, 0x00, 0x78, 0x56));
+    Assert.assertFalse(java.contains("unwind("));
+    Assert.assertEquals(0x5678, endValue("DE"));
+  }
+
+  @Test
+  public void aForkThatSeesNoFrameAboveARaiseOverAnotherStackDoesNotMakeItAReset() {
+    // Movie F4EF: one of ~4000 runs through the site found no live frame above it
+    aStackPointerRaisedOverDataReadThroughPopUnwindsNothing();
+    StackAnalyzer fork = new StackAnalyzer(null);
+    fork.recordedResets.add(0x8018);
+    stackAnalyzer.learnFrom(fork);
+    Assert.assertFalse(stackAnalyzer.recordedResets.contains(0x8018));
   }
 
   @Test
