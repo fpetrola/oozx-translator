@@ -8564,6 +8564,64 @@ public class RecordedProgramTests {
   }
 
   @Test
+  public void aLoopEnteredOnlyAtOneAddressStartsThere() {
+    // Movie EECD falls into EED0, the start of a loop, and Emlyn 93C7 into 93CB: the exploration got to the loop first at EED8 and BA29, where only the loop itself goes, and its method started there
+    String java = withoutTiming(translate(listing("""
+        8000  CD 20 80  CALL 0x8020
+        8003  3E 82  LD A, 0x82
+        8005  32 22 80  LD (0x8022), A
+        8008  CD 20 80  CALL 0x8020
+        800B  3E 83  LD A, 0x83
+        800D  32 22 80  LD (0x8022), A
+        8010  76  HALT
+        8011  18 FD  JR 0x8010
+        8020  C3 00 83  JP 0x8300
+        8100  06 03  LD B, 0x03
+        8102  14  INC D
+        8103  78  LD A, B
+        8104  E6 02  AND A, 0x02
+        8106  EE 02  XOR A, 0x02
+        8108  32 0F 81  LD (0x810F), A
+        810B  32 14 81  LD (0x8114), A
+        810E  18 02  JR 0x8112
+        8110  1C  INC E
+        8111  1C  INC E
+        8112  2C  INC L
+        8113  18 02  JR 0x8117
+        8115  24  INC H
+        8116  24  INC H
+        8117  10 E9  DJNZ 0x8102
+        8119  C9  RET
+        8200  CD 00 81  CALL 0x8100
+        8203  C9  RET
+        8300  C9  RET
+        """)));
+    Assert.assertEquals(routines(), 0x8102, routineManager.findRoutineAt(0x8110).getEntryPoint());
+    Assert.assertEquals(java, List.of(), callsIn("$8102", "isNextPC"));
+    Assert.assertEquals(java, List.of(), callsIn("$8100", "setNextAddress"));
+    Assert.assertEquals(0x0304, endValue("DE"));
+  }
+
+  @Test
+  public void aBlockOfACutRoutineEnteredOnlyInTheMiddleStartsThere() {
+    // Renegade 128 70AF jumps to 7121, inside the loop of the block cut at 70E2, where only the loop goes
+    String java = withoutTiming(translateWithMethodBytes(4, listing("""
+        8000  CD 00 81  CALL 0x8100
+        8003  76  HALT
+        8004  18 FD  JR 0x8003
+        8100  06 03  LD B, 0x03
+        8102  18 03  JR 0x8107
+        8106  14  INC D
+        8107  1C  INC E
+        8108  10 FC  DJNZ 0x8106
+        810A  C9  RET
+        """)));
+    Assert.assertEquals("8000 8003 8100 8107", routines());
+    Assert.assertFalse(java, java.contains("isNextPC") || java.contains("setNextAddress"));
+    Assert.assertEquals(0x0203, endValue("DE"));
+  }
+
+  @Test
   public void routinesThatJumpToEachOtherInACycleAreOneMethodWithLabelsWhateverTheirSize() {
     // 8100, 810A (8600 jumps into it) and 810E jump to each other; 810E alone is over the 700 bytes a head used to grow to
     int[] loadsOfIXAndJpTo810A = IntStream.concat(IntStream.range(0, 180).flatMap(i -> IntStream.of(0xDD, 0x21, i, 0x90)), IntStream.of(0xC3, 0x0A, 0x81)).toArray();

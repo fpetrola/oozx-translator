@@ -80,8 +80,6 @@ public class StateBytecodeGenerator {
     MethodMaker methodMaker = classMaker.addConstructor().public_();
     methodMaker.invokeSuperConstructor();
 
-    //createMainMethod(classMaker);
-
     if (translation) {
       MethodMaker getProgramBytesMaker = classMaker.addMethod(String.class, "getProgramBytes").public_();
       Variable bytes = getProgramBytesMaker.var(String.class).set(base64Memory.substring(0, Math.min(60000, base64Memory.length())));
@@ -101,19 +99,14 @@ public class StateBytecodeGenerator {
 
     BytecodeGenerationContext bytecodeGenerationContext = new BytecodeGenerationContext(routineManager, classMaker, state.getPc(), symbolicExecutionAdapter, gameData, !translation);
 
-//    Routine routine1 = routineManager.getRoutines().stream().filter(r -> r.getEntryPoint() == 34463).findFirst().get();
-//    Block block = routine1.getBlocks().get(0);
-//    routine1.removeBlock(block);
-//    routine1.setEntryPoint(34762);
-//    routineManager.addRoutine(new Routine(block, 34463, true));
-////    routine1.split(34762);
-
     if (!routineManager.planned) {
       routineManager.planPoppedReturns(symbolicExecutionAdapter.getStackAnalyzer());
       routineManager.planEntries(symbolicExecutionAdapter.getStackAnalyzer());
       foldJumpCyclesIntoTheirHeads();
+      startRoutinesWhereTheyAreEntered();
       takeOutTheRegionsOfTheirEntries();
       new ArrayList<>(routineManager.getRoutines()).forEach(this::splitIfTooLargeForOneMethod);
+      startRoutinesWhereTheyAreEntered();
       routineManager.planNonLocalReturns(symbolicExecutionAdapter.getStackAnalyzer(), bytecodeGenerationContext.routinesInJumpCycles());
     }
     if (Boolean.getBoolean("translation.reportJumpCycles"))
@@ -223,6 +216,21 @@ public class StateBytecodeGenerator {
       cycle.members().stream().filter(task -> task != head).forEach(task -> routineManager.merge(task, head));
       if (Boolean.getBoolean("translation.reportRoutines"))
         System.out.println("LOOP " + Helper.formatAddress(head.getEntryPoint()) + " members " + cycle.members().stream().map(m -> Helper.formatAddress(m.getEntryPoint())).toList());
+    });
+  }
+
+  /** A routine that everything outside it enters at one address starts there, not where the exploration first got into it or where a block that was cut begins. */
+  private void startRoutinesWhereTheyAreEntered() {
+    BytecodeGenerationContext context = new BytecodeGenerationContext(routineManager, null, null, symbolicExecutionAdapter, gameData, false);
+    routineManager.getRoutines().stream().filter(routine -> !routineManager.outlined.containsKey(routine) && !context.enteredByAddress().contains(routine.getEntryPoint())).forEach(routine -> {
+      RoutineBytecodeGenerator generator = new RoutineBytecodeGenerator(context, routine);
+      List<Integer> entries = generator.entriesOf(routine);
+      if (entries.size() != 1)
+        return;
+      int start = routine.getEntryPoint();
+      routine.setEntryPoint(entries.get(0));
+      if (!generator.entriesOf(routine).isEmpty())
+        routine.setEntryPoint(start);
     });
   }
 

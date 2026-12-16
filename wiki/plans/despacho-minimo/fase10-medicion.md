@@ -276,3 +276,52 @@ Cada columna: `runs/dm-final2` → `runs/rt-min4` (sin la regla 4) → `runs/rt-
 ### Queda
 
 43 `isNextPC` siguen sin nadie que ponga su dirección (aterrizajes con `virtualPop`, `externalEntries` de la ROM y de bancos). Sacar las entradas a la ROM de `externalEntries` rompe 3 tests de la batería.
+
+## Paso 2: un método con una sola entrada empieza ahí (2026-12-15, sin commitear)
+
+### Regla
+
+Si el código de afuera entra a una rutina por una sola dirección, y nadie entra por su principio (ni llamada, ni salto, ni tiempo de ejecución), esa dirección es su principio. Está en `StateBytecodeGenerator.startRoutinesWhereTheyAreEntered`. "Entrar" es lo que ya decide el despacho: `RoutineBytecodeGenerator.entriesOf` y `BytecodeGenerationContext.enteredByAddress`.
+
+Corre dos veces: después de plegar los ciclos (antes de sacar las regiones de las entradas) y después de los cortes por tamaño, que crean rutinas nuevas. Las partes (`outlined`) quedan afuera: su principio lo fija el corte.
+
+La causa no era la elección de la cabeza en `foldJumpCyclesIntoTheirHeads`. La exploración llegaba antes al medio del bucle que a su comienzo (Movie `EED8`, Emlyn `BA29`) y la rutina se quedaba con esa dirección. `BA29` ni siquiera es un ciclo plegado.
+
+### Resultado
+
+`runs/rt-min5` → `runs/rt-entry2`. Los 23 juegos que no están en la tabla dan la misma clase byte a byte.
+
+| juego | isNextPC | setNextAddress | casos | bytes de clase | regiones irreducibles | último cuadro | emuladas |
+|---|---|---|---|---|---|---|---|
+| sirfred | 19 | 16 | 10 | 551842 → 552115 | 12 | 21576 | 0 |
+| emlyn | 11 → 10 | 11 → 10 | 1 | 544944 → 544933 | 23 → 25 | 71451 | 0 |
+| turboesprit | 22 | 40 | 15 | 595412 → 595340 | 25 | 36888 | 487 |
+| targetrenegade | 6 | 7 | 25 | 290374 → 290302 | 5 | 56599 | 0 |
+| rainbowislands | 19 | 39 | 16 | 461802 → 461766 | 15 | 136288 | 372429 |
+| renegade128 | 14 | 27 | 28 | 383350 → 379282 | 6 | 111690 | 0 |
+| movie | 9 → 8 | 9 → 8 | 3 | 292230 → 292213 | 8 → 7 | 55354 | 0 |
+| **total, 30 juegos** | **355 → 353** | **435 → 433** | **281** | **9565039 → 9561036** | **203 → 204** | | |
+
+- Emlyn: `$93CB` (32.081 bytes) reemplaza a `$BA29`; `$93C3` lo llama directo. Movie: `$EED0` reemplaza a `$EED8`.
+- Regiones irreducibles de Emlyn: sube la cuenta pero baja el tamaño. La región de 981 bloques que abarcaba el bucle entero (dos entradas: el principio y `93CB`) desaparece y quedan a la vista las de adentro, la mayor de 202.
+- Renegade 128 pierde 4.068 bytes: `$79F1` y `$8A2B` eran código que nadie llamaba.
+- Sir Fred crece 273 bytes. `93CE` salta a `9415`, donde no hay instrucción (nunca se ejecutó). Como la rutina ahora empieza en `9416` y no en un método vacío, el análisis cree que ese salto puede desenrollar [I], y tres llamadas (`8F43`, `9002`, `909F`) pasan de su parte a la cabeza `$9F25` (28.239 → 28.545).
+- El método más grande de los 30 sigue siendo `$88A8` de Saboteur 2 (42.067). Ninguno llega a 64 KB.
+- Batería: `OK (422 tests)`.
+- Anidamiento en Java de Emlyn, Sir Fred y Movie: igual que antes en todas las ventanas (máximos 21, 22 y 14).
+- Costo: dos pasadas sobre todas las rutinas al planear; Emlyn, medido antes de ahorrar parte de los cálculos, 21 s de CPU con la máquina cargada. No se midió la versión final.
+- `runs/rt-entry3`: los 30 traducidos con el código final, idénticos byte a byte a `rt-entry2`.
+- Neto de producción: −2 líneas (+18 −20; 19 de las que salen son limpieza: comentarios muertos, dos métodos sin uso y un `println` de depuración).
+
+### Candidatos que quedan
+
+| método ← entrada | por qué |
+|---|---|
+| Head over Heels `76C3` ← 76BA, Rainbow Islands `5B14` ← 5B13, Renegade `8802` ← 87FC | dos entradas: el principio es una palabra de la pila al empezar la grabación (regla 5) y es caso de `runTranslated` |
+| Fairlight `6E2B` ← C880 | dos entradas: el principio es un dato que toma el `RET` de C8AC (regla 4) |
+| Zynaps `8E9D` ← 8DDB | dos entradas: al principio llega el `RET` de 8D68 (es caso) |
+| Zynaps `85E7` ← 86CE | falso del script: tiene 7 entradas, y el principio es destino de `RET` grabados (es caso) |
+| Saboteur `C056` ← BEB3 | falso del script: es una parte; la cabeza también salta a la misma llamada sin dirección |
+| Renegade 128 `70E2` ← 7121 | el salto está en código sin grabar: al planear, el `JR` de 70AF va a 704C, y al generar, a 7121. Es una diferencia anterior a este cambio, sin arreglar |
+
+Los cinco primeros se resuelven solo si esas direcciones dejan de ser casos.

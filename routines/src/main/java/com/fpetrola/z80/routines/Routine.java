@@ -242,14 +242,6 @@ public class Routine {
     return changes[0];
   }
 
-  private boolean contains(Block block) {
-    return blocks.contains(block);
-  }
-
-  private boolean noneContaining(Block block, ArrayList<Routine> inner) {
-    return inner.stream().allMatch(i -> !i.contains(block.getRangeHandler().getStartAddress()));
-  }
-
   public Routine split(int address, int calledAt) {
     Block block = blocks.stream().filter(b -> b.contains(address)).findFirst().get();
     boolean inside = block.getRangeHandler().getStartAddress() < address;
@@ -382,8 +374,6 @@ public class Routine {
   }
 
   public void setEntryPoint(int entryPoint) {
-    if (entryPoint == 0xEBC0)
-      System.out.println("sdfadadgaffff");
     this.entryPoint = entryPoint;
   }
 

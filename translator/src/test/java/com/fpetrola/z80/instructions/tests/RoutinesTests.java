@@ -101,6 +101,7 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
   }
 
   protected void stepUntilComplete() {
+    getRoutineManager().externalEntries.add(0);
     getSymbolicExecutionAdapter().stepUntilComplete(this, getState(), 0, 0, 0x10000);
   }
 

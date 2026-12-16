@@ -707,7 +707,7 @@ public class RoutineBytecodeGenerator {
   }
 
   /** The addresses of this routine or of a part of it that code outside it comes in at, code that goes there by address too: a part's entry when code outside the family, a call or the run time goes there, and what the piece's own method dispatches; a routine's own landings only where the run time enters, its frame takes the rest on site. */
-  private List<Integer> entriesOf(Routine piece) {
+  List<Integer> entriesOf(Routine piece) {
     RoutineManager manager = context.routineManager;
     Set<Integer> entries = new LinkedHashSet<>(), landings = manager.landingsOf(piece, stackAnalyzer(), context.ancestorJumps());
     if (piece != routine && (manager.isEnteredAt(manager.topParent(piece), piece.getEntryPoint(), landings, manager.callSitesByTarget(codeVersions())) || context.enteredByAddress().contains(piece.getEntryPoint())))
