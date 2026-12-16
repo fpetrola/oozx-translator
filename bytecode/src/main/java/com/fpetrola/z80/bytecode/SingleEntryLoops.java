@@ -23,10 +23,13 @@ import java.util.stream.Collectors;
 import static org.objectweb.asm.Opcodes.*;
 
 /**
- * The same program with every loop entered at one place, as a decompiler needs it. A loop entered at several keeps one as its head; the others go through it
- * with their number in a local variable that only the head looks at, and puts back to 0.
+ * The same program with every loop entered at one place, as a decompiler needs it. A loop entered at several keeps one as its head. From another entry, what
+ * runs before the head is repeated outside the loop when it is short; if not, it goes through the head with its number in a local variable that only the head
+ * looks at, and puts back to 0.
  */
 public class SingleEntryLoops {
+  /** In instructions of the JVM: what an entry repeats at most; past it, it goes through the variable. */
+  private static final int MOST_REPEATED_INSTRUCTIONS = 60;
   private final String type;
   private final MethodNode method;
   private Graph<AbstractInsnNode, DefaultEdge> flow;
@@ -61,8 +64,9 @@ public class SingleEntryLoops {
     method.maxStack++;
     method.instructions.insert(new LabelNode());
     flow = flow();
+    Graph<AbstractInsnNode, DefaultEdge> original = flow;
     enterOnce(flow.vertexSet());
-    if (method.maxLocals == locals)
+    if (flow == original)
       return false;
     try {
       new Analyzer<>(new BasicVerifier()).analyze(type, method);
@@ -91,14 +95,22 @@ public class SingleEntryLoops {
   }
 
   private void enterOnce(Set<AbstractInsnNode> nodes) throws AnalyzerException {
+    boolean copying = method.tryCatchBlocks.isEmpty();
     List<Set<AbstractInsnNode>> loops = new KosarajuStrongConnectivityInspector<>(new AsSubgraph<>(flow, nodes)).stronglyConnectedSets().stream().filter(members -> members.size() > 1)
         .map(members -> nodes.stream().filter(members::contains).collect(Collectors.<AbstractInsnNode, Set<AbstractInsnNode>>toCollection(LinkedHashSet::new)))
         .sorted(Comparator.comparingInt(loop -> method.instructions.indexOf(loop.iterator().next()))).toList();
     for (Set<AbstractInsnNode> loop : loops) {
       List<LabelNode> entries = loop.stream().filter(node -> !comingFromOutside(node, loop).isEmpty()).map(LabelNode.class::cast).toList();
-      LabelNode head = entries.stream().min(Comparator.comparingInt(entry -> partialLap(entry, entries, loop).size())).orElseThrow();
-      if (entries.size() > 1)
-        enterThrough(head, entries.stream().filter(entry -> entry != head).toList(), loop);
+      LabelNode head = entries.stream().min(Comparator.comparingLong(entry -> length(lapBefore(entry, entries, loop)))).orElseThrow();
+      List<LabelNode> others = new ArrayList<>(), copied = new ArrayList<>();
+      for (LabelNode entry : entries)
+        if (entry != head) {
+          (copying && length(lapBefore(head, List.of(entry), loop)) <= MOST_REPEATED_INSTRUCTIONS ? copied : others).add(entry);
+        }
+      if (!copied.isEmpty())
+        enterOnce(repeatBefore(head, copied, loop));
+      if (!others.isEmpty())
+        enterThrough(head, others, loop);
       loop.remove(head);
       enterOnce(loop);
     }
@@ -108,12 +120,39 @@ public class SingleEntryLoops {
     return Graphs.predecessorListOf(flow, node).stream().filter(from -> !loop.contains(from)).toList();
   }
 
-  /** What runs of the loop from its other entries before it comes to this head. */
-  private Set<AbstractInsnNode> partialLap(LabelNode head, List<LabelNode> entries, Set<AbstractInsnNode> loop) {
-    Set<AbstractInsnNode> rest = new HashSet<>(loop), lap = new LinkedHashSet<>();
+  /** What runs of the loop from these entries, the head aside, before it comes to the head. */
+  private Set<AbstractInsnNode> lapBefore(LabelNode head, List<LabelNode> entries, Set<AbstractInsnNode> loop) {
+    Set<AbstractInsnNode> rest = new HashSet<>(loop), lap = new HashSet<>();
     rest.remove(head);
     new BreadthFirstIterator<>(new AsSubgraph<>(flow, rest), List.<AbstractInsnNode>copyOf(entries.stream().filter(entry -> entry != head).toList())).forEachRemaining(lap::add);
     return lap;
+  }
+
+  /** In instructions of the JVM. */
+  private static long length(Set<AbstractInsnNode> code) {
+    return code.stream().filter(instruction -> instruction.getOpcode() >= 0).count();
+  }
+
+  private Set<AbstractInsnNode> repeatBefore(LabelNode head, List<LabelNode> entries, Set<AbstractInsnNode> loop) throws AnalyzerException {
+    Set<AbstractInsnNode> lap = lapBefore(head, entries, loop), repeated = new LinkedHashSet<>();
+    Map<LabelNode, LabelNode> labels = new HashMap<>();
+    for (AbstractInsnNode instruction : method.instructions)
+      if (instruction instanceof LabelNode label)
+        labels.put(label, lap.contains(label) ? new LabelNode() : label);
+    loop.stream().filter(lap::contains).forEach(instruction -> {
+      repeated.add(instruction.clone(labels));
+      AbstractInsnNode next = instruction.getNext();
+      if (next != null && flow.containsEdge(instruction, next) && !lap.contains(next)) {
+        LabelNode after = next instanceof LabelNode label ? label : new LabelNode();
+        if (after != next)
+          method.instructions.insert(instruction, after);
+        repeated.add(new JumpInsnNode(GOTO, after));
+      }
+    });
+    entries.forEach(entry -> comingFromOutside(entry, loop).forEach(from -> redirect(from, entry, labels.get(entry))));
+    repeated.forEach(method.instructions::add);
+    flow = flow();
+    return repeated;
   }
 
   private void enterThrough(LabelNode head, List<LabelNode> others, Set<AbstractInsnNode> loop) throws AnalyzerException {

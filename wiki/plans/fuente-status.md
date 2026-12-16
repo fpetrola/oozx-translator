@@ -1,9 +1,9 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: fase 2, en implementación
-- **Plan Phases**: 2 de 8 (0 y 1 commiteadas)
-- **Last Action**: fases 0 y 1 revisadas y commiteadas (2026-12-16). Batería 431. Fuente entera: 25 de 30 juegos (antes 2); con el reintento de producción también Emlyn y Saboteur, pero el reintento parte rutinas y cambia su bytecode.
-- **Next Action**: fase 2, corrida de los 30 juegos y parada 1.
+- **Current Phase**: parada 1, espera decisiones de Fernando (2026-12-16)
+- **Plan Phases**: 3 de 8 (0, 1 y 2 commiteadas)
+- **Last Action**: fase 2 revisada y commiteada. Fuente entera en una pasada: 25 de 30 juegos; con el reintento de producción también Emlyn y Saboteur, cambiando su bytecode. Tabla en `fuente/parada-1.md`.
+- **Next Action**: decisiones de la parada 1; después la fase 3.
 
 ## Tabla de estado
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | 0 | Línea de base de la fuente en los 30 juegos | ✅ Commiteada |
 | 1 | Un bucle, una entrada (bandera y `switch`) | ✅ Commiteada: 25 de 30 juegos con la fuente entera |
-| 2 | Copiar cuando es chico (→ parada 1) | 🔄 En implementación |
+| 2 | Copiar cuando es chico (→ parada 1) | ✅ Commiteada; parada 1 |
 | 3 | El retorno de una llamada, en el runtime | ⬜ |
 | 4 | Métodos gigantes: medir y elegir (→ parada 2) | ⬜ |
 | 4b | Métodos gigantes: lo elegido | ⬜ |
