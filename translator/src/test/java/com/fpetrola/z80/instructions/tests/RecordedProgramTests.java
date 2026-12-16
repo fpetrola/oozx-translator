@@ -2,7 +2,9 @@ package com.fpetrola.z80.instructions.tests;
 
 import com.fpetrola.z80.base.ManualBytecodeGenerationTest;
 import com.fpetrola.z80.bytecode.BytecodeGeneration;
+import com.fpetrola.z80.bytecode.Decompiler;
 import com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase;
+import com.fpetrola.z80.bytecode.SingleEntryLoops;
 import com.fpetrola.z80.instructions.types.Instruction;
 import com.fpetrola.z80.routines.CodeVersions;
 import com.fpetrola.z80.routines.Routine;
@@ -126,8 +128,9 @@ public class RecordedProgramTests {
     if (Boolean.getBoolean("translation.printJava"))
       System.err.println("JAVA<<" + withoutTiming(java) + ">>JAVA");
     assertRunsLikeTheEmulator(BytecodeGeneration.translatedProgram("Program", read(Path.of("Program.class"))), memory);
-    if (!java.contains(BytecodeGeneration.NOT_DECOMPILED))
-      assertRunsLikeTheEmulator(compiled(java), memory);
+    Assert.assertFalse(java, java.contains(BytecodeGeneration.NOT_DECOMPILED));
+    assertRunsLikeTheEmulator(compiled(java), memory);
+    assertTheDecompilerSeesEveryLoopEnteredAtOnePlace();
     assertEveryAddressCarriedIntoAMethodIsDispatchedThere();
     return java;
   }
@@ -189,8 +192,60 @@ public class RecordedProgramTests {
   }
 
   private static Map<String, org.objectweb.asm.tree.MethodNode> translatedMethods() {
+    return methodsOf(read(Path.of("Program.class")));
+  }
+
+  private static void assertTheDecompilerSeesEveryLoopEnteredAtOnePlace() {
+    Map<String, org.objectweb.asm.tree.MethodNode> decompiled = methodsOf(SingleEntryLoops.of(read(Path.of("Program.class"))));
+    translatedMethods().forEach((name, method) -> {
+      Assert.assertFalse(name, loopsHaveManyEntries(decompiled.get(name)));
+      if (!loopsHaveManyEntries(method))
+        Assert.assertEquals(name, opcodes(method), opcodes(decompiled.get(name)));
+    });
+  }
+
+  private static List<Integer> opcodes(org.objectweb.asm.tree.MethodNode method) {
+    return Arrays.stream(method.instructions.toArray()).map(org.objectweb.asm.tree.AbstractInsnNode::getOpcode).filter(opcode -> opcode >= 0).toList();
+  }
+
+  /** Merging again and again each instruction with the only one that goes to it leaves a single one when every loop is entered at one place. */
+  private static boolean loopsHaveManyEntries(org.objectweb.asm.tree.MethodNode method) {
+    Map<Integer, Set<Integer>> from = new java.util.HashMap<>(), to = new java.util.HashMap<>();
+    try {
+      new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicInterpreter()) {
+        protected void newControlFlowEdge(int instruction, int next) {
+          to.computeIfAbsent(instruction, k -> new java.util.TreeSet<>()).add(next);
+          from.computeIfAbsent(next, k -> new java.util.TreeSet<>()).add(instruction);
+        }
+      }.analyze("Program", method);
+    } catch (org.objectweb.asm.tree.analysis.AnalyzerException e) {
+      throw new IllegalStateException(e);
+    }
+    from.computeIfAbsent(0, k -> new java.util.TreeSet<>()).add(-1);
+    java.util.Deque<Integer> pending = new java.util.ArrayDeque<>(from.keySet());
+    while (!pending.isEmpty()) {
+      int node = pending.pop();
+      Set<Integer> before = from.get(node);
+      if (before != null)
+        before.remove(node);
+      if (before == null || before.size() != 1 || before.contains(-1))
+        continue;
+      int only = before.iterator().next();
+      from.remove(node);
+      to.get(only).remove(node);
+      to.getOrDefault(node, Set.of()).stream().filter(next -> next != node).forEach(next -> {
+        from.get(next).remove(node);
+        from.get(next).add(only);
+        to.get(only).add(next);
+        pending.push(next);
+      });
+    }
+    return from.size() > 1;
+  }
+
+  private static Map<String, org.objectweb.asm.tree.MethodNode> methodsOf(byte[] bytecode) {
     org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
-    new org.objectweb.asm.ClassReader(read(Path.of("Program.class"))).accept(node, 0);
+    new org.objectweb.asm.ClassReader(bytecode).accept(node, 0);
     return node.methods.stream().collect(Collectors.toMap(method -> method.name, method -> method, (first, other) -> first));
   }
 
@@ -448,96 +503,70 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $691A() {
+              boolean var9 = false;
+              boolean var8 = false;
               int var1 = this.SP();
-              int var2;
-              int var3;
-              int var4;
-              Runnable var7;
+              int var2 = var1;
               if(!this.isNextPC(0x691D)) {
-                 this.SP(0xFFFF);
-                 var7 = this::$691D;
-                 this.unwind(0x691D, var7);
-                 var2 = var1;
-              } else {
-                 this.$9DCF();
-                 this.$9DE5();
-                 this.$7D48();
-                 this.$9E07();
-                 this.$9F21();
-                 this.$BB98();
-                 this.$C6A0();
-                 this.$C892();
-                 this.$C47E();
-                 this.$C41C();
-                 this.$DB9E();
-                 this.$A09E();
-                 this.push(0x9DA2);
-                 var3 = this.SP();
-                 this.$B5CE();
-                 if(!this.unwinding()) {
-                    var4 = this.SP();
-                    if((var3 - var4 & 0xFFFF) >= 0x8000) {
-                       if(var4 == (var3 + 2 & 0xFFFF)) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
-                    }
-
-                    this.$9DCF();
-                    return;
-                 }
-
-                 var2 = var3 + 2;
+                 var8 = true;
               }
 
-              while(true) {
-                 while(true) {
-                    int[] var5 = new int[]{0x691A, 0x691D};
-                    int var6 = this.ownAddress(var1, var2, var5);
-                    if(var6 != 26906) {
-                       if(var6 != 26909) {
-                          return;
+              int var6;
+              do {
+                 if(var8) {
+                    var8 = false;
+                    var9 = true;
+                 } else {
+                    this.$9DCF();
+                    this.$9DE5();
+                    this.$7D48();
+                    this.$9E07();
+                    this.$9F21();
+                    this.$BB98();
+                    this.$C6A0();
+                    this.$C892();
+                    this.$C47E();
+                    this.$C41C();
+                    this.$DB9E();
+                    this.$A09E();
+                    this.push(0x9DA2);
+                    int var3 = this.SP();
+                    this.$B5CE();
+                    if(!this.unwinding()) {
+                       int var4 = this.SP();
+                       if((var3 - var4 & 0xFFFF) >= 0x8000) {
+                          if(var4 == (var3 + 2 & 0xFFFF)) {
+                             return;
+                          }
+                       } else {
+                          this.pop();
                        }
 
                        this.$9DCF();
-                       this.$9DE5();
-                       this.$7D48();
-                       this.$9E07();
-                       this.$9F21();
-                       this.$BB98();
-                       this.$C6A0();
-                       this.$C892();
-                       this.$C47E();
-                       this.$C41C();
-                       this.$DB9E();
-                       this.$A09E();
-                       this.push(0x9DA2);
-                       var3 = this.SP();
-                       this.$B5CE();
-                       if(!this.unwinding()) {
-                          var4 = this.SP();
-                          if((var3 - var4 & 0xFFFF) >= 0x8000) {
-                             if(var4 == (var3 + 2 & 0xFFFF)) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
-                          }
-
-                          this.$9DCF();
-                          return;
-                       }
-
-                       var2 = var3 + 2;
-                    } else {
-                       this.SP(0xFFFF);
-                       var7 = this::$691D;
-                       this.unwind(0x691D, var7);
-                       var2 = var1;
+                       return;
                     }
+
+                    var2 = var3 + 2;
                  }
-              }
+
+                 while(true) {
+                    if(var9) {
+                       var9 = false;
+                    } else {
+                       int[] var5 = new int[]{0x691A, 0x691D};
+                       var6 = this.ownAddress(var1, var2, var5);
+                       if(var6 != 26906) {
+                          break;
+                       }
+                    }
+
+                    this.SP(0xFFFF);
+                    Runnable var7 = this::$691D;
+                    this.unwind(0x691D, var7);
+                    var2 = var1;
+                 }
+              } while(var6 == 26909);
+
            }
 
            public void $B5CE() {
@@ -938,35 +967,41 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $8194() {
+              boolean var6 = false;
               int var1 = this.SP();
               if(this.isNextPC(0xEE9F)) {
+                 var6 = true;
               }
 
               while(true) {
-                 this.$EB55();
-                 this.push(0x819A);
-                 int var3 = this.SP();
-                 this.$EABF();
-                 if(!this.unwinding()) {
-                    int var4 = this.SP();
-                    if((var3 - var4 & 0xFFFF) >= 0x8000) {
-                       if(var4 == (var3 + 2 & 0xFFFF)) {
-                          return;
+                 if(var6) {
+                    var6 = false;
+                 } else {
+                    this.$EB55();
+                    this.push(0x819A);
+                    int var3 = this.SP();
+                    this.$EABF();
+                    if(!this.unwinding()) {
+                       int var4 = this.SP();
+                       if((var3 - var4 & 0xFFFF) >= 0x8000) {
+                          if(var4 == (var3 + 2 & 0xFFFF)) {
+                             return;
+                          }
+                       } else {
+                          this.pop();
                        }
-                    } else {
-                       this.pop();
+
+                       this.$AC06();
+
+                       while(true) {
+                       }
                     }
 
-                    this.$AC06();
-
-                    while(true) {
+                    int var2 = var3 + 2;
+                    int[] var5 = new int[]{0xEE9F};
+                    if(this.ownAddress(var1, var2, var5) != 0xEE9F) {
+                       return;
                     }
-                 }
-
-                 int var2 = var3 + 2;
-                 int[] var5 = new int[]{0xEE9F};
-                 if(this.ownAddress(var1, var2, var5) != 0xEE9F) {
-                    return;
                  }
 
               }
@@ -1045,41 +1080,47 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $7064() {
+              boolean var9 = false;
               int var1 = this.SP();
               if(this.isNextPC(0x70E9)) {
+                 var9 = true;
               }
 
               while(true) {
-                 int var3 = this.A();
-                 int var4 = this.A();
-                 this.A(this.alu("xor", var4, var3));
-                 int var5 = this.A();
-                 this.wMem(28733, var5, 28773);
-                 this.$7B91();
-                 this.$70F1();
-                 this.$713F();
-                 this.$7095();
-                 this.push(28791);
-                 int var6 = this.SP();
-                 this.$93B0();
-                 if(!this.unwinding()) {
-                    int var7 = this.SP();
-                    if((var6 - var7 & 0xFFFF) >= 0x8000) {
-                       if(var7 == (var6 + 2 & 0xFFFF)) {
-                          return;
+                 if(var9) {
+                    var9 = false;
+                 } else {
+                    int var3 = this.A();
+                    int var4 = this.A();
+                    this.A(this.alu("xor", var4, var3));
+                    int var5 = this.A();
+                    this.wMem(28733, var5, 28773);
+                    this.$7B91();
+                    this.$70F1();
+                    this.$713F();
+                    this.$7095();
+                    this.push(28791);
+                    int var6 = this.SP();
+                    this.$93B0();
+                    if(!this.unwinding()) {
+                       int var7 = this.SP();
+                       if((var6 - var7 & 0xFFFF) >= 0x8000) {
+                          if(var7 == (var6 + 2 & 0xFFFF)) {
+                             return;
+                          }
+                       } else {
+                          this.pop();
                        }
-                    } else {
-                       this.pop();
+
+                       while(true) {
+                       }
                     }
 
-                    while(true) {
+                    int var2 = var6 + 2;
+                    int[] var8 = new int[]{0x70E9};
+                    if(this.ownAddress(var1, var2, var8) != 28905) {
+                       return;
                     }
-                 }
-
-                 int var2 = var6 + 2;
-                 int[] var8 = new int[]{0x70E9};
-                 if(this.ownAddress(var1, var2, var8) != 28905) {
-                    return;
                  }
 
               }
@@ -1193,156 +1234,51 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $7C87() {
+              boolean var17 = false;
+              byte var16 = 0;
               int var1 = this.SP();
-              int var2;
-              int var3;
-              int var4;
-              int var5;
-              int var6;
-              int var7;
-              int var8;
-              Runnable var9;
-              int var12;
-              int var13;
-              int var14;
-              int var15;
+              int var2 = var1;
               switch(this.nextAddress) {
               case 31806:
                  this.isNextPC(0x7C3E);
-                 var3 = this.A();
-                 var4 = this.A();
-                 this.A(this.alu("xor", var4, var3));
-                 var5 = this.A() << 8 | 254;
-                 var6 = this.A();
-                 this.out(var5, var6);
-                 this.BC(32765);
-                 var7 = this.BC();
-                 var8 = this.A();
-                 this.out(var7, var8);
-                 this.SP(0xBDFF);
-                 var9 = this::$7C49;
-                 this.unwind(0x7C49, var9);
-                 var2 = var1;
+                 var16 = 1;
                  break;
               case 31817:
                  this.isNextPC(0x7C49);
-                 this.push(31820);
-                 var12 = this.SP();
-                 this.$9FDD();
-                 if(this.unwinding()) {
-                    var2 = var12 + 2;
-                 } else {
-                    var13 = this.SP();
-                    if((var12 - var13 & 0xFFFF) >= 0x8000) {
-                       if(var13 == (var12 + 2 & 0xFFFF)) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
-                    }
-
-                    this.BC(750);
-                    this.push(this.BC());
-                    this.push(31870);
-                    var14 = this.SP();
-                    this.$7C87();
-                    if(this.unwinding()) {
-                       var2 = var14 + 2;
-                    } else {
-                       var15 = this.SP();
-                       if((var14 - var15 & 0xFFFF) >= 0x8000) {
-                          if(var15 == (var14 + 2 & 0xFFFF)) {
-                             return;
-                          }
-                       } else {
-                          this.pop();
-                       }
-
-                       var3 = this.A();
-                       var4 = this.A();
-                       this.A(this.alu("xor", var4, var3));
-                       var5 = this.A() << 8 | 254;
-                       var6 = this.A();
-                       this.out(var5, var6);
-                       this.BC(32765);
-                       var7 = this.BC();
-                       var8 = this.A();
-                       this.out(var7, var8);
-                       this.SP(0xBDFF);
-                       var9 = this::$7C49;
-                       this.unwind(0x7C49, var9);
-                       var2 = var1;
-                    }
-                 }
                  break;
               case 31863:
                  this.isNextPC(0x7C77);
-                 this.BC(750);
-                 this.push(this.BC());
-                 this.push(31870);
-                 var14 = this.SP();
-                 this.$7C87();
-                 if(this.unwinding()) {
-                    var2 = var14 + 2;
-                 } else {
-                    var15 = this.SP();
-                    if((var14 - var15 & 0xFFFF) >= 0x8000) {
-                       if(var15 == (var14 + 2 & 0xFFFF)) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
-                    }
-
-                    var3 = this.A();
-                    var4 = this.A();
-                    this.A(this.alu("xor", var4, var3));
-                    var5 = this.A() << 8 | 254;
-                    var6 = this.A();
-                    this.out(var5, var6);
-                    this.BC(32765);
-                    var7 = this.BC();
-                    var8 = this.A();
-                    this.out(var7, var8);
-                    this.SP(0xBDFF);
-                    var9 = this::$7C49;
-                    this.unwind(0x7C49, var9);
-                    var2 = var1;
-                 }
+                 var16 = 2;
                  break;
               default:
-                 var3 = this.A();
-                 var4 = this.A();
-                 this.A(this.alu("xor", var4, var3));
-                 var5 = this.A() << 8 | 254;
-                 var6 = this.A();
-                 this.out(var5, var6);
-                 this.BC(32765);
-                 var7 = this.BC();
-                 var8 = this.A();
-                 this.out(var7, var8);
-                 this.SP(0xBDFF);
-                 var9 = this::$7C49;
-                 this.unwind(0x7C49, var9);
-                 var2 = var1;
+                 var16 = 3;
               }
 
-              while(true) {
-                 while(true) {
-                    int[] var10 = new int[]{0x7C3E, 0x7C49};
-                    int var11 = this.ownAddress(var1, var2, var10);
-                    if(var11 != 31806) {
-                       if(var11 != 31817) {
-                          return;
-                       }
+              int var11;
+              do {
+                 label59: {
+                    label69: {
+                       switch(var16) {
+                       case 1:
+                          var16 = 0;
+                          break label59;
+                       case 2:
+                          var16 = 0;
+                          break;
+                       case 3:
+                          var16 = 0;
+                          break label69;
+                       default:
+                          this.push(31820);
+                          int var12 = this.SP();
+                          this.$9FDD();
+                          if(this.unwinding()) {
+                             var2 = var12 + 2;
+                             var17 = true;
+                             break label59;
+                          }
 
-                       this.push(31820);
-                       var12 = this.SP();
-                       this.$9FDD();
-                       if(this.unwinding()) {
-                          var2 = var12 + 2;
-                       } else {
-                          var13 = this.SP();
+                          int var13 = this.SP();
                           if((var12 - var13 & 0xFFFF) >= 0x8000) {
                              if(var13 == (var12 + 2 & 0xFFFF)) {
                                 return;
@@ -1351,57 +1287,57 @@ public class RecordedProgramTests {
                              this.pop();
                           }
 
-                          this.BC(750);
-                          this.push(this.BC());
-                          this.push(31870);
-                          var14 = this.SP();
-                          this.$7C87();
-                          if(this.unwinding()) {
-                             var2 = var14 + 2;
-                          } else {
-                             var15 = this.SP();
-                             if((var14 - var15 & 0xFFFF) >= 0x8000) {
-                                if(var15 == (var14 + 2 & 0xFFFF)) {
-                                   return;
-                                }
-                             } else {
-                                this.pop();
-                             }
-
-                             var3 = this.A();
-                             var4 = this.A();
-                             this.A(this.alu("xor", var4, var3));
-                             var5 = this.A() << 8 | 254;
-                             var6 = this.A();
-                             this.out(var5, var6);
-                             this.BC(32765);
-                             var7 = this.BC();
-                             var8 = this.A();
-                             this.out(var7, var8);
-                             this.SP(0xBDFF);
-                             var9 = this::$7C49;
-                             this.unwind(0x7C49, var9);
-                             var2 = var1;
-                          }
                        }
+
+                       this.BC(750);
+                       this.push(this.BC());
+                       this.push(31870);
+                       int var14 = this.SP();
+                       this.$7C87();
+                       if(this.unwinding()) {
+                          var2 = var14 + 2;
+                          var17 = true;
+                          break label59;
+                       }
+
+                       int var15 = this.SP();
+                       if((var14 - var15 & 0xFFFF) >= 0x8000) {
+                          if(var15 == (var14 + 2 & 0xFFFF)) {
+                             return;
+                          }
+                       } else {
+                          this.pop();
+                       }
+
+                    }
+
+                 }
+
+                 do {
+                    if(var17) {
+                       var17 = false;
                     } else {
-                       var3 = this.A();
-                       var4 = this.A();
+                       int var3 = this.A();
+                       int var4 = this.A();
                        this.A(this.alu("xor", var4, var3));
-                       var5 = this.A() << 8 | 254;
-                       var6 = this.A();
+                       int var5 = this.A() << 8 | 254;
+                       int var6 = this.A();
                        this.out(var5, var6);
                        this.BC(32765);
-                       var7 = this.BC();
-                       var8 = this.A();
+                       int var7 = this.BC();
+                       int var8 = this.A();
                        this.out(var7, var8);
                        this.SP(0xBDFF);
-                       var9 = this::$7C49;
+                       Runnable var9 = this::$7C49;
                        this.unwind(0x7C49, var9);
                        var2 = var1;
                     }
-                 }
-              }
+
+                    int[] var10 = new int[]{0x7C3E, 0x7C49};
+                    var11 = this.ownAddress(var1, var2, var10);
+                 } while(var11 == 31806);
+              } while(var11 == 31817);
+
            }
 
            public void $9FDD() {
@@ -1459,57 +1395,57 @@ public class RecordedProgramTests {
            }
 
            public void $F460() {
+              boolean var13 = false;
+              byte var12 = 0;
+              byte var11 = 0;
               int var1 = this.SP();
-              int var2;
-              Runnable var3;
-              int var6;
-              int var7;
-              int var8;
-              int var9;
-              int var10;
+              int var2 = var1;
               switch(this.nextAddress) {
               case 62080:
                  this.isNextPC(0xF280);
-                 this.di();
-                 this.DE(23392);
-                 this.BC(480);
-                 this.HL(0xFD00);
-                 this.ldir(0xF28A);
-                 this.SP(0xBDFF);
-                 var3 = this::$F28F;
-                 this.unwind(0xF28F, var3);
-                 var2 = var1;
+                 var11 = 1;
                  break;
               case 62095:
                  this.isNextPC(0xF28F);
-                 this.A(71);
-                 this.push(0xF294);
-                 var6 = this.SP();
-                 this.$9E49();
-                 if(this.unwinding()) {
-                    var2 = var6 + 2;
-                 } else {
-                    var7 = this.SP();
-                    if((var6 - var7 & 0xFFFF) >= 0x8000) {
-                       if(var7 == (var6 + 2 & 0xFFFF)) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
-                    }
+                 var11 = 2;
+                 break;
+              case 62318:
+                 this.isNextPC(0xF36E);
+                 break;
+              default:
+                 var11 = 3;
+              }
 
-                    var8 = this.DE();
-                    this.wMem16(0xF4F3, var8, 0xF36E);
-                    this.B(3);
-                    this.exx();
-                    this.L(5);
-                    this.push(0xF37A);
-                    var9 = this.SP();
-                    this.$F460();
-                    if(this.unwinding()) {
-                       var2 = var9 + 2;
-                    } else {
-                       var10 = this.SP();
+              label69:
+              while(true) {
+                 label55: {
+                    switch(var11) {
+                    case 1:
+                       var11 = 0;
+                       break label55;
+                    case 2:
+                       var11 = 0;
+                       var12 = 1;
+                       break label55;
+                    case 3:
+                       var11 = 0;
+                       break;
+                    default:
+                       int var8 = this.DE();
+                       this.wMem16(0xF4F3, var8, 0xF36E);
+                       this.B(3);
+                       this.exx();
+                       this.L(5);
+                       this.push(0xF37A);
+                       int var9 = this.SP();
+                       this.$F460();
+                       if(this.unwinding()) {
+                          var2 = var9 + 2;
+                          var12 = 2;
+                          break label55;
+                       }
+
+                       int var10 = this.SP();
                        if((var9 - var10 & 0xFFFF) >= 0x8000) {
                           if(var10 == (var9 + 2 & 0xFFFF)) {
                              return;
@@ -1518,130 +1454,66 @@ public class RecordedProgramTests {
                           this.pop();
                        }
 
+                    }
+
+                 }
+
+                 label66:
+                 while(true) {
+                    switch(var12) {
+                    case 1:
+                       var12 = 0;
+                       break;
+                    case 2:
+                       var12 = 0;
+                       var13 = true;
+                       break;
+                    default:
                        this.di();
                        this.DE(23392);
                        this.BC(480);
                        this.HL(0xFD00);
                        this.ldir(0xF28A);
                        this.SP(0xBDFF);
-                       var3 = this::$F28F;
+                       Runnable var3 = this::$F28F;
                        this.unwind(0xF28F, var3);
                        var2 = var1;
-                    }
-                 }
-                 break;
-              case 62318:
-                 this.isNextPC(0xF36E);
-                 var8 = this.DE();
-                 this.wMem16(0xF4F3, var8, 0xF36E);
-                 this.B(3);
-                 this.exx();
-                 this.L(5);
-                 this.push(0xF37A);
-                 var9 = this.SP();
-                 this.$F460();
-                 if(this.unwinding()) {
-                    var2 = var9 + 2;
-                 } else {
-                    var10 = this.SP();
-                    if((var9 - var10 & 0xFFFF) >= 0x8000) {
-                       if(var10 == (var9 + 2 & 0xFFFF)) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
+                       var13 = true;
                     }
 
-                    this.di();
-                    this.DE(23392);
-                    this.BC(480);
-                    this.HL(0xFD00);
-                    this.ldir(0xF28A);
-                    this.SP(0xBDFF);
-                    var3 = this::$F28F;
-                    this.unwind(0xF28F, var3);
-                    var2 = var1;
-                 }
-                 break;
-              default:
-                 this.di();
-                 this.DE(23392);
-                 this.BC(480);
-                 this.HL(0xFD00);
-                 this.ldir(0xF28A);
-                 this.SP(0xBDFF);
-                 var3 = this::$F28F;
-                 this.unwind(0xF28F, var3);
-                 var2 = var1;
-              }
-
-              while(true) {
-                 while(true) {
-                    int[] var4 = new int[]{0xF280, 0xF28F};
-                    int var5 = this.ownAddress(var1, var2, var4);
-                    if(var5 != 0xF280) {
-                       if(var5 != 0xF28F) {
-                          return;
-                       }
-
-                       this.A(71);
-                       this.push(0xF294);
-                       var6 = this.SP();
-                       this.$9E49();
-                       if(this.unwinding()) {
-                          var2 = var6 + 2;
+                    int var5;
+                    do {
+                       if(var13) {
+                          var13 = false;
                        } else {
-                          var7 = this.SP();
-                          if((var6 - var7 & 0xFFFF) >= 0x8000) {
-                             if(var7 == (var6 + 2 & 0xFFFF)) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
-                          }
-
-                          var8 = this.DE();
-                          this.wMem16(0xF4F3, var8, 0xF36E);
-                          this.B(3);
-                          this.exx();
-                          this.L(5);
-                          this.push(0xF37A);
-                          var9 = this.SP();
-                          this.$F460();
-                          if(this.unwinding()) {
-                             var2 = var9 + 2;
-                          } else {
-                             var10 = this.SP();
-                             if((var9 - var10 & 0xFFFF) >= 0x8000) {
-                                if(var10 == (var9 + 2 & 0xFFFF)) {
+                          this.A(71);
+                          this.push(0xF294);
+                          int var6 = this.SP();
+                          this.$9E49();
+                          if(!this.unwinding()) {
+                             int var7 = this.SP();
+                             if((var6 - var7 & 0xFFFF) >= 0x8000) {
+                                if(var7 == (var6 + 2 & 0xFFFF)) {
                                    return;
                                 }
                              } else {
                                 this.pop();
                              }
 
-                             this.di();
-                             this.DE(23392);
-                             this.BC(480);
-                             this.HL(0xFD00);
-                             this.ldir(0xF28A);
-                             this.SP(0xBDFF);
-                             var3 = this::$F28F;
-                             this.unwind(0xF28F, var3);
-                             var2 = var1;
+                             continue label69;
                           }
+
+                          var2 = var6 + 2;
                        }
-                    } else {
-                       this.di();
-                       this.DE(23392);
-                       this.BC(480);
-                       this.HL(0xFD00);
-                       this.ldir(0xF28A);
-                       this.SP(0xBDFF);
-                       var3 = this::$F28F;
-                       this.unwind(0xF28F, var3);
-                       var2 = var1;
-                    }
+
+                       int[] var4 = new int[]{0xF280, 0xF28F};
+                       var5 = this.ownAddress(var1, var2, var4);
+                       if(var5 == 0xF280) {
+                          continue label66;
+                       }
+                    } while(var5 == 0xF28F);
+
+                    return;
                  }
               }
            }
@@ -1935,13 +1807,20 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $8000() {
+              boolean var2 = false;
               if(this.isNextPC(0x8004)) {
+                 var2 = true;
               }
 
               while(true) {
-                 int var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 this.$8D60();
+                 if(var2) {
+                    var2 = false;
+                 } else {
+                    int var1 = this.C();
+                    this.C(this.alu("inc", var1));
+                    this.$8D60();
+                 }
+
               }
            }
 
@@ -1962,13 +1841,20 @@ public class RecordedProgramTests {
            }
 
            public void $9000() {
+              boolean var2 = false;
               if(this.isNextPC(0x9004)) {
+                 var2 = true;
               }
 
               while(true) {
-                 int var1 = this.B();
-                 this.B(this.alu("inc", var1));
-                 this.$8D69();
+                 if(var2) {
+                    var2 = false;
+                 } else {
+                    int var1 = this.B();
+                    this.B(this.alu("inc", var1));
+                    this.$8D69();
+                 }
+
               }
            }
 
@@ -4570,51 +4456,47 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var1;
-              int var4;
+              byte var5 = 0;
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 if(this.peek() != 0x8300) {
-                    return;
-                 }
-
-                 this.pop();
+                 var5 = 2;
                  break;
               case 33536:
                  this.isNextPC(0x8300);
                  break;
               default:
-                 this.HL(0x8300);
-                 this.push(this.HL());
-                 var4 = this.B();
-                 this.B(this.alu("inc", var4));
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 if(this.peek() != 0x8300) {
-                    return;
-                 }
-
-                 this.pop();
+                 var5 = 1;
               }
 
               while(true) {
-                 int var2 = this.D();
-                 this.D(this.alu("inc", var2));
-                 this.A(this.B());
-                 int var3 = this.A();
-                 this.alu("cp", var3, 16);
-                 if(this.flag(64, false)) {
-                    return;
+                 label27: {
+                    switch(var5) {
+                    case 1:
+                       var5 = 0;
+                       break;
+                    case 2:
+                       var5 = 0;
+                       break label27;
+                    default:
+                       int var2 = this.D();
+                       this.D(this.alu("inc", var2));
+                       this.A(this.B());
+                       int var3 = this.A();
+                       this.alu("cp", var3, 16);
+                       if(this.flag(64, false)) {
+                          return;
+                       }
+
+                    }
+
+                    this.HL(0x8300);
+                    this.push(this.HL());
+                    int var4 = this.B();
+                    this.B(this.alu("inc", var4));
                  }
 
-                 this.HL(0x8300);
-                 this.push(this.HL());
-                 var4 = this.B();
-                 this.B(this.alu("inc", var4));
-                 var1 = this.C();
+                 int var1 = this.C();
                  this.C(this.alu("inc", var1));
                  if(this.peek() != 0x8300) {
                     return;
@@ -4664,35 +4546,31 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var3;
-              int var4;
-              if(!this.isNextPC(0x8200)) {
-                 var3 = this.B();
-                 this.B(this.alu("inc", var3));
-                 this.A(this.B());
-                 var4 = this.A();
-                 this.alu("cp", var4, 8);
-                 if(this.flag(64, false)) {
-                    return;
-                 }
-
+              boolean var5 = false;
+              if(this.isNextPC(0x8200)) {
+                 var5 = true;
               }
 
               while(true) {
+                 if(var5) {
+                    var5 = false;
+                 } else {
+                    int var3 = this.B();
+                    this.B(this.alu("inc", var3));
+                    this.A(this.B());
+                    int var4 = this.A();
+                    this.alu("cp", var4, 8);
+                    if(this.flag(64, false)) {
+                       return;
+                    }
+
+                 }
+
                  int var1 = this.C();
                  this.C(this.alu("inc", var1));
                  this.A(this.C());
                  int var2 = this.A();
                  this.alu("cp", var2, 8);
-                 if(this.flag(64, false)) {
-                    return;
-                 }
-
-                 var3 = this.B();
-                 this.B(this.alu("inc", var3));
-                 this.A(this.B());
-                 var4 = this.A();
-                 this.alu("cp", var4, 8);
                  if(this.flag(64, false)) {
                     return;
                  }
@@ -4859,139 +4737,108 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var1;
-              int var2;
-              int var3;
-              int var4;
-              int var10;
-              int var11;
+              byte var12 = 0;
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 var2 = this.peek();
-                 if(var2 == 0x8100) {
-                    this.pop();
-                 } else if(var2 == 0x8300) {
-                    this.pop();
-                    this.A(this.mem(0x9000, 0x8300));
-                    var10 = this.A();
-                    this.A(this.alu("inc", var10));
-                    var11 = this.A();
-                    this.wMem(0x9000, var11, 0x8304);
-                    if(this.peek() != 0x8100) {
-                       return;
-                    }
-
-                    this.pop();
-                 } else {
-                    if(var2 != 0x8310) {
-                       return;
-                    }
-
-                    this.pop();
-                    this.A(this.mem(0x9001, 0x8310));
-                    var3 = this.A();
-                    this.A(this.alu("inc", var3));
-                    var4 = this.A();
-                    this.wMem(0x9001, var4, 0x8314);
-                    if(this.peek() != 0x8100) {
-                       return;
-                    }
-
-                    this.pop();
-                 }
+                 var12 = 1;
                  break;
               case 33536:
                  this.isNextPC(0x8300);
-                 this.A(this.mem(0x9000, 0x8300));
-                 var10 = this.A();
-                 this.A(this.alu("inc", var10));
-                 var11 = this.A();
-                 this.wMem(0x9000, var11, 0x8304);
-                 if(this.peek() != 0x8100) {
-                    return;
-                 }
-
-                 this.pop();
+                 var12 = 2;
                  break;
               case 33552:
                  this.isNextPC(0x8310);
-                 this.A(this.mem(0x9001, 0x8310));
-                 var3 = this.A();
-                 this.A(this.alu("inc", var3));
-                 var4 = this.A();
-                 this.wMem(0x9001, var4, 0x8314);
-                 if(this.peek() != 0x8100) {
-                    return;
-                 }
-
-                 this.pop();
+                 var12 = 3;
               }
 
               while(true) {
-                 int var5 = this.B();
-                 this.B(this.alu("inc", var5));
-                 this.A(this.B());
-                 int var6 = this.A();
-                 this.alu("cp", var6, 7);
-                 if(this.flag(64, false)) {
-                    return;
-                 }
+                 while(true) {
+                    label65:
+                    while(true) {
+                       label73: {
+                          switch(var12) {
+                          case 1:
+                             var12 = 0;
+                             break;
+                          case 2:
+                             var12 = 0;
+                             break label73;
+                          case 3:
+                             var12 = 0;
+                             break label65;
+                          default:
+                             int var5 = this.B();
+                             this.B(this.alu("inc", var5));
+                             this.A(this.B());
+                             int var6 = this.A();
+                             this.alu("cp", var6, 7);
+                             if(this.flag(64, false)) {
+                                return;
+                             }
 
-                 this.HL(0x8100);
-                 this.push(this.HL());
-                 int var7 = this.B();
-                 this.bit(0, var7);
-                 if(this.flag(64, false)) {
-                    this.DE(0x8310);
-                 } else {
-                    this.DE(0x8300);
-                 }
+                             this.HL(0x8100);
+                             this.push(this.HL());
+                             int var7 = this.B();
+                             this.bit(0, var7);
+                             if(this.flag(64, false)) {
+                                this.DE(0x8310);
+                             } else {
+                                this.DE(0x8300);
+                             }
 
-                 int var8 = this.B();
-                 this.bit(1, var8);
-                 if(this.flag(64, false)) {
-                 } else {
-                    this.DE(4660);
-                 }
+                             int var8 = this.B();
+                             this.bit(1, var8);
+                             if(this.flag(64, false)) {
+                             } else {
+                                this.DE(4660);
+                             }
 
-                 this.push(this.DE());
-                 int var9 = this.B();
-                 this.bit(1, var9);
-                 if(this.flag(64, false)) {
-                 } else {
-                    this.DE(this.pop());
-                 }
+                             this.push(this.DE());
+                             int var9 = this.B();
+                             this.bit(1, var9);
+                             if(this.flag(64, false)) {
+                             } else {
+                                this.DE(this.pop());
+                             }
+                          }
 
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 var2 = this.peek();
-                 if(var2 == 0x8100) {
-                    this.pop();
-                 } else if(var2 == 0x8300) {
-                    this.pop();
-                    this.A(this.mem(0x9000, 0x8300));
-                    var10 = this.A();
-                    this.A(this.alu("inc", var10));
-                    var11 = this.A();
-                    this.wMem(0x9000, var11, 0x8304);
-                    if(this.peek() != 0x8100) {
-                       return;
+                          int var1 = this.C();
+                          this.C(this.alu("inc", var1));
+                          int var2 = this.peek();
+                          if(var2 == 0x8100) {
+                             this.pop();
+                             continue;
+                          }
+
+                          if(var2 != 0x8300) {
+                             if(var2 != 0x8310) {
+                                return;
+                             }
+
+                             this.pop();
+                             break;
+                          }
+
+                          this.pop();
+                       }
+
+                       this.A(this.mem(0x9000, 0x8300));
+                       int var10 = this.A();
+                       this.A(this.alu("inc", var10));
+                       int var11 = this.A();
+                       this.wMem(0x9000, var11, 0x8304);
+                       if(this.peek() != 0x8100) {
+                          return;
+                       }
+
+                       this.pop();
                     }
 
-                    this.pop();
-                 } else {
-                    if(var2 != 0x8310) {
-                       return;
-                    }
-
-                    this.pop();
                     this.A(this.mem(0x9001, 0x8310));
-                    var3 = this.A();
+                    int var3 = this.A();
                     this.A(this.alu("inc", var3));
-                    var4 = this.A();
+                    int var4 = this.A();
                     this.wMem(0x9001, var4, 0x8314);
                     if(this.peek() != 0x8100) {
                        return;
@@ -5112,43 +4959,54 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var1;
-              int var4;
-              int var5;
-              int var6;
+              byte var7 = 0;
               switch(this.nextAddress) {
               case 33072:
                  this.isNextPC(0x8130);
-                 var1 = this.D();
-                 this.D(this.alu("inc", var1));
+                 var7 = 2;
                  break;
               case 33280:
                  this.isNextPC(0x8200);
-                 var4 = this.E();
-                 this.E(this.alu("inc", var4));
-                 var5 = this.B();
-                 this.bit(1, var5);
-                 if(this.flag(64, true)) {
-                    if(this.peek() != 0x8130) {
-                       return;
-                    }
-
-                    this.pop();
-                 } else {
-                    var6 = this.C();
-                    this.C(this.alu("inc", var6));
-                    if(this.peek() != 0x8130) {
-                       return;
-                    }
-
-                    this.pop();
-                 }
-
-                 var1 = this.D();
-                 this.D(this.alu("inc", var1));
+                 break;
+              default:
+                 var7 = 1;
               }
 
               while(true) {
+                 label36: {
+                    switch(var7) {
+                    case 1:
+                       var7 = 0;
+                       break label36;
+                    case 2:
+                       var7 = 0;
+                       break;
+                    default:
+                       int var4 = this.E();
+                       this.E(this.alu("inc", var4));
+                       int var5 = this.B();
+                       this.bit(1, var5);
+                       if(this.flag(64, true)) {
+                          if(this.peek() != 0x8130) {
+                             return;
+                          }
+
+                          this.pop();
+                       } else {
+                          int var6 = this.C();
+                          this.C(this.alu("inc", var6));
+                          if(this.peek() != 0x8130) {
+                             return;
+                          }
+
+                          this.pop();
+                       }
+                    }
+
+                    int var1 = this.D();
+                    this.D(this.alu("inc", var1));
+                 }
+
                  int var2 = this.B();
                  this.B(this.alu("inc", var2));
                  this.HL(0x8130);
@@ -5159,28 +5017,6 @@ public class RecordedProgramTests {
                     this.push(this.HL());
                  }
 
-                 var4 = this.E();
-                 this.E(this.alu("inc", var4));
-                 var5 = this.B();
-                 this.bit(1, var5);
-                 if(this.flag(64, true)) {
-                    if(this.peek() != 0x8130) {
-                       return;
-                    }
-
-                    this.pop();
-                 } else {
-                    var6 = this.C();
-                    this.C(this.alu("inc", var6));
-                    if(this.peek() != 0x8130) {
-                       return;
-                    }
-
-                    this.pop();
-                 }
-
-                 var1 = this.D();
-                 this.D(this.alu("inc", var1));
               }
            }
 
@@ -5233,80 +5069,64 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var1;
-              int var2;
-              int var3;
+              byte var6 = 0;
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 if(this.peek() != 0x8300) {
-                    return;
-                 }
-
-                 this.pop();
-                 var2 = this.D();
-                 this.D(this.alu("inc", var2));
-                 this.HL(0x8100);
-                 this.push(this.HL());
-                 var3 = this.E();
-                 this.E(this.alu("inc", var3));
-                 if(this.peek() != 0x8100) {
-                    return;
-                 }
-
-                 this.pop();
+                 var6 = 1;
                  break;
               case 33536:
                  this.isNextPC(0x8300);
-                 var2 = this.D();
-                 this.D(this.alu("inc", var2));
-                 this.HL(0x8100);
-                 this.push(this.HL());
-                 var3 = this.E();
-                 this.E(this.alu("inc", var3));
-                 if(this.peek() != 0x8100) {
-                    return;
-                 }
-
-                 this.pop();
+                 var6 = 2;
                  break;
               case 33792:
                  this.isNextPC(0x8400);
-                 var3 = this.E();
-                 this.E(this.alu("inc", var3));
-                 if(this.peek() != 0x8100) {
-                    return;
-                 }
-
-                 this.pop();
+                 var6 = 3;
               }
 
               while(true) {
-                 int var4 = this.B();
-                 this.B(this.alu("inc", var4));
-                 this.A(this.B());
-                 int var5 = this.A();
-                 this.alu("cp", var5, 4);
-                 if(this.flag(64, false)) {
-                    return;
+                 label36: {
+                    label41: {
+                       switch(var6) {
+                       case 1:
+                          var6 = 0;
+                          break;
+                       case 2:
+                          var6 = 0;
+                          break label41;
+                       case 3:
+                          var6 = 0;
+                          break label36;
+                       default:
+                          int var4 = this.B();
+                          this.B(this.alu("inc", var4));
+                          this.A(this.B());
+                          int var5 = this.A();
+                          this.alu("cp", var5, 4);
+                          if(this.flag(64, false)) {
+                             return;
+                          }
+
+                          this.HL(0x8300);
+                          this.push(this.HL());
+                       }
+
+                       int var1 = this.C();
+                       this.C(this.alu("inc", var1));
+                       if(this.peek() != 0x8300) {
+                          return;
+                       }
+
+                       this.pop();
+                    }
+
+                    int var2 = this.D();
+                    this.D(this.alu("inc", var2));
+                    this.HL(0x8100);
+                    this.push(this.HL());
                  }
 
-                 this.HL(0x8300);
-                 this.push(this.HL());
-                 var1 = this.C();
-                 this.C(this.alu("inc", var1));
-                 if(this.peek() != 0x8300) {
-                    return;
-                 }
-
-                 this.pop();
-                 var2 = this.D();
-                 this.D(this.alu("inc", var2));
-                 this.HL(0x8100);
-                 this.push(this.HL());
-                 var3 = this.E();
+                 int var3 = this.E();
                  this.E(this.alu("inc", var3));
                  if(this.peek() != 0x8100) {
                     return;
@@ -5996,203 +5816,95 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              int var1;
-              int var2;
-              int var5;
-              int var6;
-              int var7;
-              int var8;
-              int var9;
-              int var10;
-              int var11;
-              int var12;
-              int var13;
+              byte var14 = 0;
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 this.A(this.B());
-                 var1 = this.A();
-                 var2 = this.A();
-                 this.A(this.alu("or", var2, var1));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
                  break;
               case 33536:
                  this.isNextPC(0x8300);
-                 this.A(this.B());
-                 var5 = this.A();
-                 var6 = this.A();
-                 this.A(this.alu("or", var6, var5));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
-
-                 var7 = this.D();
-                 this.D(this.alu("inc", var7));
-                 this.A(this.B());
-                 var1 = this.A();
-                 var2 = this.A();
-                 this.A(this.alu("or", var2, var1));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
+                 var14 = 2;
                  break;
               case 33792:
                  this.isNextPC(0x8400);
-                 this.A(this.B());
-                 var11 = this.A();
-                 var12 = this.A();
-                 this.A(this.alu("or", var12, var11));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
-
-                 var13 = this.E();
-                 this.E(this.alu("inc", var13));
-                 this.A(this.B());
-                 var5 = this.A();
-                 var6 = this.A();
-                 this.A(this.alu("or", var6, var5));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
-
-                 var7 = this.D();
-                 this.D(this.alu("inc", var7));
-                 this.A(this.B());
-                 var1 = this.A();
-                 var2 = this.A();
-                 this.A(this.alu("or", var2, var1));
-                 if(this.flag(64, false)) {
-                    return;
-                 }
+                 var14 = 3;
                  break;
               default:
-                 var8 = this.B();
-                 this.B(this.alu("inc", var8));
-                 this.A(this.B());
-                 var9 = this.A();
-                 this.alu("cp", var9, 6);
-                 if(this.flag(64, false)) {
-                    return;
-                 }
+                 var14 = 1;
+              }
 
-                 var10 = this.B();
-                 this.bit(0, var10);
-                 if(this.flag(64, false)) {
-                    this.A(this.B());
-                    var11 = this.A();
-                    var12 = this.A();
-                    this.A(this.alu("or", var12, var11));
-                    if(this.flag(64, false)) {
-                       return;
+              while(true) {
+                 while(true) {
+                    label58: {
+                       label59: {
+                          switch(var14) {
+                          case 1:
+                             var14 = 0;
+                             break;
+                          case 2:
+                             var14 = 0;
+                             break label58;
+                          case 3:
+                             var14 = 0;
+                             break label59;
+                          default:
+                             this.A(this.B());
+                             int var1 = this.A();
+                             int var2 = this.A();
+                             this.A(this.alu("or", var2, var1));
+                             if(this.flag(64, false)) {
+                                return;
+                             }
+
+                             int var3 = this.C();
+                             this.C(this.alu("inc", var3));
+                             int var4 = this.C();
+                             this.bit(0, var4);
+                             if(!this.flag(64, false)) {
+                                break label58;
+                             }
+
+                          }
+
+                          int var8 = this.B();
+                          this.B(this.alu("inc", var8));
+                          this.A(this.B());
+                          int var9 = this.A();
+                          this.alu("cp", var9, 6);
+                          if(this.flag(64, false)) {
+                             return;
+                          }
+
+                          int var10 = this.B();
+                          this.bit(0, var10);
+                          if(!this.flag(64, false)) {
+                             continue;
+                          }
+
+                       }
+
+                       this.A(this.B());
+                       int var11 = this.A();
+                       int var12 = this.A();
+                       this.A(this.alu("or", var12, var11));
+                       if(this.flag(64, false)) {
+                          return;
+                       }
+
+                       int var13 = this.E();
+                       this.E(this.alu("inc", var13));
                     }
 
-                    var13 = this.E();
-                    this.E(this.alu("inc", var13));
                     this.A(this.B());
-                    var5 = this.A();
-                    var6 = this.A();
+                    int var5 = this.A();
+                    int var6 = this.A();
                     this.A(this.alu("or", var6, var5));
                     if(this.flag(64, false)) {
                        return;
                     }
 
-                    var7 = this.D();
+                    int var7 = this.D();
                     this.D(this.alu("inc", var7));
-                    this.A(this.B());
-                    var1 = this.A();
-                    var2 = this.A();
-                    this.A(this.alu("or", var2, var1));
-                    if(this.flag(64, false)) {
-                       return;
-                    }
-                 } else {
-                    this.A(this.B());
-                    var1 = this.A();
-                    var2 = this.A();
-                    this.A(this.alu("or", var2, var1));
-                    if(this.flag(64, false)) {
-                       return;
-                    }
-                 }
-              }
-
-              while(true) {
-                 while(true) {
-                    int var3 = this.C();
-                    this.C(this.alu("inc", var3));
-                    int var4 = this.C();
-                    this.bit(0, var4);
-                    if(this.flag(64, false)) {
-                       var8 = this.B();
-                       this.B(this.alu("inc", var8));
-                       this.A(this.B());
-                       var9 = this.A();
-                       this.alu("cp", var9, 6);
-                       if(this.flag(64, false)) {
-                          return;
-                       }
-
-                       var10 = this.B();
-                       this.bit(0, var10);
-                       if(this.flag(64, false)) {
-                          this.A(this.B());
-                          var11 = this.A();
-                          var12 = this.A();
-                          this.A(this.alu("or", var12, var11));
-                          if(this.flag(64, false)) {
-                             return;
-                          }
-
-                          var13 = this.E();
-                          this.E(this.alu("inc", var13));
-                          this.A(this.B());
-                          var5 = this.A();
-                          var6 = this.A();
-                          this.A(this.alu("or", var6, var5));
-                          if(this.flag(64, false)) {
-                             return;
-                          }
-
-                          var7 = this.D();
-                          this.D(this.alu("inc", var7));
-                          this.A(this.B());
-                          var1 = this.A();
-                          var2 = this.A();
-                          this.A(this.alu("or", var2, var1));
-                          if(this.flag(64, false)) {
-                             return;
-                          }
-                       } else {
-                          this.A(this.B());
-                          var1 = this.A();
-                          var2 = this.A();
-                          this.A(this.alu("or", var2, var1));
-                          if(this.flag(64, false)) {
-                             return;
-                          }
-                       }
-                    } else {
-                       this.A(this.B());
-                       var5 = this.A();
-                       var6 = this.A();
-                       this.A(this.alu("or", var6, var5));
-                       if(this.flag(64, false)) {
-                          return;
-                       }
-
-                       var7 = this.D();
-                       this.D(this.alu("inc", var7));
-                       this.A(this.B());
-                       var1 = this.A();
-                       var2 = this.A();
-                       this.A(this.alu("or", var2, var1));
-                       if(this.flag(64, false)) {
-                          return;
-                       }
-                    }
                  }
               }
            }
@@ -10099,5 +9811,201 @@ public class RecordedProgramTests {
         at(0x8050, 0x3A, 0x71, 0x80, 0xFE, 0x01, 0x28, 0x08, 0x3E, 0x01, 0x32, 0x71, 0x80, 0xCD, 0x20, 0x80, 0xC9),
         at(0x8070, 0x01, 0x00));
     Assert.assertEquals(0, base.symbolicExecutionAdapter.abandonedExplorations);
+  }
+
+  @Test
+  public void aLoopEnteredAtTwoPlacesIsDecompiledWithOneEntry() {
+    translate(listing("""
+        8000  06 03  LD B, 0x03
+        8002  3E 01  LD A, 0x01
+        8004  B7  OR A, A
+        8005  20 08  JR NZ, 0x800F
+        8007  0C  INC C
+        8008  79  LD A, C
+        8009  E6 01  AND A, 0x01
+        800B  20 02  JR NZ, 0x800F
+        800D  14  INC D
+        800E  14  INC D
+        800F  1C  INC E
+        8010  10 F5  DJNZ 0x8007
+        8012  76  HALT
+        8013  18 FD  JR 0x8012
+        """));
+    Assert.assertTrue(loopsHaveManyEntries(translatedMethods().get("$8000")));
+    Assert.assertEquals(3, endValue("E"));
+  }
+
+  @Test
+  public void aLoopEnteredAtThreePlacesIsDecompiledWithOneEntry() {
+    translate(listing("""
+        8000  21 00 90  LD HL, 0x9000
+        8003  06 03  LD B, 0x03
+        8005  7E  LD A, (HL)
+        8006  FE 01  CP A, 0x01
+        8008  28 08  JR Z, 0x8012
+        800A  FE 02  CP A, 0x02
+        800C  28 05  JR Z, 0x8013
+        800E  1C  INC E
+        800F  0C  INC C
+        8010  14  INC D
+        8011  14  INC D
+        8012  0C  INC C
+        8013  1C  INC E
+        8014  10 F9  DJNZ 0x800F
+        8016  34  INC (HL)
+        8017  7E  LD A, (HL)
+        8018  FE 03  CP A, 0x03
+        801A  20 E7  JR NZ, 0x8003
+        801C  76  HALT
+        801D  18 FD  JR 0x801C
+        """));
+    Assert.assertTrue(loopsHaveManyEntries(translatedMethods().get("$8000")));
+    Assert.assertEquals(10, endValue("E"));
+  }
+
+  @Test
+  public void nestedLoopsWithCrossedEntriesAreDecompiledWithOneEntryEach() {
+    translate(listing("""
+        8000  21 00 90  LD HL, 0x9000
+        8003  16 03  LD D, 0x03
+        8005  06 02  LD B, 0x02
+        8007  7E  LD A, (HL)
+        8008  B7  OR A, A
+        8009  28 0A  JR Z, 0x8015
+        800B  3D  DEC A
+        800C  28 08  JR Z, 0x8016
+        800E  06 03  LD B, 0x03
+        8010  0C  INC C
+        8011  CB 41  BIT 0, C
+        8013  28 01  JR Z, 0x8016
+        8015  1C  INC E
+        8016  1C  INC E
+        8017  10 F7  DJNZ 0x8010
+        8019  15  DEC D
+        801A  20 F2  JR NZ, 0x800E
+        801C  34  INC (HL)
+        801D  7E  LD A, (HL)
+        801E  FE 03  CP A, 0x03
+        8020  20 E1  JR NZ, 0x8003
+        8022  76  HALT
+        8023  18 FD  JR 0x8022
+        """));
+    Assert.assertTrue(loopsHaveManyEntries(translatedMethods().get("$8000")));
+  }
+
+  @Test
+  public void aMethodWhoseLoopCannotBeEnteredAtOnePlaceGoesToTheDecompilerAsItIs() {
+    assertNotReduced(jvmLoop(0, code -> code.visitInsn(org.objectweb.asm.Opcodes.ICONST_1), code -> code.visitInsn(org.objectweb.asm.Opcodes.ICONST_2), code -> code.visitInsn(org.objectweb.asm.Opcodes.POP)));
+  }
+
+  @Test
+  public void aMethodTheReductionMakesTooLongForTheJvmGoesToTheDecompilerAsItIs() {
+    assertNotReduced(jvmLoop(65515, code -> {}, code -> code.visitInsn(org.objectweb.asm.Opcodes.NOP), code -> {}));
+  }
+
+  @Test
+  public void aMethodWithALoopEnteredThroughAnExceptionHandlerGoesToTheDecompilerAsItIs() {
+    assertNotReduced(jvmMethod(code -> {
+      org.objectweb.asm.Label from = new org.objectweb.asm.Label(), to = new org.objectweb.asm.Label(), top = new org.objectweb.asm.Label(), handler = new org.objectweb.asm.Label();
+      code.visitTryCatchBlock(from, to, handler, null);
+      code.visitLabel(from);
+      code.visitInsn(org.objectweb.asm.Opcodes.NOP);
+      code.visitLabel(to);
+      code.visitLabel(top);
+      code.visitInsn(org.objectweb.asm.Opcodes.ACONST_NULL);
+      code.visitLabel(handler);
+      code.visitInsn(org.objectweb.asm.Opcodes.POP);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+      code.visitJumpInsn(org.objectweb.asm.Opcodes.IFNE, top);
+      code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    }));
+  }
+
+  @Test
+  public void aLocalOnlyTheEntriesInTheMiddleAssignDoesNotKeepTheLoopFromHavingOneEntry() {
+    byte[] type = jvmLoop(0, code -> set(code, org.objectweb.asm.Opcodes.ICONST_1), code -> set(code, org.objectweb.asm.Opcodes.ICONST_2), code -> {
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 1);
+      code.visitInsn(org.objectweb.asm.Opcodes.POP);
+    });
+    Assert.assertTrue(loopsHaveManyEntries(methodsOf(type).get("run")));
+    Assert.assertFalse(loopsHaveManyEntries(methodsOf(SingleEntryLoops.of(type)).get("run")));
+  }
+
+  @Test
+  public void aLoopThatJumpsOver32KIsDecompiledWithOneEntry() {
+    byte[] type = jvmLoop(0, code -> {}, code -> IntStream.range(0, 40000).forEach(i -> code.visitInsn(org.objectweb.asm.Opcodes.NOP)), code -> {});
+    Assert.assertFalse(loopsHaveManyEntries(methodsOf(SingleEntryLoops.of(type)).get("run")));
+  }
+
+  @Test
+  public void aTranslationWithoutSourceDoesNotPrepareTheClassForTheDecompiler() {
+    explore(at(0x8000, 0x76, 0x18, 0xFD));
+    System.setProperty("translation.skipDecompile", "true");
+    try {
+      Assert.assertEquals("", new BytecodeGeneration() {
+        public Decompiler decompiler() {
+          throw new AssertionError("only the source needs it");
+        }
+
+        public RoutineManager getRoutineManager() {
+          return routineManager;
+        }
+
+        public String generateAndDecompile() {
+          return null;
+        }
+
+        public String generateAndDecompile(String base64Memory, List<Routine> routines, String targetFolder, String className, com.fpetrola.z80.se.SymbolicExecutionAdapter adapter) {
+          return null;
+        }
+      }.getDecompiledSource("Program", ".", base.getState(), true, base.symbolicExecutionAdapter, image, new com.fpetrola.z80.minizx.emulation.GameData()));
+    } finally {
+      System.clearProperty("translation.skipDecompile");
+    }
+  }
+
+  private static void assertNotReduced(byte[] type) {
+    java.io.PrintStream out = System.out;
+    java.io.ByteArrayOutputStream printed = new java.io.ByteArrayOutputStream();
+    System.setOut(new java.io.PrintStream(printed));
+    try {
+      Assert.assertEquals(opcodes(methodsOf(type).get("run")), opcodes(methodsOf(SingleEntryLoops.of(type)).get("run")));
+    } finally {
+      System.setOut(out);
+    }
+    Assert.assertTrue(printed.toString(), printed.toString().matches("LOOPS NOT REDUCED run\\(I\\)V: .*\\R"));
+  }
+
+  private static void set(org.objectweb.asm.MethodVisitor code, int constant) {
+    code.visitInsn(constant);
+    code.visitVarInsn(org.objectweb.asm.Opcodes.ISTORE, 1);
+  }
+
+  /** A loop of {@code top} and {@code middle} entered at either, at the middle after {@code before}; {@code nops} fill the method. */
+  private static byte[] jvmLoop(int nops, java.util.function.Consumer<org.objectweb.asm.MethodVisitor> before, java.util.function.Consumer<org.objectweb.asm.MethodVisitor> top, java.util.function.Consumer<org.objectweb.asm.MethodVisitor> middle) {
+    return jvmMethod(code -> {
+      org.objectweb.asm.Label head = new org.objectweb.asm.Label(), inside = new org.objectweb.asm.Label();
+      IntStream.range(0, nops).forEach(i -> code.visitInsn(org.objectweb.asm.Opcodes.NOP));
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+      code.visitJumpInsn(org.objectweb.asm.Opcodes.IFEQ, head);
+      before.accept(code);
+      code.visitJumpInsn(org.objectweb.asm.Opcodes.GOTO, inside);
+      code.visitLabel(head);
+      top.accept(code);
+      code.visitLabel(inside);
+      middle.accept(code);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+      code.visitJumpInsn(org.objectweb.asm.Opcodes.IFNE, head);
+      code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    });
+  }
+
+  private static byte[] jvmMethod(java.util.function.Consumer<org.objectweb.asm.MethodVisitor> code) {
+    org.objectweb.asm.ClassWriter type = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+    type.visit(org.objectweb.asm.Opcodes.V1_6, org.objectweb.asm.Opcodes.ACC_PUBLIC, "Loop", null, "java/lang/Object", null);
+    org.objectweb.asm.MethodVisitor method = type.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "run", "(I)V", null, null);
+    code.accept(method);
+    method.visitMaxs(0, 0);
+    return type.toByteArray();
   }
 }

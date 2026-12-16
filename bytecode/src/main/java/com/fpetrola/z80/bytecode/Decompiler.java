@@ -18,16 +18,11 @@
 
 package com.fpetrola.z80.bytecode;import com.fpetrola.z80.bytecode.decompile.SimpleBytecodeProvider;
 import com.fpetrola.z80.bytecode.decompile.SimpleResultSaverFor;
-import com.hypherionmc.jarmanager.JarManager;
-import org.apache.commons.io.FileUtils;
 import org.jetbrains.java.decompiler.main.Fernflower;
 import org.jetbrains.java.decompiler.main.decompiler.PrintStreamLogger;
-import org.jetbrains.java.decompiler.util.InterpreterUtil;
-import soot.Main;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.IOException;
 import java.io.PrintStream;
 import java.util.HashMap;
 import java.util.List;
@@ -51,60 +46,12 @@ public class Decompiler {
     fernflower = new Fernflower(bytecodeProvider, saver, customProperties, logger);
   }
 
-  private static byte[] optimize(String className, String targetFolder, File source, byte[] bytecode) throws IOException {
-    String path = Decompiler.class.getProtectionDomain().getCodeSource().getLocation().getPath();
-
-    int i1 = path.indexOf("nested:");
-    boolean isExecutingFatJar = i1 != -1;
-    if (isExecutingFatJar) {
-      int i = path.indexOf(".jar");
-      path = path.substring(i1 + "nested:".length(), i + ".jar".length());
-      JarManager.getInstance().unpackJar(new File(path), new File("target/jar-content"));
-    }
-
-    if (!targetFolder.equals(".")) {
-      FileUtils.writeByteArrayToFile(source, bytecode);
-      String s = isExecutingFatJar ? "target/jar-content/BOOT-INF/classes/rt.jar:target/jar-content/BOOT-INF/classes:" : "target/classes/rt.jar:target/classes:";
-      String pack = "com.fpetrola.z80.minizx.";
-      pack = "";
-      String[] args = {"-via-shimple", "-allow-phantom-refs", "-d", targetFolder, "-cp", s + targetFolder, "-O", pack + className};
-      Main.main(args);
-      bytecode = InterpreterUtil.getBytes(source);
-    }
-
-    return bytecode;
-  }
-
   private static HashMap<String, Object> createCustomProperties() {
     HashMap<String, Object> customProperties = new HashMap<>();
     customProperties.put("lit", "1");
     customProperties.put("asc", "1");
     // seconds per method: past them Fernflower reports the method as not decompiled, and its routine is split; a loop head cannot be, and Sir Fred's main loop ($9F25, 22K) takes minutes on a busy machine. On JDK 20+ Thread.stop throws into that same report and the thread runs on until System.exit anyway, so a long limit burns no more than a short one
     customProperties.put("mpm", "600");
-
-
-//    customProperties.put("rbr", "0");
-//    customProperties.put("rsy", "0");
-//    customProperties.put("bto", "0");
-//
-////    customProperties.put("nns", "0");
-////    customProperties.put("uto", "1");
-////    customProperties.put("ump", "1");
-////
-//    customProperties.put("rer", "0");
-//
-//    customProperties.put("inn", "0");
-////    customProperties.put("bsm", "0");
-////    customProperties.put("iib", "0");
-////    customProperties.put("iec", "1");
-////    customProperties.put("log", IFernflowerLogger.Severity.TRACE.name());
-////    customProperties.put("ind", "   ");
-////    customProperties.put("ban", "");
-////    customProperties.put("__unit_test_mode__", "0");
-////    customProperties.put("__dump_original_lines__", "1");
-////    customProperties.put("jvn", "1");
-////    customProperties.put("sef", "0");
-////    customProperties.put("dcl", "1");
 
     return customProperties;
   }
@@ -125,9 +72,9 @@ public class Decompiler {
     return text.length() > 20000 ? text.substring(0, 20000) + "\n..." : text;
   }
 
-  /** Fernflower reads a class version past Java 8 as Java 1.4 and leaves its lambdas as they are: it gets the class as Java 8. */
+  /** Fernflower reads a class version past Java 8 as Java 1.4 and leaves its lambdas as they are, and fails on loops with several entries. */
   public void addClass(byte[] bytecode, File source) {
-    byte[] asJava8 = bytecode.clone();
+    byte[] asJava8 = SingleEntryLoops.of(bytecode);
     asJava8[7] = (byte) Math.min(asJava8[7], 52);
     bytecodeProvider.addBytecode(source.getAbsolutePath(), asJava8);
     fernflower.getStructContext().addSpace(source, true);

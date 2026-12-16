@@ -1799,57 +1799,60 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $2() {
+              boolean var8 = false;
               int var1 = this.SP();
-              if(!this.isNextPC(7)) {
-                 ;
+              if(this.isNextPC(7)) {
+                 var8 = true;
               }
 
-              int var2;
-              int[] var7;
-              do {
-                 while(true) {
+              while(true) {
+                 while(!var8) {
                     this.A = 1;
                     this.push(4);
                     int var3 = this.SP();
                     this.$8();
+                    int var2;
                     if(this.unwinding()) {
                        var2 = var3 + 2;
-                       break;
-                    }
-
-                    int var4 = this.SP();
-                    if((var3 - var4 & '\\uffff') >= '\\u8000') {
-                       if(var4 == (var3 + 2 & '\\uffff')) {
-                          return;
-                       }
                     } else {
-                       this.pop();
-                    }
+                       int var4 = this.SP();
+                       if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                          if(var4 == (var3 + 2 & '\\uffff')) {
+                             return;
+                          }
+                       } else {
+                          this.pop();
+                       }
 
-                    this.B = 8;
-                    this.push(6);
-                    int var5 = this.SP();
-                    this.$12();
-                    if(this.unwinding()) {
+                       this.B = 8;
+                       this.push(6);
+                       int var5 = this.SP();
+                       this.$12();
+                       if(!this.unwinding()) {
+                          int var6 = this.SP();
+                          if((var5 - var6 & '\\uffff') >= '\\u8000') {
+                             if(var6 == (var5 + 2 & '\\uffff')) {
+                                return;
+                             }
+                          } else {
+                             this.pop();
+                          }
+
+                          this.C = 8;
+                          continue;
+                       }
+
                        var2 = var5 + 2;
-                       break;
                     }
 
-                    int var6 = this.SP();
-                    if((var5 - var6 & '\\uffff') >= '\\u8000') {
-                       if(var6 == (var5 + 2 & '\\uffff')) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
+                    int[] var7 = new int[]{7};
+                    if(this.ownAddress(var1, var2, var7) != 7) {
+                       return;
                     }
-
-                    this.C = 8;
                  }
 
-                 var7 = new int[]{7};
-              } while(this.ownAddress(var1, var2, var7) == 7);
-
+                 var8 = false;
+              }
            }
 
            public void $8() {
@@ -1943,76 +1946,60 @@ public class RoutinesTests extends ManualBytecodeGenerationTest {
            }
 
            public void $1() {
+              boolean var9 = false;
+              boolean var8 = false;
               int var1 = this.SP();
-              int var2;
-              int var3;
-              int var4;
-              Runnable var7;
+              int var2 = var1;
               if(!this.isNextPC(2)) {
-                 this.SP('\\ufc00');
-                 var7 = this::$2;
-                 this.unwind(2, var7);
-                 var2 = var1;
-              } else {
-                 this.B = 5;
-                 this.push(4);
-                 var3 = this.SP();
-                 this.$7();
-                 if(!this.unwinding()) {
-                    var4 = this.SP();
-                    if((var3 - var4 & '\\uffff') >= '\\u8000') {
-                       if(var4 == (var3 + 2 & '\\uffff')) {
-                          return;
-                       }
-                    } else {
-                       this.pop();
-                    }
-
-                    this.$9();
-                    this.B = 3;
-                    return;
-                 }
-
-                 var2 = var3 + 2;
+                 var8 = true;
               }
 
-              while(true) {
-                 while(true) {
-                    int[] var5 = new int[]{1, 2};
-                    int var6 = this.ownAddress(var1, var2, var5);
-                    if(var6 != 1) {
-                       if(var6 != 2) {
-                          return;
-                       }
-
-                       this.B = 5;
-                       this.push(4);
-                       var3 = this.SP();
-                       this.$7();
-                       if(!this.unwinding()) {
-                          var4 = this.SP();
-                          if((var3 - var4 & '\\uffff') >= '\\u8000') {
-                             if(var4 == (var3 + 2 & '\\uffff')) {
-                                return;
-                             }
-                          } else {
-                             this.pop();
+              int var6;
+              do {
+                 if(var8) {
+                    var8 = false;
+                    var9 = true;
+                 } else {
+                    this.B = 5;
+                    this.push(4);
+                    int var3 = this.SP();
+                    this.$7();
+                    if(!this.unwinding()) {
+                       int var4 = this.SP();
+                       if((var3 - var4 & '\\uffff') >= '\\u8000') {
+                          if(var4 == (var3 + 2 & '\\uffff')) {
+                             return;
                           }
-
-                          this.$9();
-                          this.B = 3;
-                          return;
+                       } else {
+                          this.pop();
                        }
 
-                       var2 = var3 + 2;
-                    } else {
-                       this.SP('\\ufc00');
-                       var7 = this::$2;
-                       this.unwind(2, var7);
-                       var2 = var1;
+                       this.$9();
+                       this.B = 3;
+                       return;
                     }
+
+                    var2 = var3 + 2;
                  }
-              }
+
+                 while(true) {
+                    if(var9) {
+                       var9 = false;
+                    } else {
+                       int[] var5 = new int[]{1, 2};
+                       var6 = this.ownAddress(var1, var2, var5);
+                       if(var6 != 1) {
+                          break;
+                       }
+                    }
+
+                    this.SP('\\ufc00');
+                    Runnable var7 = this::$2;
+                    this.unwind(2, var7);
+                    var2 = var1;
+                 }
+              } while(var6 == 2);
+
            }
 
            public void $7() {

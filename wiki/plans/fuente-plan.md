@@ -176,7 +176,8 @@ tiene). Los 30 en las paradas 1 y 3.
     la 4b.
 - **Tests en rojo primero** (`RecordedProgramTests`):
   - `generated()` exige que la fuente se descompile entera. Hoy 4 programas de la batería no lo cumplen [V,
-    `rg-fix6b/battery.log`]: son los primeros rojos.
+    `nightly/runs/rg-fix6b/battery.log`]; el reintento rescata a 3 y queda 1 sin descompilar [V,
+    `nightly/runs/src-red/battery.log`].
   - Un bucle con 2 entradas, otro con 3, y dos anidados con entradas cruzadas: la clase reducida no tiene ningún bucle
     con más de una entrada, y la fuente recompilada corre como el emulador.
   - Un método sin regiones sale igual.
@@ -299,7 +300,8 @@ Batman y Avalon no están: no se traducen.
 5. **64 KB.** La reducción suma hasta 6,7 KB (Skool Daze `$7DEA`), y su clase no es la que corre. El límite importa para lo que
    genera `javac`: se mira el método más grande de la recompilada.
 6. **Tiempo y memoria.** Los que salen tardan de 11 a 35 s. Un método gigante puede llevarse la clase entera por
-   memoria (Emlyn, Skool Daze): mientras no esté la fase 4b, esos juegos no tienen fuente. Un método que pasa el límite deja su hilo
+   memoria (Emlyn, Saboteur; Skool Daze en el prototipo): mientras no esté la fase 4b, esos juegos no tienen fuente en una sola pasada.
+   Con el reintento de hoy, que parte la rutina más grande, Emlyn y Saboteur sí la tienen completa [V, `nightly/runs/src-f1d/rescued.txt`]. Un método que pasa el límite deja su hilo
    corriendo y se come la memoria de los demás: las fallas se miden de a una clase por JVM.
 7. **La fuente de Fernflower cambia entre corridas** de la misma clase. Se comparan métricas y lockstep, no textos.
 

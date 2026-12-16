@@ -30,6 +30,7 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,10 +39,10 @@ public interface BytecodeGeneration {
   default String getDecompiledSource(String className, String targetFolder, State state, boolean translation, SymbolicExecutionAdapter symbolicExecutionAdapter, String base64Memory, GameData gameData) {
     for (int attempt = 0; ; attempt++) {
       StateBytecodeGenerator bytecodeGenerator = getBytecodeGenerator(className, state, translation, symbolicExecutionAdapter, base64Memory, gameData);
-      Decompiler decompiler = new Decompiler();
+      Map<File, byte[]> classes = new LinkedHashMap<>();
       try {
         Map<String, byte[]> bytecode = bytecodeGenerator.getBytecode();
-        bytecode.forEach((key, value) -> decompiler.addClass(value, createFile(key, targetFolder, value)));
+        bytecode.forEach((key, value) -> classes.put(createFile(key, targetFolder, value), value));
         linked(className, bytecode.get(className));
       } catch (IllegalStateException rejected) {
         if (attempt == 5 || !"Code limit reached".equals(rejected.getMessage()) || !bytecodeGenerator.splitBiggestRoutine())
@@ -51,6 +52,8 @@ public interface BytecodeGeneration {
       }
       if (Boolean.getBoolean("translation.skipDecompile"))
         return "";
+      Decompiler decompiler = decompiler();
+      classes.forEach((file, value) -> decompiler.addClass(value, file));
       String source = decompiler.decompile();
       List<Integer> undecompiled = decompiler.undecompiledMethods();
       if (!undecompiled.isEmpty())
@@ -63,6 +66,10 @@ public interface BytecodeGeneration {
         return source.replace("// $FF: Couldn't be decompiled", NOT_DECOMPILED);
       }
     }
+  }
+
+  default Decompiler decompiler() {
+    return new Decompiler();
   }
 
   private File createFile(String className, String targetFolder, byte[] bytecode) {

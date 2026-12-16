@@ -54,21 +54,23 @@
 
         <!-- compile -->
         <dependency>
-            <groupId>commons-io</groupId>
-            <artifactId>commons-io</artifactId>
-        </dependency>
-        <dependency>
             <groupId>org.cojen</groupId>
             <artifactId>cojen-maker</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.soot-oss</groupId>
-            <artifactId>soot</artifactId>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.7</version>
         </dependency>
         <dependency>
-            <groupId>com.hypherionmc</groupId>
-            <artifactId>jarmanager</artifactId>
-            <version>1.0.5</version>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-tree</artifactId>
+            <version>9.7</version>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-analysis</artifactId>
+            <version>9.7</version>
         </dependency>
         <dependency>
             <groupId>org.jboss.windup.decompiler</groupId>
