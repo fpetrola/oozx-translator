@@ -1,9 +1,9 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: parada 1, espera decisiones de Fernando (2026-12-16)
+- **Current Phase**: fase 3, en implementación
 - **Plan Phases**: 3 de 8 (0, 1 y 2 commiteadas)
-- **Last Action**: fase 2 revisada y commiteada. Fuente entera en una pasada: 25 de 30 juegos; con el reintento de producción también Emlyn y Saboteur, cambiando su bytecode. Tabla en `fuente/parada-1.md`.
-- **Next Action**: decisiones de la parada 1; después la fase 3.
+- **Last Action**: parada 1 (2026-12-16). Fernando: sin el reintento que parte métodos (el bytecode que corre queda fijo); seguir con las fases 3 y 4 hasta la parada 2.
+- **Next Action**: fase 3, después medir la fase 4 y parada 2.
 
 ## Tabla de estado
 
@@ -12,7 +12,7 @@
 | 0 | Línea de base de la fuente en los 30 juegos | ✅ Commiteada |
 | 1 | Un bucle, una entrada (bandera y `switch`) | ✅ Commiteada: 25 de 30 juegos con la fuente entera |
 | 2 | Copiar cuando es chico (→ parada 1) | ✅ Commiteada; parada 1 |
-| 3 | El retorno de una llamada, en el runtime | ⬜ |
+| 3 | El retorno de una llamada, en el runtime | 🔄 En implementación |
 | 4 | Métodos gigantes: medir y elegir (→ parada 2) | ⬜ |
 | 4b | Métodos gigantes: lo elegido | ⬜ |
 | 5 | Legibilidad | ⬜ |
