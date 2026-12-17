@@ -1,9 +1,10 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: fase 4, midiendo (Fernando se fue: sigo solo hasta la parada 2)
-- **Plan Phases**: 4 de 8 (0 a 3 commiteadas)
-- **Last Action**: fase 3 commiteada (2026-12-16). Los 30 juegos igual por bytecode; Saboteur 2 llega al cuadro 4260 (antes 2801). Fuente entera en una pasada: 26 de 30 (Saboteur nuevo); fuentes −8%. Siguen sin fuente: Emlyn, Sir Fred, Skool Daze, Saboteur 2.
-- **Next Action**: medir las opciones de la fase 4 y parar en la parada 2.
+- **Current Phase**: parada 2, espera la elección de Fernando (2026-12-17)
+- **Plan Phases**: 4 de 8 (0 a 3 commiteadas, 4 medida)
+- **Last Action**: fase 4 medida, en `fuente/parada-2.md`. Opción A (partir el método gigante solo en la clase que ve el decompilador): Sir Fred, Emlyn y Saboteur 2 enteros dos veces; Skool Daze al límite. Opción 2 descartada; trampolín solo estimado.
+- **Next Action**: Fernando elige; recomendación: A en la fase 4b.
+- La fuente de Emlyn del prototipo A está en el catálogo (`emulation/Emlyn.java`), sin commitear, a pedido de Fernando.
 
 ## Tabla de estado
 
@@ -13,7 +14,7 @@
 | 1 | Un bucle, una entrada (bandera y `switch`) | ✅ Commiteada: 25 de 30 juegos con la fuente entera |
 | 2 | Copiar cuando es chico (→ parada 1) | ✅ Commiteada; parada 1 |
 | 3 | El retorno de una llamada, en el runtime | ✅ Commiteada: 26 de 30, fuentes −8% |
-| 4 | Métodos gigantes: medir y elegir (→ parada 2) | 🔄 Midiendo |
+| 4 | Métodos gigantes: medir y elegir (→ parada 2) | ✅ Medida; parada 2 |
 | 4b | Métodos gigantes: lo elegido | ⬜ |
 | 5 | Legibilidad | ⬜ |
 | 6 | Catálogo y limpieza (→ parada 3) | ⬜ |
