@@ -1,10 +1,10 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: parada 2, espera la elección de Fernando (2026-12-17)
-- **Plan Phases**: 4 de 8 (0 a 3 commiteadas, 4 medida)
-- **Last Action**: fase 4 medida, en `fuente/parada-2.md`. Opción A (partir el método gigante solo en la clase que ve el decompilador): Sir Fred, Emlyn y Saboteur 2 enteros dos veces; Skool Daze al límite. Opción 2 descartada; trampolín solo estimado.
-- **Next Action**: Fernando elige; recomendación: A en la fase 4b.
-- La fuente de Emlyn del prototipo A está en el catálogo (`emulation/Emlyn.java`), sin commitear, a pedido de Fernando.
+- **Current Phase**: fase 4b, en implementación (Fernando se fue: sigo solo)
+- **Plan Phases**: 5 de 8 (0 a 4 hechas)
+- **Last Action**: parada 2 (2026-12-17). Fernando adopta la opción A: partir el método gigante solo en la clase que ve el decompilador. Trampolín de reserva; opción 2 descartada.
+- **Next Action**: 4b en producción con Skool Daze bajo 1000 bloques; después la fase 5 (legibilidad).
+- La fuente de Emlyn del prototipo A está en el catálogo (`emulation/Emlyn.java`), sin commitear.
 
 ## Tabla de estado
 
@@ -15,7 +15,7 @@
 | 2 | Copiar cuando es chico (→ parada 1) | ✅ Commiteada; parada 1 |
 | 3 | El retorno de una llamada, en el runtime | ✅ Commiteada: 26 de 30, fuentes −8% |
 | 4 | Métodos gigantes: medir y elegir (→ parada 2) | ✅ Medida; parada 2 |
-| 4b | Métodos gigantes: lo elegido | ⬜ |
+| 4b | Métodos gigantes: lo elegido | 🔄 En implementación: opción A |
 | 5 | Legibilidad | ⬜ |
 | 6 | Catálogo y limpieza (→ parada 3) | ⬜ |
 
