@@ -193,15 +193,20 @@ public class SingleEntryLoops {
   private void redirect(AbstractInsnNode from, LabelNode to, LabelNode instead) {
     if (from.getNext() == to)
       method.instructions.insert(from, new JumpInsnNode(GOTO, instead));
-    switch (from) {
-      case JumpInsnNode jump when jump.label == to -> jump.label = instead;
+    retarget(from, label -> label == to ? instead : label);
+  }
+
+  /** Where a jump or a switch goes, mapped. */
+  static void retarget(AbstractInsnNode instruction, java.util.function.UnaryOperator<LabelNode> to) {
+    switch (instruction) {
+      case JumpInsnNode jump -> jump.label = to.apply(jump.label);
       case TableSwitchInsnNode table -> {
-        table.labels.replaceAll(label -> label == to ? instead : label);
-        table.dflt = table.dflt == to ? instead : table.dflt;
+        table.labels.replaceAll(to);
+        table.dflt = to.apply(table.dflt);
       }
       case LookupSwitchInsnNode lookup -> {
-        lookup.labels.replaceAll(label -> label == to ? instead : label);
-        lookup.dflt = lookup.dflt == to ? instead : lookup.dflt;
+        lookup.labels.replaceAll(to);
+        lookup.dflt = to.apply(lookup.dflt);
       }
       default -> {}
     }

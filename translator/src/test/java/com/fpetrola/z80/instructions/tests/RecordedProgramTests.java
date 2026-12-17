@@ -3,6 +3,7 @@ package com.fpetrola.z80.instructions.tests;
 import com.fpetrola.z80.base.ManualBytecodeGenerationTest;
 import com.fpetrola.z80.bytecode.BytecodeGeneration;
 import com.fpetrola.z80.bytecode.Decompiler;
+import com.fpetrola.z80.bytecode.MethodPieces;
 import com.fpetrola.z80.bytecode.RealCodeBytecodeCreationBase;
 import com.fpetrola.z80.bytecode.SingleEntryLoops;
 import com.fpetrola.z80.instructions.types.Instruction;
@@ -9912,6 +9913,156 @@ public class RecordedProgramTests {
       }
       code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
     });
+  }
+
+  @Test
+  public void aGiantMethodIsDecompiledWholeInPieces() {
+    byte[] type = jvmMethod(code -> {
+      for (int loop = 0; loop < 40; loop++) {
+        org.objectweb.asm.Label top = new org.objectweb.asm.Label(), out = new org.objectweb.asm.Label();
+        code.visitLabel(top);
+        code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+        code.visitJumpInsn(org.objectweb.asm.Opcodes.IFEQ, out);
+        nops(20).accept(code);
+        code.visitIincInsn(0, -1);
+        code.visitJumpInsn(org.objectweb.asm.Opcodes.GOTO, top);
+        code.visitLabel(out);
+      }
+      code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    });
+    Map<String, org.objectweb.asm.tree.MethodNode> pieces = methodsOf(MethodPieces.of(type, 300, 300));
+    Assert.assertTrue(pieces.keySet().toString(), pieces.size() > 2);
+    Assert.assertTrue(opcodes(pieces.get("run")).size() < opcodes(methodsOf(type).get("run")).size() / 2);
+    Decompiler decompiler = new Decompiler();
+    decompiler.addClass(MethodPieces.of(type, 300, 300), new java.io.File("Loop.class"));
+    Assert.assertFalse(decompiler.decompile().contains("Couldn't be decompiled"));
+  }
+
+  @Test
+  public void aLocalSharedByThePiecesKeepsItsValueWhenTheMethodRunsAgainInsideItself() throws Exception {
+    byte[] type = jvmMethod(code -> {
+      org.objectweb.asm.Label bottom = new org.objectweb.asm.Label();
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ISTORE, 1);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 0);
+      code.visitJumpInsn(org.objectweb.asm.Opcodes.IFEQ, bottom);
+      nops(400).accept(code);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 1);
+      code.visitInsn(org.objectweb.asm.Opcodes.ICONST_1);
+      code.visitInsn(org.objectweb.asm.Opcodes.ISUB);
+      code.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESTATIC, "Loop", "run", "(I)V", false);
+      nops(400).accept(code);
+      code.visitLabel(bottom);
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 1);
+      code.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESTATIC, RecordedProgramTests.class.getName().replace('.', '/'), "jumps", "(I)Z", false);
+      code.visitInsn(org.objectweb.asm.Opcodes.POP);
+      code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    });
+    byte[] pieces = MethodPieces.of(type, 300, 300);
+    Assert.assertTrue(methodsOf(pieces).size() > 2);
+    Assert.assertEquals(runWith(type, 3), runWith(framed(pieces), 3));
+  }
+
+  @Test
+  public void randomJumpsRunTheSameInPieces() throws Exception {
+    int cut = 0;
+    for (int seed = 0; seed < 300; seed++) {
+      byte[] type = randomJumps(new Random(seed)), pieces = MethodPieces.of(type, 60, 60);
+      cut += pieces == type ? 0 : 1;
+      Assert.assertEquals("seed " + seed, blocksRunBy(type), blocksRunBy(framed(pieces)));
+    }
+    Assert.assertTrue(cut + " cut", cut > 150);
+  }
+
+  /** What the decompiler gets has no stack frames; the JVM checks the class with them. */
+  private static byte[] framed(byte[] type) {
+    org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_FRAMES) {
+      protected String getCommonSuperClass(String one, String other) {
+        return "java/lang/Object";
+      }
+    };
+    new org.objectweb.asm.ClassReader(type).accept(writer, org.objectweb.asm.ClassReader.SKIP_FRAMES);
+    return writer.toByteArray();
+  }
+
+  @Test
+  public void aClassWithoutGiantMethodsKeepsItsBytes() {
+    byte[] type = jvmLoop(0, code -> {}, nops(10), nops(10));
+    Assert.assertSame(type, MethodPieces.of(type));
+  }
+
+  @Test
+  public void aGiantMethodWithAnExceptionHandlerStaysWhole() {
+    byte[] type = jvmMethod(code -> {
+      org.objectweb.asm.Label from = new org.objectweb.asm.Label(), to = new org.objectweb.asm.Label(), handler = new org.objectweb.asm.Label();
+      code.visitTryCatchBlock(from, to, handler, null);
+      code.visitLabel(from);
+      nops(500).accept(code);
+      code.visitLabel(to);
+      code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+      code.visitLabel(handler);
+      code.visitInsn(org.objectweb.asm.Opcodes.ATHROW);
+    });
+    java.io.PrintStream out = System.out;
+    java.io.ByteArrayOutputStream printed = new java.io.ByteArrayOutputStream();
+    System.setOut(new java.io.PrintStream(printed));
+    try {
+      Assert.assertSame(type, MethodPieces.of(type, 300, 100));
+    } finally {
+      System.setOut(out);
+    }
+    Assert.assertTrue(printed.toString(), printed.toString().startsWith("NOT IN PIECES run(I)V"));
+  }
+
+  @Test
+  public void anInstanceMethodRunsTheSameInPieces() throws Exception {
+    org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+    writer.visit(org.objectweb.asm.Opcodes.V1_6, org.objectweb.asm.Opcodes.ACC_PUBLIC, "Loop", null, "java/lang/Object", null);
+    org.objectweb.asm.MethodVisitor init = writer.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+    init.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+    init.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+    init.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    init.visitMaxs(0, 0);
+    org.objectweb.asm.MethodVisitor code = writer.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "run", "(I)V", null, null);
+    org.objectweb.asm.Label top = new org.objectweb.asm.Label(), out = new org.objectweb.asm.Label();
+    code.visitLabel(top);
+    code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 1);
+    code.visitJumpInsn(org.objectweb.asm.Opcodes.IFLE, out);
+    for (int part = 0; part < 4; part++) {
+      code.visitVarInsn(org.objectweb.asm.Opcodes.ILOAD, 1);
+      code.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESTATIC, RecordedProgramTests.class.getName().replace('.', '/'), "jumps", "(I)Z", false);
+      code.visitInsn(org.objectweb.asm.Opcodes.POP);
+      nops(100).accept(code);
+    }
+    code.visitIincInsn(1, -1);
+    code.visitJumpInsn(org.objectweb.asm.Opcodes.GOTO, top);
+    code.visitLabel(out);
+    code.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+    code.visitMaxs(0, 0);
+    byte[] type = writer.toByteArray(), pieces = MethodPieces.of(type, 300, 150);
+    Assert.assertTrue(methodsOf(pieces).values().stream().anyMatch(method -> method.name.startsWith("run_") && (method.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0));
+    Assert.assertEquals(runOnInstance(type), runOnInstance(framed(pieces)));
+  }
+
+  private static List<Integer> runOnInstance(byte[] type) throws Exception {
+    blocksRun.clear();
+    Class<?> loaded = new ClassLoader(RecordedProgramTests.class.getClassLoader()) {
+      Class<?> define() {
+        return defineClass("Loop", type, 0, type.length);
+      }
+    }.define();
+    loaded.getDeclaredMethod("run", int.class).invoke(loaded.getConstructor().newInstance(), 3);
+    return List.copyOf(blocksRun);
+  }
+
+  private static List<Integer> runWith(byte[] type, int argument) throws Exception {
+    blocksRun.clear();
+    new ClassLoader(RecordedProgramTests.class.getClassLoader()) {
+      Class<?> define() {
+        return defineClass("Loop", type, 0, type.length);
+      }
+    }.define().getDeclaredMethod("run", int.class).invoke(null, argument);
+    return List.copyOf(blocksRun);
   }
 
   @Test

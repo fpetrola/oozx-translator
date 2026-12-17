@@ -1,9 +1,10 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: fase 4b, en implementación (Fernando se fue: sigo solo)
-- **Plan Phases**: 5 de 8 (0 a 4 hechas)
-- **Last Action**: parada 2 (2026-12-17). Fernando adopta la opción A: partir el método gigante solo en la clase que ve el decompilador. Trampolín de reserva; opción 2 descartada.
-- **Next Action**: 4b en producción con Skool Daze bajo 1000 bloques; después la fase 5 (legibilidad).
+- **Current Phase**: fase 5, en implementación (Fernando se fue: sigo solo)
+- **Plan Phases**: 6 de 8 (0 a 4b hechas)
+- **Last Action**: fase 4b revisada y commiteada (2026-12-17): `MethodPieces` parte los métodos gigantes solo en la clase que ve el decompilador. Fuente entera en una pasada: 30 de 30, cada una al cuadro de su bytecode con las mismas emuladas.
+- **Next Action**: fase 5 (legibilidad), fase 6 y parada 3.
+- Después de la parada 3 (pedido de Fernando, 2026-12-17): plan para hacer comprensible la fuente de Emlyn (mapa de memoria y nombres como datos, comentarios, estructuras; piloto en un subsistema), con White Knight.
 - La fuente de Emlyn del prototipo A está en el catálogo (`emulation/Emlyn.java`), sin commitear.
 
 ## Tabla de estado
@@ -14,9 +15,9 @@
 | 1 | Un bucle, una entrada (bandera y `switch`) | ✅ Commiteada: 25 de 30 juegos con la fuente entera |
 | 2 | Copiar cuando es chico (→ parada 1) | ✅ Commiteada; parada 1 |
 | 3 | El retorno de una llamada, en el runtime | ✅ Commiteada: 26 de 30, fuentes −8% |
-| 4 | Métodos gigantes: medir y elegir (→ parada 2) | ✅ Medida; parada 2 |
-| 4b | Métodos gigantes: lo elegido | 🔄 En implementación: opción A |
-| 5 | Legibilidad | ⬜ |
+| 4 | Métodos gigantes: medir y elegir (→ parada 2) | ✅ Medida; parada 2: opción A |
+| 4b | Métodos gigantes: lo elegido | ✅ Commiteada: 30 de 30 |
+| 5 | Legibilidad | 🔄 En implementación |
 | 6 | Catálogo y limpieza (→ parada 3) | ⬜ |
 
 ## Decisiones tomadas

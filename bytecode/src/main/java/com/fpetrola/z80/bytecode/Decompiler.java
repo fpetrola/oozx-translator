@@ -72,9 +72,9 @@ public class Decompiler {
     return text.length() > 20000 ? text.substring(0, 20000) + "\n..." : text;
   }
 
-  /** Fernflower reads a class version past Java 8 as Java 1.4 and leaves its lambdas as they are, and fails on loops with several entries. */
+  /** Fernflower reads a class version past Java 8 as Java 1.4 and leaves its lambdas as they are, and fails on loops with several entries and on giant methods. */
   public void addClass(byte[] bytecode, File source) {
-    byte[] asJava8 = SingleEntryLoops.of(bytecode);
+    byte[] asJava8 = SingleEntryLoops.of(MethodPieces.of(SingleEntryLoops.of(bytecode)));
     asJava8[7] = (byte) Math.min(asJava8[7], 52);
     bytecodeProvider.addBytecode(source.getAbsolutePath(), asJava8);
     fernflower.getStructContext().addSpace(source, true);
