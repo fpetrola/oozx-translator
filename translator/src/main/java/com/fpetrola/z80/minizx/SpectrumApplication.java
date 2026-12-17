@@ -352,6 +352,15 @@ public abstract class SpectrumApplication {
     SP = value;
   }
 
+  /** After a call that pushed its return address at {@code pushedAt}: at or under it, the callee's RET left it on top, and it is dropped; just over it, the callee's RET went back to our caller. */
+  public boolean returned(int pushedAt) {
+    if ((pushedAt - SP & 0xffff) < 0x8000) {
+      pop();
+      return false;
+    }
+    return SP == (pushedAt + 2 & 0xffff);
+  }
+
   public int SP() {
     return SP;
   }
