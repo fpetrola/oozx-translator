@@ -11,8500 +11,6832 @@ public class ManicMiner extends MiniZX {
    }
 
    public void $8636() {
-      int[] var133;
-      do {
-         if(this.isNextPC('\u9028')) {
-            this.setNextAddress('\u9028');
-         } else if(this.isNextPC('\u9049')) {
-            this.setNextAddress('\u9049');
-         } else if(this.isNextPC('\u9052')) {
-            this.setNextAddress('\u9052');
-         } else if(this.isNextPC('\u8661')) {
-            this.setNextAddress('\u8661');
-         } else if(this.isNextPC('\u8ecc')) {
-            this.setNextAddress('\u8ecc');
-         } else if(this.isNextPC('\u8eea')) {
-            this.setNextAddress('\u8eea');
-         } else if(this.isNextPC('\u870e')) {
-            this.setNextAddress('\u870e');
-         } else if(this.isNextPC('\u872a')) {
-            this.setNextAddress('\u872a');
-         } else if(this.isNextPC('\u873f')) {
-            this.setNextAddress('\u873f');
-         } else if(this.isNextPC('\u875f')) {
-            this.setNextAddress('\u875f');
-         } else if(this.isNextPC('\u8766')) {
-            this.setNextAddress('\u8766');
-         } else if(this.isNextPC('\u8769')) {
-            this.setNextAddress('\u8769');
-         } else if(this.isNextPC('\u8777')) {
-            this.setNextAddress('\u8777');
-         } else if(this.isNextPC('\u8787')) {
-            this.setNextAddress('\u8787');
-         } else if(this.isNextPC('\u878f')) {
-            this.setNextAddress('\u878f');
-         } else if(this.isNextPC('\u8797')) {
-            this.setNextAddress('\u8797');
-         } else if(this.isNextPC('\u87a2')) {
-            this.setNextAddress('\u87a2');
-         } else if(this.isNextPC('\u8691')) {
-            this.setNextAddress('\u8691');
-         } else if(this.isNextPC('\u87a5')) {
-            this.setNextAddress('\u87a5');
+      boolean entry7 = false;
+      boolean entry6 = false;
+      byte entry5 = 0;
+      boolean entry4 = false;
+      boolean entry3 = false;
+      byte entry2 = 0;
+      boolean entry = false;
+      int var1 = SP();
+      int var2 = var1;
+
+      label830:
+      while(true) {
+         pc(34358, 1, 10);
+         if(!flag(64, true)) {
+            pc(34361, 1, 4);
+            int var349 = A();
+            int var350 = A();
+            A(alu("xor", var350, var349));
+            pc(34362, 1, 13);
+            int var351 = A();
+            wMem(32988, var351, 34362);
+         } else {
+            entry = true;
          }
 
-         label1279:
+         label828:
          while(true) {
-            label1277: {
-               label1276: {
-                  if(this.isNextPC('\u8661')) {
-                     this.setNextAddress('\u8661');
-                  } else if(this.isNextPC('\u8691')) {
-                     this.setNextAddress('\u8691');
-                  } else if(this.isNextPC('\u870e')) {
-                     this.setNextAddress('\u870e');
-                  } else if(this.isNextPC('\u872a')) {
-                     this.setNextAddress('\u872a');
-                  } else if(this.isNextPC('\u873f')) {
-                     this.setNextAddress('\u873f');
-                  } else if(this.isNextPC('\u875f')) {
-                     this.setNextAddress('\u875f');
-                  } else if(this.isNextPC('\u8766')) {
-                     this.setNextAddress('\u8766');
-                  } else if(this.isNextPC('\u8769')) {
-                     this.setNextAddress('\u8769');
-                  } else if(this.isNextPC('\u8777')) {
-                     this.setNextAddress('\u8777');
-                  } else if(this.isNextPC('\u8787')) {
-                     this.setNextAddress('\u8787');
-                  } else if(this.isNextPC('\u878f')) {
-                     this.setNextAddress('\u878f');
-                  } else if(this.isNextPC('\u8797')) {
-                     this.setNextAddress('\u8797');
-                  } else if(this.isNextPC('\u87a2')) {
-                     this.setNextAddress('\u87a2');
-                  } else if(this.isNextPC('\u87a5')) {
-                     this.setNextAddress('\u87a5');
-                  } else if(this.isNextPC('\u9028')) {
-                     this.setNextAddress('\u9028');
-                  } else if(this.isNextPC('\u9049')) {
-                     this.setNextAddress('\u9049');
-                  } else if(this.isNextPC('\u9052')) {
-                     this.setNextAddress('\u9052');
-                  } else if(this.isNextPC('\u8eea')) {
-                     this.setNextAddress('\u8eea');
-                  } else if(this.isNextPC('\u8ecc')) {
-                     this.setNextAddress('\u8ecc');
-                  } else {
-                     this.pc('\u8636', 1, 10);
-                     if(this.flag(64, true)) {
-                        break label1276;
-                     }
-
-                     this.pc('\u8639', 1, 4);
-                     int var328 = this.A();
-                     int var329 = this.A();
-                     int var330 = this.alu("xor", var329, var328);
-                     this.A(var330);
-                     this.pc('\u863a', 1, 13);
-                     int var331 = this.A();
-                     this.wMem('\u80dc', var331, '\u863a');
+            if(entry) {
+               entry = false;
+               entry2 = 1;
+            } else {
+               pc(34365, 1, 13);
+               A(mem(32988, 34365));
+               pc(34368, 2, 14);
+               IX(40192);
+               pc(34372, 2, 8);
+               IXL(A());
+               pc(34374, 1, 10);
+               DE(20576);
+               pc(34377, 1, 7);
+               C(32);
+               pc(34379, 1, 17);
+               $92BA();
+               pc(34382, 1, 13);
+               A(mem(32988, 34382));
+               pc(34385, 1, 7);
+               int var118 = A();
+               A(alu("and", var118, 6));
+               pc(34387, 1, 4);
+               int var119 = A();
+               A(alu("rrca", var119));
+               pc(34388, 1, 4);
+               int var120 = A();
+               A(alu("rrca", var120));
+               pc(34389, 1, 4);
+               int var121 = A();
+               A(alu("rrca", var121));
+               pc(34390, 1, 4);
+               E(A());
+               pc(34391, 1, 7);
+               D(130);
+               pc(34393, 1, 10);
+               HL(18493);
+               pc(34396, 1, 7);
+               C(0);
+               pc(34398, 1, 17);
+               push(34401);
+               int var122 = SP();
+               $8FF4();
+               if(unwinding()) {
+                  var2 = var122 + 2;
+                  int[] var123 = new int[]{34401};
+                  if(ownAddress(var1, var2, var123) == -1) {
+                     entry2 = 2;
                   }
-
-                  label1275:
-                  while(true) {
-                     if(!this.isNextPC('\u8661')) {
-                        if(this.isNextPC('\u8691')) {
-                           this.setNextAddress('\u8691');
-                        } else if(this.isNextPC('\u870e')) {
-                           this.setNextAddress('\u870e');
-                        } else if(this.isNextPC('\u872a')) {
-                           this.setNextAddress('\u872a');
-                        } else if(this.isNextPC('\u873f')) {
-                           this.setNextAddress('\u873f');
-                        } else if(this.isNextPC('\u875f')) {
-                           this.setNextAddress('\u875f');
-                        } else if(this.isNextPC('\u8766')) {
-                           this.setNextAddress('\u8766');
-                        } else if(this.isNextPC('\u8769')) {
-                           this.setNextAddress('\u8769');
-                        } else if(this.isNextPC('\u8777')) {
-                           this.setNextAddress('\u8777');
-                        } else if(this.isNextPC('\u8787')) {
-                           this.setNextAddress('\u8787');
-                        } else if(this.isNextPC('\u878f')) {
-                           this.setNextAddress('\u878f');
-                        } else if(this.isNextPC('\u8797')) {
-                           this.setNextAddress('\u8797');
-                        } else if(this.isNextPC('\u87a2')) {
-                           this.setNextAddress('\u87a2');
-                        } else if(this.isNextPC('\u87a5')) {
-                           this.setNextAddress('\u87a5');
-                        } else if(this.isNextPC('\u9028')) {
-                           this.setNextAddress('\u9028');
-                        } else if(this.isNextPC('\u9049')) {
-                           this.setNextAddress('\u9049');
-                        } else if(this.isNextPC('\u9052')) {
-                           this.setNextAddress('\u9052');
-                        } else if(this.isNextPC('\u8eea')) {
-                           this.setNextAddress('\u8eea');
-                        } else if(this.isNextPC('\u8ecc')) {
-                           this.setNextAddress('\u8ecc');
-                        } else {
-                           this.pc('\u863d', 1, 13);
-                           int var346 = this.mem('\u80dc', '\u863d');
-                           this.A(var346);
-                           this.pc('\u8640', 2, 14);
-                           this.IX('\u9d00');
-                           this.pc('\u8644', 2, 8);
-                           int var347 = this.A();
-                           this.IXL(var347);
-                           this.pc('\u8646', 1, 10);
-                           this.DE(20576);
-                           this.pc('\u8649', 1, 7);
-                           this.C(32);
-                           this.pc('\u864b', 1, 17);
-                           this.$92BA();
-                           this.pc('\u864e', 1, 13);
-                           int var348 = this.mem('\u80dc', '\u864e');
-                           this.A(var348);
-                           this.pc('\u8651', 1, 7);
-                           int var349 = this.A();
-                           int var350 = this.alu("and", var349, 6);
-                           this.A(var350);
-                           this.pc('\u8653', 1, 4);
-                           int var351 = this.A();
-                           int var352 = this.alu("rrca", var351);
-                           this.A(var352);
-                           this.pc('\u8654', 1, 4);
-                           int var353 = this.A();
-                           int var354 = this.alu("rrca", var353);
-                           this.A(var354);
-                           this.pc('\u8655', 1, 4);
-                           int var355 = this.A();
-                           int var356 = this.alu("rrca", var355);
-                           this.A(var356);
-                           this.pc('\u8656', 1, 4);
-                           int var357 = this.A();
-                           this.E(var357);
-                           this.pc('\u8657', 1, 7);
-                           this.D(130);
-                           this.pc('\u8659', 1, 10);
-                           this.HL(18493);
-                           this.pc('\u865c', 1, 7);
-                           this.C(0);
-                           this.pc('\u865e', 1, 17);
-                           this.push('\u8661');
-                           int var358 = this.SP();
-                           this.$8FF4();
-                           if(this.unwinding()) {
-                              int[] var361 = new int[]{'\u8661'};
-                              if(this.ownAddress(var361) == -1) {
-                                 break label1279;
-                              }
-                           } else {
-                              int var359 = this.SP();
-                              if(var359 == var358) {
-                                 this.pop();
-                              } else {
-                                 int var360 = var358 + 2 & '\uffff';
-                                 if(var359 == var360) {
-                                    return;
-                                 }
-                              }
-                           }
-                        }
-                     }
-
-                     if(this.isNextPC('\u8691')) {
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u870e')) {
-                        this.setNextAddress('\u870e');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u872a')) {
-                        this.setNextAddress('\u872a');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u873f')) {
-                        this.setNextAddress('\u873f');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u875f')) {
-                        this.setNextAddress('\u875f');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8766')) {
-                        this.setNextAddress('\u8766');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8769')) {
-                        this.setNextAddress('\u8769');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8777')) {
-                        this.setNextAddress('\u8777');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8787')) {
-                        this.setNextAddress('\u8787');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u878f')) {
-                        this.setNextAddress('\u878f');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8797')) {
-                        this.setNextAddress('\u8797');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u87a2')) {
-                        this.setNextAddress('\u87a2');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u87a5')) {
-                        this.setNextAddress('\u87a5');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u9028')) {
-                        this.setNextAddress('\u9028');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u9049')) {
-                        this.setNextAddress('\u9049');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u9052')) {
-                        this.setNextAddress('\u9052');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8eea')) {
-                        this.setNextAddress('\u8eea');
-                        break label1277;
-                     }
-
-                     if(this.isNextPC('\u8ecc')) {
-                        this.setNextAddress('\u8ecc');
-                        break label1277;
-                     }
-
-                     this.pc('\u8661', 1, 10);
-                     this.BC(100);
-
-                     while(true) {
-                        while(true) {
-                           this.pc('\u8664', 1, 8);
-                           int var332 = this.B() - 1 & 255;
-                           this.B(var332);
-                           if(this.B() != 0) {
-                              this.tstates(5);
-                           } else {
-                              this.pc('\u8666', 1, 4);
-                              int var333 = this.C();
-                              int var334 = this.alu("dec", var333);
-                              this.C(var334);
-                              this.pc('\u8667', 1, 7);
-                              if(!this.flag(64, true)) {
-                                 this.pc('\u8669', 1, 10);
-                                 this.BC('\ubffe');
-                                 this.pc('\u866c', 2, 12);
-                                 int var335 = this.BC();
-                                 int var336 = this.inC(var335, '\u866c');
-                                 this.A(var336);
-                                 this.pc('\u866e', 1, 7);
-                                 int var337 = this.A();
-                                 int var338 = this.alu("and", var337, 1);
-                                 this.A(var338);
-                                 this.pc('\u8670', 1, 7);
-                                 int var339 = this.A();
-                                 this.alu("cp", var339, 1);
-                                 this.pc('\u8672', 1, 7);
-                                 if(this.flag(64, true)) {
-                                    this.tstates(5);
-                                    break label1275;
-                                 }
-
-                                 this.pc('\u8674', 1, 13);
-                                 int var340 = this.mem('\u80dc', '\u8674');
-                                 this.A(var340);
-                                 this.pc('\u8677', 1, 4);
-                                 int var341 = this.A();
-                                 int var342 = this.alu("inc", var341);
-                                 this.A(var342);
-                                 this.pc('\u8678', 1, 7);
-                                 int var343 = this.A();
-                                 this.alu("cp", var343, 224);
-                                 this.pc('\u867a', 1, 13);
-                                 int var344 = this.A();
-                                 this.wMem('\u80dc', var344, '\u867a');
-                                 this.pc('\u867d', 1, 7);
-                                 if(!this.flag(64, true)) {
-                                    this.pc('\u867f', 1, 7);
-                                    this.A(64);
-                                    this.pc('\u8681', 1, 13);
-                                    int var345 = this.A();
-                                    this.wMem('\u845a', var345, '\u8681');
-                                    break label1275;
-                                 }
-
-                                 this.tstates(5);
-                                 continue label1275;
-                              }
-
-                              this.tstates(5);
-                           }
-                        }
-                     }
-                  }
+               } else if(returned(var122)) {
+                  return;
                }
-
-               this.pc('\u8684', 1, 10);
-               this.HL('\u8425');
-               this.pc('\u8687', 1, 10);
-               this.DE('\u8426');
-               this.pc('\u868a', 1, 10);
-               this.BC(9);
-               this.pc('\u868d', 1, 10);
-               int var1 = this.HL();
-               this.wMem(var1, 48, '\u868d');
-               this.pc('\u868f', 2, 21);
-               this.ldir('\u868f');
             }
 
-            label1198:
+            label826:
             while(true) {
-               label1196: {
-                  label1291: {
-                     label1194:
+               label451: {
+                  switch(entry2) {
+                  case 1:
+                     entry2 = 0;
+                     break;
+                  case 2:
+                     entry2 = 0;
+                     entry3 = true;
+                     break label451;
+                  default:
+                     pc(34401, 1, 10);
+                     BC(100);
+
+                     label447:
                      while(true) {
-                        if(!this.isNextPC('\u870e')) {
-                           if(this.isNextPC('\u872a')) {
-                              this.setNextAddress('\u872a');
-                           } else if(this.isNextPC('\u873f')) {
-                              this.setNextAddress('\u873f');
-                           } else if(this.isNextPC('\u875f')) {
-                              this.setNextAddress('\u875f');
-                           } else if(this.isNextPC('\u8766')) {
-                              this.setNextAddress('\u8766');
-                           } else if(this.isNextPC('\u8769')) {
-                              this.setNextAddress('\u8769');
-                           } else if(this.isNextPC('\u8777')) {
-                              this.setNextAddress('\u8777');
-                           } else if(this.isNextPC('\u8787')) {
-                              this.setNextAddress('\u8787');
-                           } else if(this.isNextPC('\u878f')) {
-                              this.setNextAddress('\u878f');
-                           } else if(this.isNextPC('\u8797')) {
-                              this.setNextAddress('\u8797');
-                           } else if(this.isNextPC('\u87a2')) {
-                              this.setNextAddress('\u87a2');
-                           } else if(this.isNextPC('\u87a5')) {
-                              this.setNextAddress('\u87a5');
-                           } else if(this.isNextPC('\u9028')) {
-                              this.setNextAddress('\u9028');
-                           } else if(this.isNextPC('\u9049')) {
-                              this.setNextAddress('\u9049');
-                           } else {
-                              if(this.isNextPC('\u9052')) {
-                                 break;
-                              }
-
-                              if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else {
-                                 int var327 = this.$8691();
-                                 if(var327 == 0) {
-                                    this.untranslated('\u8d05');
-                                    return;
-                                 }
-
-                                 if(var327 == 1) {
-                                    this.untranslated('\u8d06');
-                                    return;
-                                 }
-
-                                 if(var327 == 2) {
-                                    this.untranslated('\u8fdb');
-                                    return;
-                                 }
-
-                                 if(var327 != 3 && var327 != 4) {
-                                    return;
-                                 }
-                              }
-                           }
-                        }
-
-                        label1192:
                         while(true) {
-                           if(this.isNextPC('\u872a')) {
-                              this.setNextAddress('\u872a');
-                           } else if(this.isNextPC('\u873f')) {
-                              this.setNextAddress('\u873f');
-                           } else if(this.isNextPC('\u875f')) {
-                              this.setNextAddress('\u875f');
-                           } else if(this.isNextPC('\u8766')) {
-                              this.setNextAddress('\u8766');
-                           } else if(this.isNextPC('\u8769')) {
-                              this.setNextAddress('\u8769');
-                           } else if(this.isNextPC('\u8777')) {
-                              this.setNextAddress('\u8777');
-                           } else if(this.isNextPC('\u8787')) {
-                              this.setNextAddress('\u8787');
-                           } else if(this.isNextPC('\u878f')) {
-                              this.setNextAddress('\u878f');
-                           } else if(this.isNextPC('\u8797')) {
-                              this.setNextAddress('\u8797');
-                           } else if(this.isNextPC('\u87a2')) {
-                              this.setNextAddress('\u87a2');
-                           } else if(this.isNextPC('\u87a5')) {
-                              this.setNextAddress('\u87a5');
-                           } else if(this.isNextPC('\u9028')) {
-                              this.setNextAddress('\u9028');
-                           } else if(this.isNextPC('\u9049')) {
-                              this.setNextAddress('\u9049');
-                           } else if(this.isNextPC('\u8eea')) {
-                              this.setNextAddress('\u8eea');
-                           } else if(this.isNextPC('\u8ecc')) {
-                              this.setNextAddress('\u8ecc');
+                           pc(34404, 1, 8);
+                           B(B() - 1 & 255);
+                           if(B() != 0) {
+                              tstates(5);
                            } else {
-                              this.pc('\u870e', 1, 13);
-                              int var2 = this.mem('\u8457', '\u870e');
-                              this.A(var2);
-                              this.pc('\u8711', 1, 10);
-                              this.HL(20640);
-                              this.pc('\u8714', 1, 4);
-                              int var3 = this.A();
-                              int var4 = this.A();
-                              int var5 = this.alu("or", var4, var3);
-                              this.A(var5);
-                              this.pc('\u8715', 1, 7);
-                              if(this.flag(64, false)) {
-                                 this.tstates(5);
-                                 this.setNextAddress('\u8730');
-                              } else {
-                                 this.pc('\u8717', 1, 4);
-                                 int var6 = this.A();
-                                 this.B(var6);
-                              }
-                           }
-
-                           while(true) {
-                              if(!this.isNextPC('\u872a')) {
-                                 if(this.isNextPC('\u8730')) {
-                                    this.setNextAddress('\u8730');
-                                 } else if(this.isNextPC('\u873f')) {
-                                    this.setNextAddress('\u873f');
-                                 } else if(this.isNextPC('\u875f')) {
-                                    this.setNextAddress('\u875f');
-                                 } else if(this.isNextPC('\u8766')) {
-                                    this.setNextAddress('\u8766');
-                                 } else if(this.isNextPC('\u8769')) {
-                                    this.setNextAddress('\u8769');
-                                 } else if(this.isNextPC('\u8777')) {
-                                    this.setNextAddress('\u8777');
-                                 } else if(this.isNextPC('\u8787')) {
-                                    this.setNextAddress('\u8787');
-                                 } else if(this.isNextPC('\u878f')) {
-                                    this.setNextAddress('\u878f');
-                                 } else if(this.isNextPC('\u8797')) {
-                                    this.setNextAddress('\u8797');
-                                 } else if(this.isNextPC('\u87a2')) {
-                                    this.setNextAddress('\u87a2');
-                                 } else if(this.isNextPC('\u87a5')) {
-                                    this.setNextAddress('\u87a5');
-                                 } else if(this.isNextPC('\u9028')) {
-                                    this.setNextAddress('\u9028');
-                                 } else if(this.isNextPC('\u9049')) {
-                                    this.setNextAddress('\u9049');
-                                 } else if(this.isNextPC('\u8eea')) {
-                                    this.setNextAddress('\u8eea');
-                                 } else if(this.isNextPC('\u8ecc')) {
-                                    this.setNextAddress('\u8ecc');
+                              pc(34406, 1, 4);
+                              int var111 = C();
+                              C(alu("dec", var111));
+                              pc(34407, 1, 7);
+                              if(!flag(64, true)) {
+                                 pc(34409, 1, 10);
+                                 BC(49150);
+                                 pc(34412, 2, 12);
+                                 A(inC(BC(), 34412));
+                                 pc(34414, 1, 7);
+                                 int var112 = A();
+                                 A(alu("and", var112, 1));
+                                 pc(34416, 1, 7);
+                                 int var113 = A();
+                                 alu("cp", var113, 1);
+                                 pc(34418, 1, 7);
+                                 if(flag(64, true)) {
+                                    tstates(5);
                                  } else {
-                                    this.pc('\u8718', 1, 7);
-                                    this.C(0);
-                                    this.pc('\u871a', 1, 11);
-                                    int var311 = this.HL();
-                                    this.push(var311);
-                                    this.pc('\u871b', 1, 11);
-                                    int var312 = this.BC();
-                                    this.push(var312);
-                                    this.pc('\u871c', 1, 13);
-                                    int var313 = this.mem('\u845b', '\u871c');
-                                    this.A(var313);
-                                    this.pc('\u871f', 1, 4);
-                                    int var314 = this.A();
-                                    int var315 = this.alu("rlca", var314);
-                                    this.A(var315);
-                                    this.pc('\u8720', 1, 4);
-                                    int var316 = this.A();
-                                    int var317 = this.alu("rlca", var316);
-                                    this.A(var317);
-                                    this.pc('\u8721', 1, 4);
-                                    int var318 = this.A();
-                                    int var319 = this.alu("rlca", var318);
-                                    this.A(var319);
-                                    this.pc('\u8722', 1, 7);
-                                    int var320 = this.A();
-                                    int var321 = this.alu("and", var320, 96);
-                                    this.A(var321);
-                                    this.pc('\u8724', 1, 4);
-                                    int var322 = this.A();
-                                    this.E(var322);
-                                    this.pc('\u8725', 1, 7);
-                                    this.D(130);
-                                    this.pc('\u8727', 1, 17);
-                                    this.push('\u872a');
-                                    int var323 = this.SP();
-                                    this.$8FF4();
-                                    if(this.unwinding()) {
-                                       int[] var326 = new int[]{'\u872a'};
-                                       if(this.ownAddress(var326) == -1) {
-                                          break label1279;
-                                       }
-                                    } else {
-                                       int var324 = this.SP();
-                                       if(var324 == var323) {
-                                          this.pop();
-                                       } else {
-                                          int var325 = var323 + 2 & '\uffff';
-                                          if(var324 == var325) {
-                                             return;
-                                          }
-                                       }
+                                    pc(34420, 1, 13);
+                                    A(mem(32988, 34420));
+                                    pc(34423, 1, 4);
+                                    int var114 = A();
+                                    A(alu("inc", var114));
+                                    pc(34424, 1, 7);
+                                    int var115 = A();
+                                    alu("cp", var115, 224);
+                                    pc(34426, 1, 13);
+                                    int var116 = A();
+                                    wMem(32988, var116, 34426);
+                                    pc(34429, 1, 7);
+                                    if(flag(64, true)) {
+                                       tstates(5);
+                                       continue label828;
                                     }
+
+                                    pc(34431, 1, 7);
+                                    A(64);
+                                    pc(34433, 1, 13);
+                                    int var117 = A();
+                                    wMem(33882, var117, 34433);
                                  }
+                                 break label447;
                               }
 
-                              if(!this.isNextPC('\u8730')) {
-                                 if(this.isNextPC('\u873f')) {
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u875f')) {
-                                    this.setNextAddress('\u875f');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8766')) {
-                                    this.setNextAddress('\u8766');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8769')) {
-                                    this.setNextAddress('\u8769');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8777')) {
-                                    this.setNextAddress('\u8777');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8787')) {
-                                    this.setNextAddress('\u8787');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u878f')) {
-                                    this.setNextAddress('\u878f');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8797')) {
-                                    this.setNextAddress('\u8797');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u87a2')) {
-                                    this.setNextAddress('\u87a2');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u87a5')) {
-                                    this.setNextAddress('\u87a5');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u9028')) {
-                                    this.setNextAddress('\u9028');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u9049')) {
-                                    this.setNextAddress('\u9049');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8eea')) {
-                                    this.setNextAddress('\u8eea');
-                                    break;
-                                 }
-
-                                 if(this.isNextPC('\u8ecc')) {
-                                    this.setNextAddress('\u8ecc');
-                                    break;
-                                 }
-
-                                 this.pc('\u872a', 1, 10);
-                                 int var304 = this.pop();
-                                 this.BC(var304);
-                                 this.pc('\u872b', 1, 10);
-                                 int var305 = this.pop();
-                                 this.HL(var305);
-                                 this.pc('\u872c', 1, 6);
-                                 int var306 = this.HL();
-                                 int var307 = this.inc16(var306);
-                                 this.HL(var307);
-                                 this.pc('\u872d', 1, 6);
-                                 int var308 = this.HL();
-                                 int var309 = this.inc16(var308);
-                                 this.HL(var309);
-                                 this.pc('\u872e', 1, 8);
-                                 int var310 = this.B() - 1 & 255;
-                                 this.B(var310);
-                                 if(this.B() != 0) {
-                                    this.tstates(5);
-                                    continue;
-                                 }
-                              }
-
-                              this.pc('\u8730', 1, 13);
-                              int var7 = this.mem('\u845d', '\u8730');
-                              this.A(var7);
-                              this.pc('\u8733', 1, 7);
-                              int var8 = this.A();
-                              this.alu("cp", var8, 7);
-                              this.pc('\u8735', 1, 7);
-                              if(this.flag(64, true)) {
-                                 this.tstates(5);
-                              } else {
-                                 this.pc('\u8737', 1, 10);
-                                 this.DE('\ubae0');
-                                 this.pc('\u873a', 1, 7);
-                                 this.C(0);
-                                 this.pc('\u873c', 1, 17);
-                                 this.push('\u873f');
-                                 int var9 = this.SP();
-                                 this.$8FF4();
-                                 if(this.unwinding()) {
-                                    int[] var303 = new int[]{'\u873f'};
-                                    if(this.ownAddress(var303) == -1) {
-                                       break label1279;
-                                    }
-                                 } else {
-                                    int var10 = this.SP();
-                                    if(var10 == var9) {
-                                       this.pop();
-                                    } else {
-                                       int var11 = var9 + 2 & '\uffff';
-                                       if(var10 == var11) {
-                                          return;
-                                       }
-                                    }
-                                 }
-                              }
-                              break;
+                              tstates(5);
                            }
-
-                           if(!this.isNextPC('\u875f')) {
-                              if(this.isNextPC('\u8766')) {
-                                 this.setNextAddress('\u8766');
-                              } else if(this.isNextPC('\u8769')) {
-                                 this.setNextAddress('\u8769');
-                              } else if(this.isNextPC('\u8777')) {
-                                 this.setNextAddress('\u8777');
-                              } else if(this.isNextPC('\u8787')) {
-                                 this.setNextAddress('\u8787');
-                              } else if(this.isNextPC('\u878f')) {
-                                 this.setNextAddress('\u878f');
-                              } else if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else {
-                                 this.pc('\u873f', 1, 10);
-                                 this.HL(24064);
-                                 this.pc('\u8742', 1, 10);
-                                 this.DE(23552);
-                                 this.pc('\u8745', 1, 10);
-                                 this.BC(512);
-                                 this.pc('\u8748', 2, 21);
-                                 this.ldir('\u8748');
-                                 this.pc('\u874a', 1, 10);
-                                 this.HL(28672);
-                                 this.pc('\u874d', 1, 10);
-                                 this.DE(24576);
-                                 this.pc('\u8750', 1, 10);
-                                 this.BC(4096);
-                                 this.pc('\u8753', 2, 21);
-                                 this.ldir('\u8753');
-                                 this.pc('\u8755', 1, 17);
-                                 this.$8D0F();
-                                 this.pc('\u8758', 1, 13);
-                                 int var293 = this.mem('\u845a', '\u8758');
-                                 this.A(var293);
-                                 this.pc('\u875b', 1, 4);
-                                 int var294 = this.A();
-                                 int var295 = this.A();
-                                 int var296 = this.alu("or", var295, var294);
-                                 this.A(var296);
-                                 this.pc('\u875c', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.push('\u875f');
-                                    int var297 = this.SP();
-                                    this.$8ABB();
-                                    if(this.unwinding()) {
-                                       int[] var300 = new int[]{'\u8d07'};
-                                       if(this.ownAddress(var300) == '\u8d07') {
-                                          int var302 = this.pop();
-                                          this.HL(var302);
-                                          this.setNextAddress('\u8d07');
-                                       } else {
-                                          int[] var301 = new int[]{'\u875f'};
-                                          if(this.ownAddress(var301) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var298 = this.SP();
-                                       if(var298 == var297) {
-                                          this.pop();
-                                       } else {
-                                          int var299 = var297 + 2 & '\uffff';
-                                          if(var298 == var299) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u8766')) {
-                              if(this.isNextPC('\u8769')) {
-                                 this.setNextAddress('\u8769');
-                              } else if(this.isNextPC('\u8777')) {
-                                 this.setNextAddress('\u8777');
-                              } else if(this.isNextPC('\u8787')) {
-                                 this.setNextAddress('\u8787');
-                              } else if(this.isNextPC('\u878f')) {
-                                 this.setNextAddress('\u878f');
-                              } else if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u875f', 1, 13);
-                                 int var283 = this.mem('\u845a', '\u875f');
-                                 this.A(var283);
-                                 this.pc('\u8762', 1, 4);
-                                 int var284 = this.A();
-                                 int var285 = this.A();
-                                 int var286 = this.alu("or", var285, var284);
-                                 this.A(var286);
-                                 this.pc('\u8763', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.push('\u8766');
-                                    int var287 = this.SP();
-                                    this.$923A();
-                                    if(this.unwinding()) {
-                                       int[] var290 = new int[]{'\u8d07'};
-                                       if(this.ownAddress(var290) == '\u8d07') {
-                                          int var292 = this.pop();
-                                          this.HL(var292);
-                                          this.setNextAddress('\u8d07');
-                                       } else {
-                                          int[] var291 = new int[]{'\u8766'};
-                                          if(this.ownAddress(var291) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var288 = this.SP();
-                                       if(var288 == var287) {
-                                          this.pop();
-                                       } else {
-                                          int var289 = var287 + 2 & '\uffff';
-                                          if(var288 == var289) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u8769')) {
-                              if(this.isNextPC('\u8777')) {
-                                 this.setNextAddress('\u8777');
-                              } else if(this.isNextPC('\u8787')) {
-                                 this.setNextAddress('\u8787');
-                              } else if(this.isNextPC('\u878f')) {
-                                 this.setNextAddress('\u878f');
-                              } else if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u8766', 1, 17);
-                                 this.push('\u8769');
-                                 int var277 = this.SP();
-                                 this.$8DAA();
-                                 if(this.unwinding()) {
-                                    int[] var280 = new int[]{'\u8d07'};
-                                    if(this.ownAddress(var280) == '\u8d07') {
-                                       int var282 = this.pop();
-                                       this.HL(var282);
-                                       this.setNextAddress('\u8d07');
-                                    } else {
-                                       int[] var281 = new int[]{'\u8769'};
-                                       if(this.ownAddress(var281) == -1) {
-                                          break label1279;
-                                       }
-                                    }
-                                 } else {
-                                    int var278 = this.SP();
-                                    if(var278 == var277) {
-                                       this.pop();
-                                    } else {
-                                       int var279 = var277 + 2 & '\uffff';
-                                       if(var278 == var279) {
-                                          return;
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u8777')) {
-                              if(this.isNextPC('\u8787')) {
-                                 this.setNextAddress('\u8787');
-                              } else if(this.isNextPC('\u878f')) {
-                                 this.setNextAddress('\u878f');
-                              } else if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u8769', 1, 17);
-                                 this.$9105();
-                                 this.pc('\u876c', 1, 17);
-                                 this.$8F63();
-                                 this.pc('\u876f', 1, 13);
-                                 int var269 = this.mem('\u8407', '\u876f');
-                                 this.A(var269);
-                                 this.pc('\u8772', 1, 7);
-                                 int var270 = this.A();
-                                 this.alu("cp", var270, 4);
-                                 this.pc('\u8774', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.push('\u8777');
-                                    int var271 = this.SP();
-                                    this.$8DF8();
-                                    if(this.unwinding()) {
-                                       int[] var274 = new int[]{'\u8d07'};
-                                       if(this.ownAddress(var274) == '\u8d07') {
-                                          int var276 = this.pop();
-                                          this.HL(var276);
-                                          this.setNextAddress('\u8d07');
-                                       } else {
-                                          int[] var275 = new int[]{'\u8777'};
-                                          if(this.ownAddress(var275) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var272 = this.SP();
-                                       if(var272 == var271) {
-                                          this.pop();
-                                       } else {
-                                          int var273 = var271 + 2 & '\uffff';
-                                          if(var272 == var273) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u8787')) {
-                              if(this.isNextPC('\u878f')) {
-                                 this.setNextAddress('\u878f');
-                              } else if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u8777', 1, 13);
-                                 int var259 = this.mem('\u8407', '\u8777');
-                                 this.A(var259);
-                                 this.pc('\u877a', 1, 7);
-                                 int var260 = this.A();
-                                 this.alu("cp", var260, 13);
-                                 this.pc('\u877c', 1, 10);
-                                 if(!this.flag(64, false)) {
-                                    this.pc('\u877f', 1, 13);
-                                    int var261 = this.mem('\u8407', '\u877f');
-                                    this.A(var261);
-                                    this.pc('\u8782', 1, 7);
-                                    int var262 = this.A();
-                                    this.alu("cp", var262, 8);
-                                    this.pc('\u8784', 1, 10);
-                                    if(this.flag(1, true)) {
-                                       this.tstates(7);
-                                       this.push('\u8787');
-                                       int var263 = this.SP();
-                                       this.$8EF1();
-                                       if(this.unwinding()) {
-                                          int[] var266 = new int[]{'\u8d07'};
-                                          if(this.ownAddress(var266) == '\u8d07') {
-                                             int var268 = this.pop();
-                                             this.HL(var268);
-                                             this.setNextAddress('\u8d07');
-                                          } else {
-                                             int[] var267 = new int[]{'\u8787'};
-                                             if(this.ownAddress(var267) == -1) {
-                                                break label1279;
-                                             }
-                                          }
-                                       } else {
-                                          int var264 = this.SP();
-                                          if(var264 == var263) {
-                                             this.pop();
-                                          } else {
-                                             int var265 = var263 + 2 & '\uffff';
-                                             if(var264 == var265) {
-                                                return;
-                                             }
-                                          }
-                                       }
-                                    }
-                                 } else {
-                                    this.pc('\u8e75', 2, 14);
-                                    this.IY('\u80dd');
-                                    this.setNextAddress('\u8e79');
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u878f')) {
-                              if(this.isNextPC('\u8797')) {
-                                 this.setNextAddress('\u8797');
-                              } else if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8e79')) {
-                                 this.setNextAddress('\u8e79');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u8787', 1, 13);
-                                 int var251 = this.mem('\u8407', '\u8787');
-                                 this.A(var251);
-                                 this.pc('\u878a', 1, 7);
-                                 int var252 = this.A();
-                                 this.alu("cp", var252, 7);
-                                 this.pc('\u878c', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.push('\u878f');
-                                    int var253 = this.SP();
-                                    this.$9135();
-                                    if(this.unwinding()) {
-                                       int[] var256 = new int[]{'\u8d07'};
-                                       if(this.ownAddress(var256) == '\u8d07') {
-                                          int var258 = this.pop();
-                                          this.HL(var258);
-                                          this.setNextAddress('\u8d07');
-                                       } else {
-                                          int[] var257 = new int[]{'\u878f'};
-                                          if(this.ownAddress(var257) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var254 = this.SP();
-                                       if(var254 == var253) {
-                                          this.pop();
-                                       } else {
-                                          int var255 = var253 + 2 & '\uffff';
-                                          if(var254 == var255) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(!this.isNextPC('\u8797')) {
-                              if(this.isNextPC('\u87a2')) {
-                                 this.setNextAddress('\u87a2');
-                              } else if(this.isNextPC('\u87a5')) {
-                                 this.setNextAddress('\u87a5');
-                              } else if(this.isNextPC('\u9028')) {
-                                 this.setNextAddress('\u9028');
-                              } else if(this.isNextPC('\u9049')) {
-                                 this.setNextAddress('\u9049');
-                              } else if(this.isNextPC('\u8eea')) {
-                                 this.setNextAddress('\u8eea');
-                              } else if(this.isNextPC('\u8e79')) {
-                                 this.setNextAddress('\u8e79');
-                              } else if(this.isNextPC('\u8ecc')) {
-                                 this.setNextAddress('\u8ecc');
-                              } else if(this.isNextPC('\u8d07')) {
-                                 this.setNextAddress('\u8d07');
-                              } else {
-                                 this.pc('\u878f', 1, 13);
-                                 int var243 = this.mem('\u8407', '\u878f');
-                                 this.A(var243);
-                                 this.pc('\u8792', 1, 7);
-                                 int var244 = this.A();
-                                 this.alu("cp", var244, 11);
-                                 this.pc('\u8794', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.push('\u8797');
-                                    int var245 = this.SP();
-                                    this.$9135();
-                                    if(this.unwinding()) {
-                                       int[] var248 = new int[]{'\u8d07'};
-                                       if(this.ownAddress(var248) == '\u8d07') {
-                                          int var250 = this.pop();
-                                          this.HL(var250);
-                                          this.setNextAddress('\u8d07');
-                                       } else {
-                                          int[] var249 = new int[]{'\u8797'};
-                                          if(this.ownAddress(var249) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var246 = this.SP();
-                                       if(var246 == var245) {
-                                          this.pop();
-                                       } else {
-                                          int var247 = var245 + 2 & '\uffff';
-                                          if(var246 == var247) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-
-                           if(this.isNextPC('\u87a2')) {
-                              this.setNextAddress('\u87a2');
-                           } else if(this.isNextPC('\u87a5')) {
-                              this.setNextAddress('\u87a5');
-                           } else if(this.isNextPC('\u9028')) {
-                              this.setNextAddress('\u9028');
-                           } else if(this.isNextPC('\u9049')) {
-                              this.setNextAddress('\u9049');
-                           } else if(this.isNextPC('\u8eea')) {
-                              this.setNextAddress('\u8eea');
-                           } else if(this.isNextPC('\u8e79')) {
-                              this.setNextAddress('\u8e79');
-                           } else if(this.isNextPC('\u8ecc')) {
-                              this.setNextAddress('\u8ecc');
-                           } else if(this.isNextPC('\u8d07')) {
-                              this.setNextAddress('\u8d07');
-                           } else {
-                              this.pc('\u8797', 1, 13);
-                              int var12 = this.mem('\u8407', '\u8797');
-                              this.A(var12);
-                              this.pc('\u879a', 1, 7);
-                              int var13 = this.A();
-                              this.alu("cp", var13, 18);
-                              this.pc('\u879c', 1, 10);
-                              if(this.flag(64, false)) {
-                                 this.tstates(7);
-                                 this.$8D73();
-                              }
-                           }
-
-                           label1153:
-                           while(true) {
-                              if(!this.isNextPC('\u87a2')) {
-                                 if(this.isNextPC('\u87a5')) {
-                                    this.setNextAddress('\u87a5');
-                                 } else if(this.isNextPC('\u9028')) {
-                                    this.setNextAddress('\u9028');
-                                 } else if(this.isNextPC('\u9049')) {
-                                    this.setNextAddress('\u9049');
-                                 } else if(this.isNextPC('\u8eea')) {
-                                    this.setNextAddress('\u8eea');
-                                 } else if(this.isNextPC('\u8e79')) {
-                                    this.setNextAddress('\u8e79');
-                                 } else if(this.isNextPC('\u8ecc')) {
-                                    this.setNextAddress('\u8ecc');
-                                 } else if(this.isNextPC('\u8d07')) {
-                                    this.setNextAddress('\u8d07');
-                                 } else {
-                                    this.pc('\u879f', 1, 17);
-                                    this.push('\u87a2');
-                                    int var237 = this.SP();
-                                    this.$8FC5();
-                                    if(this.unwinding()) {
-                                       int[] var240 = new int[]{'\u8fdc'};
-                                       if(this.ownAddress(var240) == '\u8fdc') {
-                                          int var242 = this.pop();
-                                          this.HL(var242);
-                                          this.pc('\u8fdc', 1, 10);
-                                          this.setNextAddress('\u9028');
-                                       } else {
-                                          int[] var241 = new int[]{'\u87a2'};
-                                          if(this.ownAddress(var241) == -1) {
-                                             break label1279;
-                                          }
-                                       }
-                                    } else {
-                                       int var238 = this.SP();
-                                       if(var238 == var237) {
-                                          this.pop();
-                                       } else {
-                                          int var239 = var237 + 2 & '\uffff';
-                                          if(var238 == var239) {
-                                             return;
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-
-                              while(true) {
-                                 label1296: {
-                                    label1297: {
-                                       label1147: {
-                                          if(!this.isNextPC('\u87a5')) {
-                                             if(this.isNextPC('\u9028')) {
-                                                break label1147;
-                                             }
-
-                                             if(this.isNextPC('\u9049')) {
-                                                break label1297;
-                                             }
-
-                                             if(this.isNextPC('\u8eea')) {
-                                                this.setNextAddress('\u8eea');
-                                                break label1297;
-                                             }
-
-                                             if(this.isNextPC('\u8e79')) {
-                                                this.setNextAddress('\u8e79');
-                                                break label1297;
-                                             }
-
-                                             if(this.isNextPC('\u8ecc')) {
-                                                this.setNextAddress('\u8ecc');
-                                                break label1297;
-                                             }
-
-                                             if(this.isNextPC('\u8d07')) {
-                                                break label1296;
-                                             }
-
-                                             this.pc('\u87a2', 1, 10);
-                                             this.HL(24576);
-                                          }
-
-                                          int var224 = this.$87A5();
-                                          if(var224 != 0) {
-                                             if(var224 == 1) {
-                                                this.pc('\u8609', 1, 10);
-                                                this.HL('\ufc00');
-                                                this.pc('\u860c', 1, 10);
-                                                this.DE(22528);
-                                                this.pc('\u860f', 1, 10);
-                                                this.BC(256);
-                                                this.pc('\u8612', 2, 21);
-                                                this.ldir('\u8612');
-                                                this.pc('\u8614', 1, 10);
-                                                this.HL('\u9e00');
-                                                this.pc('\u8617', 1, 10);
-                                                this.BC(512);
-                                                this.pc('\u861a', 2, 21);
-                                                this.ldir('\u861a');
-                                                this.pc('\u861c', 1, 10);
-                                                this.BC(31);
-                                                this.pc('\u861f', 1, 4);
-                                                this.di();
-                                                this.pc('\u8620', 1, 4);
-                                                int var225 = this.A();
-                                                int var226 = this.A();
-                                                int var227 = this.alu("xor", var226, var225);
-                                                this.A(var227);
-
-                                                while(true) {
-                                                   this.pc('\u8621', 2, 12);
-                                                   int var228 = this.BC();
-                                                   int var229 = this.inC(var228, '\u8621');
-                                                   this.E(var229);
-                                                   this.pc('\u8623', 1, 4);
-                                                   int var230 = this.E();
-                                                   int var231 = this.A();
-                                                   int var232 = this.alu("or", var231, var230);
-                                                   this.A(var232);
-                                                   this.pc('\u8624', 1, 8);
-                                                   int var233 = this.B() - 1 & 255;
-                                                   this.B(var233);
-                                                   if(this.B() == 0) {
-                                                      this.pc('\u8626', 1, 7);
-                                                      int var234 = this.A();
-                                                      int var235 = this.alu("and", var234, 32);
-                                                      this.A(var235);
-                                                      this.pc('\u8628', 1, 7);
-                                                      if(this.flag(64, true)) {
-                                                         this.tstates(5);
-                                                      } else {
-                                                         this.pc('\u862a', 1, 7);
-                                                         this.A(1);
-                                                         this.pc('\u862c', 1, 13);
-                                                         int var236 = this.A();
-                                                         this.wMem('\u8459', var236, '\u862c');
-                                                      }
-
-                                                      this.pc('\u862f', 2, 14);
-                                                      this.IY('\u846e');
-                                                      this.pc('\u8633', 1, 17);
-                                                      this.$92DC();
-                                                      continue label1279;
-                                                   }
-
-                                                   this.tstates(5);
-                                                }
-                                             }
-
-                                             if(var224 == 2) {
-                                                this.untranslated('\u8d05');
-                                                return;
-                                             }
-
-                                             if(var224 == 3) {
-                                                this.untranslated('\u8d06');
-                                                return;
-                                             }
-
-                                             if(var224 == 4) {
-                                                this.untranslated('\u8fdb');
-                                                return;
-                                             }
-
-                                             if(var224 != 5) {
-                                                if(var224 == 6 || var224 == 7) {
-                                                   continue label1194;
-                                                }
-
-                                                if(var224 != 8 && var224 != 9 && var224 != 10 && var224 != 11 && var224 != 12 && var224 != 13) {
-                                                   if(var224 == 14) {
-                                                      this.untranslated('\u8d05');
-                                                      return;
-                                                   }
-
-                                                   if(var224 == 15) {
-                                                      this.untranslated('\u8d06');
-                                                      return;
-                                                   }
-
-                                                   if(var224 == 16) {
-                                                      this.untranslated('\u8fdb');
-                                                      return;
-                                                   }
-
-                                                   if(var224 != 17) {
-                                                      if(var224 == 18) {
-                                                         this.untranslated('\u8d05');
-                                                         return;
-                                                      }
-
-                                                      if(var224 == 19) {
-                                                         this.untranslated('\u8d06');
-                                                         return;
-                                                      }
-
-                                                      if(var224 == 20) {
-                                                         this.untranslated('\u8fdb');
-                                                         return;
-                                                      }
-
-                                                      if(var224 == 21) {
-                                                         this.untranslated('\u8d05');
-                                                         return;
-                                                      }
-
-                                                      if(var224 == 22) {
-                                                         this.untranslated('\u8d06');
-                                                         return;
-                                                      }
-
-                                                      if(var224 == 23) {
-                                                         this.untranslated('\u8fdb');
-                                                         return;
-                                                      }
-
-                                                      return;
-                                                   }
-                                                }
-                                             }
-                                             continue label1192;
-                                          }
-                                       }
-
-                                       this.pc('\u9028', 1, 13);
-                                       int var14 = this.mem('\u8407', '\u9028');
-                                       this.A(var14);
-                                       this.pc('\u902b', 1, 4);
-                                       int var15 = this.A();
-                                       int var16 = this.alu("inc", var15);
-                                       this.A(var16);
-                                       this.pc('\u902c', 1, 7);
-                                       int var17 = this.A();
-                                       this.alu("cp", var17, 20);
-                                       this.pc('\u902e', 1, 7);
-                                       if(this.flag(64, true)) {
-                                          this.tstates(5);
-                                          break label1196;
-                                       }
-
-                                       this.pc('\u9030', 1, 13);
-                                       int var18 = this.mem('\u845a', '\u9030');
-                                       this.A(var18);
-                                       this.pc('\u9033', 1, 4);
-                                       int var19 = this.A();
-                                       int var20 = this.A();
-                                       int var21 = this.alu("or", var20, var19);
-                                       this.A(var21);
-                                       this.pc('\u9034', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break label1291;
-                                       }
-
-                                       this.pc('\u9037', 1, 13);
-                                       int var55 = this.mem('\u845d', '\u9037');
-                                       this.A(var55);
-                                       this.pc('\u903a', 1, 7);
-                                       int var56 = this.A();
-                                       this.alu("cp", var56, 7);
-                                       this.pc('\u903c', 1, 7);
-                                       if(this.flag(64, false)) {
-                                          this.tstates(5);
-                                          break label1291;
-                                       }
-
-                                       this.pc('\u903e', 1, 7);
-                                       this.C(0);
-                                       this.pc('\u9040', 1, 10);
-                                       this.DE('\u8260');
-                                       this.pc('\u9043', 1, 10);
-                                       this.HL(16467);
-                                       this.pc('\u9046', 1, 17);
-                                       this.push('\u9049');
-                                       int var57 = this.SP();
-                                       this.$8FF4();
-                                       if(this.unwinding()) {
-                                          int[] var223 = new int[]{'\u9049'};
-                                          if(this.ownAddress(var223) == -1) {
-                                             break label1279;
-                                          }
-                                       } else {
-                                          int var58 = this.SP();
-                                          if(var58 == var57) {
-                                             this.pop();
-                                          } else {
-                                             int var59 = var57 + 2 & '\uffff';
-                                             if(var58 == var59) {
-                                                return;
-                                             }
-                                          }
-                                       }
-                                    }
-
-                                    if(!this.isNextPC('\u8eea')) {
-                                       if(this.isNextPC('\u8e79')) {
-                                          this.setNextAddress('\u8e79');
-                                       } else {
-                                          if(!this.isNextPC('\u8ecc')) {
-                                             this.pc('\u9049', 1, 10);
-                                             this.DE('\ub2e0');
-                                             this.pc('\u904c', 1, 10);
-                                             this.HL(16563);
-                                             this.pc('\u904f', 1, 17);
-                                             this.push('\u9052');
-                                             int var157 = this.SP();
-                                             this.$8FF4();
-                                             if(this.unwinding()) {
-                                                int[] var222 = new int[]{'\u9052'};
-                                                if(this.ownAddress(var222) == -1) {
-                                                   break label1279;
-                                                }
-                                             } else {
-                                                int var158 = this.SP();
-                                                if(var158 == var157) {
-                                                   this.pop();
-                                                } else {
-                                                   int var159 = var157 + 2 & '\uffff';
-                                                   if(var158 == var159) {
-                                                      return;
-                                                   }
-                                                }
-                                             }
-                                             break label1194;
-                                          }
-
-                                          this.setNextAddress('\u8ecc');
-                                       }
-                                    }
-
-                                    while(true) {
-                                       label1300: {
-                                          if(!this.isNextPC('\u8e79')) {
-                                             if(this.isNextPC('\u8ecc')) {
-                                                break label1300;
-                                             }
-
-                                             this.pc('\u8eea', 1, 10);
-                                             this.DE(7);
-                                             this.pc('\u8eed', 2, 15);
-                                             int var154 = this.DE();
-                                             int var155 = this.IY();
-                                             int var156 = this.alu("add16", var155, var154);
-                                             this.IY(var156);
-                                             this.pc('\u8eef', 1, 12);
-                                          }
-
-                                          this.pc('\u8e79', 2, 19);
-                                          int var60 = this.IY() + 0;
-                                          int var61 = this.mem(var60, '\u8e79');
-                                          this.A(var61);
-                                          this.pc('\u8e7c', 1, 7);
-                                          int var62 = this.A();
-                                          this.alu("cp", var62, 255);
-                                          this.pc('\u8e7e', 1, 10);
-                                          if(this.flag(64, false)) {
-                                             continue label1153;
-                                          }
-
-                                          this.pc('\u8e81', 2, 19);
-                                          int var63 = this.IY() + 2;
-                                          int var64 = this.mem(var63, '\u8e81');
-                                          this.A(var64);
-                                          this.pc('\u8e84', 2, 19);
-                                          int var65 = this.IY() + 6;
-                                          int var66 = this.mem(var65, '\u8e84');
-                                          int var67 = this.A();
-                                          this.alu("cp", var67, var66);
-                                          this.pc('\u8e87', 1, 7);
-                                          if(this.flag(1, true)) {
-                                             this.tstates(5);
-                                             this.pc('\u8e91', 2, 23);
-                                             int var135 = this.IY() + 1;
-                                             int var136 = this.mem(var135, '\u8e91');
-                                             int var137 = this.alu("inc", var136);
-                                             this.wMem(var135, var137, '\u8e91');
-                                             this.pc('\u8e94', 2, 19);
-                                             int var138 = this.IY() + 1;
-                                             int var139 = this.mem(var138, '\u8e94');
-                                             this.A(var139);
-                                             this.pc('\u8e97', 1, 7);
-                                             int var140 = this.A();
-                                             this.alu("cp", var140, 8);
-                                             this.pc('\u8e99', 1, 7);
-                                             if(this.flag(64, true)) {
-                                                this.tstates(5);
-                                             } else {
-                                                this.pc('\u8e9b', 2, 19);
-                                                int var141 = this.IY() + 5;
-                                                int var142 = this.mem(var141, '\u8e9b');
-                                                this.A(var142);
-                                                this.pc('\u8e9e', 2, 19);
-                                                int var143 = this.IY() + 2;
-                                                int var144 = this.A();
-                                                this.wMem(var143, var144, '\u8e9e');
-                                                this.pc('\u8ea1', 2, 19);
-                                                int var145 = this.IY() + 3;
-                                                int var146 = this.mem(var145, '\u8ea1');
-                                                this.A(var146);
-                                                this.pc('\u8ea4', 1, 7);
-                                                int var147 = this.A();
-                                                int var148 = this.alu("add", var147, 8);
-                                                this.A(var148);
-                                                this.pc('\u8ea6', 1, 7);
-                                                int var149 = this.A();
-                                                int var150 = this.alu("and", var149, 31);
-                                                this.A(var150);
-                                                this.pc('\u8ea8', 2, 19);
-                                                int var151 = this.IY() + 3;
-                                                int var152 = this.A();
-                                                this.wMem(var151, var152, '\u8ea8');
-                                                this.pc('\u8eab', 2, 19);
-                                                int var153 = this.IY() + 1;
-                                                this.wMem(var153, 0, '\u8eab');
-                                             }
-                                          } else {
-                                             this.pc('\u8e89', 2, 19);
-                                             int var68 = this.IY() + 4;
-                                             int var69 = this.mem(var68, '\u8e89');
-                                             int var70 = this.A();
-                                             int var71 = this.alu("add", var70, var69);
-                                             this.A(var71);
-                                             this.pc('\u8e8c', 2, 19);
-                                             int var72 = this.IY() + 2;
-                                             int var73 = this.A();
-                                             this.wMem(var72, var73, '\u8e8c');
-                                             this.pc('\u8e8f', 1, 12);
-                                          }
-
-                                          this.pc('\u8eaf', 2, 19);
-                                          int var74 = this.IY() + 2;
-                                          int var75 = this.mem(var74, '\u8eaf');
-                                          this.E(var75);
-                                          this.pc('\u8eb2', 2, 8);
-                                          int var76 = this.E();
-                                          int var77 = this.alu("rlc", var76);
-                                          this.E(var77);
-                                          this.pc('\u8eb4', 1, 7);
-                                          this.D(131);
-                                          this.pc('\u8eb6', 1, 7);
-                                          int var78 = this.DE();
-                                          int var79 = this.mem(var78, '\u8eb6');
-                                          this.A(var79);
-                                          this.pc('\u8eb7', 2, 19);
-                                          int var80 = this.IY() + 3;
-                                          int var81 = this.mem(var80, '\u8eb7');
-                                          int var82 = this.A();
-                                          int var83 = this.alu("add", var82, var81);
-                                          this.A(var83);
-                                          this.pc('\u8eba', 1, 4);
-                                          int var84 = this.A();
-                                          this.L(var84);
-                                          this.pc('\u8ebb', 1, 6);
-                                          int var85 = this.DE();
-                                          int var86 = this.inc16(var85);
-                                          this.DE(var86);
-                                          this.pc('\u8ebc', 1, 7);
-                                          int var87 = this.DE();
-                                          int var88 = this.mem(var87, '\u8ebc');
-                                          this.A(var88);
-                                          this.pc('\u8ebd', 1, 4);
-                                          int var89 = this.A();
-                                          this.H(var89);
-                                          this.pc('\u8ebe', 2, 19);
-                                          int var90 = this.IY() + 1;
-                                          int var91 = this.mem(var90, '\u8ebe');
-                                          this.A(var91);
-                                          this.pc('\u8ec1', 1, 4);
-                                          int var92 = this.A();
-                                          int var93 = this.alu("rrca", var92);
-                                          this.A(var93);
-                                          this.pc('\u8ec2', 1, 4);
-                                          int var94 = this.A();
-                                          int var95 = this.alu("rrca", var94);
-                                          this.A(var95);
-                                          this.pc('\u8ec3', 1, 4);
-                                          int var96 = this.A();
-                                          int var97 = this.alu("rrca", var96);
-                                          this.A(var97);
-                                          this.pc('\u8ec4', 1, 4);
-                                          int var98 = this.A();
-                                          this.E(var98);
-                                          this.pc('\u8ec5', 1, 7);
-                                          this.D(129);
-                                          this.pc('\u8ec7', 1, 7);
-                                          this.C(1);
-                                          this.pc('\u8ec9', 1, 17);
-                                          this.push('\u8ecc');
-                                          int var99 = this.SP();
-                                          this.$8FF4();
-                                          if(this.unwinding()) {
-                                             int[] var134 = new int[]{'\u8ecc'};
-                                             if(this.ownAddress(var134) == -1) {
-                                                break label1279;
-                                             }
-                                          } else {
-                                             int var100 = this.SP();
-                                             if(var100 == var99) {
-                                                this.pop();
-                                             } else {
-                                                int var101 = var99 + 2 & '\uffff';
-                                                if(var100 == var101) {
-                                                   return;
-                                                }
-                                             }
-                                          }
-                                       }
-
-                                       this.pc('\u8ecc', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break;
-                                       }
-
-                                       this.pc('\u8ecf', 2, 19);
-                                       int var103 = this.IY() + 2;
-                                       int var104 = this.mem(var103, '\u8ecf');
-                                       this.A(var104);
-                                       this.pc('\u8ed2', 1, 7);
-                                       int var105 = this.A();
-                                       int var106 = this.alu("and", var105, 64);
-                                       this.A(var106);
-                                       this.pc('\u8ed4', 1, 4);
-                                       int var107 = this.A();
-                                       int var108 = this.alu("rlca", var107);
-                                       this.A(var108);
-                                       this.pc('\u8ed5', 1, 4);
-                                       int var109 = this.A();
-                                       int var110 = this.alu("rlca", var109);
-                                       this.A(var110);
-                                       this.pc('\u8ed6', 1, 7);
-                                       int var111 = this.A();
-                                       int var112 = this.alu("add", var111, 92);
-                                       this.A(var112);
-                                       this.pc('\u8ed8', 1, 4);
-                                       int var113 = this.A();
-                                       this.H(var113);
-                                       this.pc('\u8ed9', 2, 19);
-                                       int var114 = this.IY() + 2;
-                                       int var115 = this.mem(var114, '\u8ed9');
-                                       this.A(var115);
-                                       this.pc('\u8edc', 1, 4);
-                                       int var116 = this.A();
-                                       int var117 = this.alu("rlca", var116);
-                                       this.A(var117);
-                                       this.pc('\u8edd', 1, 4);
-                                       int var118 = this.A();
-                                       int var119 = this.alu("rlca", var118);
-                                       this.A(var119);
-                                       this.pc('\u8ede', 1, 7);
-                                       int var120 = this.A();
-                                       int var121 = this.alu("and", var120, 224);
-                                       this.A(var121);
-                                       this.pc('\u8ee0', 2, 19);
-                                       int var122 = this.IY() + 3;
-                                       int var123 = this.mem(var122, '\u8ee0');
-                                       int var124 = this.A();
-                                       int var125 = this.alu("or", var124, var123);
-                                       this.A(var125);
-                                       this.pc('\u8ee3', 1, 4);
-                                       int var126 = this.A();
-                                       this.L(var126);
-                                       this.pc('\u8ee4', 2, 19);
-                                       int var127 = this.IY() + 0;
-                                       int var128 = this.mem(var127, '\u8ee4');
-                                       this.A(var128);
-                                       this.pc('\u8ee7', 1, 17);
-                                       this.push('\u8eea');
-                                       int var129 = this.SP();
-                                       this.$8E5F();
-                                       if(this.unwinding()) {
-                                          int[] var132 = new int[]{'\u8eea'};
-                                          if(this.ownAddress(var132) == -1) {
-                                             break label1279;
-                                          }
-                                       } else {
-                                          int var130 = this.SP();
-                                          if(var130 == var129) {
-                                             this.pop();
-                                          } else {
-                                             int var131 = var129 + 2 & '\uffff';
-                                             if(var130 == var131) {
-                                                return;
-                                             }
-                                          }
-                                       }
-                                    }
-                                 }
-
-                                 this.pc('\u8d07', 1, 7);
-                                 this.A(255);
-                                 this.pc('\u8d09', 1, 13);
-                                 int var102 = this.A();
-                                 this.wMem('\u806b', var102, '\u8d09');
-                                 this.pc('\u8d0c', 1, 10);
-                              }
-                           }
-                        }
-                     }
-
-                     this.pc('\u9052', 1, 10);
-                     this.HL(22611);
-                     this.pc('\u9055', 1, 10);
-                     this.DE(31);
-                     this.pc('\u9058', 1, 10);
-                     int var160 = this.HL();
-                     this.wMem(var160, 47, '\u9058');
-                     this.pc('\u905a', 1, 6);
-                     int var161 = this.HL();
-                     int var162 = this.inc16(var161);
-                     this.HL(var162);
-                     this.pc('\u905b', 1, 10);
-                     int var163 = this.HL();
-                     this.wMem(var163, 47, '\u905b');
-                     this.pc('\u905d', 1, 11);
-                     int var164 = this.DE();
-                     int var165 = this.HL();
-                     int var166 = this.alu("add16", var165, var164);
-                     this.HL(var166);
-                     this.pc('\u905e', 1, 10);
-                     int var167 = this.HL();
-                     this.wMem(var167, 39, '\u905e');
-                     this.pc('\u9060', 1, 6);
-                     int var168 = this.HL();
-                     int var169 = this.inc16(var168);
-                     this.HL(var169);
-                     this.pc('\u9061', 1, 10);
-                     int var170 = this.HL();
-                     this.wMem(var170, 39, '\u9061');
-                     this.pc('\u9063', 1, 11);
-                     int var171 = this.DE();
-                     int var172 = this.HL();
-                     int var173 = this.alu("add16", var172, var171);
-                     this.HL(var173);
-                     this.pc('\u9064', 1, 6);
-                     int var174 = this.HL();
-                     int var175 = this.inc16(var174);
-                     this.HL(var175);
-                     this.pc('\u9065', 1, 11);
-                     int var176 = this.DE();
-                     int var177 = this.HL();
-                     int var178 = this.alu("add16", var177, var176);
-                     this.HL(var178);
-                     this.pc('\u9066', 1, 10);
-                     int var179 = this.HL();
-                     this.wMem(var179, 69, '\u9066');
-                     this.pc('\u9068', 1, 6);
-                     int var180 = this.HL();
-                     int var181 = this.inc16(var180);
-                     this.HL(var181);
-                     this.pc('\u9069', 1, 10);
-                     int var182 = this.HL();
-                     this.wMem(var182, 69, '\u9069');
-                     this.pc('\u906b', 1, 11);
-                     int var183 = this.DE();
-                     int var184 = this.HL();
-                     int var185 = this.alu("add16", var184, var183);
-                     this.HL(var185);
-                     this.pc('\u906c', 1, 10);
-                     int var186 = this.HL();
-                     this.wMem(var186, 70, '\u906c');
-                     this.pc('\u906e', 1, 6);
-                     int var187 = this.HL();
-                     int var188 = this.inc16(var187);
-                     this.HL(var188);
-                     this.pc('\u906f', 1, 10);
-                     int var189 = this.HL();
-                     this.wMem(var189, 71, '\u906f');
-                     this.pc('\u9071', 1, 11);
-                     int var190 = this.DE();
-                     int var191 = this.HL();
-                     int var192 = this.alu("add16", var191, var190);
-                     this.HL(var192);
-                     this.pc('\u9072', 1, 10);
-                     int var193 = this.HL();
-                     this.wMem(var193, 0, '\u9072');
-                     this.pc('\u9074', 1, 6);
-                     int var194 = this.HL();
-                     int var195 = this.inc16(var194);
-                     this.HL(var195);
-                     this.pc('\u9075', 1, 10);
-                     int var196 = this.HL();
-                     this.wMem(var196, 0, '\u9075');
-                     this.pc('\u9077', 1, 10);
-                     this.BC(0);
-                     this.pc('\u907a', 1, 7);
-                     this.D(50);
-                     this.pc('\u907c', 1, 4);
-                     int var197 = this.A();
-                     int var198 = this.A();
-                     int var199 = this.alu("xor", var198, var197);
-                     this.A(var199);
-
-                     label1087:
-                     while(true) {
-                        this.pc('\u907d', 1, 11);
-                        int var200 = this.A() << 8 | 254;
-                        int var201 = this.A();
-                        this.out(var200, var201);
-                        this.pc('\u907f', 1, 7);
-                        int var202 = this.A();
-                        int var203 = this.alu("xor", var202, 24);
-                        this.A(var203);
-                        this.pc('\u9081', 1, 4);
-                        int var204 = this.A();
-                        this.E(var204);
-                        this.pc('\u9082', 1, 4);
-                        int var205 = this.C();
-                        this.A(var205);
-                        this.pc('\u9083', 1, 4);
-                        int var206 = this.D();
-                        int var207 = this.A();
-                        int var208 = this.alu("add", var207, var206);
-                        this.A(var208);
-                        this.pc('\u9084', 1, 4);
-                        int var209 = this.D();
-                        int var210 = this.A();
-                        int var211 = this.alu("add", var210, var209);
-                        this.A(var211);
-                        this.pc('\u9085', 1, 4);
-                        int var212 = this.D();
-                        int var213 = this.A();
-                        int var214 = this.alu("add", var213, var212);
-                        this.A(var214);
-                        this.pc('\u9086', 1, 4);
-                        int var215 = this.A();
-                        this.B(var215);
-                        this.pc('\u9087', 1, 4);
-                        int var216 = this.E();
-                        this.A(var216);
-
-                        while(true) {
-                           this.pc('\u9088', 1, 8);
-                           int var217 = this.B() - 1 & 255;
-                           this.B(var217);
-                           if(this.B() == 0) {
-                              this.pc('\u908a', 1, 4);
-                              int var218 = this.C();
-                              int var219 = this.alu("dec", var218);
-                              this.C(var219);
-                              this.pc('\u908b', 1, 7);
-                              if(this.flag(64, true)) {
-                                 this.tstates(5);
-                              } else {
-                                 this.pc('\u908d', 1, 4);
-                                 int var220 = this.D();
-                                 int var221 = this.alu("dec", var220);
-                                 this.D(var221);
-                                 this.pc('\u908e', 1, 7);
-                                 if(!this.flag(64, true)) {
-                                    break label1087;
-                                 }
-
-                                 this.tstates(5);
-                              }
-                              break;
-                           }
-
-                           this.tstates(5);
                         }
                      }
                   }
 
-                  this.pc('\u9090', 1, 4);
-                  int var22 = this.A();
-                  int var23 = this.A();
-                  int var24 = this.alu("xor", var23, var22);
-                  this.A(var24);
+                  pc(34436, 1, 10);
+                  HL(33829);
+                  pc(34439, 1, 10);
+                  DE(33830);
+                  pc(34442, 1, 10);
+                  BC(9);
+                  pc(34445, 1, 10);
+                  wMem(HL(), 48, 34445);
+                  pc(34447, 2, 21);
+                  ldir(34447);
                }
 
-               this.pc('\u9091', 1, 13);
-               int var25 = this.A();
-               this.wMem('\u8407', var25, '\u9091');
-               this.pc('\u9094', 1, 7);
-               this.A(63);
-
-               label1073:
+               label824:
                while(true) {
-                  this.pc('\u9096', 1, 10);
-                  this.HL(22528);
-                  this.pc('\u9099', 1, 10);
-                  this.DE(22529);
-                  this.pc('\u909c', 1, 10);
-                  this.BC(511);
-                  this.pc('\u909f', 1, 7);
-                  int var26 = this.A();
-                  int var27 = this.HL();
-                  this.wMem(var27, var26, '\u909f');
-                  this.pc('\u90a0', 2, 21);
-                  this.ldir('\u90a0');
-                  this.pc('\u90a2', 1, 10);
-                  this.BC(4);
-
-                  while(true) {
-                     while(true) {
-                        this.pc('\u90a5', 1, 8);
-                        int var28 = this.B() - 1 & 255;
-                        this.B(var28);
-                        if(this.B() != 0) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u90a7', 1, 4);
-                           int var29 = this.C();
-                           int var30 = this.alu("dec", var29);
-                           this.C(var30);
-                           this.pc('\u90a8', 1, 7);
-                           if(!this.flag(64, true)) {
-                              this.pc('\u90aa', 1, 4);
-                              int var31 = this.A();
-                              int var32 = this.alu("dec", var31);
-                              this.A(var32);
-                              this.pc('\u90ab', 1, 7);
-                              if(!this.flag(64, true)) {
-                                 this.pc('\u90ad', 1, 13);
-                                 int var33 = this.mem('\u845a', '\u90ad');
-                                 this.A(var33);
-                                 this.pc('\u90b0', 1, 4);
-                                 int var34 = this.A();
-                                 int var35 = this.A();
-                                 int var36 = this.alu("or", var35, var34);
-                                 this.A(var36);
-                                 this.pc('\u90b1', 1, 10);
-                                 if(this.flag(64, true)) {
-                                    continue label1198;
-                                 }
-
-                                 label1058:
-                                 while(true) {
-                                    this.pc('\u90b4', 1, 17);
-                                    this.$8A3C();
-                                    this.pc('\u90b7', 1, 10);
-                                    if(this.flag(64, false)) {
-                                       continue label1198;
-                                    }
-
-                                    this.pc('\u90ba', 1, 10);
-                                    this.HL('\u842e');
-                                    this.pc('\u90bd', 1, 17);
-                                    this.$90FE();
-                                    this.pc('\u90c0', 2, 14);
-                                    this.IX('\u8429');
-                                    this.pc('\u90c4', 1, 7);
-                                    this.C(6);
-                                    this.pc('\u90c6', 1, 10);
-                                    this.DE(20602);
-                                    this.pc('\u90c9', 1, 17);
-                                    this.$92BA();
-                                    this.pc('\u90cc', 1, 7);
-                                    this.C(4);
-                                    this.pc('\u90ce', 1, 13);
-                                    int var37 = this.mem('\u80bc', '\u90ce');
-                                    this.A(var37);
-                                    this.pc('\u90d1', 1, 4);
-                                    int var38 = this.A();
-                                    int var39 = this.alu("cpl", var38);
-                                    this.A(var39);
-                                    this.pc('\u90d2', 1, 7);
-                                    int var40 = this.A();
-                                    int var41 = this.alu("and", var40, 63);
-                                    this.A(var41);
-                                    this.pc('\u90d4', 2, 8);
-                                    int var42 = this.A();
-                                    int var43 = this.alu("rlc", var42);
-                                    this.A(var43);
-                                    this.pc('\u90d6', 1, 4);
-                                    int var44 = this.A();
-                                    this.D(var44);
-
-                                    label1055:
-                                    while(true) {
-                                       this.pc('\u90d7', 1, 7);
-                                       this.A(0);
-                                       this.pc('\u90d9', 1, 11);
-                                       int var45 = this.A() << 8 | 254;
-                                       int var46 = this.A();
-                                       this.out(var45, var46);
-                                       this.pc('\u90db', 1, 4);
-                                       int var47 = this.D();
-                                       this.B(var47);
-
-                                       while(true) {
-                                          this.pc('\u90dc', 1, 8);
-                                          int var48 = this.B() - 1 & 255;
-                                          this.B(var48);
-                                          if(this.B() == 0) {
-                                             this.pc('\u90de', 1, 7);
-                                             this.A(24);
-                                             this.pc('\u90e0', 1, 11);
-                                             int var49 = this.A() << 8 | 254;
-                                             int var50 = this.A();
-                                             this.out(var49, var50);
-                                             this.pc('\u90e2', 1, 4);
-                                             int var51 = this.D();
-                                             this.B(var51);
-
-                                             while(true) {
-                                                this.pc('\u90e3', 1, 8);
-                                                int var52 = this.B() - 1 & 255;
-                                                this.B(var52);
-                                                if(this.B() == 0) {
-                                                   this.pc('\u90e5', 1, 4);
-                                                   int var53 = this.C();
-                                                   int var54 = this.alu("dec", var53);
-                                                   this.C(var54);
-                                                   this.pc('\u90e6', 1, 7);
-                                                   if(!this.flag(64, true)) {
-                                                      this.pc('\u90e8', 1, 12);
-                                                      continue label1058;
-                                                   }
-
-                                                   this.tstates(5);
-                                                   continue label1055;
-                                                }
-
-                                                this.tstates(5);
-                                             }
-                                          }
-
-                                          this.tstates(5);
-                                       }
-                                    }
-                                 }
-                              }
-
-                              this.tstates(5);
-                              continue label1073;
-                           }
-
-                           this.tstates(5);
-                        }
-                     }
-                  }
-               }
-            }
-         }
-
-         var133 = new int[]{'\u8661', '\u872a', '\u873f', '\u875f', '\u8766', '\u8769', '\u8777', '\u8787', '\u878f', '\u8797', '\u87a2', '\u8ecc', '\u8eea', '\u9049', '\u9052'};
-      } while(this.isOwnAddress(var133));
-
-   }
-
-   public int $8691() {
-      this.pc('\u8691', 1, 13);
-      int var1 = this.mem('\u8407', '\u8691');
-      this.A(var1);
-      this.pc('\u8694', 2, 8);
-      int var2 = this.A();
-      int var3 = this.alu("sla", var2);
-      this.A(var3);
-      this.pc('\u8696', 2, 8);
-      int var4 = this.A();
-      int var5 = this.alu("sla", var4);
-      this.A(var5);
-      this.pc('\u8698', 1, 7);
-      int var6 = this.A();
-      int var7 = this.alu("add", var6, 176);
-      this.A(var7);
-      this.pc('\u869a', 1, 4);
-      int var8 = this.A();
-      this.H(var8);
-      this.pc('\u869b', 1, 7);
-      this.L(0);
-      this.pc('\u869d', 1, 10);
-      this.DE(24064);
-      this.pc('\u86a0', 1, 10);
-      this.BC(512);
-      this.pc('\u86a3', 2, 21);
-      this.ldir('\u86a3');
-      this.pc('\u86a5', 1, 10);
-      this.DE('\u8000');
-      this.pc('\u86a8', 1, 10);
-      this.BC(512);
-      this.pc('\u86ab', 2, 21);
-      this.ldir('\u86ab');
-      this.pc('\u86ad', 1, 17);
-      this.$8A75();
-      if(this.unwinding()) {
-         return -1;
-      } else {
-         this.pc('\u86b0', 1, 10);
-         this.HL(20480);
-         this.pc('\u86b3', 1, 10);
-         this.DE(20481);
-         this.pc('\u86b6', 1, 10);
-         this.BC(2047);
-         this.pc('\u86b9', 1, 10);
-         int var9 = this.HL();
-         this.wMem(var9, 0, '\u86b9');
-         this.pc('\u86bb', 2, 21);
-         this.ldir('\u86bb');
-         this.pc('\u86bd', 2, 14);
-         this.IX('\u8000');
-         this.pc('\u86c1', 1, 7);
-         this.C(32);
-         this.pc('\u86c3', 1, 10);
-         this.DE(20480);
-         this.pc('\u86c6', 1, 17);
-         this.$92BA();
-         this.pc('\u86c9', 2, 14);
-         this.IX('\u8418');
-         this.pc('\u86cd', 1, 7);
-         this.C(3);
-         this.pc('\u86cf', 1, 10);
-         this.DE(20512);
-         this.pc('\u86d2', 1, 17);
-         this.$92BA();
-         this.pc('\u86d5', 1, 7);
-         this.A(82);
-
-         while(true) {
-            this.pc('\u86d7', 1, 4);
-            int var10 = this.A();
-            this.H(var10);
-            this.pc('\u86d8', 1, 4);
-            int var11 = this.A();
-            this.D(var11);
-            this.pc('\u86d9', 1, 7);
-            this.L(36);
-            this.pc('\u86db', 1, 7);
-            this.E(37);
-            this.pc('\u86dd', 1, 4);
-            int var12 = this.A();
-            this.B(var12);
-            this.pc('\u86de', 1, 13);
-            int var13 = this.mem('\u80bc', '\u86de');
-            this.A(var13);
-            this.pc('\u86e1', 1, 7);
-            int var14 = this.A();
-            int var15 = this.alu("sub", var14, 36);
-            this.A(var15);
-            this.pc('\u86e3', 1, 4);
-            int var16 = this.A();
-            this.C(var16);
-            this.pc('\u86e4', 1, 4);
-            int var17 = this.B();
-            this.A(var17);
-            this.pc('\u86e5', 1, 7);
-            this.B(0);
-            this.pc('\u86e7', 1, 10);
-            int var18 = this.HL();
-            this.wMem(var18, 255, '\u86e7');
-            this.pc('\u86e9', 2, 21);
-            this.ldir('\u86e9');
-            this.pc('\u86eb', 1, 4);
-            int var19 = this.A();
-            int var20 = this.alu("inc", var19);
-            this.A(var20);
-            this.pc('\u86ec', 1, 7);
-            int var21 = this.A();
-            this.alu("cp", var21, 86);
-            this.pc('\u86ee', 1, 7);
-            if(!this.flag(64, true)) {
-               this.pc('\u86f0', 2, 14);
-               this.IX('\u842f');
-               this.pc('\u86f4', 1, 10);
-               this.DE(20576);
-               this.pc('\u86f7', 1, 7);
-               this.C(32);
-               this.pc('\u86f9', 1, 17);
-               this.$92BA();
-               this.pc('\u86fc', 1, 13);
-               int var22 = this.mem('\u8073', '\u86fc');
-               this.A(var22);
-               this.pc('\u86ff', 1, 7);
-               this.C(254);
-               this.pc('\u8701', 2, 12);
-               int var23 = this.BC();
-               int var24 = this.A();
-               this.out(var23, var24);
-               this.pc('\u8703', 1, 13);
-               int var25 = this.mem('\u845a', '\u8703');
-               this.A(var25);
-               this.pc('\u8706', 1, 4);
-               int var26 = this.A();
-               int var27 = this.A();
-               int var28 = this.alu("or", var27, var26);
-               this.A(var28);
-               this.pc('\u8707', 1, 7);
-               if(this.flag(64, false)) {
-                  this.tstates(5);
-                  return 3;
-               } else {
-                  this.pc('\u8709', 1, 7);
-                  this.A(64);
-                  this.pc('\u870b', 1, 13);
-                  int var29 = this.A();
-                  this.wMem('\u845a', var29, '\u870b');
-                  return 4;
-               }
-            }
-
-            this.tstates(5);
-         }
-      }
-   }
-
-   public int $87A5() {
-      this.pc('\u87a5', 1, 10);
-      this.DE(16384);
-      this.pc('\u87a8', 1, 10);
-      this.BC(4096);
-      this.pc('\u87ab', 2, 21);
-      this.ldir('\u87ab');
-      this.pc('\u87ad', 1, 13);
-      int var1 = this.mem('\u8458', '\u87ad');
-      this.A(var1);
-      this.pc('\u87b0', 1, 4);
-      int var2 = this.A();
-      int var3 = this.A();
-      int var4 = this.alu("or", var3, var2);
-      this.A(var4);
-      this.pc('\u87b1', 1, 7);
-      if(this.flag(64, false)) {
-         this.tstates(5);
-      } else {
-         this.pc('\u87b3', 1, 4);
-         int var5 = this.A();
-         int var6 = this.alu("dec", var5);
-         this.A(var6);
-         this.pc('\u87b4', 1, 13);
-         int var7 = this.A();
-         this.wMem('\u8458', var7, '\u87b4');
-         this.pc('\u87b7', 1, 4);
-         int var8 = this.A();
-         int var9 = this.alu("rlca", var8);
-         this.A(var9);
-         this.pc('\u87b8', 1, 4);
-         int var10 = this.A();
-         int var11 = this.alu("rlca", var10);
-         this.A(var11);
-         this.pc('\u87b9', 1, 4);
-         int var12 = this.A();
-         int var13 = this.alu("rlca", var12);
-         this.A(var13);
-         this.pc('\u87ba', 1, 7);
-         int var14 = this.A();
-         int var15 = this.alu("and", var14, 56);
-         this.A(var15);
-         this.pc('\u87bc', 1, 10);
-         this.HL(23552);
-         this.pc('\u87bf', 1, 10);
-         this.DE(23553);
-         this.pc('\u87c2', 1, 10);
-         this.BC(511);
-         this.pc('\u87c5', 1, 7);
-         int var16 = this.A();
-         int var17 = this.HL();
-         this.wMem(var17, var16, '\u87c5');
-         this.pc('\u87c6', 2, 21);
-         this.ldir('\u87c6');
-      }
-
-      label242: {
-         label243: {
-            label244: {
-               this.pc('\u87c8', 1, 10);
-               this.HL(23552);
-               this.pc('\u87cb', 1, 10);
-               this.DE(22528);
-               this.pc('\u87ce', 1, 10);
-               this.BC(512);
-               this.pc('\u87d1', 2, 21);
-               this.ldir('\u87d1');
-               this.pc('\u87d3', 2, 14);
-               this.IX('\u8429');
-               this.pc('\u87d7', 1, 10);
-               this.DE(20602);
-               this.pc('\u87da', 1, 7);
-               this.C(6);
-               this.pc('\u87dc', 1, 17);
-               this.$92BA();
-               this.pc('\u87df', 2, 14);
-               this.IX('\u841f');
-               this.pc('\u87e3', 1, 10);
-               this.DE(20587);
-               this.pc('\u87e6', 1, 7);
-               this.C(6);
-               this.pc('\u87e8', 1, 17);
-               this.$92BA();
-               this.pc('\u87eb', 1, 17);
-               this.$8A3C();
-               this.pc('\u87ee', 1, 10);
-               if(!this.flag(64, false)) {
-                  this.pc('\u87f1', 1, 10);
-                  this.BC('\ufefe');
-                  this.pc('\u87f4', 2, 12);
-                  int var207 = this.BC();
-                  int var208 = this.inC(var207, '\u87f4');
-                  this.A(var208);
-                  this.pc('\u87f6', 1, 4);
-                  int var209 = this.A();
-                  this.E(var209);
-                  this.pc('\u87f7', 1, 7);
-                  this.B(127);
-                  this.pc('\u87f9', 2, 12);
-                  int var210 = this.BC();
-                  int var211 = this.inC(var210, '\u87f9');
-                  this.A(var211);
-                  this.pc('\u87fb', 1, 4);
-                  int var212 = this.E();
-                  int var213 = this.A();
-                  int var214 = this.alu("or", var213, var212);
-                  this.A(var214);
-                  this.pc('\u87fc', 1, 7);
-                  int var215 = this.A();
-                  int var216 = this.alu("and", var215, 1);
-                  this.A(var216);
-                  this.pc('\u87fe', 1, 10);
-                  if(this.flag(64, false)) {
-                     break label244;
-                  }
-
-                  this.pc('\u8801', 1, 7);
-                  this.B(253);
-                  this.pc('\u8803', 2, 12);
-                  int var217 = this.BC();
-                  int var218 = this.inC(var217, '\u8803');
-                  this.A(var218);
-                  this.pc('\u8805', 1, 7);
-                  int var219 = this.A();
-                  int var220 = this.alu("and", var219, 31);
-                  this.A(var220);
-                  this.pc('\u8807', 1, 7);
-                  int var221 = this.A();
-                  this.alu("cp", var221, 31);
-                  this.pc('\u8809', 1, 7);
-                  if(this.flag(64, false)) {
-                     this.tstates(5);
+                  if(entry3) {
+                     entry3 = false;
                   } else {
-                     while(true) {
-                        this.pc('\u880b', 1, 7);
-                        this.B(2);
-                        this.pc('\u880d', 2, 12);
-                        int var222 = this.BC();
-                        int var223 = this.inC(var222, '\u880d');
-                        this.A(var223);
-                        this.pc('\u880f', 1, 7);
-                        int var224 = this.A();
-                        int var225 = this.alu("and", var224, 31);
-                        this.A(var225);
-                        this.pc('\u8811', 1, 7);
-                        int var226 = this.A();
-                        this.alu("cp", var226, 31);
-                        this.pc('\u8813', 1, 7);
-                        if(!this.flag(64, false)) {
-                           break;
+                     pc(34449, 1, 13);
+                     A(mem(33799, 34449));
+                     pc(34452, 2, 8);
+                     int var3 = A();
+                     A(alu("sla", var3));
+                     pc(34454, 2, 8);
+                     int var4 = A();
+                     A(alu("sla", var4));
+                     pc(34456, 1, 7);
+                     int var5 = A();
+                     A(alu("add", var5, 176));
+                     pc(34458, 1, 4);
+                     H(A());
+                     pc(34459, 1, 7);
+                     L(0);
+                     pc(34461, 1, 10);
+                     DE(24064);
+                     pc(34464, 1, 10);
+                     BC(512);
+                     pc(34467, 2, 21);
+                     ldir(34467);
+                     pc(34469, 1, 10);
+                     DE(32768);
+                     pc(34472, 1, 10);
+                     BC(512);
+                     pc(34475, 2, 21);
+                     ldir(34475);
+                     pc(34477, 1, 17);
+                     push(34480);
+                     int var6 = SP();
+                     $8A75();
+                     if(unwinding()) {
+                        var2 = var6 + 2;
+                     } else {
+                        if(returned(var6)) {
+                           return;
                         }
 
-                        this.tstates(5);
-                     }
-                  }
-
-                  this.pc('\u8815', 1, 13);
-                  int var227 = this.mem('\u806b', '\u8815');
-                  this.A(var227);
-                  this.pc('\u8818', 1, 7);
-                  int var228 = this.A();
-                  this.alu("cp", var228, 255);
-                  this.pc('\u881a', 1, 10);
-                  if(!this.flag(64, false)) {
-                     this.pc('\u881d', 1, 7);
-                     this.B(191);
-                     this.pc('\u881f', 1, 10);
-                     this.HL('\u845c');
-                     this.pc('\u8822', 2, 12);
-                     int var229 = this.BC();
-                     int var230 = this.inC(var229, '\u8822');
-                     this.A(var230);
-                     this.pc('\u8824', 1, 7);
-                     int var231 = this.A();
-                     int var232 = this.alu("and", var231, 31);
-                     this.A(var232);
-                     this.pc('\u8826', 1, 7);
-                     int var233 = this.A();
-                     this.alu("cp", var233, 31);
-                     this.pc('\u8828', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                        this.pc('\u8834', 2, 15);
-                        int var346 = this.HL();
-                        int var347 = this.mem(var346, '\u8834') & -2;
-                        int var348 = this.HL();
-                        this.wMem(var348, var347, '\u8834');
-                     } else {
-                        this.pc('\u882a', 2, 12);
-                        int var234 = this.HL();
-                        int var235 = this.mem(var234, '\u882a');
-                        this.bit(0, var235);
-                        this.pc('\u882c', 1, 7);
-                        if(this.flag(64, true)) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u882e', 1, 7);
-                           int var236 = this.HL();
-                           int var237 = this.mem(var236, '\u882e');
-                           this.A(var237);
-                           this.pc('\u882f', 1, 7);
-                           int var238 = this.A();
-                           int var239 = this.alu("xor", var238, 3);
-                           this.A(var239);
-                           this.pc('\u8831', 1, 7);
-                           int var240 = this.A();
-                           int var241 = this.HL();
-                           this.wMem(var241, var240, '\u8831');
-                           this.pc('\u8832', 1, 12);
+                        pc(34480, 1, 10);
+                        HL(20480);
+                        pc(34483, 1, 10);
+                        DE(20481);
+                        pc(34486, 1, 10);
+                        BC(2047);
+                        pc(34489, 1, 10);
+                        wMem(HL(), 0, 34489);
+                        pc(34491, 2, 21);
+                        ldir(34491);
+                        pc(34493, 2, 14);
+                        IX(32768);
+                        pc(34497, 1, 7);
+                        C(32);
+                        pc(34499, 1, 10);
+                        DE(20480);
+                        pc(34502, 1, 17);
+                        push(34505);
+                        int var7 = SP();
+                        $92BA();
+                        if(returned(var7)) {
+                           return;
                         }
-                     }
 
-                     this.pc('\u8836', 2, 12);
-                     int var242 = this.HL();
-                     int var243 = this.mem(var242, '\u8836');
-                     this.bit(1, var243);
-                     this.pc('\u8838', 1, 7);
-                     if(this.flag(64, true)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u883a', 1, 13);
-                        int var244 = this.mem('\u845b', '\u883a');
-                        this.A(var244);
-                        this.pc('\u883d', 1, 4);
-                        int var245 = this.A();
-                        int var246 = this.alu("inc", var245);
-                        this.A(var246);
-                        this.pc('\u883e', 1, 13);
-                        int var247 = this.A();
-                        this.wMem('\u845b', var247, '\u883e');
-                        this.pc('\u8841', 1, 7);
-                        int var248 = this.A();
-                        int var249 = this.alu("and", var248, 126);
-                        this.A(var249);
-                        this.pc('\u8843', 1, 4);
-                        int var250 = this.A();
-                        int var251 = this.alu("rrca", var250);
-                        this.A(var251);
-                        this.pc('\u8844', 1, 4);
-                        int var252 = this.A();
-                        this.E(var252);
-                        this.pc('\u8845', 1, 7);
-                        this.D(0);
-                        this.pc('\u8847', 1, 10);
-                        this.HL('\u858c');
-                        this.pc('\u884a', 1, 11);
-                        int var253 = this.DE();
-                        int var254 = this.HL();
-                        int var255 = this.alu("add16", var254, var253);
-                        this.HL(var255);
-                        this.pc('\u884b', 1, 13);
-                        int var256 = this.mem('\u8073', '\u884b');
-                        this.A(var256);
-                        this.pc('\u884e', 1, 7);
-                        int var257 = this.HL();
-                        int var258 = this.mem(var257, '\u884e');
-                        this.E(var258);
-                        this.pc('\u884f', 1, 10);
-                        this.BC(3);
+                        pc(34505, 2, 14);
+                        IX(33816);
+                        pc(34509, 1, 7);
+                        C(3);
+                        pc(34511, 1, 10);
+                        DE(20512);
+                        pc(34514, 1, 17);
+                        push(34517);
+                        int var8 = SP();
+                        $92BA();
+                        if(returned(var8)) {
+                           return;
+                        }
+
+                        pc(34517, 1, 7);
+                        A(82);
 
                         while(true) {
-                           this.pc('\u8852', 1, 11);
-                           int var259 = this.A() << 8 | 254;
-                           int var260 = this.A();
-                           this.out(var259, var260);
-                           this.pc('\u8854', 1, 4);
-                           int var261 = this.E();
-                           int var262 = this.alu("dec", var261);
-                           this.E(var262);
-                           this.pc('\u8855', 1, 7);
-                           if(this.flag(64, true)) {
-                              this.tstates(5);
-                           } else {
-                              this.pc('\u8857', 1, 7);
-                              int var263 = this.HL();
-                              int var264 = this.mem(var263, '\u8857');
-                              this.E(var264);
-                              this.pc('\u8858', 1, 7);
-                              int var265 = this.A();
-                              int var266 = this.alu("xor", var265, 24);
-                              this.A(var266);
-                           }
-
-                           this.pc('\u885a', 1, 8);
-                           int var267 = this.B() - 1 & 255;
-                           this.B(var267);
-                           if(this.B() != 0) {
-                              this.tstates(5);
-                           } else {
-                              this.pc('\u885c', 1, 4);
-                              int var268 = this.C();
-                              int var269 = this.alu("dec", var268);
-                              this.C(var269);
-                              this.pc('\u885d', 1, 7);
-                              if(!this.flag(64, true)) {
-                                 break;
+                           pc(34519, 1, 4);
+                           H(A());
+                           pc(34520, 1, 4);
+                           D(A());
+                           pc(34521, 1, 7);
+                           L(36);
+                           pc(34523, 1, 7);
+                           E(37);
+                           pc(34525, 1, 4);
+                           B(A());
+                           pc(34526, 1, 13);
+                           A(mem(32956, 34526));
+                           pc(34529, 1, 7);
+                           int var9 = A();
+                           A(alu("sub", var9, 36));
+                           pc(34531, 1, 4);
+                           C(A());
+                           pc(34532, 1, 4);
+                           A(B());
+                           pc(34533, 1, 7);
+                           B(0);
+                           pc(34535, 1, 10);
+                           wMem(HL(), 255, 34535);
+                           pc(34537, 2, 21);
+                           ldir(34537);
+                           pc(34539, 1, 4);
+                           int var10 = A();
+                           A(alu("inc", var10));
+                           pc(34540, 1, 7);
+                           int var11 = A();
+                           alu("cp", var11, 86);
+                           pc(34542, 1, 7);
+                           if(!flag(64, true)) {
+                              pc(34544, 2, 14);
+                              IX(33839);
+                              pc(34548, 1, 10);
+                              DE(20576);
+                              pc(34551, 1, 7);
+                              C(32);
+                              pc(34553, 1, 17);
+                              push(34556);
+                              int var12 = SP();
+                              $92BA();
+                              if(returned(var12)) {
+                                 return;
                               }
 
-                              this.tstates(5);
+                              pc(34556, 1, 13);
+                              A(mem(32883, 34556));
+                              pc(34559, 1, 7);
+                              C(254);
+                              pc(34561, 2, 12);
+                              int var13 = BC();
+                              int var14 = A();
+                              out(var13, var14);
+                              pc(34563, 1, 13);
+                              A(mem(33882, 34563));
+                              pc(34566, 1, 4);
+                              int var15 = A();
+                              int var16 = A();
+                              A(alu("or", var16, var15));
+                              pc(34567, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                                 entry4 = true;
+                              } else {
+                                 pc(34569, 1, 7);
+                                 A(64);
+                                 pc(34571, 1, 13);
+                                 int var17 = A();
+                                 wMem(33882, var17, 34571);
+                                 entry4 = true;
+                              }
+                              break;
                            }
+
+                           tstates(5);
                         }
-                     }
-
-                     this.pc('\u885f', 1, 13);
-                     int var270 = this.mem('\u845a', '\u885f');
-                     this.A(var270);
-                     this.pc('\u8862', 1, 4);
-                     int var271 = this.A();
-                     int var272 = this.A();
-                     int var273 = this.alu("or", var272, var271);
-                     this.A(var273);
-                     this.pc('\u8863', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                        break label243;
-                     }
-
-                     this.pc('\u8865', 1, 4);
-                     int var274 = this.A();
-                     int var275 = this.alu("dec", var274);
-                     this.A(var275);
-                     this.pc('\u8866', 1, 10);
-                     if(!this.flag(64, false)) {
-                        this.pc('\u8869', 1, 13);
-                        int var276 = this.A();
-                        this.wMem('\u845a', var276, '\u8869');
-                        this.pc('\u886c', 1, 10);
-                        this.BC(254);
-                        this.pc('\u886f', 2, 12);
-                        int var277 = this.BC();
-                        int var278 = this.inC(var277, '\u886f');
-                        this.A(var278);
-                        this.pc('\u8871', 1, 7);
-                        int var279 = this.A();
-                        int var280 = this.alu("and", var279, 31);
-                        this.A(var280);
-                        this.pc('\u8873', 1, 7);
-                        int var281 = this.A();
-                        this.alu("cp", var281, 31);
-                        this.pc('\u8875', 1, 10);
-                        if(!this.flag(64, true)) {
-                           this.pc('\u8878', 1, 13);
-                           int var282 = this.mem('\u8459', '\u8878');
-                           this.A(var282);
-                           this.pc('\u887b', 1, 4);
-                           int var283 = this.A();
-                           int var284 = this.A();
-                           int var285 = this.alu("or", var284, var283);
-                           this.A(var285);
-                           this.pc('\u887c', 1, 7);
-                           if(this.flag(64, false)) {
-                              this.tstates(5);
-                              break label243;
-                           }
-
-                           this.pc('\u887e', 1, 11);
-                           int var286 = this.A() << 8 | 31;
-                           int var287 = this.in(var286, '\u887e');
-                           this.A(var287);
-                           this.pc('\u8880', 1, 4);
-                           int var288 = this.A();
-                           int var289 = this.A();
-                           int var290 = this.alu("or", var289, var288);
-                           this.A(var290);
-                           this.pc('\u8881', 1, 10);
-                           if(!this.flag(64, true)) {
-                              break label243;
-                           }
-                        }
-                        break label244;
                      }
                   }
-               }
 
-               this.pc('\u88ff', 1, 13);
-               int var18 = this.mem('\u845a', '\u88ff');
-               this.A(var18);
-               this.pc('\u8902', 1, 4);
-               int var19 = this.A();
-               int var20 = this.A();
-               int var21 = this.alu("or", var20, var19);
-               this.A(var21);
-               this.pc('\u8903', 1, 10);
-               if(this.flag(64, true)) {
-                  return 0;
-               }
-
-               this.pc('\u8906', 1, 7);
-               this.A(71);
-
-               label202:
-               while(true) {
-                  this.pc('\u8908', 1, 10);
-                  this.HL(22528);
-                  this.pc('\u890b', 1, 10);
-                  this.DE(22529);
-                  this.pc('\u890e', 1, 10);
-                  this.BC(511);
-                  this.pc('\u8911', 1, 7);
-                  int var22 = this.A();
-                  int var23 = this.HL();
-                  this.wMem(var23, var22, '\u8911');
-                  this.pc('\u8912', 2, 21);
-                  this.ldir('\u8912');
-                  this.pc('\u8914', 1, 4);
-                  int var24 = this.A();
-                  this.E(var24);
-                  this.pc('\u8915', 1, 4);
-                  int var25 = this.A();
-                  int var26 = this.alu("cpl", var25);
-                  this.A(var26);
-                  this.pc('\u8916', 1, 7);
-                  int var27 = this.A();
-                  int var28 = this.alu("and", var27, 7);
-                  this.A(var28);
-                  this.pc('\u8918', 1, 4);
-                  int var29 = this.A();
-                  int var30 = this.alu("rlca", var29);
-                  this.A(var30);
-                  this.pc('\u8919', 1, 4);
-                  int var31 = this.A();
-                  int var32 = this.alu("rlca", var31);
-                  this.A(var32);
-                  this.pc('\u891a', 1, 4);
-                  int var33 = this.A();
-                  int var34 = this.alu("rlca", var33);
-                  this.A(var34);
-                  this.pc('\u891b', 1, 7);
-                  int var35 = this.A();
-                  int var36 = this.alu("or", var35, 7);
-                  this.A(var36);
-                  this.pc('\u891d', 1, 4);
-                  int var37 = this.A();
-                  this.D(var37);
-                  this.pc('\u891e', 1, 4);
-                  int var38 = this.E();
-                  this.C(var38);
-                  this.pc('\u891f', 2, 8);
-                  int var39 = this.C();
-                  int var40 = this.alu("rrc", var39);
-                  this.C(var40);
-                  this.pc('\u8921', 2, 8);
-                  int var41 = this.C();
-                  int var42 = this.alu("rrc", var41);
-                  this.C(var42);
-                  this.pc('\u8923', 2, 8);
-                  int var43 = this.C();
-                  int var44 = this.alu("rrc", var43);
-                  this.C(var44);
-                  this.pc('\u8925', 1, 7);
-                  int var45 = this.A();
-                  int var46 = this.alu("or", var45, 16);
-                  this.A(var46);
-                  this.pc('\u8927', 1, 4);
-                  int var47 = this.A();
-                  int var48 = this.A();
-                  int var49 = this.alu("xor", var48, var47);
-                  this.A(var49);
-
-                  while(true) {
-                     this.pc('\u8928', 1, 11);
-                     int var50 = this.A() << 8 | 254;
-                     int var51 = this.A();
-                     this.out(var50, var51);
-                     this.pc('\u892a', 1, 7);
-                     int var52 = this.A();
-                     int var53 = this.alu("xor", var52, 24);
-                     this.A(var53);
-                     this.pc('\u892c', 1, 4);
-                     int var54 = this.D();
-                     this.B(var54);
-
+                  label837: {
+                     label818:
                      while(true) {
-                        this.pc('\u892d', 1, 8);
-                        int var55 = this.B() - 1 & 255;
-                        this.B(var55);
-                        if(this.B() == 0) {
-                           this.pc('\u892f', 1, 4);
-                           int var56 = this.C();
-                           int var57 = this.alu("dec", var56);
-                           this.C(var57);
-                           this.pc('\u8930', 1, 7);
-                           if(!this.flag(64, true)) {
-                              this.pc('\u8932', 1, 4);
-                              int var58 = this.E();
-                              this.A(var58);
-                              this.pc('\u8933', 1, 4);
-                              int var59 = this.A();
-                              int var60 = this.alu("dec", var59);
-                              this.A(var60);
-                              this.pc('\u8934', 1, 7);
-                              int var61 = this.A();
-                              this.alu("cp", var61, 63);
-                              this.pc('\u8936', 1, 7);
-                              if(!this.flag(64, true)) {
-                                 this.pc('\u8938', 1, 10);
-                                 this.HL('\u8457');
-                                 this.pc('\u893b', 1, 7);
-                                 int var62 = this.HL();
-                                 int var63 = this.mem(var62, '\u893b');
-                                 this.A(var63);
-                                 this.pc('\u893c', 1, 4);
-                                 int var64 = this.A();
-                                 int var65 = this.A();
-                                 int var66 = this.alu("or", var65, var64);
-                                 this.A(var66);
-                                 this.pc('\u893d', 1, 10);
-                                 if(!this.flag(64, false)) {
-                                    this.pc('\u8940', 1, 11);
-                                    int var203 = this.HL();
-                                    int var204 = this.mem(var203, '\u8940');
-                                    int var205 = this.alu("dec", var204);
-                                    int var206 = this.HL();
-                                    this.wMem(var206, var205, '\u8940');
-                                    this.pc('\u8941', 1, 10);
-                                    return 6;
-                                 }
-
-                                 this.pc('\u8944', 1, 10);
-                                 this.HL('\u841f');
-                                 this.pc('\u8947', 1, 10);
-                                 this.DE('\u8429');
-                                 this.pc('\u894a', 1, 7);
-                                 this.B(6);
-
-                                 label184: {
-                                    while(true) {
-                                       this.pc('\u894c', 1, 7);
-                                       int var67 = this.DE();
-                                       int var68 = this.mem(var67, '\u894c');
-                                       this.A(var68);
-                                       this.pc('\u894d', 1, 7);
-                                       int var69 = this.HL();
-                                       int var70 = this.mem(var69, '\u894d');
-                                       int var71 = this.A();
-                                       this.alu("cp", var71, var70);
-                                       this.pc('\u894e', 1, 10);
-                                       if(this.flag(1, false)) {
-                                          break label184;
-                                       }
-
-                                       this.pc('\u8951', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break;
-                                       }
-
-                                       this.pc('\u8954', 1, 6);
-                                       int var198 = this.HL();
-                                       int var199 = this.inc16(var198);
-                                       this.HL(var199);
-                                       this.pc('\u8955', 1, 6);
-                                       int var200 = this.DE();
-                                       int var201 = this.inc16(var200);
-                                       this.DE(var201);
-                                       this.pc('\u8956', 1, 8);
-                                       int var202 = this.B() - 1 & 255;
-                                       this.B(var202);
-                                       if(this.B() == 0) {
-                                          break;
-                                       }
-
-                                       this.tstates(5);
-                                    }
-
-                                    this.pc('\u8958', 1, 10);
-                                    this.HL('\u8429');
-                                    this.pc('\u895b', 1, 10);
-                                    this.DE('\u841f');
-                                    this.pc('\u895e', 1, 10);
-                                    this.BC(6);
-                                    this.pc('\u8961', 2, 21);
-                                    this.ldir('\u8961');
-                                 }
-
-                                 this.pc('\u8963', 1, 10);
-                                 this.HL(16384);
-                                 this.pc('\u8966', 1, 10);
-                                 this.DE(16385);
-                                 this.pc('\u8969', 1, 10);
-                                 this.BC(4095);
-                                 this.pc('\u896c', 1, 10);
-                                 int var72 = this.HL();
-                                 this.wMem(var72, 0, '\u896c');
-                                 this.pc('\u896e', 2, 21);
-                                 this.ldir('\u896e');
-                                 this.pc('\u8970', 1, 4);
-                                 int var73 = this.A();
-                                 int var74 = this.A();
-                                 int var75 = this.alu("xor", var74, var73);
-                                 this.A(var75);
-                                 this.pc('\u8971', 1, 13);
-                                 int var76 = this.A();
-                                 this.wMem('\u80dc', var76, '\u8971');
-                                 this.pc('\u8974', 1, 10);
-                                 this.DE('\u8240');
-                                 this.pc('\u8977', 1, 10);
-                                 this.HL(18575);
-                                 this.pc('\u897a', 1, 7);
-                                 this.C(0);
-                                 this.pc('\u897c', 1, 17);
-                                 this.$8FF4();
-                                 if(this.unwinding()) {
-                                    break label242;
-                                 }
-
-                                 this.pc('\u897f', 1, 10);
-                                 this.DE('\ub6e0');
-                                 this.pc('\u8982', 1, 10);
-                                 this.HL(18639);
-                                 this.pc('\u8985', 1, 7);
-                                 this.C(0);
-                                 this.pc('\u8987', 1, 17);
-                                 this.$8FF4();
-                                 if(this.unwinding()) {
-                                    break label242;
-                                 }
-
-                                 label172:
+                        label816: {
+                           label838: {
+                              label814:
+                              while(true) {
+                                 label812:
                                  while(true) {
-                                    this.pc('\u898a', 1, 13);
-                                    int var78 = this.mem('\u80dc', '\u898a');
-                                    this.A(var78);
-                                    this.pc('\u898d', 1, 4);
-                                    int var79 = this.A();
-                                    this.C(var79);
-                                    this.pc('\u898e', 1, 7);
-                                    this.B(131);
-                                    this.pc('\u8990', 1, 7);
-                                    int var80 = this.BC();
-                                    int var81 = this.mem(var80, '\u8990');
-                                    this.A(var81);
-                                    this.pc('\u8991', 1, 7);
-                                    int var82 = this.A();
-                                    int var83 = this.alu("or", var82, 15);
-                                    this.A(var83);
-                                    this.pc('\u8993', 1, 4);
-                                    int var84 = this.A();
-                                    this.L(var84);
-                                    this.pc('\u8994', 1, 6);
-                                    int var85 = this.BC();
-                                    int var86 = this.inc16(var85);
-                                    this.BC(var86);
-                                    this.pc('\u8995', 1, 7);
-                                    int var87 = this.BC();
-                                    int var88 = this.mem(var87, '\u8995');
-                                    this.A(var88);
-                                    this.pc('\u8996', 1, 7);
-                                    int var89 = this.A();
-                                    int var90 = this.alu("sub", var89, 32);
-                                    this.A(var90);
-                                    this.pc('\u8998', 1, 4);
-                                    int var91 = this.A();
-                                    this.H(var91);
-                                    this.pc('\u8999', 1, 10);
-                                    this.DE('\ubae0');
-                                    this.pc('\u899c', 1, 7);
-                                    this.C(0);
-                                    this.pc('\u899e', 1, 17);
-                                    this.$8FF4();
-                                    if(this.unwinding()) {
-                                       break label242;
+                                    if(entry4) {
+                                       entry4 = false;
+                                       entry5 = 1;
+                                    } else {
+                                       int[] var103 = new int[]{34313, 34401, 34602, 34623, 34655, 34662, 34665, 34679, 34695, 34703, 34711, 34722, 36556, 36586, 36937, 36946};
+                                       int var104 = ownAddress(var1, var2, var103);
+                                       if(var104 == 34313) {
+                                          break label837;
+                                       }
+
+                                       if(var104 == 34401) {
+                                          continue label826;
+                                       }
+
+                                       if(var104 != 34602) {
+                                          if(var104 != 34623) {
+                                             if(var104 != 34655) {
+                                                if(var104 != 34662) {
+                                                   if(var104 != 34665) {
+                                                      if(var104 != 34679) {
+                                                         if(var104 != 34695) {
+                                                            if(var104 != 34703) {
+                                                               if(var104 != 34711) {
+                                                                  if(var104 != 34722) {
+                                                                     if(var104 != 36556) {
+                                                                        if(var104 != 36586) {
+                                                                           if(var104 != 36937) {
+                                                                              if(var104 != 36946) {
+                                                                                 return;
+                                                                              }
+                                                                              break label814;
+                                                                           }
+                                                                           break;
+                                                                        }
+
+                                                                        entry5 = 12;
+                                                                     } else {
+                                                                        entry5 = 11;
+                                                                     }
+                                                                  }
+                                                               } else {
+                                                                  entry5 = 10;
+                                                               }
+                                                            } else {
+                                                               entry5 = 9;
+                                                            }
+                                                         } else {
+                                                            entry5 = 8;
+                                                         }
+                                                      } else {
+                                                         entry5 = 7;
+                                                      }
+                                                   } else {
+                                                      entry5 = 6;
+                                                   }
+                                                } else {
+                                                   entry5 = 5;
+                                                }
+                                             } else {
+                                                entry5 = 4;
+                                             }
+                                          } else {
+                                             entry5 = 3;
+                                          }
+                                       } else {
+                                          entry5 = 2;
+                                       }
                                     }
 
-                                    this.pc('\u89a1', 1, 13);
-                                    int var92 = this.mem('\u80dc', '\u89a1');
-                                    this.A(var92);
-                                    this.pc('\u89a4', 1, 4);
-                                    int var93 = this.A();
-                                    int var94 = this.alu("cpl", var93);
-                                    this.A(var94);
-                                    this.pc('\u89a5', 1, 4);
-                                    int var95 = this.A();
-                                    this.E(var95);
-                                    this.pc('\u89a6', 1, 4);
-                                    int var96 = this.A();
-                                    int var97 = this.A();
-                                    int var98 = this.alu("xor", var97, var96);
-                                    this.A(var98);
-                                    this.pc('\u89a7', 1, 10);
-                                    this.BC(64);
-
+                                    label809:
                                     while(true) {
-                                       this.pc('\u89aa', 1, 11);
-                                       int var99 = this.A() << 8 | 254;
-                                       int var100 = this.A();
-                                       this.out(var99, var100);
-                                       this.pc('\u89ac', 1, 7);
-                                       int var101 = this.A();
-                                       int var102 = this.alu("xor", var101, 24);
-                                       this.A(var102);
-                                       this.pc('\u89ae', 1, 4);
-                                       int var103 = this.E();
-                                       this.B(var103);
+                                       label807: {
+                                          label806:
+                                          while(true) {
+                                             label804: {
+                                                int var145;
+                                                int var146;
+                                                label897: {
+                                                   label799: {
+                                                      label898: {
+                                                         label899: {
+                                                            label900: {
+                                                               label791: {
+                                                                  label901: {
+                                                                     label902: {
+                                                                        label785: {
+                                                                           label784: {
+                                                                              label845: {
+                                                                                 switch(entry5) {
+                                                                                 case 1:
+                                                                                    entry5 = 0;
+                                                                                    break;
+                                                                                 case 2:
+                                                                                    entry5 = 0;
+                                                                                    entry6 = true;
+                                                                                    break label845;
+                                                                                 case 3:
+                                                                                    entry5 = 0;
+                                                                                    break label785;
+                                                                                 case 4:
+                                                                                    entry5 = 0;
+                                                                                    break label902;
+                                                                                 case 5:
+                                                                                    entry5 = 0;
+                                                                                    break label901;
+                                                                                 case 6:
+                                                                                    entry5 = 0;
+                                                                                    break label791;
+                                                                                 case 7:
+                                                                                    entry5 = 0;
+                                                                                    break label900;
+                                                                                 case 8:
+                                                                                    entry5 = 0;
+                                                                                    break label899;
+                                                                                 case 9:
+                                                                                    entry5 = 0;
+                                                                                    break label898;
+                                                                                 case 10:
+                                                                                    entry5 = 0;
+                                                                                    break label799;
+                                                                                 case 11:
+                                                                                    entry5 = 0;
+                                                                                    entry7 = true;
+                                                                                    break label897;
+                                                                                 case 12:
+                                                                                    entry5 = 0;
+                                                                                    pc(36586, 1, 10);
+                                                                                    DE(7);
+                                                                                    pc(36589, 2, 15);
+                                                                                    var145 = DE();
+                                                                                    var146 = IY();
+                                                                                    IY(alu("add16", var146, var145));
+                                                                                    pc(36591, 1, 12);
+                                                                                    break label897;
+                                                                                 default:
+                                                                                    pc(34722, 1, 10);
+                                                                                    HL(24576);
+                                                                                    pc(34725, 1, 10);
+                                                                                    DE(16384);
+                                                                                    pc(34728, 1, 10);
+                                                                                    BC(4096);
+                                                                                    pc(34731, 2, 21);
+                                                                                    ldir(34731);
+                                                                                    pc(34733, 1, 13);
+                                                                                    A(mem(33880, 34733));
+                                                                                    pc(34736, 1, 4);
+                                                                                    int var39 = A();
+                                                                                    int var40 = A();
+                                                                                    A(alu("or", var40, var39));
+                                                                                    pc(34737, 1, 7);
+                                                                                    if(flag(64, false)) {
+                                                                                       tstates(5);
+                                                                                    } else {
+                                                                                       pc(34739, 1, 4);
+                                                                                       int var41 = A();
+                                                                                       A(alu("dec", var41));
+                                                                                       pc(34740, 1, 13);
+                                                                                       int var42 = A();
+                                                                                       wMem(33880, var42, 34740);
+                                                                                       pc(34743, 1, 4);
+                                                                                       int var43 = A();
+                                                                                       A(alu("rlca", var43));
+                                                                                       pc(34744, 1, 4);
+                                                                                       int var44 = A();
+                                                                                       A(alu("rlca", var44));
+                                                                                       pc(34745, 1, 4);
+                                                                                       int var45 = A();
+                                                                                       A(alu("rlca", var45));
+                                                                                       pc(34746, 1, 7);
+                                                                                       int var46 = A();
+                                                                                       A(alu("and", var46, 56));
+                                                                                       pc(34748, 1, 10);
+                                                                                       HL(23552);
+                                                                                       pc(34751, 1, 10);
+                                                                                       DE(23553);
+                                                                                       pc(34754, 1, 10);
+                                                                                       BC(511);
+                                                                                       pc(34757, 1, 7);
+                                                                                       int var47 = A();
+                                                                                       wMem(HL(), var47, 34757);
+                                                                                       pc(34758, 2, 21);
+                                                                                       ldir(34758);
+                                                                                    }
 
-                                       while(true) {
-                                          this.pc('\u89af', 1, 8);
-                                          int var104 = this.B() - 1 & 255;
-                                          this.B(var104);
-                                          if(this.B() == 0) {
-                                             this.pc('\u89b1', 1, 4);
-                                             int var105 = this.C();
-                                             int var106 = this.alu("dec", var105);
-                                             this.C(var106);
-                                             this.pc('\u89b2', 1, 7);
-                                             if(!this.flag(64, true)) {
-                                                this.pc('\u89b4', 1, 10);
-                                                this.HL(22528);
-                                                this.pc('\u89b7', 1, 10);
-                                                this.DE(22529);
-                                                this.pc('\u89ba', 1, 10);
-                                                this.BC(511);
-                                                this.pc('\u89bd', 1, 13);
-                                                int var107 = this.mem('\u80dc', '\u89bd');
-                                                this.A(var107);
-                                                this.pc('\u89c0', 1, 7);
-                                                int var108 = this.A();
-                                                int var109 = this.alu("and", var108, 12);
-                                                this.A(var109);
-                                                this.pc('\u89c2', 1, 4);
-                                                int var110 = this.A();
-                                                int var111 = this.alu("rlca", var110);
-                                                this.A(var111);
-                                                this.pc('\u89c3', 1, 7);
-                                                int var112 = this.A();
-                                                int var113 = this.alu("or", var112, 71);
-                                                this.A(var113);
-                                                this.pc('\u89c5', 1, 7);
-                                                int var114 = this.A();
-                                                int var115 = this.HL();
-                                                this.wMem(var115, var114, '\u89c5');
-                                                this.pc('\u89c6', 2, 21);
-                                                this.ldir('\u89c6');
-                                                this.pc('\u89c8', 1, 13);
-                                                int var116 = this.mem('\u80dc', '\u89c8');
-                                                this.A(var116);
-                                                this.pc('\u89cb', 1, 7);
-                                                int var117 = this.A();
-                                                int var118 = this.alu("add", var117, 4);
-                                                this.A(var118);
-                                                this.pc('\u89cd', 1, 13);
-                                                int var119 = this.A();
-                                                this.wMem('\u80dc', var119, '\u89cd');
-                                                this.pc('\u89d0', 1, 7);
-                                                int var120 = this.A();
-                                                this.alu("cp", var120, 196);
-                                                this.pc('\u89d2', 1, 7);
-                                                if(!this.flag(64, true)) {
-                                                   this.pc('\u89d4', 2, 14);
-                                                   this.IX('\u844f');
-                                                   this.pc('\u89d8', 1, 7);
-                                                   this.C(4);
-                                                   this.pc('\u89da', 1, 10);
-                                                   this.DE(16586);
-                                                   this.pc('\u89dd', 1, 17);
-                                                   this.$92BA();
-                                                   this.pc('\u89e0', 2, 14);
-                                                   this.IX('\u8453');
-                                                   this.pc('\u89e4', 1, 7);
-                                                   this.C(4);
-                                                   this.pc('\u89e6', 1, 10);
-                                                   this.DE(16594);
-                                                   this.pc('\u89e9', 1, 17);
-                                                   this.$92BA();
-                                                   this.pc('\u89ec', 1, 10);
-                                                   this.BC(0);
-                                                   this.pc('\u89ef', 1, 7);
-                                                   this.D(6);
+                                                                                    pc(34760, 1, 10);
+                                                                                    HL(23552);
+                                                                                    pc(34763, 1, 10);
+                                                                                    DE(22528);
+                                                                                    pc(34766, 1, 10);
+                                                                                    BC(512);
+                                                                                    pc(34769, 2, 21);
+                                                                                    ldir(34769);
+                                                                                    pc(34771, 2, 14);
+                                                                                    IX(33833);
+                                                                                    pc(34775, 1, 10);
+                                                                                    DE(20602);
+                                                                                    pc(34778, 1, 7);
+                                                                                    C(6);
+                                                                                    pc(34780, 1, 17);
+                                                                                    push(34783);
+                                                                                    int var48 = SP();
+                                                                                    $92BA();
+                                                                                    if(returned(var48)) {
+                                                                                       return;
+                                                                                    }
 
-                                                   while(true) {
-                                                      this.pc('\u89f1', 1, 8);
-                                                      int var121 = this.B() - 1 & 255;
-                                                      this.B(var121);
-                                                      if(this.B() != 0) {
-                                                         this.tstates(5);
-                                                      } else {
-                                                         this.pc('\u89f3', 1, 4);
-                                                         int var122 = this.C();
-                                                         this.A(var122);
-                                                         this.pc('\u89f4', 1, 7);
-                                                         int var123 = this.A();
-                                                         int var124 = this.alu("and", var123, 7);
-                                                         this.A(var124);
-                                                         this.pc('\u89f6', 1, 7);
-                                                         int var125 = this.A();
-                                                         int var126 = this.alu("or", var125, 64);
-                                                         this.A(var126);
-                                                         this.pc('\u89f8', 1, 13);
-                                                         int var127 = this.A();
-                                                         this.wMem(22730, var127, '\u89f8');
-                                                         this.pc('\u89fb', 1, 4);
-                                                         int var128 = this.A();
-                                                         int var129 = this.alu("inc", var128);
-                                                         this.A(var129);
-                                                         this.pc('\u89fc', 1, 7);
-                                                         int var130 = this.A();
-                                                         int var131 = this.alu("and", var130, 7);
-                                                         this.A(var131);
-                                                         this.pc('\u89fe', 1, 7);
-                                                         int var132 = this.A();
-                                                         int var133 = this.alu("or", var132, 64);
-                                                         this.A(var133);
-                                                         this.pc('\u8a00', 1, 13);
-                                                         int var134 = this.A();
-                                                         this.wMem(22731, var134, '\u8a00');
-                                                         this.pc('\u8a03', 1, 4);
-                                                         int var135 = this.A();
-                                                         int var136 = this.alu("inc", var135);
-                                                         this.A(var136);
-                                                         this.pc('\u8a04', 1, 7);
-                                                         int var137 = this.A();
-                                                         int var138 = this.alu("and", var137, 7);
-                                                         this.A(var138);
-                                                         this.pc('\u8a06', 1, 7);
-                                                         int var139 = this.A();
-                                                         int var140 = this.alu("or", var139, 64);
-                                                         this.A(var140);
-                                                         this.pc('\u8a08', 1, 13);
-                                                         int var141 = this.A();
-                                                         this.wMem(22732, var141, '\u8a08');
-                                                         this.pc('\u8a0b', 1, 4);
-                                                         int var142 = this.A();
-                                                         int var143 = this.alu("inc", var142);
-                                                         this.A(var143);
-                                                         this.pc('\u8a0c', 1, 7);
-                                                         int var144 = this.A();
-                                                         int var145 = this.alu("and", var144, 7);
-                                                         this.A(var145);
-                                                         this.pc('\u8a0e', 1, 7);
-                                                         int var146 = this.A();
-                                                         int var147 = this.alu("or", var146, 64);
-                                                         this.A(var147);
-                                                         this.pc('\u8a10', 1, 13);
-                                                         int var148 = this.A();
-                                                         this.wMem(22733, var148, '\u8a10');
-                                                         this.pc('\u8a13', 1, 4);
-                                                         int var149 = this.A();
-                                                         int var150 = this.alu("inc", var149);
-                                                         this.A(var150);
-                                                         this.pc('\u8a14', 1, 7);
-                                                         int var151 = this.A();
-                                                         int var152 = this.alu("and", var151, 7);
-                                                         this.A(var152);
-                                                         this.pc('\u8a16', 1, 7);
-                                                         int var153 = this.A();
-                                                         int var154 = this.alu("or", var153, 64);
-                                                         this.A(var154);
-                                                         this.pc('\u8a18', 1, 13);
-                                                         int var155 = this.A();
-                                                         this.wMem(22738, var155, '\u8a18');
-                                                         this.pc('\u8a1b', 1, 4);
-                                                         int var156 = this.A();
-                                                         int var157 = this.alu("inc", var156);
-                                                         this.A(var157);
-                                                         this.pc('\u8a1c', 1, 7);
-                                                         int var158 = this.A();
-                                                         int var159 = this.alu("and", var158, 7);
-                                                         this.A(var159);
-                                                         this.pc('\u8a1e', 1, 7);
-                                                         int var160 = this.A();
-                                                         int var161 = this.alu("or", var160, 64);
-                                                         this.A(var161);
-                                                         this.pc('\u8a20', 1, 13);
-                                                         int var162 = this.A();
-                                                         this.wMem(22739, var162, '\u8a20');
-                                                         this.pc('\u8a23', 1, 4);
-                                                         int var163 = this.A();
-                                                         int var164 = this.alu("inc", var163);
-                                                         this.A(var164);
-                                                         this.pc('\u8a24', 1, 7);
-                                                         int var165 = this.A();
-                                                         int var166 = this.alu("and", var165, 7);
-                                                         this.A(var166);
-                                                         this.pc('\u8a26', 1, 7);
-                                                         int var167 = this.A();
-                                                         int var168 = this.alu("or", var167, 64);
-                                                         this.A(var168);
-                                                         this.pc('\u8a28', 1, 13);
-                                                         int var169 = this.A();
-                                                         this.wMem(22740, var169, '\u8a28');
-                                                         this.pc('\u8a2b', 1, 4);
-                                                         int var170 = this.A();
-                                                         int var171 = this.alu("inc", var170);
-                                                         this.A(var171);
-                                                         this.pc('\u8a2c', 1, 7);
-                                                         int var172 = this.A();
-                                                         int var173 = this.alu("and", var172, 7);
-                                                         this.A(var173);
-                                                         this.pc('\u8a2e', 1, 7);
-                                                         int var174 = this.A();
-                                                         int var175 = this.alu("or", var174, 64);
-                                                         this.A(var175);
-                                                         this.pc('\u8a30', 1, 13);
-                                                         int var176 = this.A();
-                                                         this.wMem(22741, var176, '\u8a30');
-                                                         this.pc('\u8a33', 1, 4);
-                                                         int var177 = this.C();
-                                                         int var178 = this.alu("dec", var177);
-                                                         this.C(var178);
-                                                         this.pc('\u8a34', 1, 7);
-                                                         if(this.flag(64, true)) {
-                                                            this.tstates(5);
-                                                         } else {
-                                                            this.pc('\u8a36', 1, 4);
-                                                            int var179 = this.D();
-                                                            int var180 = this.alu("dec", var179);
-                                                            this.D(var180);
-                                                            this.pc('\u8a37', 1, 7);
-                                                            if(!this.flag(64, true)) {
-                                                               this.pc('\u8a39', 1, 10);
-                                                               break label202;
+                                                                                    pc(34783, 2, 14);
+                                                                                    IX(33823);
+                                                                                    pc(34787, 1, 10);
+                                                                                    DE(20587);
+                                                                                    pc(34790, 1, 7);
+                                                                                    C(6);
+                                                                                    pc(34792, 1, 17);
+                                                                                    push(34795);
+                                                                                    int var49 = SP();
+                                                                                    $92BA();
+                                                                                    if(returned(var49)) {
+                                                                                       return;
+                                                                                    }
+
+                                                                                    pc(34795, 1, 17);
+                                                                                    push(34798);
+                                                                                    int var50 = SP();
+                                                                                    $8A3C();
+                                                                                    if(returned(var50)) {
+                                                                                       return;
+                                                                                    }
+
+                                                                                    pc(34798, 1, 10);
+                                                                                    if(flag(64, false)) {
+                                                                                       break label806;
+                                                                                    }
+
+                                                                                    pc(34801, 1, 10);
+                                                                                    BC(65278);
+                                                                                    pc(34804, 2, 12);
+                                                                                    A(inC(BC(), 34804));
+                                                                                    pc(34806, 1, 4);
+                                                                                    E(A());
+                                                                                    pc(34807, 1, 7);
+                                                                                    B(127);
+                                                                                    pc(34809, 2, 12);
+                                                                                    A(inC(BC(), 34809));
+                                                                                    pc(34811, 1, 4);
+                                                                                    int var240 = E();
+                                                                                    int var241 = A();
+                                                                                    A(alu("or", var241, var240));
+                                                                                    pc(34812, 1, 7);
+                                                                                    int var242 = A();
+                                                                                    A(alu("and", var242, 1));
+                                                                                    pc(34814, 1, 10);
+                                                                                    if(flag(64, false)) {
+                                                                                       break label816;
+                                                                                    }
+
+                                                                                    pc(34817, 1, 7);
+                                                                                    B(253);
+                                                                                    pc(34819, 2, 12);
+                                                                                    A(inC(BC(), 34819));
+                                                                                    pc(34821, 1, 7);
+                                                                                    int var243 = A();
+                                                                                    A(alu("and", var243, 31));
+                                                                                    pc(34823, 1, 7);
+                                                                                    int var244 = A();
+                                                                                    alu("cp", var244, 31);
+                                                                                    pc(34825, 1, 7);
+                                                                                    if(flag(64, false)) {
+                                                                                       tstates(5);
+                                                                                    } else {
+                                                                                       while(true) {
+                                                                                          pc(34827, 1, 7);
+                                                                                          B(2);
+                                                                                          pc(34829, 2, 12);
+                                                                                          A(inC(BC(), 34829));
+                                                                                          pc(34831, 1, 7);
+                                                                                          int var245 = A();
+                                                                                          A(alu("and", var245, 31));
+                                                                                          pc(34833, 1, 7);
+                                                                                          int var246 = A();
+                                                                                          alu("cp", var246, 31);
+                                                                                          pc(34835, 1, 7);
+                                                                                          if(!flag(64, false)) {
+                                                                                             break;
+                                                                                          }
+
+                                                                                          tstates(5);
+                                                                                       }
+                                                                                    }
+
+                                                                                    pc(34837, 1, 13);
+                                                                                    A(mem(32875, 34837));
+                                                                                    pc(34840, 1, 7);
+                                                                                    int var247 = A();
+                                                                                    alu("cp", var247, 255);
+                                                                                    pc(34842, 1, 10);
+                                                                                    if(flag(64, false)) {
+                                                                                       break label806;
+                                                                                    }
+
+                                                                                    pc(34845, 1, 7);
+                                                                                    B(191);
+                                                                                    pc(34847, 1, 10);
+                                                                                    HL(33884);
+                                                                                    pc(34850, 2, 12);
+                                                                                    A(inC(BC(), 34850));
+                                                                                    pc(34852, 1, 7);
+                                                                                    int var248 = A();
+                                                                                    A(alu("and", var248, 31));
+                                                                                    pc(34854, 1, 7);
+                                                                                    int var249 = A();
+                                                                                    alu("cp", var249, 31);
+                                                                                    pc(34856, 1, 7);
+                                                                                    if(flag(64, false)) {
+                                                                                       tstates(5);
+                                                                                       pc(34868, 2, 15);
+                                                                                       int var305 = mem(HL(), 34868) & -2;
+                                                                                       wMem(HL(), var305, 34868);
+                                                                                    } else {
+                                                                                       pc(34858, 2, 12);
+                                                                                       int var250 = mem(HL(), 34858);
+                                                                                       bit(0, var250);
+                                                                                       pc(34860, 1, 7);
+                                                                                       if(flag(64, true)) {
+                                                                                          tstates(5);
+                                                                                       } else {
+                                                                                          pc(34862, 1, 7);
+                                                                                          A(mem(HL(), 34862));
+                                                                                          pc(34863, 1, 7);
+                                                                                          int var251 = A();
+                                                                                          A(alu("xor", var251, 3));
+                                                                                          pc(34865, 1, 7);
+                                                                                          int var252 = A();
+                                                                                          wMem(HL(), var252, 34865);
+                                                                                          pc(34866, 1, 12);
+                                                                                       }
+                                                                                    }
+
+                                                                                    pc(34870, 2, 12);
+                                                                                    int var253 = mem(HL(), 34870);
+                                                                                    bit(1, var253);
+                                                                                    pc(34872, 1, 7);
+                                                                                    if(flag(64, true)) {
+                                                                                       tstates(5);
+                                                                                    } else {
+                                                                                       pc(34874, 1, 13);
+                                                                                       A(mem(33883, 34874));
+                                                                                       pc(34877, 1, 4);
+                                                                                       int var254 = A();
+                                                                                       A(alu("inc", var254));
+                                                                                       pc(34878, 1, 13);
+                                                                                       int var255 = A();
+                                                                                       wMem(33883, var255, 34878);
+                                                                                       pc(34881, 1, 7);
+                                                                                       int var256 = A();
+                                                                                       A(alu("and", var256, 126));
+                                                                                       pc(34883, 1, 4);
+                                                                                       int var257 = A();
+                                                                                       A(alu("rrca", var257));
+                                                                                       pc(34884, 1, 4);
+                                                                                       E(A());
+                                                                                       pc(34885, 1, 7);
+                                                                                       D(0);
+                                                                                       pc(34887, 1, 10);
+                                                                                       HL(34188);
+                                                                                       pc(34890, 1, 11);
+                                                                                       int var258 = DE();
+                                                                                       int var259 = HL();
+                                                                                       HL(alu("add16", var259, var258));
+                                                                                       pc(34891, 1, 13);
+                                                                                       A(mem(32883, 34891));
+                                                                                       pc(34894, 1, 7);
+                                                                                       E(mem(HL(), 34894));
+                                                                                       pc(34895, 1, 10);
+                                                                                       BC(3);
+
+                                                                                       while(true) {
+                                                                                          pc(34898, 1, 11);
+                                                                                          int var260 = A() << 8 | 254;
+                                                                                          int var261 = A();
+                                                                                          out(var260, var261);
+                                                                                          pc(34900, 1, 4);
+                                                                                          int var262 = E();
+                                                                                          E(alu("dec", var262));
+                                                                                          pc(34901, 1, 7);
+                                                                                          if(flag(64, true)) {
+                                                                                             tstates(5);
+                                                                                          } else {
+                                                                                             pc(34903, 1, 7);
+                                                                                             E(mem(HL(), 34903));
+                                                                                             pc(34904, 1, 7);
+                                                                                             int var263 = A();
+                                                                                             A(alu("xor", var263, 24));
+                                                                                          }
+
+                                                                                          pc(34906, 1, 8);
+                                                                                          B(B() - 1 & 255);
+                                                                                          if(B() != 0) {
+                                                                                             tstates(5);
+                                                                                          } else {
+                                                                                             pc(34908, 1, 4);
+                                                                                             int var264 = C();
+                                                                                             C(alu("dec", var264));
+                                                                                             pc(34909, 1, 7);
+                                                                                             if(!flag(64, true)) {
+                                                                                                break;
+                                                                                             }
+
+                                                                                             tstates(5);
+                                                                                          }
+                                                                                       }
+                                                                                    }
+
+                                                                                    pc(34911, 1, 13);
+                                                                                    A(mem(33882, 34911));
+                                                                                    pc(34914, 1, 4);
+                                                                                    int var265 = A();
+                                                                                    int var266 = A();
+                                                                                    A(alu("or", var266, var265));
+                                                                                    pc(34915, 1, 7);
+                                                                                    if(flag(64, false)) {
+                                                                                       tstates(5);
+                                                                                    } else {
+                                                                                       pc(34917, 1, 4);
+                                                                                       int var267 = A();
+                                                                                       A(alu("dec", var267));
+                                                                                       pc(34918, 1, 10);
+                                                                                       if(flag(64, false)) {
+                                                                                          break label806;
+                                                                                       }
+
+                                                                                       pc(34921, 1, 13);
+                                                                                       int var268 = A();
+                                                                                       wMem(33882, var268, 34921);
+                                                                                       pc(34924, 1, 10);
+                                                                                       BC(254);
+                                                                                       pc(34927, 2, 12);
+                                                                                       A(inC(BC(), 34927));
+                                                                                       pc(34929, 1, 7);
+                                                                                       int var269 = A();
+                                                                                       A(alu("and", var269, 31));
+                                                                                       pc(34931, 1, 7);
+                                                                                       int var270 = A();
+                                                                                       alu("cp", var270, 31);
+                                                                                       pc(34933, 1, 10);
+                                                                                       if(flag(64, true)) {
+                                                                                          break label816;
+                                                                                       }
+
+                                                                                       pc(34936, 1, 13);
+                                                                                       A(mem(33881, 34936));
+                                                                                       pc(34939, 1, 4);
+                                                                                       int var271 = A();
+                                                                                       int var272 = A();
+                                                                                       A(alu("or", var272, var271));
+                                                                                       pc(34940, 1, 7);
+                                                                                       if(flag(64, false)) {
+                                                                                          tstates(5);
+                                                                                       } else {
+                                                                                          pc(34942, 1, 11);
+                                                                                          A(in(A() << 8 | 31, 34942));
+                                                                                          pc(34944, 1, 4);
+                                                                                          int var273 = A();
+                                                                                          int var274 = A();
+                                                                                          A(alu("or", var274, var273));
+                                                                                          pc(34945, 1, 10);
+                                                                                          if(flag(64, true)) {
+                                                                                             break label816;
+                                                                                          }
+                                                                                       }
+                                                                                    }
+
+                                                                                    pc(34948, 1, 10);
+                                                                                    BC(61438);
+                                                                                    pc(34951, 2, 12);
+                                                                                    A(inC(BC(), 34951));
+                                                                                    pc(34953, 2, 8);
+                                                                                    int var275 = A();
+                                                                                    bit(4, var275);
+                                                                                    pc(34955, 1, 10);
+                                                                                    if(!flag(64, true)) {
+                                                                                       pc(34958, 1, 13);
+                                                                                       A(mem(33885, 34958));
+                                                                                       pc(34961, 1, 7);
+                                                                                       int var300 = A();
+                                                                                       alu("cp", var300, 7);
+                                                                                       pc(34963, 1, 10);
+                                                                                       if(!flag(64, true)) {
+                                                                                          pc(34966, 1, 7);
+                                                                                          B(247);
+                                                                                          pc(34968, 2, 12);
+                                                                                          A(inC(BC(), 34968));
+                                                                                          pc(34970, 1, 4);
+                                                                                          int var301 = A();
+                                                                                          A(alu("cpl", var301));
+                                                                                          pc(34971, 1, 7);
+                                                                                          int var302 = A();
+                                                                                          A(alu("and", var302, 31));
+                                                                                          pc(34973, 1, 7);
+                                                                                          int var303 = A();
+                                                                                          alu("cp", var303, 20);
+                                                                                          pc(34975, 1, 10);
+                                                                                          if(!flag(1, true)) {
+                                                                                             pc(34978, 1, 13);
+                                                                                             int var304 = A();
+                                                                                             wMem(33799, var304, 34978);
+                                                                                             pc(34981, 1, 10);
+                                                                                             continue label824;
+                                                                                          }
+                                                                                       }
+                                                                                    }
+
+                                                                                    pc(34984, 1, 13);
+                                                                                    A(mem(33885, 34984));
+                                                                                    pc(34987, 1, 7);
+                                                                                    int var276 = A();
+                                                                                    alu("cp", var276, 7);
+                                                                                    pc(34989, 1, 10);
+                                                                                    if(!flag(64, false)) {
+                                                                                       pc(34992, 1, 4);
+                                                                                       int var277 = A();
+                                                                                       A(alu("rlca", var277));
+                                                                                       pc(34993, 1, 4);
+                                                                                       E(A());
+                                                                                       pc(34994, 1, 7);
+                                                                                       D(0);
+                                                                                       pc(34996, 2, 14);
+                                                                                       IX(33888);
+                                                                                       pc(35000, 2, 15);
+                                                                                       int var278 = DE();
+                                                                                       int var279 = IX();
+                                                                                       IX(alu("add16", var279, var278));
+                                                                                       pc(35002, 1, 10);
+                                                                                       BC(63486);
+                                                                                       pc(35005, 2, 12);
+                                                                                       A(inC(BC(), 35005));
+                                                                                       pc(35007, 1, 7);
+                                                                                       int var280 = A();
+                                                                                       A(alu("and", var280, 31));
+                                                                                       pc(35009, 2, 19);
+                                                                                       int var281 = mem(IX() + 0, 35009);
+                                                                                       int var282 = A();
+                                                                                       alu("cp", var282, var281);
+                                                                                       pc(35012, 1, 7);
+                                                                                       if(flag(64, false)) {
+                                                                                          tstates(5);
+                                                                                          pc(35032, 1, 7);
+                                                                                          B(239);
+                                                                                          pc(35034, 2, 12);
+                                                                                          A(inC(BC(), 35034));
+                                                                                          pc(35036, 1, 7);
+                                                                                          int var289 = A();
+                                                                                          A(alu("and", var289, 31));
+                                                                                          pc(35038, 2, 19);
+                                                                                          int var290 = mem(IX() + 1, 35038);
+                                                                                          int var291 = A();
+                                                                                          alu("cp", var291, var290);
+                                                                                          pc(35041, 1, 7);
+                                                                                          if(flag(64, false)) {
+                                                                                             tstates(5);
+                                                                                             pc(35061, 1, 13);
+                                                                                             A(mem(33885, 35061));
+                                                                                             pc(35064, 1, 4);
+                                                                                             int var298 = A();
+                                                                                             A(alu("inc", var298));
+                                                                                             pc(35065, 1, 13);
+                                                                                             int var299 = A();
+                                                                                             wMem(33885, var299, 35065);
+                                                                                             pc(35068, 1, 10);
+                                                                                          } else {
+                                                                                             pc(35043, 1, 7);
+                                                                                             int var292 = A();
+                                                                                             alu("cp", var292, 31);
+                                                                                             pc(35045, 1, 10);
+                                                                                             if(!flag(64, false)) {
+                                                                                                pc(35048, 2, 19);
+                                                                                                int var293 = mem(IX() + -1, 35048);
+                                                                                                int var294 = A();
+                                                                                                alu("cp", var294, var293);
+                                                                                                pc(35051, 1, 10);
+                                                                                                if(!flag(64, false)) {
+                                                                                                   pc(35054, 1, 4);
+                                                                                                   int var295 = A();
+                                                                                                   int var296 = A();
+                                                                                                   A(alu("xor", var296, var295));
+                                                                                                   pc(35055, 1, 13);
+                                                                                                   int var297 = A();
+                                                                                                   wMem(33885, var297, 35055);
+                                                                                                   pc(35058, 1, 10);
+                                                                                                }
+                                                                                             }
+                                                                                          }
+                                                                                       } else {
+                                                                                          pc(35014, 1, 7);
+                                                                                          int var283 = A();
+                                                                                          alu("cp", var283, 31);
+                                                                                          pc(35016, 1, 10);
+                                                                                          if(!flag(64, false)) {
+                                                                                             pc(35019, 2, 19);
+                                                                                             int var284 = mem(IX() + -2, 35019);
+                                                                                             int var285 = A();
+                                                                                             alu("cp", var285, var284);
+                                                                                             pc(35022, 1, 10);
+                                                                                             if(!flag(64, false)) {
+                                                                                                pc(35025, 1, 4);
+                                                                                                int var286 = A();
+                                                                                                int var287 = A();
+                                                                                                A(alu("xor", var287, var286));
+                                                                                                pc(35026, 1, 13);
+                                                                                                int var288 = A();
+                                                                                                wMem(33885, var288, 35026);
+                                                                                                pc(35029, 1, 10);
+                                                                                             }
+                                                                                          }
+                                                                                       }
+                                                                                    }
+                                                                                 }
+
+                                                                                 pc(34574, 1, 13);
+                                                                                 A(mem(33879, 34574));
+                                                                                 pc(34577, 1, 10);
+                                                                                 HL(20640);
+                                                                                 pc(34580, 1, 4);
+                                                                                 int var18 = A();
+                                                                                 int var19 = A();
+                                                                                 A(alu("or", var19, var18));
+                                                                                 pc(34581, 1, 7);
+                                                                                 if(flag(64, false)) {
+                                                                                    tstates(5);
+                                                                                    break label784;
+                                                                                 }
+
+                                                                                 pc(34583, 1, 4);
+                                                                                 B(A());
+                                                                              }
+
+                                                                              while(true) {
+                                                                                 if(entry6) {
+                                                                                    entry6 = false;
+                                                                                 } else {
+                                                                                    pc(34584, 1, 7);
+                                                                                    C(0);
+                                                                                    pc(34586, 1, 11);
+                                                                                    push(HL());
+                                                                                    pc(34587, 1, 11);
+                                                                                    push(BC());
+                                                                                    pc(34588, 1, 13);
+                                                                                    A(mem(33883, 34588));
+                                                                                    pc(34591, 1, 4);
+                                                                                    int var20 = A();
+                                                                                    A(alu("rlca", var20));
+                                                                                    pc(34592, 1, 4);
+                                                                                    int var21 = A();
+                                                                                    A(alu("rlca", var21));
+                                                                                    pc(34593, 1, 4);
+                                                                                    int var22 = A();
+                                                                                    A(alu("rlca", var22));
+                                                                                    pc(34594, 1, 7);
+                                                                                    int var23 = A();
+                                                                                    A(alu("and", var23, 96));
+                                                                                    pc(34596, 1, 4);
+                                                                                    E(A());
+                                                                                    pc(34597, 1, 7);
+                                                                                    D(130);
+                                                                                    pc(34599, 1, 17);
+                                                                                    push(34602);
+                                                                                    int var24 = SP();
+                                                                                    $8FF4();
+                                                                                    if(unwinding()) {
+                                                                                       var2 = var24 + 2;
+                                                                                       int[] var348 = new int[]{34602};
+                                                                                       if(ownAddress(var1, var2, var348) == -1) {
+                                                                                          continue label812;
+                                                                                       }
+                                                                                    } else if(returned(var24)) {
+                                                                                       return;
+                                                                                    }
+                                                                                 }
+
+                                                                                 pc(34602, 1, 10);
+                                                                                 BC(pop());
+                                                                                 pc(34603, 1, 10);
+                                                                                 HL(pop());
+                                                                                 pc(34604, 1, 6);
+                                                                                 HL(inc16(HL()));
+                                                                                 pc(34605, 1, 6);
+                                                                                 HL(inc16(HL()));
+                                                                                 pc(34606, 1, 8);
+                                                                                 B(B() - 1 & 255);
+                                                                                 if(B() == 0) {
+                                                                                    break;
+                                                                                 }
+
+                                                                                 tstates(5);
+                                                                              }
+                                                                           }
+
+                                                                           pc(34608, 1, 13);
+                                                                           A(mem(33885, 34608));
+                                                                           pc(34611, 1, 7);
+                                                                           int var25 = A();
+                                                                           alu("cp", var25, 7);
+                                                                           pc(34613, 1, 7);
+                                                                           if(flag(64, true)) {
+                                                                              tstates(5);
+                                                                           } else {
+                                                                              pc(34615, 1, 10);
+                                                                              DE(47840);
+                                                                              pc(34618, 1, 7);
+                                                                              C(0);
+                                                                              pc(34620, 1, 17);
+                                                                              push(34623);
+                                                                              int var26 = SP();
+                                                                              $8FF4();
+                                                                              if(unwinding()) {
+                                                                                 var2 = var26 + 2;
+                                                                                 int[] var347 = new int[]{34623};
+                                                                                 if(ownAddress(var1, var2, var347) == -1) {
+                                                                                    continue label812;
+                                                                                 }
+                                                                              } else if(returned(var26)) {
+                                                                                 return;
+                                                                              }
+                                                                           }
+                                                                        }
+
+                                                                        pc(34623, 1, 10);
+                                                                        HL(24064);
+                                                                        pc(34626, 1, 10);
+                                                                        DE(23552);
+                                                                        pc(34629, 1, 10);
+                                                                        BC(512);
+                                                                        pc(34632, 2, 21);
+                                                                        ldir(34632);
+                                                                        pc(34634, 1, 10);
+                                                                        HL(28672);
+                                                                        pc(34637, 1, 10);
+                                                                        DE(24576);
+                                                                        pc(34640, 1, 10);
+                                                                        BC(4096);
+                                                                        pc(34643, 2, 21);
+                                                                        ldir(34643);
+                                                                        pc(34645, 1, 17);
+                                                                        push(34648);
+                                                                        int var27 = SP();
+                                                                        $8D0F();
+                                                                        if(returned(var27)) {
+                                                                           return;
+                                                                        }
+
+                                                                        pc(34648, 1, 13);
+                                                                        A(mem(33882, 34648));
+                                                                        pc(34651, 1, 4);
+                                                                        int var28 = A();
+                                                                        int var29 = A();
+                                                                        A(alu("or", var29, var28));
+                                                                        pc(34652, 1, 10);
+                                                                        if(flag(64, false)) {
+                                                                           tstates(7);
+                                                                           push(34655);
+                                                                           int var344 = SP();
+                                                                           $8ABB();
+                                                                           if(unwinding()) {
+                                                                              var2 = var344 + 2;
+                                                                              int[] var345 = new int[]{36103};
+                                                                              if(ownAddress(var1, var2, var345) == 36103) {
+                                                                                 break label807;
+                                                                              }
+
+                                                                              int[] var346 = new int[]{34655};
+                                                                              if(ownAddress(var1, var2, var346) == -1) {
+                                                                                 continue label812;
+                                                                              }
+                                                                           } else if(returned(var344)) {
+                                                                              return;
+                                                                           }
+                                                                        }
+                                                                     }
+
+                                                                     pc(34655, 1, 13);
+                                                                     A(mem(33882, 34655));
+                                                                     pc(34658, 1, 4);
+                                                                     int var30 = A();
+                                                                     int var31 = A();
+                                                                     A(alu("or", var31, var30));
+                                                                     pc(34659, 1, 10);
+                                                                     if(flag(64, false)) {
+                                                                        tstates(7);
+                                                                        push(34662);
+                                                                        int var341 = SP();
+                                                                        $923A();
+                                                                        if(unwinding()) {
+                                                                           var2 = var341 + 2;
+                                                                           int[] var342 = new int[]{36103};
+                                                                           if(ownAddress(var1, var2, var342) == 36103) {
+                                                                              break label807;
+                                                                           }
+
+                                                                           int[] var343 = new int[]{34662};
+                                                                           if(ownAddress(var1, var2, var343) == -1) {
+                                                                              continue label812;
+                                                                           }
+                                                                        } else if(returned(var341)) {
+                                                                           return;
+                                                                        }
+                                                                     }
+                                                                  }
+
+                                                                  pc(34662, 1, 17);
+                                                                  push(34665);
+                                                                  int var32 = SP();
+                                                                  $8DAA();
+                                                                  if(unwinding()) {
+                                                                     var2 = var32 + 2;
+                                                                     int[] var339 = new int[]{36103};
+                                                                     if(ownAddress(var1, var2, var339) == 36103) {
+                                                                        break label807;
+                                                                     }
+
+                                                                     int[] var340 = new int[]{34665};
+                                                                     if(ownAddress(var1, var2, var340) == -1) {
+                                                                        continue label812;
+                                                                     }
+                                                                  } else if(returned(var32)) {
+                                                                     return;
+                                                                  }
+                                                               }
+
+                                                               pc(34665, 1, 17);
+                                                               push(34668);
+                                                               int var33 = SP();
+                                                               $9105();
+                                                               if(returned(var33)) {
+                                                                  return;
+                                                               }
+
+                                                               pc(34668, 1, 17);
+                                                               push(34671);
+                                                               int var34 = SP();
+                                                               $8F63();
+                                                               if(returned(var34)) {
+                                                                  return;
+                                                               }
+
+                                                               pc(34671, 1, 13);
+                                                               A(mem(33799, 34671));
+                                                               pc(34674, 1, 7);
+                                                               int var35 = A();
+                                                               alu("cp", var35, 4);
+                                                               pc(34676, 1, 10);
+                                                               if(flag(64, false)) {
+                                                                  tstates(7);
+                                                                  push(34679);
+                                                                  int var336 = SP();
+                                                                  $8DF8();
+                                                                  if(unwinding()) {
+                                                                     var2 = var336 + 2;
+                                                                     int[] var337 = new int[]{36103};
+                                                                     if(ownAddress(var1, var2, var337) == 36103) {
+                                                                        break label807;
+                                                                     }
+
+                                                                     int[] var338 = new int[]{34679};
+                                                                     if(ownAddress(var1, var2, var338) == -1) {
+                                                                        continue label812;
+                                                                     }
+                                                                  } else if(returned(var336)) {
+                                                                     return;
+                                                                  }
+                                                               }
                                                             }
 
-                                                            this.tstates(5);
+                                                            pc(34679, 1, 13);
+                                                            A(mem(33799, 34679));
+                                                            pc(34682, 1, 7);
+                                                            int var36 = A();
+                                                            alu("cp", var36, 13);
+                                                            pc(34684, 1, 10);
+                                                            if(flag(64, false)) {
+                                                               pc(36469, 2, 14);
+                                                               IY(32989);
+                                                               break label897;
+                                                            }
+
+                                                            pc(34687, 1, 13);
+                                                            A(mem(33799, 34687));
+                                                            pc(34690, 1, 7);
+                                                            int var332 = A();
+                                                            alu("cp", var332, 8);
+                                                            pc(34692, 1, 10);
+                                                            if(flag(1, true)) {
+                                                               tstates(7);
+                                                               push(34695);
+                                                               int var333 = SP();
+                                                               $8EF1();
+                                                               if(unwinding()) {
+                                                                  var2 = var333 + 2;
+                                                                  int[] var334 = new int[]{36103};
+                                                                  if(ownAddress(var1, var2, var334) == 36103) {
+                                                                     break label807;
+                                                                  }
+
+                                                                  int[] var335 = new int[]{34695};
+                                                                  if(ownAddress(var1, var2, var335) == -1) {
+                                                                     continue label812;
+                                                                  }
+                                                               } else if(returned(var333)) {
+                                                                  return;
+                                                               }
+                                                            }
+                                                         }
+
+                                                         pc(34695, 1, 13);
+                                                         A(mem(33799, 34695));
+                                                         pc(34698, 1, 7);
+                                                         int var124 = A();
+                                                         alu("cp", var124, 7);
+                                                         pc(34700, 1, 10);
+                                                         if(flag(64, false)) {
+                                                            tstates(7);
+                                                            push(34703);
+                                                            int var132 = SP();
+                                                            $9135();
+                                                            if(unwinding()) {
+                                                               var2 = var132 + 2;
+                                                               int[] var133 = new int[]{36103};
+                                                               if(ownAddress(var1, var2, var133) == 36103) {
+                                                                  break label807;
+                                                               }
+
+                                                               int[] var134 = new int[]{34703};
+                                                               if(ownAddress(var1, var2, var134) == -1) {
+                                                                  continue label812;
+                                                               }
+                                                            } else if(returned(var132)) {
+                                                               return;
+                                                            }
+                                                         }
+                                                      }
+
+                                                      pc(34703, 1, 13);
+                                                      A(mem(33799, 34703));
+                                                      pc(34706, 1, 7);
+                                                      int var125 = A();
+                                                      alu("cp", var125, 11);
+                                                      pc(34708, 1, 10);
+                                                      if(flag(64, false)) {
+                                                         tstates(7);
+                                                         push(34711);
+                                                         int var128 = SP();
+                                                         $9135();
+                                                         if(unwinding()) {
+                                                            var2 = var128 + 2;
+                                                            int[] var129 = new int[]{36103};
+                                                            if(ownAddress(var1, var2, var129) == 36103) {
+                                                               break label807;
+                                                            }
+
+                                                            int[] var131 = new int[]{34711};
+                                                            if(ownAddress(var1, var2, var131) == -1) {
+                                                               continue label812;
+                                                            }
+                                                         } else if(returned(var128)) {
+                                                            return;
                                                          }
                                                       }
                                                    }
+
+                                                   pc(34711, 1, 13);
+                                                   A(mem(33799, 34711));
+                                                   pc(34714, 1, 7);
+                                                   int var126 = A();
+                                                   alu("cp", var126, 18);
+                                                   pc(34716, 1, 10);
+                                                   if(flag(64, false)) {
+                                                      tstates(7);
+                                                      push(34719);
+                                                      int var127 = SP();
+                                                      $8D73();
+                                                      if(returned(var127)) {
+                                                         return;
+                                                      }
+                                                   }
+                                                   break label804;
                                                 }
 
-                                                this.tstates(5);
-                                                continue label172;
+                                                while(true) {
+                                                   if(entry7) {
+                                                      entry7 = false;
+                                                   } else {
+                                                      pc(36473, 2, 19);
+                                                      A(mem(IY() + 0, 36473));
+                                                      pc(36476, 1, 7);
+                                                      int var37 = A();
+                                                      alu("cp", var37, 255);
+                                                      pc(36478, 1, 10);
+                                                      if(flag(64, false)) {
+                                                         break;
+                                                      }
+
+                                                      pc(36481, 2, 19);
+                                                      A(mem(IY() + 2, 36481));
+                                                      pc(36484, 2, 19);
+                                                      int var308 = mem(IY() + 6, 36484);
+                                                      int var309 = A();
+                                                      alu("cp", var309, var308);
+                                                      pc(36487, 1, 7);
+                                                      if(flag(1, true)) {
+                                                         tstates(5);
+                                                         pc(36497, 2, 23);
+                                                         int var322 = IY() + 1;
+                                                         int var323 = mem(var322, 36497);
+                                                         int var324 = alu("inc", var323);
+                                                         wMem(var322, var324, 36497);
+                                                         pc(36500, 2, 19);
+                                                         A(mem(IY() + 1, 36500));
+                                                         pc(36503, 1, 7);
+                                                         int var325 = A();
+                                                         alu("cp", var325, 8);
+                                                         pc(36505, 1, 7);
+                                                         if(flag(64, true)) {
+                                                            tstates(5);
+                                                         } else {
+                                                            pc(36507, 2, 19);
+                                                            A(mem(IY() + 5, 36507));
+                                                            pc(36510, 2, 19);
+                                                            int var326 = IY() + 2;
+                                                            int var327 = A();
+                                                            wMem(var326, var327, 36510);
+                                                            pc(36513, 2, 19);
+                                                            A(mem(IY() + 3, 36513));
+                                                            pc(36516, 1, 7);
+                                                            int var328 = A();
+                                                            A(alu("add", var328, 8));
+                                                            pc(36518, 1, 7);
+                                                            int var329 = A();
+                                                            A(alu("and", var329, 31));
+                                                            pc(36520, 2, 19);
+                                                            int var330 = IY() + 3;
+                                                            int var331 = A();
+                                                            wMem(var330, var331, 36520);
+                                                            pc(36523, 2, 19);
+                                                            wMem(IY() + 1, 0, 36523);
+                                                         }
+                                                      } else {
+                                                         pc(36489, 2, 19);
+                                                         int var310 = mem(IY() + 4, 36489);
+                                                         int var311 = A();
+                                                         A(alu("add", var311, var310));
+                                                         pc(36492, 2, 19);
+                                                         int var312 = IY() + 2;
+                                                         int var313 = A();
+                                                         wMem(var312, var313, 36492);
+                                                         pc(36495, 1, 12);
+                                                      }
+
+                                                      pc(36527, 2, 19);
+                                                      E(mem(IY() + 2, 36527));
+                                                      pc(36530, 2, 8);
+                                                      int var314 = E();
+                                                      E(alu("rlc", var314));
+                                                      pc(36532, 1, 7);
+                                                      D(131);
+                                                      pc(36534, 1, 7);
+                                                      A(mem(DE(), 36534));
+                                                      pc(36535, 2, 19);
+                                                      int var315 = mem(IY() + 3, 36535);
+                                                      int var316 = A();
+                                                      A(alu("add", var316, var315));
+                                                      pc(36538, 1, 4);
+                                                      L(A());
+                                                      pc(36539, 1, 6);
+                                                      DE(inc16(DE()));
+                                                      pc(36540, 1, 7);
+                                                      A(mem(DE(), 36540));
+                                                      pc(36541, 1, 4);
+                                                      H(A());
+                                                      pc(36542, 2, 19);
+                                                      A(mem(IY() + 1, 36542));
+                                                      pc(36545, 1, 4);
+                                                      int var317 = A();
+                                                      A(alu("rrca", var317));
+                                                      pc(36546, 1, 4);
+                                                      int var318 = A();
+                                                      A(alu("rrca", var318));
+                                                      pc(36547, 1, 4);
+                                                      int var319 = A();
+                                                      A(alu("rrca", var319));
+                                                      pc(36548, 1, 4);
+                                                      E(A());
+                                                      pc(36549, 1, 7);
+                                                      D(129);
+                                                      pc(36551, 1, 7);
+                                                      C(1);
+                                                      pc(36553, 1, 17);
+                                                      push(36556);
+                                                      int var320 = SP();
+                                                      $8FF4();
+                                                      if(unwinding()) {
+                                                         var2 = var320 + 2;
+                                                         int[] var321 = new int[]{36556};
+                                                         if(ownAddress(var1, var2, var321) == -1) {
+                                                            continue label812;
+                                                         }
+                                                      } else if(returned(var320)) {
+                                                         return;
+                                                      }
+                                                   }
+
+                                                   pc(36556, 1, 10);
+                                                   if(flag(64, true)) {
+                                                      break label807;
+                                                   }
+
+                                                   pc(36559, 2, 19);
+                                                   A(mem(IY() + 2, 36559));
+                                                   pc(36562, 1, 7);
+                                                   int var135 = A();
+                                                   A(alu("and", var135, 64));
+                                                   pc(36564, 1, 4);
+                                                   int var136 = A();
+                                                   A(alu("rlca", var136));
+                                                   pc(36565, 1, 4);
+                                                   int var137 = A();
+                                                   A(alu("rlca", var137));
+                                                   pc(36566, 1, 7);
+                                                   int var138 = A();
+                                                   A(alu("add", var138, 92));
+                                                   pc(36568, 1, 4);
+                                                   H(A());
+                                                   pc(36569, 2, 19);
+                                                   A(mem(IY() + 2, 36569));
+                                                   pc(36572, 1, 4);
+                                                   int var139 = A();
+                                                   A(alu("rlca", var139));
+                                                   pc(36573, 1, 4);
+                                                   int var140 = A();
+                                                   A(alu("rlca", var140));
+                                                   pc(36574, 1, 7);
+                                                   int var141 = A();
+                                                   A(alu("and", var141, 224));
+                                                   pc(36576, 2, 19);
+                                                   int var142 = mem(IY() + 3, 36576);
+                                                   int var143 = A();
+                                                   A(alu("or", var143, var142));
+                                                   pc(36579, 1, 4);
+                                                   L(A());
+                                                   pc(36580, 2, 19);
+                                                   A(mem(IY() + 0, 36580));
+                                                   pc(36583, 1, 17);
+                                                   push(36586);
+                                                   int var144 = SP();
+                                                   $8E5F();
+                                                   if(unwinding()) {
+                                                      var2 = var144 + 2;
+                                                      int[] var147 = new int[]{36586};
+                                                      if(ownAddress(var1, var2, var147) == -1) {
+                                                         continue label812;
+                                                      }
+                                                   } else if(returned(var144)) {
+                                                      return;
+                                                   }
+
+                                                   pc(36586, 1, 10);
+                                                   DE(7);
+                                                   pc(36589, 2, 15);
+                                                   var145 = DE();
+                                                   var146 = IY();
+                                                   IY(alu("add16", var146, var145));
+                                                   pc(36591, 1, 12);
+                                                }
                                              }
 
-                                             this.tstates(5);
-                                             break;
+                                             pc(34719, 1, 17);
+                                             push(34722);
+                                             int var38 = SP();
+                                             $8FC5();
+                                             if(!unwinding()) {
+                                                if(returned(var38)) {
+                                                   return;
+                                                }
+                                             } else {
+                                                var2 = var38 + 2;
+                                                int[] var306 = new int[]{36828};
+                                                if(ownAddress(var1, var2, var306) == 36828) {
+                                                   pc(36828, 1, 10);
+                                                   break label809;
+                                                }
+
+                                                int[] var307 = new int[]{34722};
+                                                if(ownAddress(var1, var2, var307) == -1) {
+                                                   continue label812;
+                                                }
+                                             }
                                           }
 
-                                          this.tstates(5);
+                                          pc(35071, 1, 13);
+                                          A(mem(33882, 35071));
+                                          pc(35074, 1, 4);
+                                          int var51 = A();
+                                          int var52 = A();
+                                          A(alu("or", var52, var51));
+                                          pc(35075, 1, 10);
+                                          if(!flag(64, true)) {
+                                             pc(35078, 1, 7);
+                                             A(71);
+
+                                             label614:
+                                             while(true) {
+                                                pc(35080, 1, 10);
+                                                HL(22528);
+                                                pc(35083, 1, 10);
+                                                DE(22529);
+                                                pc(35086, 1, 10);
+                                                BC(511);
+                                                pc(35089, 1, 7);
+                                                int var149 = A();
+                                                wMem(HL(), var149, 35089);
+                                                pc(35090, 2, 21);
+                                                ldir(35090);
+                                                pc(35092, 1, 4);
+                                                E(A());
+                                                pc(35093, 1, 4);
+                                                int var150 = A();
+                                                A(alu("cpl", var150));
+                                                pc(35094, 1, 7);
+                                                int var151 = A();
+                                                A(alu("and", var151, 7));
+                                                pc(35096, 1, 4);
+                                                int var152 = A();
+                                                A(alu("rlca", var152));
+                                                pc(35097, 1, 4);
+                                                int var153 = A();
+                                                A(alu("rlca", var153));
+                                                pc(35098, 1, 4);
+                                                int var154 = A();
+                                                A(alu("rlca", var154));
+                                                pc(35099, 1, 7);
+                                                int var155 = A();
+                                                A(alu("or", var155, 7));
+                                                pc(35101, 1, 4);
+                                                D(A());
+                                                pc(35102, 1, 4);
+                                                C(E());
+                                                pc(35103, 2, 8);
+                                                int var156 = C();
+                                                C(alu("rrc", var156));
+                                                pc(35105, 2, 8);
+                                                int var157 = C();
+                                                C(alu("rrc", var157));
+                                                pc(35107, 2, 8);
+                                                int var158 = C();
+                                                C(alu("rrc", var158));
+                                                pc(35109, 1, 7);
+                                                int var159 = A();
+                                                A(alu("or", var159, 16));
+                                                pc(35111, 1, 4);
+                                                int var160 = A();
+                                                int var161 = A();
+                                                A(alu("xor", var161, var160));
+
+                                                while(true) {
+                                                   pc(35112, 1, 11);
+                                                   int var162 = A() << 8 | 254;
+                                                   int var163 = A();
+                                                   out(var162, var163);
+                                                   pc(35114, 1, 7);
+                                                   int var164 = A();
+                                                   A(alu("xor", var164, 24));
+                                                   pc(35116, 1, 4);
+                                                   B(D());
+
+                                                   while(true) {
+                                                      pc(35117, 1, 8);
+                                                      B(B() - 1 & 255);
+                                                      if(B() == 0) {
+                                                         pc(35119, 1, 4);
+                                                         int var165 = C();
+                                                         C(alu("dec", var165));
+                                                         pc(35120, 1, 7);
+                                                         if(!flag(64, true)) {
+                                                            pc(35122, 1, 4);
+                                                            A(E());
+                                                            pc(35123, 1, 4);
+                                                            int var166 = A();
+                                                            A(alu("dec", var166));
+                                                            pc(35124, 1, 7);
+                                                            int var167 = A();
+                                                            alu("cp", var167, 63);
+                                                            pc(35126, 1, 7);
+                                                            if(!flag(64, true)) {
+                                                               pc(35128, 1, 10);
+                                                               HL(33879);
+                                                               pc(35131, 1, 7);
+                                                               A(mem(HL(), 35131));
+                                                               pc(35132, 1, 4);
+                                                               int var168 = A();
+                                                               int var169 = A();
+                                                               A(alu("or", var169, var168));
+                                                               pc(35133, 1, 10);
+                                                               if(!flag(64, false)) {
+                                                                  pc(35136, 1, 11);
+                                                                  int var238 = mem(HL(), 35136);
+                                                                  int var239 = alu("dec", var238);
+                                                                  wMem(HL(), var239, 35136);
+                                                                  pc(35137, 1, 10);
+                                                                  continue label824;
+                                                               }
+
+                                                               pc(35140, 1, 10);
+                                                               HL(33823);
+                                                               pc(35143, 1, 10);
+                                                               DE(33833);
+                                                               pc(35146, 1, 7);
+                                                               B(6);
+
+                                                               label596: {
+                                                                  while(true) {
+                                                                     pc(35148, 1, 7);
+                                                                     A(mem(DE(), 35148));
+                                                                     pc(35149, 1, 7);
+                                                                     int var170 = mem(HL(), 35149);
+                                                                     int var171 = A();
+                                                                     alu("cp", var171, var170);
+                                                                     pc(35150, 1, 10);
+                                                                     if(flag(1, false)) {
+                                                                        break label596;
+                                                                     }
+
+                                                                     pc(35153, 1, 10);
+                                                                     if(flag(64, true)) {
+                                                                        break;
+                                                                     }
+
+                                                                     pc(35156, 1, 6);
+                                                                     HL(inc16(HL()));
+                                                                     pc(35157, 1, 6);
+                                                                     DE(inc16(DE()));
+                                                                     pc(35158, 1, 8);
+                                                                     B(B() - 1 & 255);
+                                                                     if(B() == 0) {
+                                                                        break;
+                                                                     }
+
+                                                                     tstates(5);
+                                                                  }
+
+                                                                  pc(35160, 1, 10);
+                                                                  HL(33833);
+                                                                  pc(35163, 1, 10);
+                                                                  DE(33823);
+                                                                  pc(35166, 1, 10);
+                                                                  BC(6);
+                                                                  pc(35169, 2, 21);
+                                                                  ldir(35169);
+                                                               }
+
+                                                               pc(35171, 1, 10);
+                                                               HL(16384);
+                                                               pc(35174, 1, 10);
+                                                               DE(16385);
+                                                               pc(35177, 1, 10);
+                                                               BC(4095);
+                                                               pc(35180, 1, 10);
+                                                               wMem(HL(), 0, 35180);
+                                                               pc(35182, 2, 21);
+                                                               ldir(35182);
+                                                               pc(35184, 1, 4);
+                                                               int var172 = A();
+                                                               int var173 = A();
+                                                               A(alu("xor", var173, var172));
+                                                               pc(35185, 1, 13);
+                                                               int var174 = A();
+                                                               wMem(32988, var174, 35185);
+                                                               pc(35188, 1, 10);
+                                                               DE(33344);
+                                                               pc(35191, 1, 10);
+                                                               HL(18575);
+                                                               pc(35194, 1, 7);
+                                                               C(0);
+                                                               pc(35196, 1, 17);
+                                                               push(35199);
+                                                               int var175 = SP();
+                                                               $8FF4();
+                                                               if(unwinding()) {
+                                                                  var2 = var175 + 2;
+                                                                  continue label812;
+                                                               }
+
+                                                               if(returned(var175)) {
+                                                                  return;
+                                                               }
+
+                                                               pc(35199, 1, 10);
+                                                               DE(46816);
+                                                               pc(35202, 1, 10);
+                                                               HL(18639);
+                                                               pc(35205, 1, 7);
+                                                               C(0);
+                                                               pc(35207, 1, 17);
+                                                               push(35210);
+                                                               int var176 = SP();
+                                                               $8FF4();
+                                                               if(unwinding()) {
+                                                                  var2 = var176 + 2;
+                                                                  continue label812;
+                                                               }
+
+                                                               if(returned(var176)) {
+                                                                  return;
+                                                               }
+
+                                                               label584:
+                                                               while(true) {
+                                                                  pc(35210, 1, 13);
+                                                                  A(mem(32988, 35210));
+                                                                  pc(35213, 1, 4);
+                                                                  C(A());
+                                                                  pc(35214, 1, 7);
+                                                                  B(131);
+                                                                  pc(35216, 1, 7);
+                                                                  A(mem(BC(), 35216));
+                                                                  pc(35217, 1, 7);
+                                                                  int var177 = A();
+                                                                  A(alu("or", var177, 15));
+                                                                  pc(35219, 1, 4);
+                                                                  L(A());
+                                                                  pc(35220, 1, 6);
+                                                                  BC(inc16(BC()));
+                                                                  pc(35221, 1, 7);
+                                                                  A(mem(BC(), 35221));
+                                                                  pc(35222, 1, 7);
+                                                                  int var178 = A();
+                                                                  A(alu("sub", var178, 32));
+                                                                  pc(35224, 1, 4);
+                                                                  H(A());
+                                                                  pc(35225, 1, 10);
+                                                                  DE(47840);
+                                                                  pc(35228, 1, 7);
+                                                                  C(0);
+                                                                  pc(35230, 1, 17);
+                                                                  push(35233);
+                                                                  int var179 = SP();
+                                                                  $8FF4();
+                                                                  if(unwinding()) {
+                                                                     var2 = var179 + 2;
+                                                                     continue label812;
+                                                                  }
+
+                                                                  if(returned(var179)) {
+                                                                     return;
+                                                                  }
+
+                                                                  pc(35233, 1, 13);
+                                                                  A(mem(32988, 35233));
+                                                                  pc(35236, 1, 4);
+                                                                  int var180 = A();
+                                                                  A(alu("cpl", var180));
+                                                                  pc(35237, 1, 4);
+                                                                  E(A());
+                                                                  pc(35238, 1, 4);
+                                                                  int var181 = A();
+                                                                  int var182 = A();
+                                                                  A(alu("xor", var182, var181));
+                                                                  pc(35239, 1, 10);
+                                                                  BC(64);
+
+                                                                  while(true) {
+                                                                     pc(35242, 1, 11);
+                                                                     int var183 = A() << 8 | 254;
+                                                                     int var184 = A();
+                                                                     out(var183, var184);
+                                                                     pc(35244, 1, 7);
+                                                                     int var185 = A();
+                                                                     A(alu("xor", var185, 24));
+                                                                     pc(35246, 1, 4);
+                                                                     B(E());
+
+                                                                     while(true) {
+                                                                        pc(35247, 1, 8);
+                                                                        B(B() - 1 & 255);
+                                                                        if(B() == 0) {
+                                                                           pc(35249, 1, 4);
+                                                                           int var186 = C();
+                                                                           C(alu("dec", var186));
+                                                                           pc(35250, 1, 7);
+                                                                           if(!flag(64, true)) {
+                                                                              pc(35252, 1, 10);
+                                                                              HL(22528);
+                                                                              pc(35255, 1, 10);
+                                                                              DE(22529);
+                                                                              pc(35258, 1, 10);
+                                                                              BC(511);
+                                                                              pc(35261, 1, 13);
+                                                                              A(mem(32988, 35261));
+                                                                              pc(35264, 1, 7);
+                                                                              int var187 = A();
+                                                                              A(alu("and", var187, 12));
+                                                                              pc(35266, 1, 4);
+                                                                              int var188 = A();
+                                                                              A(alu("rlca", var188));
+                                                                              pc(35267, 1, 7);
+                                                                              int var189 = A();
+                                                                              A(alu("or", var189, 71));
+                                                                              pc(35269, 1, 7);
+                                                                              int var190 = A();
+                                                                              wMem(HL(), var190, 35269);
+                                                                              pc(35270, 2, 21);
+                                                                              ldir(35270);
+                                                                              pc(35272, 1, 13);
+                                                                              A(mem(32988, 35272));
+                                                                              pc(35275, 1, 7);
+                                                                              int var191 = A();
+                                                                              A(alu("add", var191, 4));
+                                                                              pc(35277, 1, 13);
+                                                                              int var192 = A();
+                                                                              wMem(32988, var192, 35277);
+                                                                              pc(35280, 1, 7);
+                                                                              int var193 = A();
+                                                                              alu("cp", var193, 196);
+                                                                              pc(35282, 1, 7);
+                                                                              if(!flag(64, true)) {
+                                                                                 pc(35284, 2, 14);
+                                                                                 IX(33871);
+                                                                                 pc(35288, 1, 7);
+                                                                                 C(4);
+                                                                                 pc(35290, 1, 10);
+                                                                                 DE(16586);
+                                                                                 pc(35293, 1, 17);
+                                                                                 $92BA();
+                                                                                 pc(35296, 2, 14);
+                                                                                 IX(33875);
+                                                                                 pc(35300, 1, 7);
+                                                                                 C(4);
+                                                                                 pc(35302, 1, 10);
+                                                                                 DE(16594);
+                                                                                 pc(35305, 1, 17);
+                                                                                 $92BA();
+                                                                                 pc(35308, 1, 10);
+                                                                                 BC(0);
+                                                                                 pc(35311, 1, 7);
+                                                                                 D(6);
+
+                                                                                 while(true) {
+                                                                                    while(true) {
+                                                                                       pc(35313, 1, 8);
+                                                                                       B(B() - 1 & 255);
+                                                                                       if(B() != 0) {
+                                                                                          tstates(5);
+                                                                                       } else {
+                                                                                          pc(35315, 1, 4);
+                                                                                          A(C());
+                                                                                          pc(35316, 1, 7);
+                                                                                          int var194 = A();
+                                                                                          A(alu("and", var194, 7));
+                                                                                          pc(35318, 1, 7);
+                                                                                          int var195 = A();
+                                                                                          A(alu("or", var195, 64));
+                                                                                          pc(35320, 1, 13);
+                                                                                          int var196 = A();
+                                                                                          wMem(22730, var196, 35320);
+                                                                                          pc(35323, 1, 4);
+                                                                                          int var197 = A();
+                                                                                          A(alu("inc", var197));
+                                                                                          pc(35324, 1, 7);
+                                                                                          int var198 = A();
+                                                                                          A(alu("and", var198, 7));
+                                                                                          pc(35326, 1, 7);
+                                                                                          int var199 = A();
+                                                                                          A(alu("or", var199, 64));
+                                                                                          pc(35328, 1, 13);
+                                                                                          int var200 = A();
+                                                                                          wMem(22731, var200, 35328);
+                                                                                          pc(35331, 1, 4);
+                                                                                          int var201 = A();
+                                                                                          A(alu("inc", var201));
+                                                                                          pc(35332, 1, 7);
+                                                                                          int var202 = A();
+                                                                                          A(alu("and", var202, 7));
+                                                                                          pc(35334, 1, 7);
+                                                                                          int var203 = A();
+                                                                                          A(alu("or", var203, 64));
+                                                                                          pc(35336, 1, 13);
+                                                                                          int var204 = A();
+                                                                                          wMem(22732, var204, 35336);
+                                                                                          pc(35339, 1, 4);
+                                                                                          int var205 = A();
+                                                                                          A(alu("inc", var205));
+                                                                                          pc(35340, 1, 7);
+                                                                                          int var206 = A();
+                                                                                          A(alu("and", var206, 7));
+                                                                                          pc(35342, 1, 7);
+                                                                                          int var207 = A();
+                                                                                          A(alu("or", var207, 64));
+                                                                                          pc(35344, 1, 13);
+                                                                                          int var208 = A();
+                                                                                          wMem(22733, var208, 35344);
+                                                                                          pc(35347, 1, 4);
+                                                                                          int var209 = A();
+                                                                                          A(alu("inc", var209));
+                                                                                          pc(35348, 1, 7);
+                                                                                          int var210 = A();
+                                                                                          A(alu("and", var210, 7));
+                                                                                          pc(35350, 1, 7);
+                                                                                          int var211 = A();
+                                                                                          A(alu("or", var211, 64));
+                                                                                          pc(35352, 1, 13);
+                                                                                          int var212 = A();
+                                                                                          wMem(22738, var212, 35352);
+                                                                                          pc(35355, 1, 4);
+                                                                                          int var213 = A();
+                                                                                          A(alu("inc", var213));
+                                                                                          pc(35356, 1, 7);
+                                                                                          int var214 = A();
+                                                                                          A(alu("and", var214, 7));
+                                                                                          pc(35358, 1, 7);
+                                                                                          int var215 = A();
+                                                                                          A(alu("or", var215, 64));
+                                                                                          pc(35360, 1, 13);
+                                                                                          int var216 = A();
+                                                                                          wMem(22739, var216, 35360);
+                                                                                          pc(35363, 1, 4);
+                                                                                          int var217 = A();
+                                                                                          A(alu("inc", var217));
+                                                                                          pc(35364, 1, 7);
+                                                                                          int var218 = A();
+                                                                                          A(alu("and", var218, 7));
+                                                                                          pc(35366, 1, 7);
+                                                                                          int var219 = A();
+                                                                                          A(alu("or", var219, 64));
+                                                                                          pc(35368, 1, 13);
+                                                                                          int var220 = A();
+                                                                                          wMem(22740, var220, 35368);
+                                                                                          pc(35371, 1, 4);
+                                                                                          int var221 = A();
+                                                                                          A(alu("inc", var221));
+                                                                                          pc(35372, 1, 7);
+                                                                                          int var222 = A();
+                                                                                          A(alu("and", var222, 7));
+                                                                                          pc(35374, 1, 7);
+                                                                                          int var223 = A();
+                                                                                          A(alu("or", var223, 64));
+                                                                                          pc(35376, 1, 13);
+                                                                                          int var224 = A();
+                                                                                          wMem(22741, var224, 35376);
+                                                                                          pc(35379, 1, 4);
+                                                                                          int var225 = C();
+                                                                                          C(alu("dec", var225));
+                                                                                          pc(35380, 1, 7);
+                                                                                          if(flag(64, true)) {
+                                                                                             tstates(5);
+                                                                                          } else {
+                                                                                             pc(35382, 1, 4);
+                                                                                             int var226 = D();
+                                                                                             D(alu("dec", var226));
+                                                                                             pc(35383, 1, 7);
+                                                                                             if(!flag(64, true)) {
+                                                                                                pc(35385, 1, 10);
+                                                                                                break label816;
+                                                                                             }
+
+                                                                                             tstates(5);
+                                                                                          }
+                                                                                       }
+                                                                                    }
+                                                                                 }
+                                                                              }
+
+                                                                              tstates(5);
+                                                                              continue label584;
+                                                                           }
+
+                                                                           tstates(5);
+                                                                           break;
+                                                                        }
+
+                                                                        tstates(5);
+                                                                     }
+                                                                  }
+                                                               }
+                                                            }
+
+                                                            tstates(5);
+                                                            continue label614;
+                                                         }
+
+                                                         tstates(5);
+                                                         break;
+                                                      }
+
+                                                      tstates(5);
+                                                   }
+                                                }
+                                             }
+                                          }
+                                          break;
                                        }
+
+                                       pc(36103, 1, 7);
+                                       A(255);
+                                       pc(36105, 1, 13);
+                                       int var130 = A();
+                                       wMem(32875, var130, 36105);
+                                       pc(36108, 1, 10);
                                     }
+
+                                    pc(36904, 1, 13);
+                                    A(mem(33799, 36904));
+                                    pc(36907, 1, 4);
+                                    int var53 = A();
+                                    A(alu("inc", var53));
+                                    pc(36908, 1, 7);
+                                    int var54 = A();
+                                    alu("cp", var54, 20);
+                                    pc(36910, 1, 7);
+                                    if(flag(64, true)) {
+                                       tstates(5);
+                                       break label818;
+                                    }
+
+                                    pc(36912, 1, 13);
+                                    A(mem(33882, 36912));
+                                    pc(36915, 1, 4);
+                                    int var55 = A();
+                                    int var56 = A();
+                                    A(alu("or", var56, var55));
+                                    pc(36916, 1, 10);
+                                    if(flag(64, true)) {
+                                       break label838;
+                                    }
+
+                                    pc(36919, 1, 13);
+                                    A(mem(33885, 36919));
+                                    pc(36922, 1, 7);
+                                    int var76 = A();
+                                    alu("cp", var76, 7);
+                                    pc(36924, 1, 7);
+                                    if(flag(64, false)) {
+                                       tstates(5);
+                                       break label838;
+                                    }
+
+                                    pc(36926, 1, 7);
+                                    C(0);
+                                    pc(36928, 1, 10);
+                                    DE(33376);
+                                    pc(36931, 1, 10);
+                                    HL(16467);
+                                    pc(36934, 1, 17);
+                                    push(36937);
+                                    int var77 = SP();
+                                    $8FF4();
+                                    if(unwinding()) {
+                                       var2 = var77 + 2;
+                                       int[] var148 = new int[]{36937};
+                                       if(ownAddress(var1, var2, var148) == -1) {
+                                          continue;
+                                       }
+                                    } else if(returned(var77)) {
+                                       return;
+                                    }
+                                    break;
                                  }
+
+                                 pc(36937, 1, 10);
+                                 DE(45792);
+                                 pc(36940, 1, 10);
+                                 HL(16563);
+                                 pc(36943, 1, 17);
+                                 push(36946);
+                                 int var78 = SP();
+                                 $8FF4();
+                                 if(unwinding()) {
+                                    var2 = var78 + 2;
+                                    int[] var102 = new int[]{36946};
+                                    if(ownAddress(var1, var2, var102) == -1) {
+                                       continue;
+                                    }
+                                 } else if(returned(var78)) {
+                                    return;
+                                 }
+                                 break;
                               }
 
-                              this.tstates(5);
-                              continue label202;
+                              pc(36946, 1, 10);
+                              HL(22611);
+                              pc(36949, 1, 10);
+                              DE(31);
+                              pc(36952, 1, 10);
+                              wMem(HL(), 47, 36952);
+                              pc(36954, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36955, 1, 10);
+                              wMem(HL(), 47, 36955);
+                              pc(36957, 1, 11);
+                              int var79 = DE();
+                              int var80 = HL();
+                              HL(alu("add16", var80, var79));
+                              pc(36958, 1, 10);
+                              wMem(HL(), 39, 36958);
+                              pc(36960, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36961, 1, 10);
+                              wMem(HL(), 39, 36961);
+                              pc(36963, 1, 11);
+                              int var81 = DE();
+                              int var82 = HL();
+                              HL(alu("add16", var82, var81));
+                              pc(36964, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36965, 1, 11);
+                              int var83 = DE();
+                              int var84 = HL();
+                              HL(alu("add16", var84, var83));
+                              pc(36966, 1, 10);
+                              wMem(HL(), 69, 36966);
+                              pc(36968, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36969, 1, 10);
+                              wMem(HL(), 69, 36969);
+                              pc(36971, 1, 11);
+                              int var85 = DE();
+                              int var86 = HL();
+                              HL(alu("add16", var86, var85));
+                              pc(36972, 1, 10);
+                              wMem(HL(), 70, 36972);
+                              pc(36974, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36975, 1, 10);
+                              wMem(HL(), 71, 36975);
+                              pc(36977, 1, 11);
+                              int var87 = DE();
+                              int var88 = HL();
+                              HL(alu("add16", var88, var87));
+                              pc(36978, 1, 10);
+                              wMem(HL(), 0, 36978);
+                              pc(36980, 1, 6);
+                              HL(inc16(HL()));
+                              pc(36981, 1, 10);
+                              wMem(HL(), 0, 36981);
+                              pc(36983, 1, 10);
+                              BC(0);
+                              pc(36986, 1, 7);
+                              D(50);
+                              pc(36988, 1, 4);
+                              int var89 = A();
+                              int var90 = A();
+                              A(alu("xor", var90, var89));
+
+                              label627:
+                              while(true) {
+                                 pc(36989, 1, 11);
+                                 int var91 = A() << 8 | 254;
+                                 int var92 = A();
+                                 out(var91, var92);
+                                 pc(36991, 1, 7);
+                                 int var93 = A();
+                                 A(alu("xor", var93, 24));
+                                 pc(36993, 1, 4);
+                                 E(A());
+                                 pc(36994, 1, 4);
+                                 A(C());
+                                 pc(36995, 1, 4);
+                                 int var94 = D();
+                                 int var95 = A();
+                                 A(alu("add", var95, var94));
+                                 pc(36996, 1, 4);
+                                 int var96 = D();
+                                 int var97 = A();
+                                 A(alu("add", var97, var96));
+                                 pc(36997, 1, 4);
+                                 int var98 = D();
+                                 int var99 = A();
+                                 A(alu("add", var99, var98));
+                                 pc(36998, 1, 4);
+                                 B(A());
+                                 pc(36999, 1, 4);
+                                 A(E());
+
+                                 while(true) {
+                                    pc(37000, 1, 8);
+                                    B(B() - 1 & 255);
+                                    if(B() == 0) {
+                                       pc(37002, 1, 4);
+                                       int var100 = C();
+                                       C(alu("dec", var100));
+                                       pc(37003, 1, 7);
+                                       if(flag(64, true)) {
+                                          tstates(5);
+                                       } else {
+                                          pc(37005, 1, 4);
+                                          int var101 = D();
+                                          D(alu("dec", var101));
+                                          pc(37006, 1, 7);
+                                          if(!flag(64, true)) {
+                                             break label627;
+                                          }
+
+                                          tstates(5);
+                                       }
+                                       break;
+                                    }
+
+                                    tstates(5);
+                                 }
+                              }
                            }
 
-                           this.tstates(5);
+                           pc(37008, 1, 4);
+                           int var57 = A();
+                           int var58 = A();
+                           A(alu("xor", var58, var57));
                            break;
                         }
 
-                        this.tstates(5);
+                        pc(34252, 1, 4);
+                        int var227 = A();
+                        int var228 = A();
+                        A(alu("xor", var228, var227));
+                        pc(34253, 1, 13);
+                        int var229 = A();
+                        wMem(33799, var229, 34253);
+                        pc(34256, 1, 13);
+                        int var230 = A();
+                        wMem(33881, var230, 34256);
+                        pc(34259, 1, 13);
+                        int var231 = A();
+                        wMem(33882, var231, 34259);
+                        pc(34262, 1, 13);
+                        int var232 = A();
+                        wMem(33883, var232, 34262);
+                        pc(34265, 1, 13);
+                        int var233 = A();
+                        wMem(33880, var233, 34265);
+                        pc(34268, 1, 7);
+                        A(2);
+                        pc(34270, 1, 13);
+                        int var234 = A();
+                        wMem(33879, var234, 34270);
+                        pc(34273, 1, 10);
+                        HL(33884);
+                        pc(34276, 2, 15);
+                        int var235 = mem(HL(), 34276) | 1;
+                        wMem(HL(), var235, 34276);
+                        pc(34278, 1, 10);
+                        HL(16384);
+                        pc(34281, 1, 10);
+                        DE(16385);
+                        pc(34284, 1, 10);
+                        BC(6143);
+                        pc(34287, 1, 10);
+                        wMem(HL(), 0, 34287);
+                        pc(34289, 2, 21);
+                        ldir(34289);
+                        pc(34291, 1, 10);
+                        HL(40960);
+                        pc(34294, 1, 10);
+                        DE(16384);
+                        pc(34297, 1, 10);
+                        BC(4096);
+                        pc(34300, 2, 21);
+                        ldir(34300);
+                        pc(34302, 1, 10);
+                        HL(18493);
+                        pc(34305, 1, 10);
+                        DE(33344);
+                        pc(34308, 1, 7);
+                        C(0);
+                        pc(34310, 1, 17);
+                        push(34313);
+                        int var236 = SP();
+                        $8FF4();
+                        if(unwinding()) {
+                           var2 = var236 + 2;
+                           int[] var237 = new int[]{34313};
+                           if(ownAddress(var1, var2, var237) == -1) {
+                              continue;
+                           }
+                        } else if(returned(var236)) {
+                           return;
+                        }
+                        break label837;
+                     }
+
+                     pc(37009, 1, 13);
+                     int var59 = A();
+                     wMem(33799, var59, 37009);
+                     pc(37012, 1, 7);
+                     A(63);
+
+                     label509:
+                     while(true) {
+                        pc(37014, 1, 10);
+                        HL(22528);
+                        pc(37017, 1, 10);
+                        DE(22529);
+                        pc(37020, 1, 10);
+                        BC(511);
+                        pc(37023, 1, 7);
+                        int var60 = A();
+                        wMem(HL(), var60, 37023);
+                        pc(37024, 2, 21);
+                        ldir(37024);
+                        pc(37026, 1, 10);
+                        BC(4);
+
+                        while(true) {
+                           while(true) {
+                              pc(37029, 1, 8);
+                              B(B() - 1 & 255);
+                              if(B() != 0) {
+                                 tstates(5);
+                              } else {
+                                 pc(37031, 1, 4);
+                                 int var61 = C();
+                                 C(alu("dec", var61));
+                                 pc(37032, 1, 7);
+                                 if(!flag(64, true)) {
+                                    pc(37034, 1, 4);
+                                    int var62 = A();
+                                    A(alu("dec", var62));
+                                    pc(37035, 1, 7);
+                                    if(!flag(64, true)) {
+                                       pc(37037, 1, 13);
+                                       A(mem(33882, 37037));
+                                       pc(37040, 1, 4);
+                                       int var63 = A();
+                                       int var64 = A();
+                                       A(alu("or", var64, var63));
+                                       pc(37041, 1, 10);
+                                       if(flag(64, true)) {
+                                          continue label824;
+                                       }
+
+                                       label494:
+                                       while(true) {
+                                          pc(37044, 1, 17);
+                                          push(37047);
+                                          int var65 = SP();
+                                          $8A3C();
+                                          if(returned(var65)) {
+                                             return;
+                                          }
+
+                                          pc(37047, 1, 10);
+                                          if(flag(64, false)) {
+                                             continue label824;
+                                          }
+
+                                          pc(37050, 1, 10);
+                                          HL(33838);
+                                          pc(37053, 1, 17);
+                                          push(37056);
+                                          int var66 = SP();
+                                          $90FE();
+                                          if(returned(var66)) {
+                                             return;
+                                          }
+
+                                          pc(37056, 2, 14);
+                                          IX(33833);
+                                          pc(37060, 1, 7);
+                                          C(6);
+                                          pc(37062, 1, 10);
+                                          DE(20602);
+                                          pc(37065, 1, 17);
+                                          push(37068);
+                                          int var67 = SP();
+                                          $92BA();
+                                          if(returned(var67)) {
+                                             return;
+                                          }
+
+                                          pc(37068, 1, 7);
+                                          C(4);
+                                          pc(37070, 1, 13);
+                                          A(mem(32956, 37070));
+                                          pc(37073, 1, 4);
+                                          int var68 = A();
+                                          A(alu("cpl", var68));
+                                          pc(37074, 1, 7);
+                                          int var69 = A();
+                                          A(alu("and", var69, 63));
+                                          pc(37076, 2, 8);
+                                          int var70 = A();
+                                          A(alu("rlc", var70));
+                                          pc(37078, 1, 4);
+                                          D(A());
+
+                                          label491:
+                                          while(true) {
+                                             pc(37079, 1, 7);
+                                             A(0);
+                                             pc(37081, 1, 11);
+                                             int var71 = A() << 8 | 254;
+                                             int var72 = A();
+                                             out(var71, var72);
+                                             pc(37083, 1, 4);
+                                             B(D());
+
+                                             while(true) {
+                                                pc(37084, 1, 8);
+                                                B(B() - 1 & 255);
+                                                if(B() == 0) {
+                                                   pc(37086, 1, 7);
+                                                   A(24);
+                                                   pc(37088, 1, 11);
+                                                   int var73 = A() << 8 | 254;
+                                                   int var74 = A();
+                                                   out(var73, var74);
+                                                   pc(37090, 1, 4);
+                                                   B(D());
+
+                                                   while(true) {
+                                                      pc(37091, 1, 8);
+                                                      B(B() - 1 & 255);
+                                                      if(B() == 0) {
+                                                         pc(37093, 1, 4);
+                                                         int var75 = C();
+                                                         C(alu("dec", var75));
+                                                         pc(37094, 1, 7);
+                                                         if(!flag(64, true)) {
+                                                            pc(37096, 1, 12);
+                                                            continue label494;
+                                                         }
+
+                                                         tstates(5);
+                                                         continue label491;
+                                                      }
+
+                                                      tstates(5);
+                                                   }
+                                                }
+
+                                                tstates(5);
+                                             }
+                                          }
+                                       }
+                                    }
+
+                                    tstates(5);
+                                    continue label509;
+                                 }
+
+                                 tstates(5);
+                              }
+                           }
+                        }
                      }
                   }
-               }
-            }
 
-            this.pc('\u85cc', 1, 4);
-            int var181 = this.A();
-            int var182 = this.A();
-            int var183 = this.alu("xor", var182, var181);
-            this.A(var183);
-            this.pc('\u85cd', 1, 13);
-            int var184 = this.A();
-            this.wMem('\u8407', var184, '\u85cd');
-            this.pc('\u85d0', 1, 13);
-            int var185 = this.A();
-            this.wMem('\u8459', var185, '\u85d0');
-            this.pc('\u85d3', 1, 13);
-            int var186 = this.A();
-            this.wMem('\u845a', var186, '\u85d3');
-            this.pc('\u85d6', 1, 13);
-            int var187 = this.A();
-            this.wMem('\u845b', var187, '\u85d6');
-            this.pc('\u85d9', 1, 13);
-            int var188 = this.A();
-            this.wMem('\u8458', var188, '\u85d9');
-            this.pc('\u85dc', 1, 7);
-            this.A(2);
-            this.pc('\u85de', 1, 13);
-            int var189 = this.A();
-            this.wMem('\u8457', var189, '\u85de');
-            this.pc('\u85e1', 1, 10);
-            this.HL('\u845c');
-            this.pc('\u85e4', 2, 15);
-            int var190 = this.HL();
-            int var191 = this.mem(var190, '\u85e4') | 1;
-            int var192 = this.HL();
-            this.wMem(var192, var191, '\u85e4');
-            this.pc('\u85e6', 1, 10);
-            this.HL(16384);
-            this.pc('\u85e9', 1, 10);
-            this.DE(16385);
-            this.pc('\u85ec', 1, 10);
-            this.BC(6143);
-            this.pc('\u85ef', 1, 10);
-            int var193 = this.HL();
-            this.wMem(var193, 0, '\u85ef');
-            this.pc('\u85f1', 2, 21);
-            this.ldir('\u85f1');
-            this.pc('\u85f3', 1, 10);
-            this.HL('\ua000');
-            this.pc('\u85f6', 1, 10);
-            this.DE(16384);
-            this.pc('\u85f9', 1, 10);
-            this.BC(4096);
-            this.pc('\u85fc', 2, 21);
-            this.ldir('\u85fc');
-            this.pc('\u85fe', 1, 10);
-            this.HL(18493);
-            this.pc('\u8601', 1, 10);
-            this.DE('\u8240');
-            this.pc('\u8604', 1, 7);
-            this.C(0);
-            this.pc('\u8606', 1, 17);
-            this.push('\u8609');
-            int var194 = this.SP();
-            this.$8FF4();
-            if(this.unwinding()) {
-               int[] var197 = new int[]{'\u8609'};
-               if(this.ownAddress(var197) == -1) {
-                  break label242;
-               }
-            } else {
-               int var195 = this.SP();
-               if(var195 == var194) {
-                  this.pop();
-               } else {
-                  int var196 = var194 + 2 & '\uffff';
-                  if(var195 == var196) {
-                     return -1;
+                  pc(34313, 1, 10);
+                  HL(64512);
+                  pc(34316, 1, 10);
+                  DE(22528);
+                  pc(34319, 1, 10);
+                  BC(256);
+                  pc(34322, 2, 21);
+                  ldir(34322);
+                  pc(34324, 1, 10);
+                  HL(40448);
+                  pc(34327, 1, 10);
+                  BC(512);
+                  pc(34330, 2, 21);
+                  ldir(34330);
+                  pc(34332, 1, 10);
+                  BC(31);
+                  pc(34335, 1, 4);
+                  di();
+                  pc(34336, 1, 4);
+                  int var105 = A();
+                  int var106 = A();
+                  A(alu("xor", var106, var105));
+
+                  while(true) {
+                     pc(34337, 2, 12);
+                     E(inC(BC(), 34337));
+                     pc(34339, 1, 4);
+                     int var107 = E();
+                     int var108 = A();
+                     A(alu("or", var108, var107));
+                     pc(34340, 1, 8);
+                     B(B() - 1 & 255);
+                     if(B() == 0) {
+                        pc(34342, 1, 7);
+                        int var109 = A();
+                        A(alu("and", var109, 32));
+                        pc(34344, 1, 7);
+                        if(flag(64, true)) {
+                           tstates(5);
+                        } else {
+                           pc(34346, 1, 7);
+                           A(1);
+                           pc(34348, 1, 13);
+                           int var110 = A();
+                           wMem(33881, var110, 34348);
+                        }
+
+                        pc(34351, 2, 14);
+                        IY(33902);
+                        pc(34355, 1, 17);
+                        $92DC();
+                        continue label830;
+                     }
+
+                     tstates(5);
                   }
                }
             }
-
-            return 1;
          }
-
-         this.pc('\u8884', 1, 10);
-         this.BC('\ueffe');
-         this.pc('\u8887', 2, 12);
-         int var291 = this.BC();
-         int var292 = this.inC(var291, '\u8887');
-         this.A(var292);
-         this.pc('\u8889', 2, 8);
-         int var293 = this.A();
-         this.bit(4, var293);
-         this.pc('\u888b', 1, 10);
-         if(!this.flag(64, true)) {
-            this.pc('\u888e', 1, 13);
-            int var336 = this.mem('\u845d', '\u888e');
-            this.A(var336);
-            this.pc('\u8891', 1, 7);
-            int var337 = this.A();
-            this.alu("cp", var337, 7);
-            this.pc('\u8893', 1, 10);
-            if(!this.flag(64, true)) {
-               this.pc('\u8896', 1, 7);
-               this.B(247);
-               this.pc('\u8898', 2, 12);
-               int var338 = this.BC();
-               int var339 = this.inC(var338, '\u8898');
-               this.A(var339);
-               this.pc('\u889a', 1, 4);
-               int var340 = this.A();
-               int var341 = this.alu("cpl", var340);
-               this.A(var341);
-               this.pc('\u889b', 1, 7);
-               int var342 = this.A();
-               int var343 = this.alu("and", var342, 31);
-               this.A(var343);
-               this.pc('\u889d', 1, 7);
-               int var344 = this.A();
-               this.alu("cp", var344, 20);
-               this.pc('\u889f', 1, 10);
-               if(!this.flag(1, true)) {
-                  this.pc('\u88a2', 1, 13);
-                  int var345 = this.A();
-                  this.wMem('\u8407', var345, '\u88a2');
-                  this.pc('\u88a5', 1, 10);
-                  return 7;
-               }
-            }
-         }
-
-         this.pc('\u88a8', 1, 13);
-         int var294 = this.mem('\u845d', '\u88a8');
-         this.A(var294);
-         this.pc('\u88ab', 1, 7);
-         int var295 = this.A();
-         this.alu("cp", var295, 7);
-         this.pc('\u88ad', 1, 10);
-         if(this.flag(64, false)) {
-            return 5;
-         }
-
-         this.pc('\u88b0', 1, 4);
-         int var296 = this.A();
-         int var297 = this.alu("rlca", var296);
-         this.A(var297);
-         this.pc('\u88b1', 1, 4);
-         int var298 = this.A();
-         this.E(var298);
-         this.pc('\u88b2', 1, 7);
-         this.D(0);
-         this.pc('\u88b4', 2, 14);
-         this.IX('\u8460');
-         this.pc('\u88b8', 2, 15);
-         int var299 = this.DE();
-         int var300 = this.IX();
-         int var301 = this.alu("add16", var300, var299);
-         this.IX(var301);
-         this.pc('\u88ba', 1, 10);
-         this.BC('\uf7fe');
-         this.pc('\u88bd', 2, 12);
-         int var302 = this.BC();
-         int var303 = this.inC(var302, '\u88bd');
-         this.A(var303);
-         this.pc('\u88bf', 1, 7);
-         int var304 = this.A();
-         int var305 = this.alu("and", var304, 31);
-         this.A(var305);
-         this.pc('\u88c1', 2, 19);
-         int var306 = this.IX() + 0;
-         int var307 = this.mem(var306, '\u88c1');
-         int var308 = this.A();
-         this.alu("cp", var308, var307);
-         this.pc('\u88c4', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
-            this.pc('\u88d8', 1, 7);
-            this.B(239);
-            this.pc('\u88da', 2, 12);
-            int var317 = this.BC();
-            int var318 = this.inC(var317, '\u88da');
-            this.A(var318);
-            this.pc('\u88dc', 1, 7);
-            int var319 = this.A();
-            int var320 = this.alu("and", var319, 31);
-            this.A(var320);
-            this.pc('\u88de', 2, 19);
-            int var321 = this.IX() + 1;
-            int var322 = this.mem(var321, '\u88de');
-            int var323 = this.A();
-            this.alu("cp", var323, var322);
-            this.pc('\u88e1', 1, 7);
-            if(this.flag(64, false)) {
-               this.tstates(5);
-               this.pc('\u88f5', 1, 13);
-               int var332 = this.mem('\u845d', '\u88f5');
-               this.A(var332);
-               this.pc('\u88f8', 1, 4);
-               int var333 = this.A();
-               int var334 = this.alu("inc", var333);
-               this.A(var334);
-               this.pc('\u88f9', 1, 13);
-               int var335 = this.A();
-               this.wMem('\u845d', var335, '\u88f9');
-               this.pc('\u88fc', 1, 10);
-               return 13;
-            }
-
-            this.pc('\u88e3', 1, 7);
-            int var324 = this.A();
-            this.alu("cp", var324, 31);
-            this.pc('\u88e5', 1, 10);
-            if(this.flag(64, false)) {
-               return 11;
-            }
-
-            this.pc('\u88e8', 2, 19);
-            int var325 = this.IX() + -1;
-            int var326 = this.mem(var325, '\u88e8');
-            int var327 = this.A();
-            this.alu("cp", var327, var326);
-            this.pc('\u88eb', 1, 10);
-            if(this.flag(64, false)) {
-               return 12;
-            }
-
-            this.pc('\u88ee', 1, 4);
-            int var328 = this.A();
-            int var329 = this.A();
-            int var330 = this.alu("xor", var329, var328);
-            this.A(var330);
-            this.pc('\u88ef', 1, 13);
-            int var331 = this.A();
-            this.wMem('\u845d', var331, '\u88ef');
-            this.pc('\u88f2', 1, 10);
-            return 17;
-         }
-
-         this.pc('\u88c6', 1, 7);
-         int var309 = this.A();
-         this.alu("cp", var309, 31);
-         this.pc('\u88c8', 1, 10);
-         if(this.flag(64, false)) {
-            return 8;
-         }
-
-         this.pc('\u88cb', 2, 19);
-         int var310 = this.IX() + -2;
-         int var311 = this.mem(var310, '\u88cb');
-         int var312 = this.A();
-         this.alu("cp", var312, var311);
-         this.pc('\u88ce', 1, 10);
-         if(this.flag(64, false)) {
-            return 9;
-         }
-
-         this.pc('\u88d1', 1, 4);
-         int var313 = this.A();
-         int var314 = this.A();
-         int var315 = this.alu("xor", var314, var313);
-         this.A(var315);
-         this.pc('\u88d2', 1, 13);
-         int var316 = this.A();
-         this.wMem('\u845d', var316, '\u88d2');
-         this.pc('\u88d5', 1, 10);
-         return 10;
       }
-
-      int[] var77 = new int[]{'\u8609'};
-      return this.ownAddress(var77) == '\u8609'?1:-1;
    }
 
    public void $8A3C() {
-      this.pc('\u8a3c', 1, 13);
-      int var1 = this.mem('\u80bd', '\u8a3c');
-      this.A(var1);
-      this.pc('\u8a3f', 1, 7);
-      int var2 = this.A();
-      int var3 = this.alu("sub", var2, 4);
-      this.A(var3);
-      this.pc('\u8a41', 1, 13);
-      int var4 = this.A();
-      this.wMem('\u80bd', var4, '\u8a41');
-      this.pc('\u8a44', 1, 7);
-      int var5 = this.A();
-      this.alu("cp", var5, 252);
-      this.pc('\u8a46', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
+      pc(35388, 1, 13);
+      A(mem(32957, 35388));
+      pc(35391, 1, 7);
+      int var1 = A();
+      A(alu("sub", var1, 4));
+      pc(35393, 1, 13);
+      int var2 = A();
+      wMem(32957, var2, 35393);
+      pc(35396, 1, 7);
+      int var3 = A();
+      alu("cp", var3, 252);
+      pc(35398, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
       } else {
-         this.pc('\u8a48', 1, 13);
-         int var6 = this.mem('\u80bc', '\u8a48');
-         this.A(var6);
-         this.pc('\u8a4b', 1, 7);
-         int var7 = this.A();
-         this.alu("cp", var7, 36);
-         this.pc('\u8a4d', 1, 5);
-         if(this.flag(64, false)) {
-            this.tstates(6);
+         pc(35400, 1, 13);
+         A(mem(32956, 35400));
+         pc(35403, 1, 7);
+         int var4 = A();
+         alu("cp", var4, 36);
+         pc(35405, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
             return;
          }
 
-         this.pc('\u8a4e', 1, 4);
-         int var8 = this.A();
-         int var9 = this.alu("dec", var8);
-         this.A(var9);
-         this.pc('\u8a4f', 1, 13);
-         int var10 = this.A();
-         this.wMem('\u80bc', var10, '\u8a4f');
-         this.pc('\u8a52', 1, 13);
-         int var11 = this.mem('\u80bd', '\u8a52');
-         this.A(var11);
+         pc(35406, 1, 4);
+         int var5 = A();
+         A(alu("dec", var5));
+         pc(35407, 1, 13);
+         int var6 = A();
+         wMem(32956, var6, 35407);
+         pc(35410, 1, 13);
+         A(mem(32957, 35410));
       }
 
-      this.pc('\u8a55', 1, 7);
-      int var12 = this.A();
-      int var13 = this.alu("and", var12, 224);
-      this.A(var13);
-      this.pc('\u8a57', 1, 4);
-      int var14 = this.A();
-      int var15 = this.alu("rlca", var14);
-      this.A(var15);
-      this.pc('\u8a58', 1, 4);
-      int var16 = this.A();
-      int var17 = this.alu("rlca", var16);
-      this.A(var17);
-      this.pc('\u8a59', 1, 4);
-      int var18 = this.A();
-      int var19 = this.alu("rlca", var18);
-      this.A(var19);
-      this.pc('\u8a5a', 1, 7);
-      this.E(0);
-      this.pc('\u8a5c', 1, 4);
-      int var20 = this.A();
-      int var21 = this.A();
-      int var22 = this.alu("or", var21, var20);
-      this.A(var22);
-      this.pc('\u8a5d', 1, 7);
-      if(this.flag(64, false)) {
-         this.tstates(5);
+      pc(35413, 1, 7);
+      int var7 = A();
+      A(alu("and", var7, 224));
+      pc(35415, 1, 4);
+      int var8 = A();
+      A(alu("rlca", var8));
+      pc(35416, 1, 4);
+      int var9 = A();
+      A(alu("rlca", var9));
+      pc(35417, 1, 4);
+      int var10 = A();
+      A(alu("rlca", var10));
+      pc(35418, 1, 7);
+      E(0);
+      pc(35420, 1, 4);
+      int var11 = A();
+      int var12 = A();
+      A(alu("or", var12, var11));
+      pc(35421, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
       } else {
-         this.pc('\u8a5f', 1, 4);
-         int var23 = this.A();
-         this.B(var23);
+         pc(35423, 1, 4);
+         B(A());
 
          while(true) {
-            this.pc('\u8a60', 2, 8);
-            int var24 = this.E();
-            int var25 = this.alu("rrc", var24);
-            this.E(var25);
-            this.pc('\u8a62', 2, 8);
-            int var26 = this.E() | 128;
-            this.E(var26);
-            this.pc('\u8a64', 1, 8);
-            int var27 = this.B() - 1 & 255;
-            this.B(var27);
-            if(this.B() == 0) {
+            pc(35424, 2, 8);
+            int var13 = E();
+            E(alu("rrc", var13));
+            pc(35426, 2, 8);
+            E(E() | 128);
+            pc(35428, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
                break;
             }
 
-            this.tstates(5);
+            tstates(5);
          }
       }
 
-      this.pc('\u8a66', 1, 13);
-      int var28 = this.mem('\u80bc', '\u8a66');
-      this.A(var28);
-      this.pc('\u8a69', 1, 4);
-      int var29 = this.A();
-      this.L(var29);
-      this.pc('\u8a6a', 1, 7);
-      this.H(82);
-      this.pc('\u8a6c', 1, 7);
-      this.B(4);
+      pc(35430, 1, 13);
+      A(mem(32956, 35430));
+      pc(35433, 1, 4);
+      L(A());
+      pc(35434, 1, 7);
+      H(82);
+      pc(35436, 1, 7);
+      B(4);
 
       while(true) {
-         this.pc('\u8a6e', 1, 7);
-         int var30 = this.E();
-         int var31 = this.HL();
-         this.wMem(var31, var30, '\u8a6e');
-         this.pc('\u8a6f', 1, 4);
-         int var32 = this.H();
-         int var33 = this.alu("inc", var32);
-         this.H(var33);
-         this.pc('\u8a70', 1, 8);
-         int var34 = this.B() - 1 & 255;
-         this.B(var34);
-         if(this.B() == 0) {
-            this.pc('\u8a72', 1, 4);
-            int var35 = this.A();
-            int var36 = this.A();
-            int var37 = this.alu("xor", var36, var35);
-            this.A(var37);
-            this.pc('\u8a73', 1, 4);
-            int var38 = this.A();
-            int var39 = this.alu("inc", var38);
-            this.A(var39);
-            this.pc('\u8a74', 1, 10);
+         pc(35438, 1, 7);
+         int var14 = E();
+         wMem(HL(), var14, 35438);
+         pc(35439, 1, 4);
+         int var15 = H();
+         H(alu("inc", var15));
+         pc(35440, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            pc(35442, 1, 4);
+            int var16 = A();
+            int var17 = A();
+            A(alu("xor", var17, var16));
+            pc(35443, 1, 4);
+            int var18 = A();
+            A(alu("inc", var18));
+            pc(35444, 1, 10);
             return;
          }
 
-         this.tstates(5);
+         tstates(5);
       }
    }
 
    public void $8A75() {
-      this.pc('\u8a75', 2, 14);
-      this.IX(24064);
-      this.pc('\u8a79', 1, 7);
-      this.A(112);
-      this.pc('\u8a7b', 1, 13);
-      int var1 = this.A();
-      this.wMem('\u8a9c', var1, '\u8a7b');
-      this.pc('\u8a7e', 1, 17);
-      this.$8A8A();
-      if(!this.unwinding()) {
-         this.pc('\u8a81', 2, 14);
-         this.IX(24320);
-         this.pc('\u8a85', 1, 7);
-         this.A(120);
-         this.pc('\u8a87', 1, 13);
-         int var2 = this.A();
-         this.wMem('\u8a9c', var2, '\u8a87');
-         this.$8A8A();
-         if(!this.unwinding()) {
-            ;
+      pc(35445, 2, 14);
+      IX(24064);
+      pc(35449, 1, 7);
+      A(112);
+      pc(35451, 1, 13);
+      int var1 = A();
+      wMem(35484, var1, 35451);
+      pc(35454, 1, 17);
+      push(35457);
+      int var2 = SP();
+      $8A8A();
+      if(!unwinding()) {
+         if(!returned(var2)) {
+            pc(35457, 2, 14);
+            IX(24320);
+            pc(35461, 1, 7);
+            A(120);
+            pc(35463, 1, 13);
+            int var3 = A();
+            wMem(35484, var3, 35463);
+            $8A8A();
+            if(!unwinding()) {
+               ;
+            }
          }
       }
    }
 
    public void $8A8A() {
-      this.pc('\u8a8a', 1, 7);
-      this.C(0);
+      pc(35466, 1, 7);
+      C(0);
 
       do {
-         this.pc('\u8a8c', 1, 4);
-         int var1 = this.C();
-         this.E(var1);
-         this.pc('\u8a8d', 2, 19);
-         int var2 = this.IX() + 0;
-         int var3 = this.mem(var2, '\u8a8d');
-         this.A(var3);
-         this.pc('\u8a90', 1, 10);
-         this.HL('\u8020');
-         this.pc('\u8a93', 1, 10);
-         this.BC(72);
-         this.pc('\u8a96', 2, 21);
-         this.cpir('\u8a96');
-         this.pc('\u8a98', 1, 4);
-         int var4 = this.E();
-         this.C(var4);
-         this.pc('\u8a99', 1, 7);
-         this.B(8);
-         this.pc('\u8a9b', 1, 7);
-         int var5 = this.mem('\u8a9c', '\u8a9b');
-         this.D(var5);
+         pc(35468, 1, 4);
+         E(C());
+         pc(35469, 2, 19);
+         A(mem(IX() + 0, 35469));
+         pc(35472, 1, 10);
+         HL(32800);
+         pc(35475, 1, 10);
+         BC(72);
+         pc(35478, 2, 21);
+         cpir(35478);
+         pc(35480, 1, 4);
+         C(E());
+         pc(35481, 1, 7);
+         B(8);
+         pc(35483, 1, 7);
+         D(mem(35484, 35483));
 
          while(true) {
-            this.pc('\u8a9d', 1, 7);
-            int var6 = this.HL();
-            int var7 = this.mem(var6, '\u8a9d');
-            this.A(var7);
-            this.pc('\u8a9e', 1, 7);
-            int var8 = this.A();
-            int var9 = this.DE();
-            this.wMem(var9, var8, '\u8a9e');
-            this.pc('\u8a9f', 1, 6);
-            int var10 = this.HL();
-            int var11 = this.inc16(var10);
-            this.HL(var11);
-            this.pc('\u8aa0', 1, 4);
-            int var12 = this.D();
-            int var13 = this.alu("inc", var12);
-            this.D(var13);
-            this.pc('\u8aa1', 1, 8);
-            int var14 = this.B() - 1 & 255;
-            this.B(var14);
-            if(this.B() == 0) {
-               this.pc('\u8aa3', 2, 10);
-               int var15 = this.IX();
-               int var16 = this.inc16(var15);
-               this.IX(var16);
-               this.pc('\u8aa5', 1, 4);
-               int var17 = this.C();
-               int var18 = this.alu("inc", var17);
-               this.C(var18);
-               this.pc('\u8aa6', 1, 10);
+            pc(35485, 1, 7);
+            A(mem(HL(), 35485));
+            pc(35486, 1, 7);
+            int var1 = A();
+            wMem(DE(), var1, 35486);
+            pc(35487, 1, 6);
+            HL(inc16(HL()));
+            pc(35488, 1, 4);
+            int var2 = D();
+            D(alu("inc", var2));
+            pc(35489, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
+               pc(35491, 2, 10);
+               IX(inc16(IX()));
+               pc(35493, 1, 4);
+               int var3 = C();
+               C(alu("inc", var3));
+               pc(35494, 1, 10);
                break;
             }
 
-            this.tstates(5);
+            tstates(5);
          }
-      } while(this.flag(64, true));
+      } while(flag(64, true));
 
-      this.pc('\u8aa9', 1, 13);
-      int var19 = this.mem('\u8407', '\u8aa9');
-      this.A(var19);
-      this.pc('\u8aac', 1, 7);
-      int var20 = this.A();
-      this.alu("cp", var20, 19);
-      this.pc('\u8aae', 1, 5);
-      if(this.flag(64, true)) {
-         this.tstates(6);
+      pc(35497, 1, 13);
+      A(mem(33799, 35497));
+      pc(35500, 1, 7);
+      int var4 = A();
+      alu("cp", var4, 19);
+      pc(35502, 1, 5);
+      if(flag(64, true)) {
+         tstates(6);
       } else {
-         this.pc('\u8aaf', 1, 10);
-         this.HL('\ua000');
-         this.pc('\u8ab2', 1, 10);
-         this.DE(28672);
-         this.pc('\u8ab5', 1, 10);
-         this.BC(2048);
-         this.pc('\u8ab8', 2, 21);
-         this.ldir('\u8ab8');
-         this.pc('\u8aba', 1, 10);
+         pc(35503, 1, 10);
+         HL(40960);
+         pc(35506, 1, 10);
+         DE(28672);
+         pc(35509, 1, 10);
+         BC(2048);
+         pc(35512, 2, 21);
+         ldir(35512);
+         pc(35514, 1, 10);
       }
    }
 
    public void $8ABB() {
-      int[] var169;
-      do {
-         label241: {
-            label245: {
-               if(!this.isNextPC('\u8ad1')) {
-                  if(this.isNextPC('\u8baf')) {
-                     break label245;
+      int var1 = SP();
+      pc(35515, 1, 13);
+      A(mem(32875, 35515));
+      pc(35518, 1, 7);
+      int var3 = A();
+      alu("cp", var3, 1);
+      pc(35520, 1, 7);
+      int var2;
+      if(flag(64, true)) {
+         tstates(5);
+         $8B10();
+         if(!unwinding()) {
+            return;
+         }
+
+         var2 = var1;
+      } else {
+         pc(35522, 1, 13);
+         A(mem(32878, 35522));
+         pc(35525, 2, 8);
+         A(A() & -2);
+         pc(35527, 1, 7);
+         int var4 = A();
+         A(alu("sub", var4, 8));
+         pc(35529, 1, 10);
+         HL(32872);
+         pc(35532, 1, 7);
+         int var5 = mem(HL(), 35532);
+         int var6 = A();
+         A(alu("add", var6, var5));
+         pc(35533, 1, 7);
+         int var7 = A();
+         wMem(HL(), var7, 35533);
+         pc(35534, 1, 17);
+         push(35537);
+         int var8 = SP();
+         $8B82();
+         if(unwinding()) {
+            var2 = var8 + 2;
+            int[] var10 = new int[]{35537};
+            if(ownAddress(var1, var2, var10) == -1) {
+               return;
+            }
+         } else if(returned(var8)) {
+            return;
+         }
+
+         $8AD1();
+         if(!unwinding()) {
+            return;
+         }
+
+         var2 = var1;
+      }
+
+      while(true) {
+         int[] var9 = new int[]{35537};
+         if(ownAddress(var1, var2, var9) != 35537) {
+            break;
+         }
+
+         $8AD1();
+         if(!unwinding()) {
+            break;
+         }
+
+         var2 = var1;
+      }
+
+   }
+
+   public void $8AD1() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label85: {
+            pc(35537, 1, 13);
+            A(mem(32827, 35537));
+            pc(35540, 1, 7);
+            int var3 = mem(HL(), 35540);
+            int var4 = A();
+            alu("cp", var4, var3);
+            pc(35541, 1, 10);
+            if(!flag(64, false)) {
+               pc(35544, 1, 6);
+               HL(inc16(HL()));
+               pc(35545, 1, 7);
+               int var12 = mem(HL(), 35545);
+               int var13 = A();
+               alu("cp", var13, var12);
+               pc(35546, 1, 10);
+               if(!flag(64, false)) {
+                  pc(35549, 1, 13);
+                  A(mem(32878, 35549));
+                  pc(35552, 1, 4);
+                  int var14 = A();
+                  A(alu("inc", var14));
+                  pc(35553, 1, 13);
+                  int var15 = A();
+                  wMem(32878, var15, 35553);
+                  pc(35556, 1, 7);
+                  int var16 = A();
+                  A(alu("sub", var16, 8));
+                  pc(35558, 1, 10);
+                  if(!flag(128, true)) {
+                     pc(35561, 2, 8);
+                     int var29 = A();
+                     A(alu("neg", var29));
                   }
 
-                  this.pc('\u8abb', 1, 13);
-                  int var364 = this.mem('\u806b', '\u8abb');
-                  this.A(var364);
-                  this.pc('\u8abe', 1, 7);
-                  int var365 = this.A();
-                  this.alu("cp", var365, 1);
-                  this.pc('\u8ac0', 1, 7);
-                  if(this.flag(64, true)) {
-                     this.tstates(5);
-                     this.setNextAddress('\u8b10');
-                  } else {
-                     this.pc('\u8ac2', 1, 13);
-                     int var366 = this.mem('\u806e', '\u8ac2');
-                     this.A(var366);
-                     this.pc('\u8ac5', 2, 8);
-                     int var367 = this.A() & -2;
-                     this.A(var367);
-                     this.pc('\u8ac7', 1, 7);
-                     int var368 = this.A();
-                     int var369 = this.alu("sub", var368, 8);
-                     this.A(var369);
-                     this.pc('\u8ac9', 1, 10);
-                     this.HL('\u8068');
-                     this.pc('\u8acc', 1, 7);
-                     int var370 = this.HL();
-                     int var371 = this.mem(var370, '\u8acc');
-                     int var372 = this.A();
-                     int var373 = this.alu("add", var372, var371);
-                     this.A(var373);
-                     this.pc('\u8acd', 1, 7);
-                     int var374 = this.A();
-                     int var375 = this.HL();
-                     this.wMem(var375, var374, '\u8acd');
-                     this.pc('\u8ace', 1, 17);
-                     this.push('\u8ad1');
-                     int var376 = this.SP();
-                     this.$8B82();
-                     if(this.unwinding()) {
-                        int[] var379 = new int[]{'\u8ad1'};
-                        if(this.ownAddress(var379) == -1) {
-                           break label241;
-                        }
-                     } else {
-                        int var377 = this.SP();
-                        if(var377 == var376) {
-                           this.pop();
-                        } else {
-                           int var378 = var376 + 2 & '\uffff';
-                           if(var377 == var378) {
-                              return;
+                  pc(35563, 1, 4);
+                  int var17 = A();
+                  A(alu("inc", var17));
+                  pc(35564, 1, 4);
+                  int var18 = A();
+                  A(alu("rlca", var18));
+                  pc(35565, 1, 4);
+                  int var19 = A();
+                  A(alu("rlca", var19));
+                  pc(35566, 1, 4);
+                  int var20 = A();
+                  A(alu("rlca", var20));
+                  pc(35567, 1, 4);
+                  D(A());
+                  pc(35568, 1, 7);
+                  C(32);
+                  pc(35570, 1, 13);
+                  A(mem(32883, 35570));
+
+                  while(true) {
+                     pc(35573, 1, 11);
+                     int var21 = A() << 8 | 254;
+                     int var22 = A();
+                     out(var21, var22);
+                     pc(35575, 1, 7);
+                     int var23 = A();
+                     A(alu("xor", var23, 24));
+                     pc(35577, 1, 4);
+                     B(D());
+
+                     while(true) {
+                        pc(35578, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           pc(35580, 1, 4);
+                           int var24 = C();
+                           C(alu("dec", var24));
+                           pc(35581, 1, 7);
+                           if(!flag(64, true)) {
+                              pc(35583, 1, 13);
+                              A(mem(32878, 35583));
+                              pc(35586, 1, 7);
+                              int var25 = A();
+                              alu("cp", var25, 18);
+                              pc(35588, 1, 10);
+                              if(!flag(64, false)) {
+                                 pc(35591, 1, 7);
+                                 int var27 = A();
+                                 alu("cp", var27, 16);
+                                 pc(35593, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                    $8B10();
+                                    if(!unwinding()) {
+                                       return;
+                                    }
+
+                                    var2 = var1;
+                                 } else {
+                                    pc(35595, 1, 7);
+                                    int var28 = A();
+                                    alu("cp", var28, 13);
+                                    pc(35597, 1, 10);
+                                    if(flag(64, true)) {
+                                       $8C83();
+                                       if(!unwinding()) {
+                                          return;
+                                       }
+
+                                       var2 = var1;
+                                    } else {
+                                       $8B10();
+                                       if(!unwinding()) {
+                                          return;
+                                       }
+
+                                       var2 = var1;
+                                    }
+                                 }
+                              } else {
+                                 pc(35734, 1, 7);
+                                 A(6);
+                                 pc(35736, 1, 13);
+                                 int var26 = A();
+                                 wMem(32875, var26, 35736);
+                                 pc(35739, 1, 10);
+                                 unwind(pop());
+                                 var2 = var1;
+                              }
+                              break label85;
                            }
+
+                           tstates(5);
+                           break;
                         }
+
+                        tstates(5);
                      }
                   }
                }
+            }
 
-               label238: {
-                  label246: {
-                     if(!this.isNextPC('\u8b10')) {
-                        this.pc('\u8ad1', 1, 13);
-                        int var308 = this.mem('\u803b', '\u8ad1');
-                        this.A(var308);
-                        this.pc('\u8ad4', 1, 7);
-                        int var309 = this.HL();
-                        int var310 = this.mem(var309, '\u8ad4');
-                        int var311 = this.A();
-                        this.alu("cp", var311, var310);
-                        this.pc('\u8ad5', 1, 10);
-                        if(this.flag(64, false)) {
-                           break label246;
-                        }
+            pc(35746, 1, 13);
+            A(mem(32872, 35746));
+            pc(35749, 1, 7);
+            int var5 = A();
+            A(alu("add", var5, 16));
+            pc(35751, 1, 7);
+            int var6 = A();
+            A(alu("and", var6, 240));
+            pc(35753, 1, 13);
+            int var7 = A();
+            wMem(32872, var7, 35753);
+            pc(35756, 1, 17);
+            push(35759);
+            int var8 = SP();
+            $8B82();
+            if(unwinding()) {
+               var2 = var8 + 2;
+               int[] var11 = new int[]{35759};
+               if(ownAddress(var1, var2, var11) == -1) {
+                  break label85;
+               }
+            } else if(returned(var8)) {
+               return;
+            }
 
-                        this.pc('\u8ad8', 1, 6);
-                        int var327 = this.HL();
-                        int var328 = this.inc16(var327);
-                        this.HL(var328);
-                        this.pc('\u8ad9', 1, 7);
-                        int var329 = this.HL();
-                        int var330 = this.mem(var329, '\u8ad9');
-                        int var331 = this.A();
-                        this.alu("cp", var331, var330);
-                        this.pc('\u8ada', 1, 10);
-                        if(this.flag(64, false)) {
-                           break label246;
-                        }
+            $8BAF();
+            if(!unwinding()) {
+               return;
+            }
 
-                        this.pc('\u8add', 1, 13);
-                        int var332 = this.mem('\u806e', '\u8add');
-                        this.A(var332);
-                        this.pc('\u8ae0', 1, 4);
-                        int var333 = this.A();
-                        int var334 = this.alu("inc", var333);
-                        this.A(var334);
-                        this.pc('\u8ae1', 1, 13);
-                        int var335 = this.A();
-                        this.wMem('\u806e', var335, '\u8ae1');
-                        this.pc('\u8ae4', 1, 7);
-                        int var336 = this.A();
-                        int var337 = this.alu("sub", var336, 8);
-                        this.A(var337);
-                        this.pc('\u8ae6', 1, 10);
-                        if(!this.flag(128, true)) {
-                           this.pc('\u8ae9', 2, 8);
-                           int var362 = this.A();
-                           int var363 = this.alu("neg", var362);
-                           this.A(var363);
-                        }
+            var2 = var1;
+         }
 
-                        this.pc('\u8aeb', 1, 4);
-                        int var338 = this.A();
-                        int var339 = this.alu("inc", var338);
-                        this.A(var339);
-                        this.pc('\u8aec', 1, 4);
-                        int var340 = this.A();
-                        int var341 = this.alu("rlca", var340);
-                        this.A(var341);
-                        this.pc('\u8aed', 1, 4);
-                        int var342 = this.A();
-                        int var343 = this.alu("rlca", var342);
-                        this.A(var343);
-                        this.pc('\u8aee', 1, 4);
-                        int var344 = this.A();
-                        int var345 = this.alu("rlca", var344);
-                        this.A(var345);
-                        this.pc('\u8aef', 1, 4);
-                        int var346 = this.A();
-                        this.D(var346);
-                        this.pc('\u8af0', 1, 7);
-                        this.C(32);
-                        this.pc('\u8af2', 1, 13);
-                        int var347 = this.mem('\u8073', '\u8af2');
-                        this.A(var347);
+         while(true) {
+            int[] var9 = new int[]{35537, 35759};
+            int var10 = ownAddress(var1, var2, var9);
+            if(var10 == 35537) {
+               break;
+            }
 
-                        label233:
-                        while(true) {
-                           this.pc('\u8af5', 1, 11);
-                           int var348 = this.A() << 8 | 254;
-                           int var349 = this.A();
-                           this.out(var348, var349);
-                           this.pc('\u8af7', 1, 7);
-                           int var350 = this.A();
-                           int var351 = this.alu("xor", var350, 24);
-                           this.A(var351);
-                           this.pc('\u8af9', 1, 4);
-                           int var352 = this.D();
-                           this.B(var352);
+            if(var10 != 35759) {
+               return;
+            }
 
-                           while(true) {
-                              this.pc('\u8afa', 1, 8);
-                              int var353 = this.B() - 1 & 255;
-                              this.B(var353);
-                              if(this.B() == 0) {
-                                 this.pc('\u8afc', 1, 4);
-                                 int var354 = this.C();
-                                 int var355 = this.alu("dec", var354);
-                                 this.C(var355);
-                                 this.pc('\u8afd', 1, 7);
-                                 if(!this.flag(64, true)) {
-                                    this.pc('\u8aff', 1, 13);
-                                    int var356 = this.mem('\u806e', '\u8aff');
-                                    this.A(var356);
-                                    this.pc('\u8b02', 1, 7);
-                                    int var357 = this.A();
-                                    this.alu("cp", var357, 18);
-                                    this.pc('\u8b04', 1, 10);
-                                    if(this.flag(64, false)) {
-                                       this.pc('\u8b96', 1, 7);
-                                       this.A(6);
-                                       this.pc('\u8b98', 1, 13);
-                                       int var358 = this.A();
-                                       this.wMem('\u806b', var358, '\u8b98');
-                                       this.pc('\u8b9b', 1, 10);
-                                       int var359 = this.pop();
-                                       this.unwind(var359);
-                                       break label241;
-                                    }
+            $8BAF();
+            if(!unwinding()) {
+               return;
+            }
 
-                                    this.pc('\u8b07', 1, 7);
-                                    int var360 = this.A();
-                                    this.alu("cp", var360, 16);
-                                    this.pc('\u8b09', 1, 7);
-                                    if(this.flag(64, false)) {
-                                       this.tstates(5);
-                                    } else {
-                                       this.pc('\u8b0b', 1, 7);
-                                       int var361 = this.A();
-                                       this.alu("cp", var361, 13);
-                                       this.pc('\u8b0d', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break label238;
-                                       }
-                                    }
-                                    break label233;
-                                 }
+            var2 = var1;
+         }
+      }
+   }
 
-                                 this.tstates(5);
-                                 break;
-                              }
+   public void $8B10() {
+      int var1 = SP();
 
-                              this.tstates(5);
-                           }
-                        }
-                     }
-
-                     label208: {
-                        this.pc('\u8b10', 1, 13);
-                        int var1 = this.mem('\u8068', '\u8b10');
-                        this.A(var1);
-                        this.pc('\u8b13', 1, 7);
-                        int var2 = this.A();
-                        int var3 = this.alu("and", var2, 15);
-                        this.A(var3);
-                        this.pc('\u8b15', 1, 7);
-                        if(this.flag(64, true)) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u8b17', 1, 16);
-                           int var4 = this.mem16('\u806c', '\u8b17');
-                           this.HL(var4);
-                           this.pc('\u8b1a', 1, 10);
-                           this.DE(64);
-                           this.pc('\u8b1d', 1, 11);
-                           int var5 = this.DE();
-                           int var6 = this.HL();
-                           int var7 = this.alu("add16", var6, var5);
-                           this.HL(var7);
-                           this.pc('\u8b1e', 1, 13);
-                           int var8 = this.mem('\u8032', '\u8b1e');
-                           this.A(var8);
-                           this.pc('\u8b21', 1, 7);
-                           int var9 = this.HL();
-                           int var10 = this.mem(var9, '\u8b21');
-                           int var11 = this.A();
-                           this.alu("cp", var11, var10);
-                           this.pc('\u8b22', 1, 10);
-                           if(this.flag(64, false)) {
-                              this.tstates(7);
-                              this.$8BBA();
-                           }
-
-                           this.pc('\u8b25', 1, 13);
-                           int var12 = this.mem('\u804d', '\u8b25');
-                           this.A(var12);
-                           this.pc('\u8b28', 1, 7);
-                           int var13 = this.HL();
-                           int var14 = this.mem(var13, '\u8b28');
-                           int var15 = this.A();
-                           this.alu("cp", var15, var14);
-                           this.pc('\u8b29', 1, 7);
-                           if(this.flag(64, false)) {
-                              this.tstates(5);
-                           } else {
-                              this.pc('\u8b2b', 1, 13);
-                              int var16 = this.mem('\u8056', '\u8b2b');
-                              this.A(var16);
-                              this.pc('\u8b2e', 1, 7);
-                              int var17 = this.HL();
-                              int var18 = this.mem(var17, '\u8b2e');
-                              int var19 = this.A();
-                              this.alu("cp", var19, var18);
-                              this.pc('\u8b2f', 1, 7);
-                              if(this.flag(64, false)) {
-                                 this.tstates(5);
-                              } else {
-                                 this.pc('\u8b31', 1, 6);
-                                 int var20 = this.HL();
-                                 int var21 = this.inc16(var20);
-                                 this.HL(var21);
-                                 this.pc('\u8b32', 1, 13);
-                                 int var22 = this.mem('\u8032', '\u8b32');
-                                 this.A(var22);
-                                 this.pc('\u8b35', 1, 7);
-                                 int var23 = this.HL();
-                                 int var24 = this.mem(var23, '\u8b35');
-                                 int var25 = this.A();
-                                 this.alu("cp", var25, var24);
-                                 this.pc('\u8b36', 1, 10);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(7);
-                                    this.$8BBA();
-                                 }
-
-                                 this.pc('\u8b39', 1, 13);
-                                 int var26 = this.mem('\u804d', '\u8b39');
-                                 this.A(var26);
-                                 this.pc('\u8b3c', 1, 7);
-                                 int var27 = this.HL();
-                                 int var28 = this.mem(var27, '\u8b3c');
-                                 int var29 = this.A();
-                                 this.alu("cp", var29, var28);
-                                 this.pc('\u8b3d', 1, 7);
-                                 if(this.flag(64, false)) {
-                                    this.tstates(5);
-                                 } else {
-                                    this.pc('\u8b3f', 1, 13);
-                                    int var30 = this.mem('\u8056', '\u8b3f');
-                                    this.A(var30);
-                                    this.pc('\u8b42', 1, 7);
-                                    int var31 = this.HL();
-                                    int var32 = this.mem(var31, '\u8b42');
-                                    int var33 = this.A();
-                                    this.alu("cp", var33, var32);
-                                    this.pc('\u8b43', 1, 7);
-                                    if(this.flag(64, false)) {
-                                       this.tstates(5);
-                                    } else {
-                                       this.pc('\u8b45', 1, 13);
-                                       int var34 = this.mem('\u8020', '\u8b45');
-                                       this.A(var34);
-                                       this.pc('\u8b48', 1, 7);
-                                       int var35 = this.HL();
-                                       int var36 = this.mem(var35, '\u8b48');
-                                       int var37 = this.A();
-                                       this.alu("cp", var37, var36);
-                                       this.pc('\u8b49', 1, 6);
-                                       int var38 = this.HL();
-                                       int var39 = this.dec16(var38);
-                                       this.HL(var39);
-                                       this.pc('\u8b4a', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break label208;
-                                       }
-
-                                       this.pc('\u8b4d', 1, 7);
-                                       int var270 = this.HL();
-                                       int var271 = this.mem(var270, '\u8b4d');
-                                       int var272 = this.A();
-                                       this.alu("cp", var272, var271);
-                                       this.pc('\u8b4e', 1, 10);
-                                       if(this.flag(64, true)) {
-                                          break label208;
-                                       }
-                                    }
-                                 }
-                              }
-                           }
-                        }
-
-                        this.pc('\u8b51', 1, 13);
-                        int var273 = this.mem('\u806b', '\u8b51');
-                        this.A(var273);
-                        this.pc('\u8b54', 1, 7);
-                        int var274 = this.A();
-                        this.alu("cp", var274, 1);
-                        this.pc('\u8b56', 1, 10);
-                        if(!this.flag(64, false)) {
-                           this.pc('\u8b59', 1, 10);
-                           this.HL('\u806a');
-                           this.pc('\u8b5c', 2, 15);
-                           int var275 = this.HL();
-                           int var276 = this.mem(var275, '\u8b5c') & -3;
-                           int var277 = this.HL();
-                           this.wMem(var277, var276, '\u8b5c');
-                           this.pc('\u8b5e', 1, 4);
-                           int var278 = this.A();
-                           int var279 = this.A();
-                           int var280 = this.alu("or", var279, var278);
-                           this.A(var280);
-                           this.pc('\u8b5f', 1, 10);
-                           if(this.flag(64, false)) {
-                              this.pc('\u8b9c', 1, 7);
-                              this.A(2);
-                              this.pc('\u8b9e', 1, 13);
-                              int var281 = this.A();
-                              this.wMem('\u806b', var281, '\u8b9e');
-                              this.pc('\u8ba1', 1, 10);
-                              int var282 = this.pop();
-                              this.unwind(var282);
-                              break label241;
-                           }
-
-                           this.pc('\u8b62', 1, 4);
-                           int var283 = this.A();
-                           int var284 = this.alu("inc", var283);
-                           this.A(var284);
-                           this.pc('\u8b63', 1, 13);
-                           int var285 = this.A();
-                           this.wMem('\u806b', var285, '\u8b63');
-                           this.pc('\u8b66', 1, 4);
-                           int var286 = this.A();
-                           int var287 = this.alu("rlca", var286);
-                           this.A(var287);
-                           this.pc('\u8b67', 1, 4);
-                           int var288 = this.A();
-                           int var289 = this.alu("rlca", var288);
-                           this.A(var289);
-                           this.pc('\u8b68', 1, 4);
-                           int var290 = this.A();
-                           int var291 = this.alu("rlca", var290);
-                           this.A(var291);
-                           this.pc('\u8b69', 1, 4);
-                           int var292 = this.A();
-                           int var293 = this.alu("rlca", var292);
-                           this.A(var293);
-                           this.pc('\u8b6a', 1, 4);
-                           int var294 = this.A();
-                           this.D(var294);
-                           this.pc('\u8b6b', 1, 7);
-                           this.C(32);
-                           this.pc('\u8b6d', 1, 13);
-                           int var295 = this.mem('\u8073', '\u8b6d');
-                           this.A(var295);
-
-                           while(true) {
-                              this.pc('\u8b70', 1, 11);
-                              int var296 = this.A() << 8 | 254;
-                              int var297 = this.A();
-                              this.out(var296, var297);
-                              this.pc('\u8b72', 1, 7);
-                              int var298 = this.A();
-                              int var299 = this.alu("xor", var298, 24);
-                              this.A(var299);
-                              this.pc('\u8b74', 1, 4);
-                              int var300 = this.D();
-                              this.B(var300);
-
-                              while(true) {
-                                 this.pc('\u8b75', 1, 8);
-                                 int var301 = this.B() - 1 & 255;
-                                 this.B(var301);
-                                 if(this.B() == 0) {
-                                    this.pc('\u8b77', 1, 4);
-                                    int var302 = this.C();
-                                    int var303 = this.alu("dec", var302);
-                                    this.C(var303);
-                                    this.pc('\u8b78', 1, 7);
-                                    if(!this.flag(64, true)) {
-                                       this.pc('\u8b7a', 1, 13);
-                                       int var304 = this.mem('\u8068', '\u8b7a');
-                                       this.A(var304);
-                                       this.pc('\u8b7d', 1, 7);
-                                       int var305 = this.A();
-                                       int var306 = this.alu("add", var305, 8);
-                                       this.A(var306);
-                                       this.pc('\u8b7f', 1, 13);
-                                       int var307 = this.A();
-                                       this.wMem('\u8068', var307, '\u8b7f');
-                                       this.$8B82();
-                                       if(!this.unwinding()) {
-                                          return;
-                                       }
-                                       break label241;
-                                    }
-
-                                    this.tstates(5);
-                                    break;
-                                 }
-
-                                 this.tstates(5);
-                              }
-                           }
-                        }
-                        break label238;
-                     }
-
-                     this.pc('\u8bdd', 1, 13);
-                     int var40 = this.mem('\u806b', '\u8bdd');
-                     this.A(var40);
-                     this.pc('\u8be0', 1, 7);
-                     int var41 = this.A();
-                     this.alu("cp", var41, 12);
-                     this.pc('\u8be2', 1, 10);
-                     if(this.flag(1, true)) {
-                        this.pc('\u8d06', 1, 10);
-                        this.unwind('\u8d07', "HL");
-                        break label241;
-                     }
-
-                     label193: {
-                        this.pc('\u8be5', 1, 7);
-                        this.E(255);
-                        this.pc('\u8be7', 1, 4);
-                        int var42 = this.A();
-                        int var43 = this.A();
-                        int var44 = this.alu("xor", var43, var42);
-                        this.A(var44);
-                        this.pc('\u8be8', 1, 13);
-                        int var45 = this.A();
-                        this.wMem('\u806b', var45, '\u8be8');
-                        this.pc('\u8beb', 1, 13);
-                        int var46 = this.mem('\u8044', '\u8beb');
-                        this.A(var46);
-                        this.pc('\u8bee', 1, 7);
-                        int var47 = this.HL();
-                        int var48 = this.mem(var47, '\u8bee');
-                        int var49 = this.A();
-                        this.alu("cp", var49, var48);
-                        this.pc('\u8bef', 1, 7);
-                        if(this.flag(64, false)) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u8bf1', 1, 6);
-                           int var50 = this.HL();
-                           int var51 = this.inc16(var50);
-                           this.HL(var51);
-                           this.pc('\u8bf2', 1, 7);
-                           int var52 = this.HL();
-                           int var53 = this.mem(var52, '\u8bf2');
-                           int var54 = this.A();
-                           this.alu("cp", var54, var53);
-                           this.pc('\u8bf3', 1, 7);
-                           if(this.flag(64, true)) {
-                              this.tstates(5);
-                              break label193;
-                           }
-                        }
-
-                        this.pc('\u8bf5', 1, 13);
-                        int var55 = this.mem('\u806f', '\u8bf5');
-                        this.A(var55);
-                        this.pc('\u8bf8', 1, 7);
-                        int var56 = this.A();
-                        int var57 = this.alu("sub", var56, 3);
-                        this.A(var57);
-                        this.pc('\u8bfa', 1, 4);
-                        int var58 = this.A();
-                        this.E(var58);
-                     }
-
-                     this.pc('\u8bfb', 1, 10);
-                     this.BC('\udffe');
-                     this.pc('\u8bfe', 2, 12);
-                     int var59 = this.BC();
-                     int var60 = this.inC(var59, '\u8bfe');
-                     this.A(var60);
-                     this.pc('\u8c00', 1, 7);
-                     int var61 = this.A();
-                     int var62 = this.alu("and", var61, 31);
-                     this.A(var62);
-                     this.pc('\u8c02', 1, 7);
-                     int var63 = this.A();
-                     int var64 = this.alu("or", var63, 32);
-                     this.A(var64);
-                     this.pc('\u8c04', 1, 4);
-                     int var65 = this.E();
-                     int var66 = this.A();
-                     int var67 = this.alu("and", var66, var65);
-                     this.A(var67);
-                     this.pc('\u8c05', 1, 4);
-                     int var68 = this.A();
-                     this.E(var68);
-                     this.pc('\u8c06', 1, 10);
-                     this.BC('\ufbfe');
-                     this.pc('\u8c09', 2, 12);
-                     int var69 = this.BC();
-                     int var70 = this.inC(var69, '\u8c09');
-                     this.A(var70);
-                     this.pc('\u8c0b', 1, 7);
-                     int var71 = this.A();
-                     int var72 = this.alu("and", var71, 31);
-                     this.A(var72);
-                     this.pc('\u8c0d', 2, 8);
-                     int var73 = this.A();
-                     int var74 = this.alu("rlc", var73);
-                     this.A(var74);
-                     this.pc('\u8c0f', 1, 7);
-                     int var75 = this.A();
-                     int var76 = this.alu("or", var75, 1);
-                     this.A(var76);
-                     this.pc('\u8c11', 1, 4);
-                     int var77 = this.E();
-                     int var78 = this.A();
-                     int var79 = this.alu("and", var78, var77);
-                     this.A(var79);
-                     this.pc('\u8c12', 1, 4);
-                     int var80 = this.A();
-                     this.E(var80);
-                     this.pc('\u8c13', 1, 7);
-                     this.B(247);
-                     this.pc('\u8c15', 2, 12);
-                     int var81 = this.BC();
-                     int var82 = this.inC(var81, '\u8c15');
-                     this.A(var82);
-                     this.pc('\u8c17', 1, 4);
-                     int var83 = this.A();
-                     int var84 = this.alu("rrca", var83);
-                     this.A(var84);
-                     this.pc('\u8c18', 1, 7);
-                     int var85 = this.A();
-                     int var86 = this.alu("or", var85, 247);
-                     this.A(var86);
-                     this.pc('\u8c1a', 1, 4);
-                     int var87 = this.E();
-                     int var88 = this.A();
-                     int var89 = this.alu("and", var88, var87);
-                     this.A(var89);
-                     this.pc('\u8c1b', 1, 4);
-                     int var90 = this.A();
-                     this.E(var90);
-                     this.pc('\u8c1c', 1, 7);
-                     this.B(239);
-                     this.pc('\u8c1e', 2, 12);
-                     int var91 = this.BC();
-                     int var92 = this.inC(var91, '\u8c1e');
-                     this.A(var92);
-                     this.pc('\u8c20', 1, 7);
-                     int var93 = this.A();
-                     int var94 = this.alu("or", var93, 251);
-                     this.A(var94);
-                     this.pc('\u8c22', 1, 4);
-                     int var95 = this.E();
-                     int var96 = this.A();
-                     int var97 = this.alu("and", var96, var95);
-                     this.A(var97);
-                     this.pc('\u8c23', 1, 4);
-                     int var98 = this.A();
-                     this.E(var98);
-                     this.pc('\u8c24', 1, 13);
-                     int var99 = this.mem('\u8459', '\u8c24');
-                     this.A(var99);
-                     this.pc('\u8c27', 1, 4);
-                     int var100 = this.A();
-                     int var101 = this.A();
-                     int var102 = this.alu("or", var101, var100);
-                     this.A(var102);
-                     this.pc('\u8c28', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8c2a', 1, 10);
-                        this.BC(31);
-                        this.pc('\u8c2d', 2, 12);
-                        int var103 = this.BC();
-                        int var104 = this.inC(var103, '\u8c2d');
-                        this.A(var104);
-                        this.pc('\u8c2f', 1, 7);
-                        int var105 = this.A();
-                        int var106 = this.alu("and", var105, 3);
-                        this.A(var106);
-                        this.pc('\u8c31', 1, 4);
-                        int var107 = this.A();
-                        int var108 = this.alu("cpl", var107);
-                        this.A(var108);
-                        this.pc('\u8c32', 1, 4);
-                        int var109 = this.E();
-                        int var110 = this.A();
-                        int var111 = this.alu("and", var110, var109);
-                        this.A(var111);
-                        this.pc('\u8c33', 1, 4);
-                        int var112 = this.A();
-                        this.E(var112);
-                     }
-
-                     this.pc('\u8c34', 1, 7);
-                     this.C(0);
-                     this.pc('\u8c36', 1, 4);
-                     int var113 = this.E();
-                     this.A(var113);
-                     this.pc('\u8c37', 1, 7);
-                     int var114 = this.A();
-                     int var115 = this.alu("and", var114, 42);
-                     this.A(var115);
-                     this.pc('\u8c39', 1, 7);
-                     int var116 = this.A();
-                     this.alu("cp", var116, 42);
-                     this.pc('\u8c3b', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8c3d', 1, 7);
-                        this.C(4);
-                     }
-
-                     this.pc('\u8c3f', 1, 4);
-                     int var117 = this.E();
-                     this.A(var117);
-                     this.pc('\u8c40', 1, 7);
-                     int var118 = this.A();
-                     int var119 = this.alu("and", var118, 21);
-                     this.A(var119);
-                     this.pc('\u8c42', 1, 7);
-                     int var120 = this.A();
-                     this.alu("cp", var120, 21);
-                     this.pc('\u8c44', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8c46', 2, 8);
-                        int var121 = this.C() | 8;
-                        this.C(var121);
-                     }
-
-                     this.pc('\u8c48', 1, 13);
-                     int var122 = this.mem('\u806a', '\u8c48');
-                     this.A(var122);
-                     this.pc('\u8c4b', 1, 4);
-                     int var123 = this.C();
-                     int var124 = this.A();
-                     int var125 = this.alu("add", var124, var123);
-                     this.A(var125);
-                     this.pc('\u8c4c', 1, 4);
-                     int var126 = this.A();
-                     this.C(var126);
-                     this.pc('\u8c4d', 1, 7);
-                     this.B(0);
-                     this.pc('\u8c4f', 1, 10);
-                     this.HL('\u8408');
-                     this.pc('\u8c52', 1, 11);
-                     int var127 = this.BC();
-                     int var128 = this.HL();
-                     int var129 = this.alu("add16", var128, var127);
-                     this.HL(var129);
-                     this.pc('\u8c53', 1, 7);
-                     int var130 = this.HL();
-                     int var131 = this.mem(var130, '\u8c53');
-                     this.A(var131);
-                     this.pc('\u8c54', 1, 13);
-                     int var132 = this.A();
-                     this.wMem('\u806a', var132, '\u8c54');
-                     this.pc('\u8c57', 1, 10);
-                     this.BC(32510);
-                     this.pc('\u8c5a', 2, 12);
-                     int var133 = this.BC();
-                     int var134 = this.inC(var133, '\u8c5a');
-                     this.A(var134);
-                     this.pc('\u8c5c', 1, 7);
-                     int var135 = this.A();
-                     int var136 = this.alu("and", var135, 31);
-                     this.A(var136);
-                     this.pc('\u8c5e', 1, 7);
-                     int var137 = this.A();
-                     this.alu("cp", var137, 31);
-                     this.pc('\u8c60', 1, 7);
-                     if(this.flag(64, true)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8c62', 1, 7);
-                        this.B(239);
-                        this.pc('\u8c64', 2, 12);
-                        int var138 = this.BC();
-                        int var139 = this.inC(var138, '\u8c64');
-                        this.A(var139);
-                        this.pc('\u8c66', 1, 7);
-                        int var140 = this.A();
-                        int var141 = this.alu("and", var140, 9);
-                        this.A(var141);
-                        this.pc('\u8c68', 1, 7);
-                        int var142 = this.A();
-                        this.alu("cp", var142, 9);
-                        this.pc('\u8c6a', 1, 7);
-                        if(this.flag(64, true)) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u8c6c', 1, 13);
-                           int var143 = this.mem('\u8459', '\u8c6c');
-                           this.A(var143);
-                           this.pc('\u8c6f', 1, 4);
-                           int var144 = this.A();
-                           int var145 = this.A();
-                           int var146 = this.alu("or", var145, var144);
-                           this.A(var146);
-                           this.pc('\u8c70', 1, 7);
-                           if(this.flag(64, false)) {
-                              this.tstates(5);
-                              break label238;
-                           }
-
-                           this.pc('\u8c72', 1, 10);
-                           this.BC(31);
-                           this.pc('\u8c75', 2, 12);
-                           int var147 = this.BC();
-                           int var148 = this.inC(var147, '\u8c75');
-                           this.A(var148);
-                           this.pc('\u8c77', 2, 8);
-                           int var149 = this.A();
-                           this.bit(4, var149);
-                           this.pc('\u8c79', 1, 7);
-                           if(this.flag(64, false)) {
-                              this.tstates(5);
-                              break label238;
-                           }
-                        }
-                     }
-
-                     this.pc('\u8c7b', 1, 4);
-                     int var150 = this.A();
-                     int var151 = this.A();
-                     int var152 = this.alu("xor", var151, var150);
-                     this.A(var152);
-                     this.pc('\u8c7c', 1, 13);
-                     int var153 = this.A();
-                     this.wMem('\u806e', var153, '\u8c7c');
-                     this.pc('\u8c7f', 1, 4);
-                     int var154 = this.A();
-                     int var155 = this.alu("inc", var154);
-                     this.A(var155);
-                     this.pc('\u8c80', 1, 13);
-                     int var156 = this.A();
-                     this.wMem('\u806b', var156, '\u8c80');
-                     break label238;
+      int var2;
+      int[] var72;
+      do {
+         label150: {
+            pc(35600, 1, 13);
+            A(mem(32872, 35600));
+            pc(35603, 1, 7);
+            int var3 = A();
+            A(alu("and", var3, 15));
+            pc(35605, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               pc(35607, 1, 16);
+               HL(mem16(32876, 35607));
+               pc(35610, 1, 10);
+               DE(64);
+               pc(35613, 1, 11);
+               int var4 = DE();
+               int var5 = HL();
+               HL(alu("add16", var5, var4));
+               pc(35614, 1, 13);
+               A(mem(32818, 35614));
+               pc(35617, 1, 7);
+               int var6 = mem(HL(), 35617);
+               int var7 = A();
+               alu("cp", var7, var6);
+               pc(35618, 1, 10);
+               if(flag(64, false)) {
+                  tstates(7);
+                  push(35621);
+                  int var93 = SP();
+                  $8BBA();
+                  if(returned(var93)) {
+                     return;
                   }
+               }
 
-                  this.pc('\u8ba2', 1, 13);
-                  int var312 = this.mem('\u8068', '\u8ba2');
-                  this.A(var312);
-                  this.pc('\u8ba5', 1, 7);
-                  int var313 = this.A();
-                  int var314 = this.alu("add", var313, 16);
-                  this.A(var314);
-                  this.pc('\u8ba7', 1, 7);
-                  int var315 = this.A();
-                  int var316 = this.alu("and", var315, 240);
-                  this.A(var316);
-                  this.pc('\u8ba9', 1, 13);
-                  int var317 = this.A();
-                  this.wMem('\u8068', var317, '\u8ba9');
-                  this.pc('\u8bac', 1, 17);
-                  this.push('\u8baf');
-                  int var318 = this.SP();
-                  this.$8B82();
-                  if(this.unwinding()) {
-                     int[] var326 = new int[]{'\u8baf'};
-                     if(this.ownAddress(var326) == -1) {
-                        break label241;
-                     }
+               pc(35621, 1, 13);
+               A(mem(32845, 35621));
+               pc(35624, 1, 7);
+               int var8 = mem(HL(), 35624);
+               int var9 = A();
+               alu("cp", var9, var8);
+               pc(35625, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+               } else {
+                  pc(35627, 1, 13);
+                  A(mem(32854, 35627));
+                  pc(35630, 1, 7);
+                  int var10 = mem(HL(), 35630);
+                  int var11 = A();
+                  alu("cp", var11, var10);
+                  pc(35631, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
                   } else {
-                     int var319 = this.SP();
-                     if(var319 == var318) {
-                        this.pop();
-                     } else {
-                        int var320 = var318 + 2 & '\uffff';
-                        if(var319 == var320) {
+                     pc(35633, 1, 6);
+                     HL(inc16(HL()));
+                     pc(35634, 1, 13);
+                     A(mem(32818, 35634));
+                     pc(35637, 1, 7);
+                     int var12 = mem(HL(), 35637);
+                     int var13 = A();
+                     alu("cp", var13, var12);
+                     pc(35638, 1, 10);
+                     if(flag(64, false)) {
+                        tstates(7);
+                        push(35641);
+                        int var92 = SP();
+                        $8BBA();
+                        if(returned(var92)) {
                            return;
                         }
                      }
-                  }
-                  break label245;
-               }
 
-               this.pc('\u8c83', 1, 13);
-               int var157 = this.mem('\u806a', '\u8c83');
-               this.A(var157);
-               this.pc('\u8c86', 1, 7);
-               int var158 = this.A();
-               int var159 = this.alu("and", var158, 2);
-               this.A(var159);
-               this.pc('\u8c88', 1, 5);
-               if(this.flag(64, false)) {
-                  this.tstates(6);
-                  int var269 = this.pop();
-                  this.unwind(var269);
-                  break label241;
-               }
-
-               this.pc('\u8c89', 1, 13);
-               int var160 = this.mem('\u806a', '\u8c89');
-               this.A(var160);
-               this.pc('\u8c8c', 1, 7);
-               int var161 = this.A();
-               int var162 = this.alu("and", var161, 1);
-               this.A(var162);
-               this.pc('\u8c8e', 1, 10);
-               if(!this.flag(64, false)) {
-                  this.pc('\u8c91', 1, 13);
-                  int var219 = this.mem('\u8069', '\u8c91');
-                  this.A(var219);
-                  this.pc('\u8c94', 1, 4);
-                  int var220 = this.A();
-                  int var221 = this.A();
-                  int var222 = this.alu("or", var221, var220);
-                  this.A(var222);
-                  this.pc('\u8c95', 1, 7);
-                  if(this.flag(64, false)) {
-                     this.tstates(5);
-                     this.pc('\u8c9c', 1, 16);
-                     int var227 = this.mem16('\u806c', '\u8c9c');
-                     this.HL(var227);
-                     this.pc('\u8c9f', 1, 6);
-                     int var228 = this.HL();
-                     int var229 = this.dec16(var228);
-                     this.HL(var229);
-                     this.pc('\u8ca0', 1, 10);
-                     this.DE(32);
-                     this.pc('\u8ca3', 1, 11);
-                     int var230 = this.DE();
-                     int var231 = this.HL();
-                     int var232 = this.alu("add16", var231, var230);
-                     this.HL(var232);
-                     this.pc('\u8ca4', 1, 13);
-                     int var233 = this.mem('\u803b', '\u8ca4');
-                     this.A(var233);
-                     this.pc('\u8ca7', 1, 7);
-                     int var234 = this.HL();
-                     int var235 = this.mem(var234, '\u8ca7');
-                     int var236 = this.A();
-                     this.alu("cp", var236, var235);
-                     this.pc('\u8ca8', 1, 5);
-                     if(this.flag(64, false)) {
-                        this.tstates(6);
-                        int var268 = this.pop();
-                        this.unwind(var268);
-                        break label241;
-                     }
-
-                     this.pc('\u8ca9', 1, 13);
-                     int var237 = this.mem('\u8068', '\u8ca9');
-                     this.A(var237);
-                     this.pc('\u8cac', 1, 7);
-                     int var238 = this.A();
-                     int var239 = this.alu("and", var238, 15);
-                     this.A(var239);
-                     this.pc('\u8cae', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
+                     pc(35641, 1, 13);
+                     A(mem(32845, 35641));
+                     pc(35644, 1, 7);
+                     int var14 = mem(HL(), 35644);
+                     int var15 = A();
+                     alu("cp", var15, var14);
+                     pc(35645, 1, 7);
+                     if(flag(64, false)) {
+                        tstates(5);
                      } else {
-                        this.pc('\u8cb0', 1, 13);
-                        int var240 = this.mem('\u803b', '\u8cb0');
-                        this.A(var240);
-                        this.pc('\u8cb3', 1, 11);
-                        int var241 = this.DE();
-                        int var242 = this.HL();
-                        int var243 = this.alu("add16", var242, var241);
-                        this.HL(var243);
-                        this.pc('\u8cb4', 1, 7);
-                        int var244 = this.HL();
-                        int var245 = this.mem(var244, '\u8cb4');
-                        int var246 = this.A();
-                        this.alu("cp", var246, var245);
-                        this.pc('\u8cb5', 1, 5);
-                        if(this.flag(64, false)) {
-                           this.tstates(6);
-                           int var267 = this.pop();
-                           this.unwind(var267);
-                           break label241;
+                        pc(35647, 1, 13);
+                        A(mem(32854, 35647));
+                        pc(35650, 1, 7);
+                        int var16 = mem(HL(), 35650);
+                        int var17 = A();
+                        alu("cp", var17, var16);
+                        pc(35651, 1, 7);
+                        if(flag(64, false)) {
+                           tstates(5);
+                        } else {
+                           label147: {
+                              pc(35653, 1, 13);
+                              A(mem(32800, 35653));
+                              pc(35656, 1, 7);
+                              int var18 = mem(HL(), 35656);
+                              int var19 = A();
+                              alu("cp", var19, var18);
+                              pc(35657, 1, 6);
+                              HL(dec16(HL()));
+                              pc(35658, 1, 10);
+                              if(!flag(64, true)) {
+                                 pc(35661, 1, 7);
+                                 int var73 = mem(HL(), 35661);
+                                 int var74 = A();
+                                 alu("cp", var74, var73);
+                                 pc(35662, 1, 10);
+                                 if(!flag(64, true)) {
+                                    break label147;
+                                 }
+                              }
+
+                              pc(35805, 1, 13);
+                              A(mem(32875, 35805));
+                              pc(35808, 1, 7);
+                              int var20 = A();
+                              alu("cp", var20, 12);
+                              pc(35810, 1, 10);
+                              if(flag(1, true)) {
+                                 pc(36102, 1, 10);
+                                 unwind(36103, "HL");
+                                 var2 = var1;
+                                 break label150;
+                              }
+
+                              label117: {
+                                 pc(35813, 1, 7);
+                                 E(255);
+                                 pc(35815, 1, 4);
+                                 int var21 = A();
+                                 int var22 = A();
+                                 A(alu("xor", var22, var21));
+                                 pc(35816, 1, 13);
+                                 int var23 = A();
+                                 wMem(32875, var23, 35816);
+                                 pc(35819, 1, 13);
+                                 A(mem(32836, 35819));
+                                 pc(35822, 1, 7);
+                                 int var24 = mem(HL(), 35822);
+                                 int var25 = A();
+                                 alu("cp", var25, var24);
+                                 pc(35823, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                 } else {
+                                    pc(35825, 1, 6);
+                                    HL(inc16(HL()));
+                                    pc(35826, 1, 7);
+                                    int var26 = mem(HL(), 35826);
+                                    int var27 = A();
+                                    alu("cp", var27, var26);
+                                    pc(35827, 1, 7);
+                                    if(flag(64, true)) {
+                                       tstates(5);
+                                       break label117;
+                                    }
+                                 }
+
+                                 pc(35829, 1, 13);
+                                 A(mem(32879, 35829));
+                                 pc(35832, 1, 7);
+                                 int var28 = A();
+                                 A(alu("sub", var28, 3));
+                                 pc(35834, 1, 4);
+                                 E(A());
+                              }
+
+                              pc(35835, 1, 10);
+                              BC(57342);
+                              pc(35838, 2, 12);
+                              A(inC(BC(), 35838));
+                              pc(35840, 1, 7);
+                              int var29 = A();
+                              A(alu("and", var29, 31));
+                              pc(35842, 1, 7);
+                              int var30 = A();
+                              A(alu("or", var30, 32));
+                              pc(35844, 1, 4);
+                              int var31 = E();
+                              int var32 = A();
+                              A(alu("and", var32, var31));
+                              pc(35845, 1, 4);
+                              E(A());
+                              pc(35846, 1, 10);
+                              BC(64510);
+                              pc(35849, 2, 12);
+                              A(inC(BC(), 35849));
+                              pc(35851, 1, 7);
+                              int var33 = A();
+                              A(alu("and", var33, 31));
+                              pc(35853, 2, 8);
+                              int var34 = A();
+                              A(alu("rlc", var34));
+                              pc(35855, 1, 7);
+                              int var35 = A();
+                              A(alu("or", var35, 1));
+                              pc(35857, 1, 4);
+                              int var36 = E();
+                              int var37 = A();
+                              A(alu("and", var37, var36));
+                              pc(35858, 1, 4);
+                              E(A());
+                              pc(35859, 1, 7);
+                              B(247);
+                              pc(35861, 2, 12);
+                              A(inC(BC(), 35861));
+                              pc(35863, 1, 4);
+                              int var38 = A();
+                              A(alu("rrca", var38));
+                              pc(35864, 1, 7);
+                              int var39 = A();
+                              A(alu("or", var39, 247));
+                              pc(35866, 1, 4);
+                              int var40 = E();
+                              int var41 = A();
+                              A(alu("and", var41, var40));
+                              pc(35867, 1, 4);
+                              E(A());
+                              pc(35868, 1, 7);
+                              B(239);
+                              pc(35870, 2, 12);
+                              A(inC(BC(), 35870));
+                              pc(35872, 1, 7);
+                              int var42 = A();
+                              A(alu("or", var42, 251));
+                              pc(35874, 1, 4);
+                              int var43 = E();
+                              int var44 = A();
+                              A(alu("and", var44, var43));
+                              pc(35875, 1, 4);
+                              E(A());
+                              pc(35876, 1, 13);
+                              A(mem(33881, 35876));
+                              pc(35879, 1, 4);
+                              int var45 = A();
+                              int var46 = A();
+                              A(alu("or", var46, var45));
+                              pc(35880, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                              } else {
+                                 pc(35882, 1, 10);
+                                 BC(31);
+                                 pc(35885, 2, 12);
+                                 A(inC(BC(), 35885));
+                                 pc(35887, 1, 7);
+                                 int var47 = A();
+                                 A(alu("and", var47, 3));
+                                 pc(35889, 1, 4);
+                                 int var48 = A();
+                                 A(alu("cpl", var48));
+                                 pc(35890, 1, 4);
+                                 int var49 = E();
+                                 int var50 = A();
+                                 A(alu("and", var50, var49));
+                                 pc(35891, 1, 4);
+                                 E(A());
+                              }
+
+                              pc(35892, 1, 7);
+                              C(0);
+                              pc(35894, 1, 4);
+                              A(E());
+                              pc(35895, 1, 7);
+                              int var51 = A();
+                              A(alu("and", var51, 42));
+                              pc(35897, 1, 7);
+                              int var52 = A();
+                              alu("cp", var52, 42);
+                              pc(35899, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                              } else {
+                                 pc(35901, 1, 7);
+                                 C(4);
+                              }
+
+                              pc(35903, 1, 4);
+                              A(E());
+                              pc(35904, 1, 7);
+                              int var53 = A();
+                              A(alu("and", var53, 21));
+                              pc(35906, 1, 7);
+                              int var54 = A();
+                              alu("cp", var54, 21);
+                              pc(35908, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                              } else {
+                                 pc(35910, 2, 8);
+                                 C(C() | 8);
+                              }
+
+                              pc(35912, 1, 13);
+                              A(mem(32874, 35912));
+                              pc(35915, 1, 4);
+                              int var55 = C();
+                              int var56 = A();
+                              A(alu("add", var56, var55));
+                              pc(35916, 1, 4);
+                              C(A());
+                              pc(35917, 1, 7);
+                              B(0);
+                              pc(35919, 1, 10);
+                              HL(33800);
+                              pc(35922, 1, 11);
+                              int var57 = BC();
+                              int var58 = HL();
+                              HL(alu("add16", var58, var57));
+                              pc(35923, 1, 7);
+                              A(mem(HL(), 35923));
+                              pc(35924, 1, 13);
+                              int var59 = A();
+                              wMem(32874, var59, 35924);
+                              pc(35927, 1, 10);
+                              BC(32510);
+                              pc(35930, 2, 12);
+                              A(inC(BC(), 35930));
+                              pc(35932, 1, 7);
+                              int var60 = A();
+                              A(alu("and", var60, 31));
+                              pc(35934, 1, 7);
+                              int var61 = A();
+                              alu("cp", var61, 31);
+                              pc(35936, 1, 7);
+                              if(flag(64, true)) {
+                                 tstates(5);
+                              } else {
+                                 pc(35938, 1, 7);
+                                 B(239);
+                                 pc(35940, 2, 12);
+                                 A(inC(BC(), 35940));
+                                 pc(35942, 1, 7);
+                                 int var62 = A();
+                                 A(alu("and", var62, 9));
+                                 pc(35944, 1, 7);
+                                 int var63 = A();
+                                 alu("cp", var63, 9);
+                                 pc(35946, 1, 7);
+                                 if(flag(64, true)) {
+                                    tstates(5);
+                                 } else {
+                                    pc(35948, 1, 13);
+                                    A(mem(33881, 35948));
+                                    pc(35951, 1, 4);
+                                    int var64 = A();
+                                    int var65 = A();
+                                    A(alu("or", var65, var64));
+                                    pc(35952, 1, 7);
+                                    if(flag(64, false)) {
+                                       tstates(5);
+                                       $8C83();
+                                       if(!unwinding()) {
+                                          return;
+                                       }
+
+                                       var2 = var1;
+                                       break label150;
+                                    }
+
+                                    pc(35954, 1, 10);
+                                    BC(31);
+                                    pc(35957, 2, 12);
+                                    A(inC(BC(), 35957));
+                                    pc(35959, 2, 8);
+                                    int var66 = A();
+                                    bit(4, var66);
+                                    pc(35961, 1, 7);
+                                    if(flag(64, false)) {
+                                       tstates(5);
+                                       $8C83();
+                                       if(!unwinding()) {
+                                          return;
+                                       }
+
+                                       var2 = var1;
+                                       break label150;
+                                    }
+                                 }
+                              }
+
+                              pc(35963, 1, 4);
+                              int var67 = A();
+                              int var68 = A();
+                              A(alu("xor", var68, var67));
+                              pc(35964, 1, 13);
+                              int var69 = A();
+                              wMem(32878, var69, 35964);
+                              pc(35967, 1, 4);
+                              int var70 = A();
+                              A(alu("inc", var70));
+                              pc(35968, 1, 13);
+                              int var71 = A();
+                              wMem(32875, var71, 35968);
+                              $8C83();
+                              if(!unwinding()) {
+                                 return;
+                              }
+
+                              var2 = var1;
+                              break label150;
+                           }
                         }
-
-                        this.pc('\u8cb6', 1, 4);
-                        int var247 = this.A();
-                        int var248 = this.A();
-                        int var249 = this.alu("or", var248, var247);
-                        this.A(var249);
-                        this.pc('\u8cb7', 2, 15);
-                        int var250 = this.DE();
-                        int var251 = this.HL();
-                        int var252 = this.alu("sbc16", var251, var250);
-                        this.HL(var252);
                      }
-
-                     this.pc('\u8cb9', 1, 13);
-                     int var253 = this.mem('\u803b', '\u8cb9');
-                     this.A(var253);
-                     this.pc('\u8cbc', 1, 4);
-                     int var254 = this.A();
-                     int var255 = this.A();
-                     int var256 = this.alu("or", var255, var254);
-                     this.A(var256);
-                     this.pc('\u8cbd', 2, 15);
-                     int var257 = this.DE();
-                     int var258 = this.HL();
-                     int var259 = this.alu("sbc16", var258, var257);
-                     this.HL(var259);
-                     this.pc('\u8cbf', 1, 7);
-                     int var260 = this.HL();
-                     int var261 = this.mem(var260, '\u8cbf');
-                     int var262 = this.A();
-                     this.alu("cp", var262, var261);
-                     this.pc('\u8cc0', 1, 5);
-                     if(this.flag(64, false)) {
-                        this.tstates(6);
-                        int var266 = this.pop();
-                        this.unwind(var266);
-                     } else {
-                        this.pc('\u8cc1', 1, 16);
-                        int var263 = this.HL();
-                        this.wMem16('\u806c', var263, '\u8cc1');
-                        this.pc('\u8cc4', 1, 7);
-                        this.A(3);
-                        this.pc('\u8cc6', 1, 13);
-                        int var264 = this.A();
-                        this.wMem('\u8069', var264, '\u8cc6');
-                        this.pc('\u8cc9', 1, 10);
-                        int var265 = this.pop();
-                        this.unwind(var265);
-                     }
-                     break label241;
                   }
-
-                  this.pc('\u8c97', 1, 4);
-                  int var223 = this.A();
-                  int var224 = this.alu("dec", var223);
-                  this.A(var224);
-                  this.pc('\u8c98', 1, 13);
-                  int var225 = this.A();
-                  this.wMem('\u8069', var225, '\u8c98');
-                  this.pc('\u8c9b', 1, 10);
-                  int var226 = this.pop();
-                  this.unwind(var226);
-                  break label241;
                }
-
-               this.pc('\u8cca', 1, 13);
-               int var163 = this.mem('\u8069', '\u8cca');
-               this.A(var163);
-               this.pc('\u8ccd', 1, 7);
-               int var164 = this.A();
-               this.alu("cp", var164, 3);
-               this.pc('\u8ccf', 1, 7);
-               if(this.flag(64, false)) {
-                  this.tstates(5);
-                  this.pc('\u8cd6', 1, 16);
-                  int var170 = this.mem16('\u806c', '\u8cd6');
-                  this.HL(var170);
-                  this.pc('\u8cd9', 1, 6);
-                  int var171 = this.HL();
-                  int var172 = this.inc16(var171);
-                  this.HL(var172);
-                  this.pc('\u8cda', 1, 6);
-                  int var173 = this.HL();
-                  int var174 = this.inc16(var173);
-                  this.HL(var174);
-                  this.pc('\u8cdb', 1, 10);
-                  this.DE(32);
-                  this.pc('\u8cde', 1, 13);
-                  int var175 = this.mem('\u803b', '\u8cde');
-                  this.A(var175);
-                  this.pc('\u8ce1', 1, 11);
-                  int var176 = this.DE();
-                  int var177 = this.HL();
-                  int var178 = this.alu("add16", var177, var176);
-                  this.HL(var178);
-                  this.pc('\u8ce2', 1, 7);
-                  int var179 = this.HL();
-                  int var180 = this.mem(var179, '\u8ce2');
-                  int var181 = this.A();
-                  this.alu("cp", var181, var180);
-                  this.pc('\u8ce3', 1, 5);
-                  if(this.flag(64, false)) {
-                     this.tstates(6);
-                     int var218 = this.pop();
-                     this.unwind(var218);
-                     break label241;
-                  }
-
-                  this.pc('\u8ce4', 1, 13);
-                  int var182 = this.mem('\u8068', '\u8ce4');
-                  this.A(var182);
-                  this.pc('\u8ce7', 1, 7);
-                  int var183 = this.A();
-                  int var184 = this.alu("and", var183, 15);
-                  this.A(var184);
-                  this.pc('\u8ce9', 1, 7);
-                  if(this.flag(64, false)) {
-                     this.tstates(5);
-                  } else {
-                     this.pc('\u8ceb', 1, 13);
-                     int var185 = this.mem('\u803b', '\u8ceb');
-                     this.A(var185);
-                     this.pc('\u8cee', 1, 11);
-                     int var186 = this.DE();
-                     int var187 = this.HL();
-                     int var188 = this.alu("add16", var187, var186);
-                     this.HL(var188);
-                     this.pc('\u8cef', 1, 7);
-                     int var189 = this.HL();
-                     int var190 = this.mem(var189, '\u8cef');
-                     int var191 = this.A();
-                     this.alu("cp", var191, var190);
-                     this.pc('\u8cf0', 1, 5);
-                     if(this.flag(64, false)) {
-                        this.tstates(6);
-                        int var217 = this.pop();
-                        this.unwind(var217);
-                        break label241;
-                     }
-
-                     this.pc('\u8cf1', 1, 4);
-                     int var192 = this.A();
-                     int var193 = this.A();
-                     int var194 = this.alu("or", var193, var192);
-                     this.A(var194);
-                     this.pc('\u8cf2', 2, 15);
-                     int var195 = this.DE();
-                     int var196 = this.HL();
-                     int var197 = this.alu("sbc16", var196, var195);
-                     this.HL(var197);
-                  }
-
-                  this.pc('\u8cf4', 1, 13);
-                  int var198 = this.mem('\u803b', '\u8cf4');
-                  this.A(var198);
-                  this.pc('\u8cf7', 1, 4);
-                  int var199 = this.A();
-                  int var200 = this.A();
-                  int var201 = this.alu("or", var200, var199);
-                  this.A(var201);
-                  this.pc('\u8cf8', 2, 15);
-                  int var202 = this.DE();
-                  int var203 = this.HL();
-                  int var204 = this.alu("sbc16", var203, var202);
-                  this.HL(var204);
-                  this.pc('\u8cfa', 1, 7);
-                  int var205 = this.HL();
-                  int var206 = this.mem(var205, '\u8cfa');
-                  int var207 = this.A();
-                  this.alu("cp", var207, var206);
-                  this.pc('\u8cfb', 1, 5);
-                  if(this.flag(64, false)) {
-                     this.tstates(6);
-                     int var216 = this.pop();
-                     this.unwind(var216);
-                  } else {
-                     this.pc('\u8cfc', 1, 6);
-                     int var208 = this.HL();
-                     int var209 = this.dec16(var208);
-                     this.HL(var209);
-                     this.pc('\u8cfd', 1, 16);
-                     int var210 = this.HL();
-                     this.wMem16('\u806c', var210, '\u8cfd');
-                     this.pc('\u8d00', 1, 4);
-                     int var211 = this.A();
-                     int var212 = this.A();
-                     int var213 = this.alu("xor", var212, var211);
-                     this.A(var213);
-                     this.pc('\u8d01', 1, 13);
-                     int var214 = this.A();
-                     this.wMem('\u8069', var214, '\u8d01');
-                     this.pc('\u8d04', 1, 10);
-                     int var215 = this.pop();
-                     this.unwind(var215);
-                  }
-                  break label241;
-               }
-
-               this.pc('\u8cd1', 1, 4);
-               int var165 = this.A();
-               int var166 = this.alu("inc", var165);
-               this.A(var166);
-               this.pc('\u8cd2', 1, 13);
-               int var167 = this.A();
-               this.wMem('\u8069', var167, '\u8cd2');
-               this.pc('\u8cd5', 1, 10);
-               int var168 = this.pop();
-               this.unwind(var168);
-               break label241;
             }
 
-            this.pc('\u8baf', 1, 7);
-            this.A(2);
-            this.pc('\u8bb1', 1, 13);
-            int var321 = this.A();
-            this.wMem('\u806b', var321, '\u8bb1');
-            this.pc('\u8bb4', 1, 10);
-            this.HL('\u806a');
-            this.pc('\u8bb7', 2, 15);
-            int var322 = this.HL();
-            int var323 = this.mem(var322, '\u8bb7') & -3;
-            int var324 = this.HL();
-            this.wMem(var324, var323, '\u8bb7');
-            this.pc('\u8bb9', 1, 10);
-            int var325 = this.pop();
-            this.unwind(var325);
+            pc(35665, 1, 13);
+            A(mem(32875, 35665));
+            pc(35668, 1, 7);
+            int var75 = A();
+            alu("cp", var75, 1);
+            pc(35670, 1, 10);
+            if(flag(64, false)) {
+               $8C83();
+               if(!unwinding()) {
+                  return;
+               }
+
+               var2 = var1;
+            } else {
+               pc(35673, 1, 10);
+               HL(32874);
+               pc(35676, 2, 15);
+               int var76 = mem(HL(), 35676) & -3;
+               wMem(HL(), var76, 35676);
+               pc(35678, 1, 4);
+               int var77 = A();
+               int var78 = A();
+               A(alu("or", var78, var77));
+               pc(35679, 1, 10);
+               if(flag(64, false)) {
+                  pc(35740, 1, 7);
+                  A(2);
+                  pc(35742, 1, 13);
+                  int var79 = A();
+                  wMem(32875, var79, 35742);
+                  pc(35745, 1, 10);
+                  unwind(pop());
+                  var2 = var1;
+               } else {
+                  pc(35682, 1, 4);
+                  int var80 = A();
+                  A(alu("inc", var80));
+                  pc(35683, 1, 13);
+                  int var81 = A();
+                  wMem(32875, var81, 35683);
+                  pc(35686, 1, 4);
+                  int var82 = A();
+                  A(alu("rlca", var82));
+                  pc(35687, 1, 4);
+                  int var83 = A();
+                  A(alu("rlca", var83));
+                  pc(35688, 1, 4);
+                  int var84 = A();
+                  A(alu("rlca", var84));
+                  pc(35689, 1, 4);
+                  int var85 = A();
+                  A(alu("rlca", var85));
+                  pc(35690, 1, 4);
+                  D(A());
+                  pc(35691, 1, 7);
+                  C(32);
+                  pc(35693, 1, 13);
+                  A(mem(32883, 35693));
+
+                  label112:
+                  while(true) {
+                     pc(35696, 1, 11);
+                     int var86 = A() << 8 | 254;
+                     int var87 = A();
+                     out(var86, var87);
+                     pc(35698, 1, 7);
+                     int var88 = A();
+                     A(alu("xor", var88, 24));
+                     pc(35700, 1, 4);
+                     B(D());
+
+                     while(true) {
+                        pc(35701, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           pc(35703, 1, 4);
+                           int var89 = C();
+                           C(alu("dec", var89));
+                           pc(35704, 1, 7);
+                           if(!flag(64, true)) {
+                              pc(35706, 1, 13);
+                              A(mem(32872, 35706));
+                              pc(35709, 1, 7);
+                              int var90 = A();
+                              A(alu("add", var90, 8));
+                              pc(35711, 1, 13);
+                              int var91 = A();
+                              wMem(32872, var91, 35711);
+                              $8B82();
+                              if(!unwinding()) {
+                                 return;
+                              }
+
+                              var2 = var1;
+                              break label112;
+                           }
+
+                           tstates(5);
+                           break;
+                        }
+
+                        tstates(5);
+                     }
+                  }
+               }
+            }
          }
 
-         var169 = new int[]{'\u8ad1', '\u8baf'};
-      } while(this.isOwnAddress(var169));
+         var72 = new int[]{35600};
+      } while(ownAddress(var1, var2, var72) == 35600);
 
    }
 
    public void $8B82() {
-      this.pc('\u8b82', 1, 7);
-      int var1 = this.A();
-      int var2 = this.alu("and", var1, 240);
-      this.A(var2);
-      this.pc('\u8b84', 1, 4);
-      int var3 = this.A();
-      this.L(var3);
-      this.pc('\u8b85', 1, 4);
-      int var4 = this.A();
-      int var5 = this.A();
-      int var6 = this.alu("xor", var5, var4);
-      this.A(var6);
-      this.pc('\u8b86', 2, 8);
-      int var7 = this.L();
-      int var8 = this.alu("rl", var7);
-      this.L(var8);
-      this.pc('\u8b88', 1, 7);
-      int var9 = this.A();
-      int var10 = this.alu("adc", var9, 92);
-      this.A(var10);
-      this.pc('\u8b8a', 1, 4);
-      int var11 = this.A();
-      this.H(var11);
-      this.pc('\u8b8b', 1, 13);
-      int var12 = this.mem('\u806c', '\u8b8b');
-      this.A(var12);
-      this.pc('\u8b8e', 1, 7);
-      int var13 = this.A();
-      int var14 = this.alu("and", var13, 31);
-      this.A(var14);
-      this.pc('\u8b90', 1, 4);
-      int var15 = this.L();
-      int var16 = this.A();
-      int var17 = this.alu("or", var16, var15);
-      this.A(var17);
-      this.pc('\u8b91', 1, 4);
-      int var18 = this.A();
-      this.L(var18);
-      this.pc('\u8b92', 1, 16);
-      int var19 = this.HL();
-      this.wMem16('\u806c', var19, '\u8b92');
-      this.pc('\u8b95', 1, 10);
-      int var20 = this.pop();
-      this.unwind(var20);
+      pc(35714, 1, 7);
+      int var1 = A();
+      A(alu("and", var1, 240));
+      pc(35716, 1, 4);
+      L(A());
+      pc(35717, 1, 4);
+      int var2 = A();
+      int var3 = A();
+      A(alu("xor", var3, var2));
+      pc(35718, 2, 8);
+      int var4 = L();
+      L(alu("rl", var4));
+      pc(35720, 1, 7);
+      int var5 = A();
+      A(alu("adc", var5, 92));
+      pc(35722, 1, 4);
+      H(A());
+      pc(35723, 1, 13);
+      A(mem(32876, 35723));
+      pc(35726, 1, 7);
+      int var6 = A();
+      A(alu("and", var6, 31));
+      pc(35728, 1, 4);
+      int var7 = L();
+      int var8 = A();
+      A(alu("or", var8, var7));
+      pc(35729, 1, 4);
+      L(A());
+      pc(35730, 1, 16);
+      int var9 = HL();
+      wMem16(32876, var9, 35730);
+      pc(35733, 1, 10);
+      unwind(pop());
+   }
+
+   public void $8BAF() {
+      pc(35759, 1, 7);
+      A(2);
+      pc(35761, 1, 13);
+      int var1 = A();
+      wMem(32875, var1, 35761);
+      pc(35764, 1, 10);
+      HL(32874);
+      pc(35767, 2, 15);
+      int var2 = mem(HL(), 35767) & -3;
+      wMem(HL(), var2, 35767);
+      pc(35769, 1, 10);
+      unwind(pop());
    }
 
    public void $8BBA() {
-      this.pc('\u8bba', 1, 4);
-      int var1 = this.L();
-      this.C(var1);
-      this.pc('\u8bbb', 1, 4);
-      int var2 = this.H();
-      this.A(var2);
-      this.pc('\u8bbc', 1, 7);
-      int var3 = this.A();
-      int var4 = this.alu("add", var3, 27);
-      this.A(var4);
-      this.pc('\u8bbe', 1, 7);
-      int var5 = this.A();
-      int var6 = this.alu("or", var5, 7);
-      this.A(var6);
-      this.pc('\u8bc0', 1, 4);
-      int var7 = this.A();
-      this.B(var7);
+      pc(35770, 1, 4);
+      C(L());
+      pc(35771, 1, 4);
+      A(H());
+      pc(35772, 1, 7);
+      int var1 = A();
+      A(alu("add", var1, 27));
+      pc(35774, 1, 7);
+      int var2 = A();
+      A(alu("or", var2, 7));
+      pc(35776, 1, 4);
+      B(A());
 
       while(true) {
-         this.pc('\u8bc1', 1, 4);
-         int var8 = this.B();
-         int var9 = this.alu("dec", var8);
-         this.B(var9);
-         this.pc('\u8bc2', 1, 7);
-         int var10 = this.BC();
-         int var11 = this.mem(var10, '\u8bc2');
-         this.A(var11);
-         this.pc('\u8bc3', 1, 4);
-         int var12 = this.B();
-         int var13 = this.alu("inc", var12);
-         this.B(var13);
-         this.pc('\u8bc4', 1, 7);
-         int var14 = this.A();
-         int var15 = this.BC();
-         this.wMem(var15, var14, '\u8bc4');
-         this.pc('\u8bc5', 1, 4);
-         int var16 = this.B();
-         int var17 = this.alu("dec", var16);
-         this.B(var17);
-         this.pc('\u8bc6', 1, 4);
-         int var18 = this.B();
-         this.A(var18);
-         this.pc('\u8bc7', 1, 7);
-         int var19 = this.A();
-         int var20 = this.alu("and", var19, 7);
-         this.A(var20);
-         this.pc('\u8bc9', 1, 7);
-         if(!this.flag(64, true)) {
-            this.pc('\u8bcb', 1, 4);
-            int var21 = this.A();
-            int var22 = this.A();
-            int var23 = this.alu("xor", var22, var21);
-            this.A(var23);
-            this.pc('\u8bcc', 1, 7);
-            int var24 = this.A();
-            int var25 = this.BC();
-            this.wMem(var25, var24, '\u8bcc');
-            this.pc('\u8bcd', 1, 4);
-            int var26 = this.B();
-            this.A(var26);
-            this.pc('\u8bce', 1, 7);
-            int var27 = this.A();
-            int var28 = this.alu("add", var27, 7);
-            this.A(var28);
-            this.pc('\u8bd0', 1, 4);
-            int var29 = this.A();
-            this.B(var29);
-            this.pc('\u8bd1', 1, 7);
-            int var30 = this.BC();
-            int var31 = this.mem(var30, '\u8bd1');
-            this.A(var31);
-            this.pc('\u8bd2', 1, 4);
-            int var32 = this.A();
-            int var33 = this.A();
-            int var34 = this.alu("or", var33, var32);
-            this.A(var34);
-            this.pc('\u8bd3', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
+         pc(35777, 1, 4);
+         int var3 = B();
+         B(alu("dec", var3));
+         pc(35778, 1, 7);
+         A(mem(BC(), 35778));
+         pc(35779, 1, 4);
+         int var4 = B();
+         B(alu("inc", var4));
+         pc(35780, 1, 7);
+         int var5 = A();
+         wMem(BC(), var5, 35780);
+         pc(35781, 1, 4);
+         int var6 = B();
+         B(alu("dec", var6));
+         pc(35782, 1, 4);
+         A(B());
+         pc(35783, 1, 7);
+         int var7 = A();
+         A(alu("and", var7, 7));
+         pc(35785, 1, 7);
+         if(!flag(64, true)) {
+            pc(35787, 1, 4);
+            int var8 = A();
+            int var9 = A();
+            A(alu("xor", var9, var8));
+            pc(35788, 1, 7);
+            int var10 = A();
+            wMem(BC(), var10, 35788);
+            pc(35789, 1, 4);
+            A(B());
+            pc(35790, 1, 7);
+            int var11 = A();
+            A(alu("add", var11, 7));
+            pc(35792, 1, 4);
+            B(A());
+            pc(35793, 1, 7);
+            A(mem(BC(), 35793));
+            pc(35794, 1, 4);
+            int var12 = A();
+            int var13 = A();
+            A(alu("or", var13, var12));
+            pc(35795, 1, 5);
+            if(flag(64, true)) {
+               tstates(6);
                return;
             } else {
-               this.pc('\u8bd4', 1, 13);
-               int var35 = this.mem('\u8020', '\u8bd4');
-               this.A(var35);
-               this.pc('\u8bd7', 1, 4);
-               int var36 = this.H();
-               int var37 = this.alu("inc", var36);
-               this.H(var37);
-               this.pc('\u8bd8', 1, 4);
-               int var38 = this.H();
-               int var39 = this.alu("inc", var38);
-               this.H(var39);
-               this.pc('\u8bd9', 1, 7);
-               int var40 = this.A();
-               int var41 = this.HL();
-               this.wMem(var41, var40, '\u8bd9');
-               this.pc('\u8bda', 1, 4);
-               int var42 = this.H();
-               int var43 = this.alu("dec", var42);
-               this.H(var43);
-               this.pc('\u8bdb', 1, 4);
-               int var44 = this.H();
-               int var45 = this.alu("dec", var44);
-               this.H(var45);
-               this.pc('\u8bdc', 1, 10);
+               pc(35796, 1, 13);
+               A(mem(32800, 35796));
+               pc(35799, 1, 4);
+               int var14 = H();
+               H(alu("inc", var14));
+               pc(35800, 1, 4);
+               int var15 = H();
+               H(alu("inc", var15));
+               pc(35801, 1, 7);
+               int var16 = A();
+               wMem(HL(), var16, 35801);
+               pc(35802, 1, 4);
+               int var17 = H();
+               H(alu("dec", var17));
+               pc(35803, 1, 4);
+               int var18 = H();
+               H(alu("dec", var18));
+               pc(35804, 1, 10);
                return;
             }
          }
 
-         this.tstates(5);
+         tstates(5);
+      }
+   }
+
+   public void $8C83() {
+      pc(35971, 1, 13);
+      A(mem(32874, 35971));
+      pc(35974, 1, 7);
+      int var1 = A();
+      A(alu("and", var1, 2));
+      pc(35976, 1, 5);
+      if(flag(64, false)) {
+         tstates(6);
+         unwind(pop());
+      } else {
+         pc(35977, 1, 13);
+         A(mem(32874, 35977));
+         pc(35980, 1, 7);
+         int var2 = A();
+         A(alu("and", var2, 1));
+         pc(35982, 1, 10);
+         if(!flag(64, false)) {
+            pc(35985, 1, 13);
+            A(mem(32873, 35985));
+            pc(35988, 1, 4);
+            int var29 = A();
+            int var30 = A();
+            A(alu("or", var30, var29));
+            pc(35989, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+               pc(35996, 1, 16);
+               HL(mem16(32876, 35996));
+               pc(35999, 1, 6);
+               HL(dec16(HL()));
+               pc(36000, 1, 10);
+               DE(32);
+               pc(36003, 1, 11);
+               int var33 = DE();
+               int var34 = HL();
+               HL(alu("add16", var34, var33));
+               pc(36004, 1, 13);
+               A(mem(32827, 36004));
+               pc(36007, 1, 7);
+               int var35 = mem(HL(), 36007);
+               int var36 = A();
+               alu("cp", var36, var35);
+               pc(36008, 1, 5);
+               if(flag(64, false)) {
+                  tstates(6);
+                  unwind(pop());
+               } else {
+                  pc(36009, 1, 13);
+                  A(mem(32872, 36009));
+                  pc(36012, 1, 7);
+                  int var37 = A();
+                  A(alu("and", var37, 15));
+                  pc(36014, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                  } else {
+                     pc(36016, 1, 13);
+                     A(mem(32827, 36016));
+                     pc(36019, 1, 11);
+                     int var38 = DE();
+                     int var39 = HL();
+                     HL(alu("add16", var39, var38));
+                     pc(36020, 1, 7);
+                     int var40 = mem(HL(), 36020);
+                     int var41 = A();
+                     alu("cp", var41, var40);
+                     pc(36021, 1, 5);
+                     if(flag(64, false)) {
+                        tstates(6);
+                        unwind(pop());
+                        return;
+                     }
+
+                     pc(36022, 1, 4);
+                     int var42 = A();
+                     int var43 = A();
+                     A(alu("or", var43, var42));
+                     pc(36023, 2, 15);
+                     int var44 = DE();
+                     int var45 = HL();
+                     HL(alu("sbc16", var45, var44));
+                  }
+
+                  pc(36025, 1, 13);
+                  A(mem(32827, 36025));
+                  pc(36028, 1, 4);
+                  int var46 = A();
+                  int var47 = A();
+                  A(alu("or", var47, var46));
+                  pc(36029, 2, 15);
+                  int var48 = DE();
+                  int var49 = HL();
+                  HL(alu("sbc16", var49, var48));
+                  pc(36031, 1, 7);
+                  int var50 = mem(HL(), 36031);
+                  int var51 = A();
+                  alu("cp", var51, var50);
+                  pc(36032, 1, 5);
+                  if(flag(64, false)) {
+                     tstates(6);
+                     unwind(pop());
+                  } else {
+                     pc(36033, 1, 16);
+                     int var52 = HL();
+                     wMem16(32876, var52, 36033);
+                     pc(36036, 1, 7);
+                     A(3);
+                     pc(36038, 1, 13);
+                     int var53 = A();
+                     wMem(32873, var53, 36038);
+                     pc(36041, 1, 10);
+                     unwind(pop());
+                  }
+               }
+            } else {
+               pc(35991, 1, 4);
+               int var31 = A();
+               A(alu("dec", var31));
+               pc(35992, 1, 13);
+               int var32 = A();
+               wMem(32873, var32, 35992);
+               pc(35995, 1, 10);
+               unwind(pop());
+            }
+         } else {
+            pc(36042, 1, 13);
+            A(mem(32873, 36042));
+            pc(36045, 1, 7);
+            int var3 = A();
+            alu("cp", var3, 3);
+            pc(36047, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+               pc(36054, 1, 16);
+               HL(mem16(32876, 36054));
+               pc(36057, 1, 6);
+               HL(inc16(HL()));
+               pc(36058, 1, 6);
+               HL(inc16(HL()));
+               pc(36059, 1, 10);
+               DE(32);
+               pc(36062, 1, 13);
+               A(mem(32827, 36062));
+               pc(36065, 1, 11);
+               int var6 = DE();
+               int var7 = HL();
+               HL(alu("add16", var7, var6));
+               pc(36066, 1, 7);
+               int var8 = mem(HL(), 36066);
+               int var9 = A();
+               alu("cp", var9, var8);
+               pc(36067, 1, 5);
+               if(flag(64, false)) {
+                  tstates(6);
+                  unwind(pop());
+               } else {
+                  pc(36068, 1, 13);
+                  A(mem(32872, 36068));
+                  pc(36071, 1, 7);
+                  int var10 = A();
+                  A(alu("and", var10, 15));
+                  pc(36073, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                  } else {
+                     pc(36075, 1, 13);
+                     A(mem(32827, 36075));
+                     pc(36078, 1, 11);
+                     int var11 = DE();
+                     int var12 = HL();
+                     HL(alu("add16", var12, var11));
+                     pc(36079, 1, 7);
+                     int var13 = mem(HL(), 36079);
+                     int var14 = A();
+                     alu("cp", var14, var13);
+                     pc(36080, 1, 5);
+                     if(flag(64, false)) {
+                        tstates(6);
+                        unwind(pop());
+                        return;
+                     }
+
+                     pc(36081, 1, 4);
+                     int var15 = A();
+                     int var16 = A();
+                     A(alu("or", var16, var15));
+                     pc(36082, 2, 15);
+                     int var17 = DE();
+                     int var18 = HL();
+                     HL(alu("sbc16", var18, var17));
+                  }
+
+                  pc(36084, 1, 13);
+                  A(mem(32827, 36084));
+                  pc(36087, 1, 4);
+                  int var19 = A();
+                  int var20 = A();
+                  A(alu("or", var20, var19));
+                  pc(36088, 2, 15);
+                  int var21 = DE();
+                  int var22 = HL();
+                  HL(alu("sbc16", var22, var21));
+                  pc(36090, 1, 7);
+                  int var23 = mem(HL(), 36090);
+                  int var24 = A();
+                  alu("cp", var24, var23);
+                  pc(36091, 1, 5);
+                  if(flag(64, false)) {
+                     tstates(6);
+                     unwind(pop());
+                  } else {
+                     pc(36092, 1, 6);
+                     HL(dec16(HL()));
+                     pc(36093, 1, 16);
+                     int var25 = HL();
+                     wMem16(32876, var25, 36093);
+                     pc(36096, 1, 4);
+                     int var26 = A();
+                     int var27 = A();
+                     A(alu("xor", var27, var26));
+                     pc(36097, 1, 13);
+                     int var28 = A();
+                     wMem(32873, var28, 36097);
+                     pc(36100, 1, 10);
+                     unwind(pop());
+                  }
+               }
+            } else {
+               pc(36049, 1, 4);
+               int var4 = A();
+               A(alu("inc", var4));
+               pc(36050, 1, 13);
+               int var5 = A();
+               wMem(32873, var5, 36050);
+               pc(36053, 1, 10);
+               unwind(pop());
+            }
+         }
       }
    }
 
    public void $8D0F() {
-      this.pc('\u8d0f', 2, 14);
-      this.IY('\u80be');
-      this.pc('\u8d13', 1, 10);
-      this.DE(7);
+      pc(36111, 2, 14);
+      IY(32958);
+      pc(36115, 1, 10);
+      DE(7);
 
       while(true) {
-         this.pc('\u8d16', 2, 19);
-         int var1 = this.IY() + 0;
-         int var2 = this.mem(var1, '\u8d16');
-         this.A(var2);
-         this.pc('\u8d19', 1, 7);
-         int var3 = this.A();
-         this.alu("cp", var3, 255);
-         this.pc('\u8d1b', 1, 5);
-         if(this.flag(64, false)) {
-            this.tstates(6);
+         pc(36118, 2, 19);
+         A(mem(IY() + 0, 36118));
+         pc(36121, 1, 7);
+         int var1 = A();
+         alu("cp", var1, 255);
+         pc(36123, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
             return;
          }
 
-         this.pc('\u8d1c', 1, 4);
-         int var4 = this.A();
-         int var5 = this.A();
-         int var6 = this.alu("or", var5, var4);
-         this.A(var6);
-         this.pc('\u8d1d', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
+         pc(36124, 1, 4);
+         int var2 = A();
+         int var3 = A();
+         A(alu("or", var3, var2));
+         pc(36125, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
          } else {
-            this.pc('\u8d1f', 1, 13);
-            int var7 = this.mem('\u80bd', '\u8d1f');
-            this.A(var7);
-            this.pc('\u8d22', 1, 7);
-            int var8 = this.A();
-            int var9 = this.alu("and", var8, 4);
-            this.A(var9);
-            this.pc('\u8d24', 1, 4);
-            int var10 = this.A();
-            int var11 = this.alu("rrca", var10);
-            this.A(var11);
-            this.pc('\u8d25', 1, 4);
-            int var12 = this.A();
-            int var13 = this.alu("rrca", var12);
-            this.A(var13);
-            this.pc('\u8d26', 1, 4);
-            int var14 = this.A();
-            int var15 = this.alu("rrca", var14);
-            this.A(var15);
-            this.pc('\u8d27', 2, 19);
-            int var16 = this.IY() + 0;
-            int var17 = this.mem(var16, '\u8d27');
-            int var18 = this.A();
-            int var19 = this.alu("and", var18, var17);
-            this.A(var19);
-            this.pc('\u8d2a', 1, 7);
-            if(this.flag(64, true)) {
-               this.tstates(5);
+            pc(36127, 1, 13);
+            A(mem(32957, 36127));
+            pc(36130, 1, 7);
+            int var4 = A();
+            A(alu("and", var4, 4));
+            pc(36132, 1, 4);
+            int var5 = A();
+            A(alu("rrca", var5));
+            pc(36133, 1, 4);
+            int var6 = A();
+            A(alu("rrca", var6));
+            pc(36134, 1, 4);
+            int var7 = A();
+            A(alu("rrca", var7));
+            pc(36135, 2, 19);
+            int var8 = mem(IY() + 0, 36135);
+            int var9 = A();
+            A(alu("and", var9, var8));
+            pc(36138, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
             } else {
-               this.pc('\u8d2c', 2, 19);
-               int var20 = this.IY() + 4;
-               int var21 = this.mem(var20, '\u8d2c');
-               this.A(var21);
-               this.pc('\u8d2f', 1, 7);
-               int var22 = this.A();
-               this.alu("cp", var22, 3);
-               this.pc('\u8d31', 1, 7);
-               if(this.flag(64, false)) {
-                  this.tstates(5);
-                  this.pc('\u8d43', 2, 19);
-                  int var43 = this.IY() + 1;
-                  int var44 = this.mem(var43, '\u8d43');
-                  this.A(var44);
-                  this.pc('\u8d46', 2, 19);
-                  int var45 = this.IY() + 6;
-                  int var46 = this.mem(var45, '\u8d46');
-                  int var47 = this.A();
-                  this.alu("cp", var47, var46);
-                  this.pc('\u8d49', 1, 7);
-                  if(this.flag(64, true)) {
-                     this.tstates(5);
-                     this.pc('\u8d51', 2, 19);
-                     int var49 = this.IY() + 4;
-                     this.wMem(var49, 0, '\u8d51');
-                     this.pc('\u8d55', 2, 23);
-                     int var50 = this.IY() + 1;
-                     int var51 = this.mem(var50, '\u8d55');
-                     int var52 = this.alu("inc", var51);
-                     this.wMem(var50, var52, '\u8d55');
-                     this.pc('\u8d58', 1, 12);
+               pc(36140, 2, 19);
+               A(mem(IY() + 4, 36140));
+               pc(36143, 1, 7);
+               int var10 = A();
+               alu("cp", var10, 3);
+               pc(36145, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  pc(36163, 2, 19);
+                  A(mem(IY() + 1, 36163));
+                  pc(36166, 2, 19);
+                  int var25 = mem(IY() + 6, 36166);
+                  int var26 = A();
+                  alu("cp", var26, var25);
+                  pc(36169, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                     pc(36177, 2, 19);
+                     wMem(IY() + 4, 0, 36177);
+                     pc(36181, 2, 23);
+                     int var27 = IY() + 1;
+                     int var28 = mem(var27, 36181);
+                     int var29 = alu("inc", var28);
+                     wMem(var27, var29, 36181);
+                     pc(36184, 1, 12);
                   } else {
-                     this.pc('\u8d4b', 2, 19);
-                     int var48 = this.IY() + 4;
-                     this.wMem(var48, 7, '\u8d4b');
-                     this.pc('\u8d4f', 1, 12);
+                     pc(36171, 2, 19);
+                     wMem(IY() + 4, 7, 36171);
+                     pc(36175, 1, 12);
                   }
                } else {
-                  this.pc('\u8d33', 1, 7);
-                  int var23 = this.A();
-                  this.alu("cp", var23, 4);
-                  this.pc('\u8d35', 1, 7);
-                  if(this.flag(64, false)) {
-                     this.tstates(5);
-                     this.pc('\u8d5a', 2, 19);
-                     int var33 = this.IY() + 1;
-                     int var34 = this.mem(var33, '\u8d5a');
-                     this.A(var34);
-                     this.pc('\u8d5d', 2, 19);
-                     int var35 = this.IY() + 5;
-                     int var36 = this.mem(var35, '\u8d5d');
-                     int var37 = this.A();
-                     this.alu("cp", var37, var36);
-                     this.pc('\u8d60', 1, 7);
-                     if(this.flag(64, true)) {
-                        this.tstates(5);
-                        this.pc('\u8d68', 2, 19);
-                        int var39 = this.IY() + 4;
-                        this.wMem(var39, 7, '\u8d68');
-                        this.pc('\u8d6c', 2, 23);
-                        int var40 = this.IY() + 1;
-                        int var41 = this.mem(var40, '\u8d6c');
-                        int var42 = this.alu("dec", var41);
-                        this.wMem(var40, var42, '\u8d6c');
+                  pc(36147, 1, 7);
+                  int var11 = A();
+                  alu("cp", var11, 4);
+                  pc(36149, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     pc(36186, 2, 19);
+                     A(mem(IY() + 1, 36186));
+                     pc(36189, 2, 19);
+                     int var20 = mem(IY() + 5, 36189);
+                     int var21 = A();
+                     alu("cp", var21, var20);
+                     pc(36192, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                        pc(36200, 2, 19);
+                        wMem(IY() + 4, 7, 36200);
+                        pc(36204, 2, 23);
+                        int var22 = IY() + 1;
+                        int var23 = mem(var22, 36204);
+                        int var24 = alu("dec", var23);
+                        wMem(var22, var24, 36204);
                      } else {
-                        this.pc('\u8d62', 2, 19);
-                        int var38 = this.IY() + 4;
-                        this.wMem(var38, 0, '\u8d62');
-                        this.pc('\u8d66', 1, 12);
+                        pc(36194, 2, 19);
+                        wMem(IY() + 4, 0, 36194);
+                        pc(36198, 1, 12);
                      }
                   } else {
-                     this.pc('\u8d37', 1, 7);
-                     if(this.flag(1, true)) {
-                        this.tstates(5);
-                        this.pc('\u8d3e', 2, 23);
-                        int var30 = this.IY() + 4;
-                        int var31 = this.mem(var30, '\u8d3e');
-                        int var32 = this.alu("dec", var31);
-                        this.wMem(var30, var32, '\u8d3e');
-                        this.pc('\u8d41', 1, 12);
+                     pc(36151, 1, 7);
+                     if(flag(1, true)) {
+                        tstates(5);
+                        pc(36158, 2, 23);
+                        int var17 = IY() + 4;
+                        int var18 = mem(var17, 36158);
+                        int var19 = alu("dec", var18);
+                        wMem(var17, var19, 36158);
+                        pc(36161, 1, 12);
                      } else {
-                        this.pc('\u8d39', 2, 23);
-                        int var24 = this.IY() + 4;
-                        int var25 = this.mem(var24, '\u8d39');
-                        int var26 = this.alu("inc", var25);
-                        this.wMem(var24, var26, '\u8d39');
-                        this.pc('\u8d3c', 1, 12);
+                        pc(36153, 2, 23);
+                        int var12 = IY() + 4;
+                        int var13 = mem(var12, 36153);
+                        int var14 = alu("inc", var13);
+                        wMem(var12, var14, 36153);
+                        pc(36156, 1, 12);
                      }
                   }
                }
             }
          }
 
-         this.pc('\u8d6f', 2, 15);
-         int var27 = this.DE();
-         int var28 = this.IY();
-         int var29 = this.alu("add16", var28, var27);
-         this.IY(var29);
-         this.pc('\u8d71', 1, 12);
+         pc(36207, 2, 15);
+         int var15 = DE();
+         int var16 = IY();
+         IY(alu("add16", var16, var15));
+         pc(36209, 1, 12);
       }
    }
 
    public void $8D73() {
-      this.pc('\u8d73', 1, 10);
-      this.HL(23575);
-      this.pc('\u8d76', 1, 10);
-      this.DE(32);
+      pc(36211, 1, 10);
+      HL(23575);
+      pc(36214, 1, 10);
+      DE(32);
 
       while(true) {
-         this.pc('\u8d79', 1, 13);
-         int var1 = this.mem('\u8029', '\u8d79');
-         this.A(var1);
-         this.pc('\u8d7c', 1, 7);
-         int var2 = this.HL();
-         int var3 = this.mem(var2, '\u8d7c');
-         int var4 = this.A();
-         this.alu("cp", var4, var3);
-         this.pc('\u8d7d', 1, 5);
-         if(this.flag(64, false)) {
-            this.tstates(6);
+         pc(36217, 1, 13);
+         A(mem(32809, 36217));
+         pc(36220, 1, 7);
+         int var1 = mem(HL(), 36220);
+         int var2 = A();
+         alu("cp", var2, var1);
+         pc(36221, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
             return;
          }
 
-         this.pc('\u8d7e', 1, 13);
-         int var5 = this.mem('\u803b', '\u8d7e');
-         this.A(var5);
-         this.pc('\u8d81', 1, 7);
-         int var6 = this.HL();
-         int var7 = this.mem(var6, '\u8d81');
-         int var8 = this.A();
-         this.alu("cp", var8, var7);
-         this.pc('\u8d82', 1, 5);
-         if(this.flag(64, false)) {
-            this.tstates(6);
+         pc(36222, 1, 13);
+         A(mem(32827, 36222));
+         pc(36225, 1, 7);
+         int var3 = mem(HL(), 36225);
+         int var4 = A();
+         alu("cp", var4, var3);
+         pc(36226, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
             return;
          }
 
-         this.pc('\u8d83', 1, 7);
-         this.A(39);
-         this.pc('\u8d85', 1, 7);
-         int var9 = this.HL();
-         int var10 = this.mem(var9, '\u8d85');
-         int var11 = this.A();
-         this.alu("cp", var11, var10);
-         this.pc('\u8d86', 1, 7);
-         if(this.flag(64, true)) {
-            this.tstates(5);
-            this.pc('\u8d98', 1, 13);
-            int var16 = this.mem('\u8020', '\u8d98');
-            this.A(var16);
-            this.pc('\u8d9b', 1, 7);
-            int var17 = this.HL();
-            int var18 = this.mem(var17, '\u8d9b');
-            int var19 = this.A();
-            this.alu("cp", var19, var18);
-            this.pc('\u8d9c', 1, 7);
-            if(this.flag(64, false)) {
-               this.tstates(5);
+         pc(36227, 1, 7);
+         A(39);
+         pc(36229, 1, 7);
+         int var5 = mem(HL(), 36229);
+         int var6 = A();
+         alu("cp", var6, var5);
+         pc(36230, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            pc(36248, 1, 13);
+            A(mem(32800, 36248));
+            pc(36251, 1, 7);
+            int var13 = mem(HL(), 36251);
+            int var14 = A();
+            alu("cp", var14, var13);
+            pc(36252, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
             } else {
-               this.pc('\u8d9e', 1, 4);
-               int var20 = this.E();
-               this.A(var20);
-               this.pc('\u8d9f', 1, 7);
-               int var21 = this.A();
-               int var22 = this.alu("xor", var21, 223);
-               this.A(var22);
-               this.pc('\u8da1', 1, 4);
-               int var23 = this.A();
-               this.E(var23);
-               this.pc('\u8da2', 1, 4);
-               int var24 = this.D();
-               this.A(var24);
-               this.pc('\u8da3', 1, 4);
-               int var25 = this.A();
-               int var26 = this.alu("cpl", var25);
-               this.A(var26);
-               this.pc('\u8da4', 1, 4);
-               int var27 = this.A();
-               this.D(var27);
+               pc(36254, 1, 4);
+               A(E());
+               pc(36255, 1, 7);
+               int var15 = A();
+               A(alu("xor", var15, 223));
+               pc(36257, 1, 4);
+               E(A());
+               pc(36258, 1, 4);
+               A(D());
+               pc(36259, 1, 4);
+               int var16 = A();
+               A(alu("cpl", var16));
+               pc(36260, 1, 4);
+               D(A());
             }
          } else {
-            this.pc('\u8d88', 1, 4);
-            this.exx();
-            this.pc('\u8d89', 1, 17);
-            this.$8A3C();
-            this.pc('\u8d8c', 1, 17);
-            this.$8A3C();
-            this.pc('\u8d8f', 1, 17);
-            this.$8A3C();
-            this.pc('\u8d92', 1, 17);
-            this.$8A3C();
-            this.pc('\u8d95', 1, 4);
-            this.exx();
-            this.pc('\u8d96', 1, 12);
+            pc(36232, 1, 4);
+            exx();
+            pc(36233, 1, 17);
+            push(36236);
+            int var7 = SP();
+            $8A3C();
+            if(returned(var7)) {
+               return;
+            }
+
+            pc(36236, 1, 17);
+            push(36239);
+            int var8 = SP();
+            $8A3C();
+            if(returned(var8)) {
+               return;
+            }
+
+            pc(36239, 1, 17);
+            push(36242);
+            int var9 = SP();
+            $8A3C();
+            if(returned(var9)) {
+               return;
+            }
+
+            pc(36242, 1, 17);
+            push(36245);
+            int var10 = SP();
+            $8A3C();
+            if(returned(var10)) {
+               return;
+            }
+
+            pc(36245, 1, 4);
+            exx();
+            pc(36246, 1, 12);
          }
 
-         this.pc('\u8da5', 1, 10);
-         int var12 = this.HL();
-         this.wMem(var12, 119, '\u8da5');
-         this.pc('\u8da7', 1, 11);
-         int var13 = this.DE();
-         int var14 = this.HL();
-         int var15 = this.alu("add16", var14, var13);
-         this.HL(var15);
-         this.pc('\u8da8', 1, 12);
+         pc(36261, 1, 10);
+         wMem(HL(), 119, 36261);
+         pc(36263, 1, 11);
+         int var11 = DE();
+         int var12 = HL();
+         HL(alu("add16", var12, var11));
+         pc(36264, 1, 12);
       }
    }
 
    public void $8DAA() {
-      int[] var4;
-      do {
-         if(this.isNextPC('\u8dee')) {
-            this.setNextAddress('\u8dee');
-         } else {
-            this.pc('\u8daa', 2, 14);
-            this.IY('\u80be');
-         }
+      int var1 = SP();
+      pc(36266, 2, 14);
+      IY(32958);
 
-         while(true) {
-            label51: {
-               if(!this.isNextPC('\u8dee')) {
-                  this.pc('\u8dae', 2, 19);
-                  int var5 = this.IY() + 0;
-                  int var6 = this.mem(var5, '\u8dae');
-                  this.A(var6);
-                  this.pc('\u8db1', 1, 7);
-                  int var7 = this.A();
-                  this.alu("cp", var7, 255);
-                  this.pc('\u8db3', 1, 5);
-                  if(this.flag(64, false)) {
-                     this.tstates(6);
-                     int var54 = this.pop();
-                     this.unwind(var54);
-                     break;
-                  }
+      while(true) {
+         label44: {
+            pc(36270, 2, 19);
+            A(mem(IY() + 0, 36270));
+            pc(36273, 1, 7);
+            int var3 = A();
+            alu("cp", var3, 255);
+            pc(36275, 1, 5);
+            int[] var22;
+            if(flag(64, false)) {
+               tstates(6);
+               unwind(pop());
+               var22 = new int[]{36334};
+               if(ownAddress(var1, var1, var22) != 36334) {
+                  return;
+               }
+            } else {
+               pc(36276, 1, 4);
+               int var4 = A();
+               int var5 = A();
+               A(alu("or", var5, var4));
+               pc(36277, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  break label44;
+               }
 
-                  this.pc('\u8db4', 1, 4);
-                  int var8 = this.A();
-                  int var9 = this.A();
-                  int var10 = this.alu("or", var9, var8);
-                  this.A(var10);
-                  this.pc('\u8db5', 1, 7);
-                  if(this.flag(64, false)) {
-                     this.tstates(5);
-                     break label51;
-                  }
-
-                  this.pc('\u8db7', 1, 10);
-                  this.DE(31);
-                  this.pc('\u8dba', 2, 19);
-                  int var11 = this.IY() + 1;
-                  int var12 = this.mem(var11, '\u8dba');
-                  this.L(var12);
-                  this.pc('\u8dbd', 2, 19);
-                  int var13 = this.IY() + 2;
-                  int var14 = this.mem(var13, '\u8dbd');
-                  this.H(var14);
-                  this.pc('\u8dc0', 1, 7);
-                  int var15 = this.A();
-                  int var16 = this.alu("and", var15, 127);
-                  this.A(var16);
-                  this.pc('\u8dc2', 1, 7);
-                  int var17 = this.A();
-                  int var18 = this.HL();
-                  this.wMem(var18, var17, '\u8dc2');
-                  this.pc('\u8dc3', 1, 6);
-                  int var19 = this.HL();
-                  int var20 = this.inc16(var19);
-                  this.HL(var20);
-                  this.pc('\u8dc4', 1, 7);
-                  int var21 = this.A();
-                  int var22 = this.HL();
-                  this.wMem(var22, var21, '\u8dc4');
-                  this.pc('\u8dc5', 1, 11);
-                  int var23 = this.DE();
-                  int var24 = this.HL();
-                  int var25 = this.alu("add16", var24, var23);
-                  this.HL(var25);
-                  this.pc('\u8dc6', 1, 7);
-                  int var26 = this.A();
-                  int var27 = this.HL();
-                  this.wMem(var27, var26, '\u8dc6');
-                  this.pc('\u8dc7', 1, 6);
-                  int var28 = this.HL();
-                  int var29 = this.inc16(var28);
-                  this.HL(var29);
-                  this.pc('\u8dc8', 1, 7);
-                  int var30 = this.A();
-                  int var31 = this.HL();
-                  this.wMem(var31, var30, '\u8dc8');
-                  this.pc('\u8dc9', 1, 7);
-                  this.C(1);
-                  this.pc('\u8dcb', 2, 19);
-                  int var32 = this.IY() + 4;
-                  int var33 = this.mem(var32, '\u8dcb');
-                  this.A(var33);
-                  this.pc('\u8dce', 1, 4);
-                  int var34 = this.A();
-                  int var35 = this.alu("rrca", var34);
-                  this.A(var35);
-                  this.pc('\u8dcf', 1, 4);
-                  int var36 = this.A();
-                  int var37 = this.alu("rrca", var36);
-                  this.A(var37);
-                  this.pc('\u8dd0', 1, 4);
-                  int var38 = this.A();
-                  int var39 = this.alu("rrca", var38);
-                  this.A(var39);
-                  this.pc('\u8dd1', 1, 4);
-                  int var40 = this.A();
-                  this.E(var40);
-                  this.pc('\u8dd2', 1, 13);
-                  int var41 = this.mem('\u8407', '\u8dd2');
-                  this.A(var41);
-                  this.pc('\u8dd5', 1, 7);
-                  int var42 = this.A();
-                  this.alu("cp", var42, 7);
-                  this.pc('\u8dd7', 1, 7);
-                  if(this.flag(1, false)) {
-                     this.tstates(5);
+               pc(36279, 1, 10);
+               DE(31);
+               pc(36282, 2, 19);
+               L(mem(IY() + 1, 36282));
+               pc(36285, 2, 19);
+               H(mem(IY() + 2, 36285));
+               pc(36288, 1, 7);
+               int var6 = A();
+               A(alu("and", var6, 127));
+               pc(36290, 1, 7);
+               int var7 = A();
+               wMem(HL(), var7, 36290);
+               pc(36291, 1, 6);
+               HL(inc16(HL()));
+               pc(36292, 1, 7);
+               int var8 = A();
+               wMem(HL(), var8, 36292);
+               pc(36293, 1, 11);
+               int var9 = DE();
+               int var10 = HL();
+               HL(alu("add16", var10, var9));
+               pc(36294, 1, 7);
+               int var11 = A();
+               wMem(HL(), var11, 36294);
+               pc(36295, 1, 6);
+               HL(inc16(HL()));
+               pc(36296, 1, 7);
+               int var12 = A();
+               wMem(HL(), var12, 36296);
+               pc(36297, 1, 7);
+               C(1);
+               pc(36299, 2, 19);
+               A(mem(IY() + 4, 36299));
+               pc(36302, 1, 4);
+               int var13 = A();
+               A(alu("rrca", var13));
+               pc(36303, 1, 4);
+               int var14 = A();
+               A(alu("rrca", var14));
+               pc(36304, 1, 4);
+               int var15 = A();
+               A(alu("rrca", var15));
+               pc(36305, 1, 4);
+               E(A());
+               pc(36306, 1, 13);
+               A(mem(33799, 36306));
+               pc(36309, 1, 7);
+               int var16 = A();
+               alu("cp", var16, 7);
+               pc(36311, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+               } else {
+                  pc(36313, 1, 7);
+                  int var17 = A();
+                  alu("cp", var17, 9);
+                  pc(36315, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
                   } else {
-                     this.pc('\u8dd9', 1, 7);
-                     int var43 = this.A();
-                     this.alu("cp", var43, 9);
-                     this.pc('\u8ddb', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
+                     pc(36317, 1, 7);
+                     int var18 = A();
+                     alu("cp", var18, 15);
+                     pc(36319, 1, 7);
+                     if(flag(64, false)) {
+                        tstates(5);
                      } else {
-                        this.pc('\u8ddd', 1, 7);
-                        int var44 = this.A();
-                        this.alu("cp", var44, 15);
-                        this.pc('\u8ddf', 1, 7);
-                        if(this.flag(64, false)) {
-                           this.tstates(5);
-                        } else {
-                           this.pc('\u8de1', 2, 8);
-                           int var45 = this.E() | 128;
-                           this.E(var45);
-                        }
-                     }
-                  }
-
-                  this.pc('\u8de3', 1, 7);
-                  this.D(129);
-                  this.pc('\u8de5', 2, 19);
-                  int var46 = this.IY() + 1;
-                  int var47 = this.mem(var46, '\u8de5');
-                  this.L(var47);
-                  this.pc('\u8de8', 2, 19);
-                  int var48 = this.IY() + 3;
-                  int var49 = this.mem(var48, '\u8de8');
-                  this.H(var49);
-                  this.pc('\u8deb', 1, 17);
-                  this.push('\u8dee');
-                  int var50 = this.SP();
-                  this.$8FF4();
-                  if(this.unwinding()) {
-                     int[] var53 = new int[]{'\u8dee'};
-                     if(this.ownAddress(var53) == -1) {
-                        break;
-                     }
-                  } else {
-                     int var51 = this.SP();
-                     if(var51 == var50) {
-                        this.pop();
-                     } else {
-                        int var52 = var50 + 2 & '\uffff';
-                        if(var51 == var52) {
-                           return;
-                        }
+                        pc(36321, 2, 8);
+                        E(E() | 128);
                      }
                   }
                }
 
-               this.pc('\u8dee', 1, 10);
-               if(this.flag(64, true)) {
-                  this.pc('\u8d06', 1, 10);
-                  this.unwind('\u8d07', "HL");
-                  break;
+               pc(36323, 1, 7);
+               D(129);
+               pc(36325, 2, 19);
+               L(mem(IY() + 1, 36325));
+               pc(36328, 2, 19);
+               H(mem(IY() + 3, 36328));
+               pc(36331, 1, 17);
+               push(36334);
+               int var19 = SP();
+               $8FF4();
+               if(unwinding()) {
+                  int var2 = var19 + 2;
+                  int[] var23 = new int[]{36334};
+                  if(ownAddress(var1, var2, var23) == -1) {
+                     return;
+                  }
+               } else if(returned(var19)) {
+                  return;
                }
             }
 
-            this.pc('\u8df1', 1, 10);
-            this.DE(7);
-            this.pc('\u8df4', 2, 15);
-            int var1 = this.DE();
-            int var2 = this.IY();
-            int var3 = this.alu("add16", var2, var1);
-            this.IY(var3);
-            this.pc('\u8df6', 1, 12);
+            while(true) {
+               pc(36334, 1, 10);
+               if(!flag(64, true)) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var22 = new int[]{36334};
+               if(ownAddress(var1, var1, var22) != 36334) {
+                  return;
+               }
+            }
          }
 
-         var4 = new int[]{'\u8dee'};
-      } while(this.isOwnAddress(var4));
-
+         pc(36337, 1, 10);
+         DE(7);
+         pc(36340, 2, 15);
+         int var20 = DE();
+         int var21 = IY();
+         IY(alu("add16", var21, var20));
+         pc(36342, 1, 12);
+      }
    }
 
    public void $8DF8() {
-      int[] var26;
-      do {
-         label57: {
-            if(!this.isNextPC('\u8e3c')) {
-               label54: {
-                  label61: {
-                     this.pc('\u8df8', 1, 13);
-                     int var27 = this.mem('\u8074', '\u8df8');
-                     this.A(var27);
-                     this.pc('\u8dfb', 1, 4);
-                     int var28 = this.A();
-                     int var29 = this.A();
-                     int var30 = this.alu("or", var29, var28);
-                     this.A(var30);
-                     this.pc('\u8dfc', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8dfe', 1, 13);
-                        int var31 = this.mem('\u80db', '\u8dfe');
-                        this.A(var31);
-                        this.pc('\u8e01', 1, 4);
-                        int var32 = this.A();
-                        int var33 = this.A();
-                        int var34 = this.alu("or", var33, var32);
-                        this.A(var34);
-                        this.pc('\u8e02', 1, 7);
-                        if(!this.flag(64, false)) {
-                           this.pc('\u8e04', 1, 13);
-                           int var35 = this.mem('\u80dc', '\u8e04');
-                           this.A(var35);
-                           this.pc('\u8e07', 1, 4);
-                           int var36 = this.A();
-                           int var37 = this.alu("dec", var36);
-                           this.A(var37);
-                           this.pc('\u8e08', 1, 7);
-                           if(!this.flag(64, false)) {
-                              this.pc('\u8e0a', 1, 13);
-                              int var38 = this.A();
-                              this.wMem('\u80dc', var38, '\u8e0a');
-                              this.pc('\u8e0d', 1, 12);
-                              break label54;
-                           }
-
-                           this.tstates(5);
-                           break label61;
-                        }
-
-                        this.tstates(5);
-                     }
-
-                     this.pc('\u8e0f', 1, 13);
-                     int var63 = this.mem('\u80dc', '\u8e0f');
-                     this.A(var63);
-                     this.pc('\u8e12', 1, 4);
-                     int var64 = this.A();
-                     int var65 = this.alu("inc", var64);
-                     this.A(var65);
-                     this.pc('\u8e13', 1, 7);
-                     int var66 = this.A();
-                     this.alu("cp", var66, 88);
-                     this.pc('\u8e15', 1, 7);
-                     if(!this.flag(64, false)) {
-                        this.pc('\u8e17', 1, 13);
-                        int var67 = this.A();
-                        this.wMem('\u80dc', var67, '\u8e17');
-                        this.pc('\u8e1a', 1, 12);
-                        break label54;
-                     }
-
-                     this.tstates(5);
+      int var1;
+      label52: {
+         label55: {
+            var1 = SP();
+            pc(36344, 1, 13);
+            A(mem(32884, 36344));
+            pc(36347, 1, 4);
+            int var3 = A();
+            int var4 = A();
+            A(alu("or", var4, var3));
+            pc(36348, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(36350, 1, 13);
+               A(mem(32987, 36350));
+               pc(36353, 1, 4);
+               int var5 = A();
+               int var6 = A();
+               A(alu("or", var6, var5));
+               pc(36354, 1, 7);
+               if(!flag(64, false)) {
+                  pc(36356, 1, 13);
+                  A(mem(32988, 36356));
+                  pc(36359, 1, 4);
+                  int var7 = A();
+                  A(alu("dec", var7));
+                  pc(36360, 1, 7);
+                  if(!flag(64, false)) {
+                     pc(36362, 1, 13);
+                     int var8 = A();
+                     wMem(32988, var8, 36362);
+                     pc(36365, 1, 12);
+                     break label52;
                   }
 
-                  this.pc('\u8e1c', 1, 13);
-                  int var59 = this.mem('\u80db', '\u8e1c');
-                  this.A(var59);
-                  this.pc('\u8e1f', 1, 7);
-                  int var60 = this.A();
-                  int var61 = this.alu("xor", var60, 1);
-                  this.A(var61);
-                  this.pc('\u8e21', 1, 13);
-                  int var62 = this.A();
-                  this.wMem('\u80db', var62, '\u8e21');
+                  tstates(5);
+                  break label55;
                }
 
-               this.pc('\u8e24', 1, 13);
-               int var39 = this.mem('\u80dc', '\u8e24');
-               this.A(var39);
-               this.pc('\u8e27', 1, 7);
-               int var40 = this.A();
-               int var41 = this.alu("and", var40, 127);
-               this.A(var41);
-               this.pc('\u8e29', 1, 4);
-               int var42 = this.A();
-               int var43 = this.alu("rlca", var42);
-               this.A(var43);
-               this.pc('\u8e2a', 1, 4);
-               int var44 = this.A();
-               this.E(var44);
-               this.pc('\u8e2b', 1, 7);
-               this.D(131);
-               this.pc('\u8e2d', 1, 7);
-               int var45 = this.DE();
-               int var46 = this.mem(var45, '\u8e2d');
-               this.A(var46);
-               this.pc('\u8e2e', 1, 7);
-               int var47 = this.A();
-               int var48 = this.alu("or", var47, 15);
-               this.A(var48);
-               this.pc('\u8e30', 1, 4);
-               int var49 = this.A();
-               this.L(var49);
-               this.pc('\u8e31', 1, 6);
-               int var50 = this.DE();
-               int var51 = this.inc16(var50);
-               this.DE(var51);
-               this.pc('\u8e32', 1, 7);
-               int var52 = this.DE();
-               int var53 = this.mem(var52, '\u8e32');
-               this.A(var53);
-               this.pc('\u8e33', 1, 4);
-               int var54 = this.A();
-               this.H(var54);
-               this.pc('\u8e34', 1, 10);
-               this.DE('\u80e0');
-               this.pc('\u8e37', 1, 7);
-               this.C(1);
-               this.pc('\u8e39', 1, 17);
-               this.push('\u8e3c');
-               int var55 = this.SP();
-               this.$8FF4();
-               if(this.unwinding()) {
-                  int[] var58 = new int[]{'\u8e3c'};
-                  if(this.ownAddress(var58) == -1) {
-                     break label57;
-                  }
-               } else {
-                  int var56 = this.SP();
-                  if(var56 == var55) {
-                     this.pop();
-                  } else {
-                     int var57 = var55 + 2 & '\uffff';
-                     if(var56 == var57) {
-                        return;
-                     }
-                  }
-               }
+               tstates(5);
             }
 
-            this.pc('\u8e3c', 1, 10);
-            if(this.flag(64, true)) {
-               this.pc('\u8d06', 1, 10);
-               this.unwind('\u8d07', "HL");
-            } else {
-               this.pc('\u8e3f', 1, 13);
-               int var1 = this.mem('\u80dc', '\u8e3f');
-               this.A(var1);
-               this.pc('\u8e42', 1, 7);
-               int var2 = this.A();
-               int var3 = this.alu("and", var2, 120);
-               this.A(var3);
-               this.pc('\u8e44', 1, 4);
-               int var4 = this.A();
-               int var5 = this.alu("rlca", var4);
-               this.A(var5);
-               this.pc('\u8e45', 1, 7);
-               int var6 = this.A();
-               int var7 = this.alu("or", var6, 7);
-               this.A(var7);
-               this.pc('\u8e47', 1, 4);
-               int var8 = this.A();
-               this.alu("scf", var8);
-               this.pc('\u8e48', 2, 8);
-               int var9 = this.A();
-               int var10 = this.alu("rl", var9);
-               this.A(var10);
-               this.pc('\u8e4a', 1, 4);
-               int var11 = this.A();
-               this.L(var11);
-               this.pc('\u8e4b', 1, 7);
-               this.A(0);
-               this.pc('\u8e4d', 1, 7);
-               int var12 = this.A();
-               int var13 = this.alu("adc", var12, 92);
-               this.A(var13);
-               this.pc('\u8e4f', 1, 4);
-               int var14 = this.A();
-               this.H(var14);
-               this.pc('\u8e50', 1, 13);
-               int var15 = this.mem('\u8074', '\u8e50');
-               this.A(var15);
-               this.pc('\u8e53', 1, 4);
-               int var16 = this.A();
-               int var17 = this.A();
-               int var18 = this.alu("or", var17, var16);
-               this.A(var18);
-               this.pc('\u8e54', 1, 7);
-               this.A(7);
-               this.pc('\u8e56', 1, 7);
-               if(this.flag(64, true)) {
-                  this.tstates(5);
-                  this.$8E5F();
-                  if(!this.unwinding()) {
-                     return;
-                  }
-               } else {
-                  this.pc('\u8e58', 1, 13);
-                  int var19 = this.mem('\u80bd', '\u8e58');
-                  this.A(var19);
-                  this.pc('\u8e5b', 1, 4);
-                  int var20 = this.A();
-                  int var21 = this.alu("rrca", var20);
-                  this.A(var21);
-                  this.pc('\u8e5c', 1, 4);
-                  int var22 = this.A();
-                  int var23 = this.alu("rrca", var22);
-                  this.A(var23);
-                  this.pc('\u8e5d', 1, 7);
-                  int var24 = this.A();
-                  int var25 = this.alu("and", var24, 7);
-                  this.A(var25);
-                  this.$8E5F();
-                  if(!this.unwinding()) {
-                     return;
-                  }
+            pc(36367, 1, 13);
+            A(mem(32988, 36367));
+            pc(36370, 1, 4);
+            int var17 = A();
+            A(alu("inc", var17));
+            pc(36371, 1, 7);
+            int var18 = A();
+            alu("cp", var18, 88);
+            pc(36373, 1, 7);
+            if(!flag(64, false)) {
+               pc(36375, 1, 13);
+               int var19 = A();
+               wMem(32988, var19, 36375);
+               pc(36378, 1, 12);
+               break label52;
+            }
+
+            tstates(5);
+         }
+
+         pc(36380, 1, 13);
+         A(mem(32987, 36380));
+         pc(36383, 1, 7);
+         int var15 = A();
+         A(alu("xor", var15, 1));
+         pc(36385, 1, 13);
+         int var16 = A();
+         wMem(32987, var16, 36385);
+      }
+
+      pc(36388, 1, 13);
+      A(mem(32988, 36388));
+      pc(36391, 1, 7);
+      int var9 = A();
+      A(alu("and", var9, 127));
+      pc(36393, 1, 4);
+      int var10 = A();
+      A(alu("rlca", var10));
+      pc(36394, 1, 4);
+      E(A());
+      pc(36395, 1, 7);
+      D(131);
+      pc(36397, 1, 7);
+      A(mem(DE(), 36397));
+      pc(36398, 1, 7);
+      int var11 = A();
+      A(alu("or", var11, 15));
+      pc(36400, 1, 4);
+      L(A());
+      pc(36401, 1, 6);
+      DE(inc16(DE()));
+      pc(36402, 1, 7);
+      A(mem(DE(), 36402));
+      pc(36403, 1, 4);
+      H(A());
+      pc(36404, 1, 10);
+      DE(32992);
+      pc(36407, 1, 7);
+      C(1);
+      pc(36409, 1, 17);
+      push(36412);
+      int var12 = SP();
+      $8FF4();
+      int var2;
+      if(unwinding()) {
+         var2 = var12 + 2;
+         int[] var14 = new int[]{36412};
+         if(ownAddress(var1, var2, var14) == -1) {
+            return;
+         }
+      } else if(returned(var12)) {
+         return;
+      }
+
+      $8E3C();
+      if(unwinding()) {
+         var2 = var1;
+
+         while(true) {
+            int[] var13 = new int[]{36412};
+            if(ownAddress(var1, var2, var13) != 36412) {
+               break;
+            }
+
+            $8E3C();
+            if(!unwinding()) {
+               break;
+            }
+
+            var2 = var1;
+         }
+
+      }
+   }
+
+   public void $8E3C() {
+      int var1 = SP();
+
+      int var2;
+      int[] var14;
+      do {
+         pc(36412, 1, 10);
+         if(flag(64, true)) {
+            pc(36102, 1, 10);
+            unwind(36103, "HL");
+            var2 = var1;
+         } else {
+            pc(36415, 1, 13);
+            A(mem(32988, 36415));
+            pc(36418, 1, 7);
+            int var3 = A();
+            A(alu("and", var3, 120));
+            pc(36420, 1, 4);
+            int var4 = A();
+            A(alu("rlca", var4));
+            pc(36421, 1, 7);
+            int var5 = A();
+            A(alu("or", var5, 7));
+            pc(36423, 1, 4);
+            int var6 = A();
+            alu("scf", var6);
+            pc(36424, 2, 8);
+            int var7 = A();
+            A(alu("rl", var7));
+            pc(36426, 1, 4);
+            L(A());
+            pc(36427, 1, 7);
+            A(0);
+            pc(36429, 1, 7);
+            int var8 = A();
+            A(alu("adc", var8, 92));
+            pc(36431, 1, 4);
+            H(A());
+            pc(36432, 1, 13);
+            A(mem(32884, 36432));
+            pc(36435, 1, 4);
+            int var9 = A();
+            int var10 = A();
+            A(alu("or", var10, var9));
+            pc(36436, 1, 7);
+            A(7);
+            pc(36438, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               $8E5F();
+               if(!unwinding()) {
+                  return;
                }
+
+               var2 = var1;
+            } else {
+               pc(36440, 1, 13);
+               A(mem(32957, 36440));
+               pc(36443, 1, 4);
+               int var11 = A();
+               A(alu("rrca", var11));
+               pc(36444, 1, 4);
+               int var12 = A();
+               A(alu("rrca", var12));
+               pc(36445, 1, 7);
+               int var13 = A();
+               A(alu("and", var13, 7));
+               $8E5F();
+               if(!unwinding()) {
+                  return;
+               }
+
+               var2 = var1;
             }
          }
 
-         var26 = new int[]{'\u8e3c'};
-      } while(this.isOwnAddress(var26));
+         var14 = new int[]{36412};
+      } while(ownAddress(var1, var2, var14) == 36412);
 
    }
 
    public void $8E5F() {
-      this.pc('\u8e5f', 1, 7);
-      int var1 = this.A();
-      int var2 = this.HL();
-      this.wMem(var2, var1, '\u8e5f');
-      this.pc('\u8e60', 1, 13);
-      int var3 = this.mem('\u8020', '\u8e60');
-      this.A(var3);
-      this.pc('\u8e63', 1, 7);
-      int var4 = this.A();
-      int var5 = this.alu("and", var4, 248);
-      this.A(var5);
-      this.pc('\u8e65', 1, 7);
-      int var6 = this.HL();
-      int var7 = this.mem(var6, '\u8e65');
-      int var8 = this.A();
-      int var9 = this.alu("or", var8, var7);
-      this.A(var9);
-      this.pc('\u8e66', 1, 7);
-      int var10 = this.A();
-      int var11 = this.HL();
-      this.wMem(var11, var10, '\u8e66');
-      this.pc('\u8e67', 1, 10);
-      this.DE(31);
-      this.pc('\u8e6a', 1, 6);
-      int var12 = this.HL();
-      int var13 = this.inc16(var12);
-      this.HL(var13);
-      this.pc('\u8e6b', 1, 7);
-      int var14 = this.A();
-      int var15 = this.HL();
-      this.wMem(var15, var14, '\u8e6b');
-      this.pc('\u8e6c', 1, 11);
-      int var16 = this.DE();
-      int var17 = this.HL();
-      int var18 = this.alu("add16", var17, var16);
-      this.HL(var18);
-      this.pc('\u8e6d', 1, 7);
-      int var19 = this.A();
-      int var20 = this.HL();
-      this.wMem(var20, var19, '\u8e6d');
-      this.pc('\u8e6e', 1, 6);
-      int var21 = this.HL();
-      int var22 = this.inc16(var21);
-      this.HL(var22);
-      this.pc('\u8e6f', 1, 7);
-      int var23 = this.A();
-      int var24 = this.HL();
-      this.wMem(var24, var23, '\u8e6f');
-      this.pc('\u8e70', 1, 11);
-      int var25 = this.DE();
-      int var26 = this.HL();
-      int var27 = this.alu("add16", var26, var25);
-      this.HL(var27);
-      this.pc('\u8e71', 1, 7);
-      int var28 = this.A();
-      int var29 = this.HL();
-      this.wMem(var29, var28, '\u8e71');
-      this.pc('\u8e72', 1, 6);
-      int var30 = this.HL();
-      int var31 = this.inc16(var30);
-      this.HL(var31);
-      this.pc('\u8e73', 1, 7);
-      int var32 = this.A();
-      int var33 = this.HL();
-      this.wMem(var33, var32, '\u8e73');
-      this.pc('\u8e74', 1, 10);
-      int var34 = this.pop();
-      this.unwind(var34);
+      pc(36447, 1, 7);
+      int var1 = A();
+      wMem(HL(), var1, 36447);
+      pc(36448, 1, 13);
+      A(mem(32800, 36448));
+      pc(36451, 1, 7);
+      int var2 = A();
+      A(alu("and", var2, 248));
+      pc(36453, 1, 7);
+      int var3 = mem(HL(), 36453);
+      int var4 = A();
+      A(alu("or", var4, var3));
+      pc(36454, 1, 7);
+      int var5 = A();
+      wMem(HL(), var5, 36454);
+      pc(36455, 1, 10);
+      DE(31);
+      pc(36458, 1, 6);
+      HL(inc16(HL()));
+      pc(36459, 1, 7);
+      int var6 = A();
+      wMem(HL(), var6, 36459);
+      pc(36460, 1, 11);
+      int var7 = DE();
+      int var8 = HL();
+      HL(alu("add16", var8, var7));
+      pc(36461, 1, 7);
+      int var9 = A();
+      wMem(HL(), var9, 36461);
+      pc(36462, 1, 6);
+      HL(inc16(HL()));
+      pc(36463, 1, 7);
+      int var10 = A();
+      wMem(HL(), var10, 36463);
+      pc(36464, 1, 11);
+      int var11 = DE();
+      int var12 = HL();
+      HL(alu("add16", var12, var11));
+      pc(36465, 1, 7);
+      int var13 = A();
+      wMem(HL(), var13, 36465);
+      pc(36466, 1, 6);
+      HL(inc16(HL()));
+      pc(36467, 1, 7);
+      int var14 = A();
+      wMem(HL(), var14, 36467);
+      pc(36468, 1, 10);
+      unwind(pop());
    }
 
    public void $8EF1() {
-      int[] var34;
-      do {
-         if(this.isNextPC('\u8f3e')) {
-            this.setNextAddress('\u8f3e');
-         } else if(this.isNextPC('\u8f5c')) {
-            this.setNextAddress('\u8f5c');
-         } else {
-            this.pc('\u8ef1', 2, 14);
-            this.IY('\u80dd');
-         }
+      int var1 = SP();
+      pc(36593, 2, 14);
+      IY(32989);
 
-         while(true) {
-            label74: {
-               if(!this.isNextPC('\u8f3e')) {
-                  if(this.isNextPC('\u8f5c')) {
-                     break label74;
-                  }
+      while(true) {
+         label58: {
+            int var39;
+            label57: {
+               int var2;
+               int[] var38;
+               label56: {
+                  pc(36597, 2, 19);
+                  A(mem(IY() + 0, 36597));
+                  pc(36600, 1, 7);
+                  int var3 = A();
+                  alu("cp", var3, 255);
+                  pc(36602, 1, 5);
+                  if(flag(64, false)) {
+                     tstates(6);
+                     unwind(pop());
+                     var2 = var1;
+                  } else {
+                     label53: {
+                        pc(36603, 2, 23);
+                        int var4 = IY() + 1;
+                        int var5 = mem(var4, 36603);
+                        int var6 = alu("inc", var5);
+                        wMem(var4, var6, 36603);
+                        pc(36606, 2, 23);
+                        int var7 = IY() + 1;
+                        int var8 = mem(var7, 36606) & -5;
+                        wMem(var7, var8, 36606);
+                        pc(36610, 2, 19);
+                        A(mem(IY() + 2, 36610));
+                        pc(36613, 2, 19);
+                        int var9 = mem(IY() + 4, 36613);
+                        int var10 = A();
+                        A(alu("add", var10, var9));
+                        pc(36616, 2, 19);
+                        int var11 = mem(IY() + 5, 36616);
+                        int var12 = A();
+                        alu("cp", var12, var11);
+                        pc(36619, 1, 7);
+                        if(flag(1, false)) {
+                           tstates(5);
+                        } else {
+                           pc(36621, 2, 19);
+                           int var13 = mem(IY() + 6, 36621);
+                           int var14 = A();
+                           alu("cp", var14, var13);
+                           pc(36624, 1, 7);
+                           if(!flag(1, true)) {
+                              pc(36626, 2, 19);
+                              int var15 = IY() + 2;
+                              int var16 = A();
+                              wMem(var15, var16, 36626);
+                              pc(36629, 1, 12);
+                              break label53;
+                           }
 
-                  this.pc('\u8ef5', 2, 19);
-                  int var35 = this.IY() + 0;
-                  int var36 = this.mem(var35, '\u8ef5');
-                  this.A(var36);
-                  this.pc('\u8ef8', 1, 7);
-                  int var37 = this.A();
-                  this.alu("cp", var37, 255);
-                  this.pc('\u8efa', 1, 5);
-                  if(this.flag(64, false)) {
-                     this.tstates(6);
-                     int var95 = this.pop();
-                     this.unwind(var95);
-                     break;
-                  }
-
-                  label62: {
-                     this.pc('\u8efb', 2, 23);
-                     int var38 = this.IY() + 1;
-                     int var39 = this.mem(var38, '\u8efb');
-                     int var40 = this.alu("inc", var39);
-                     this.wMem(var38, var40, '\u8efb');
-                     this.pc('\u8efe', 2, 23);
-                     int var41 = this.IY() + 1;
-                     int var42 = this.mem(var41, '\u8efe') & -5;
-                     this.wMem(var41, var42, '\u8efe');
-                     this.pc('\u8f02', 2, 19);
-                     int var43 = this.IY() + 2;
-                     int var44 = this.mem(var43, '\u8f02');
-                     this.A(var44);
-                     this.pc('\u8f05', 2, 19);
-                     int var45 = this.IY() + 4;
-                     int var46 = this.mem(var45, '\u8f05');
-                     int var47 = this.A();
-                     int var48 = this.alu("add", var47, var46);
-                     this.A(var48);
-                     this.pc('\u8f08', 2, 19);
-                     int var49 = this.IY() + 5;
-                     int var50 = this.mem(var49, '\u8f08');
-                     int var51 = this.A();
-                     this.alu("cp", var51, var50);
-                     this.pc('\u8f0b', 1, 7);
-                     if(this.flag(1, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u8f0d', 2, 19);
-                        int var52 = this.IY() + 6;
-                        int var53 = this.mem(var52, '\u8f0d');
-                        int var54 = this.A();
-                        this.alu("cp", var54, var53);
-                        this.pc('\u8f10', 1, 7);
-                        if(!this.flag(1, true)) {
-                           this.pc('\u8f12', 2, 19);
-                           int var55 = this.IY() + 2;
-                           int var56 = this.A();
-                           this.wMem(var55, var56, '\u8f12');
-                           this.pc('\u8f15', 1, 12);
-                           break label62;
+                           tstates(5);
                         }
 
-                        this.tstates(5);
+                        pc(36631, 2, 19);
+                        A(mem(IY() + 4, 36631));
+                        pc(36634, 2, 8);
+                        int var41 = A();
+                        A(alu("neg", var41));
+                        pc(36636, 2, 19);
+                        int var42 = IY() + 4;
+                        int var43 = A();
+                        wMem(var42, var43, 36636);
                      }
 
-                     this.pc('\u8f17', 2, 19);
-                     int var89 = this.IY() + 4;
-                     int var90 = this.mem(var89, '\u8f17');
-                     this.A(var90);
-                     this.pc('\u8f1a', 2, 8);
-                     int var91 = this.A();
-                     int var92 = this.alu("neg", var91);
-                     this.A(var92);
-                     this.pc('\u8f1c', 2, 19);
-                     int var93 = this.IY() + 4;
-                     int var94 = this.A();
-                     this.wMem(var93, var94, '\u8f1c');
-                  }
-
-                  this.pc('\u8f1f', 2, 19);
-                  int var57 = this.IY() + 2;
-                  int var58 = this.mem(var57, '\u8f1f');
-                  this.A(var58);
-                  this.pc('\u8f22', 1, 7);
-                  int var59 = this.A();
-                  int var60 = this.alu("and", var59, 127);
-                  this.A(var60);
-                  this.pc('\u8f24', 1, 4);
-                  int var61 = this.A();
-                  int var62 = this.alu("rlca", var61);
-                  this.A(var62);
-                  this.pc('\u8f25', 1, 4);
-                  int var63 = this.A();
-                  this.E(var63);
-                  this.pc('\u8f26', 1, 7);
-                  this.D(131);
-                  this.pc('\u8f28', 1, 7);
-                  int var64 = this.DE();
-                  int var65 = this.mem(var64, '\u8f28');
-                  this.A(var65);
-                  this.pc('\u8f29', 2, 19);
-                  int var66 = this.IY() + 3;
-                  int var67 = this.mem(var66, '\u8f29');
-                  int var68 = this.A();
-                  int var69 = this.alu("or", var68, var67);
-                  this.A(var69);
-                  this.pc('\u8f2c', 1, 4);
-                  int var70 = this.A();
-                  this.L(var70);
-                  this.pc('\u8f2d', 1, 6);
-                  int var71 = this.DE();
-                  int var72 = this.inc16(var71);
-                  this.DE(var72);
-                  this.pc('\u8f2e', 1, 7);
-                  int var73 = this.DE();
-                  int var74 = this.mem(var73, '\u8f2e');
-                  this.A(var74);
-                  this.pc('\u8f2f', 1, 4);
-                  int var75 = this.A();
-                  this.H(var75);
-                  this.pc('\u8f30', 2, 19);
-                  int var76 = this.IY() + 1;
-                  int var77 = this.mem(var76, '\u8f30');
-                  this.A(var77);
-                  this.pc('\u8f33', 1, 4);
-                  int var78 = this.A();
-                  int var79 = this.alu("rrca", var78);
-                  this.A(var79);
-                  this.pc('\u8f34', 1, 4);
-                  int var80 = this.A();
-                  int var81 = this.alu("rrca", var80);
-                  this.A(var81);
-                  this.pc('\u8f35', 1, 4);
-                  int var82 = this.A();
-                  int var83 = this.alu("rrca", var82);
-                  this.A(var83);
-                  this.pc('\u8f36', 1, 4);
-                  int var84 = this.A();
-                  this.E(var84);
-                  this.pc('\u8f37', 1, 7);
-                  this.D(129);
-                  this.pc('\u8f39', 1, 7);
-                  this.C(1);
-                  this.pc('\u8f3b', 1, 17);
-                  this.push('\u8f3e');
-                  int var85 = this.SP();
-                  this.$8FF4();
-                  if(this.unwinding()) {
-                     int[] var88 = new int[]{'\u8f3e'};
-                     if(this.ownAddress(var88) == -1) {
-                        break;
-                     }
-                  } else {
-                     int var86 = this.SP();
-                     if(var86 == var85) {
-                        this.pop();
-                     } else {
-                        int var87 = var85 + 2 & '\uffff';
-                        if(var86 == var87) {
+                     pc(36639, 2, 19);
+                     A(mem(IY() + 2, 36639));
+                     pc(36642, 1, 7);
+                     int var17 = A();
+                     A(alu("and", var17, 127));
+                     pc(36644, 1, 4);
+                     int var18 = A();
+                     A(alu("rlca", var18));
+                     pc(36645, 1, 4);
+                     E(A());
+                     pc(36646, 1, 7);
+                     D(131);
+                     pc(36648, 1, 7);
+                     A(mem(DE(), 36648));
+                     pc(36649, 2, 19);
+                     int var19 = mem(IY() + 3, 36649);
+                     int var20 = A();
+                     A(alu("or", var20, var19));
+                     pc(36652, 1, 4);
+                     L(A());
+                     pc(36653, 1, 6);
+                     DE(inc16(DE()));
+                     pc(36654, 1, 7);
+                     A(mem(DE(), 36654));
+                     pc(36655, 1, 4);
+                     H(A());
+                     pc(36656, 2, 19);
+                     A(mem(IY() + 1, 36656));
+                     pc(36659, 1, 4);
+                     int var21 = A();
+                     A(alu("rrca", var21));
+                     pc(36660, 1, 4);
+                     int var22 = A();
+                     A(alu("rrca", var22));
+                     pc(36661, 1, 4);
+                     int var23 = A();
+                     A(alu("rrca", var23));
+                     pc(36662, 1, 4);
+                     E(A());
+                     pc(36663, 1, 7);
+                     D(129);
+                     pc(36665, 1, 7);
+                     C(1);
+                     pc(36667, 1, 17);
+                     push(36670);
+                     int var24 = SP();
+                     $8FF4();
+                     if(!unwinding()) {
+                        if(returned(var24)) {
                            return;
                         }
+                        break label56;
+                     }
+
+                     var2 = var24 + 2;
+                     int[] var40 = new int[]{36670};
+                     if(ownAddress(var1, var2, var40) != -1) {
+                        break label56;
                      }
                   }
-               }
 
-               this.pc('\u8f3e', 1, 10);
-               if(this.flag(64, true)) {
-                  this.pc('\u8d06', 1, 10);
-                  this.unwind('\u8d07', "HL");
-                  break;
-               }
-
-               this.pc('\u8f41', 2, 19);
-               int var1 = this.IY() + 2;
-               int var2 = this.mem(var1, '\u8f41');
-               this.A(var2);
-               this.pc('\u8f44', 1, 7);
-               int var3 = this.A();
-               int var4 = this.alu("and", var3, 64);
-               this.A(var4);
-               this.pc('\u8f46', 1, 4);
-               int var5 = this.A();
-               int var6 = this.alu("rlca", var5);
-               this.A(var6);
-               this.pc('\u8f47', 1, 4);
-               int var7 = this.A();
-               int var8 = this.alu("rlca", var7);
-               this.A(var8);
-               this.pc('\u8f48', 1, 7);
-               int var9 = this.A();
-               int var10 = this.alu("add", var9, 92);
-               this.A(var10);
-               this.pc('\u8f4a', 1, 4);
-               int var11 = this.A();
-               this.H(var11);
-               this.pc('\u8f4b', 2, 19);
-               int var12 = this.IY() + 2;
-               int var13 = this.mem(var12, '\u8f4b');
-               this.A(var13);
-               this.pc('\u8f4e', 1, 4);
-               int var14 = this.A();
-               int var15 = this.alu("rlca", var14);
-               this.A(var15);
-               this.pc('\u8f4f', 1, 4);
-               int var16 = this.A();
-               int var17 = this.alu("rlca", var16);
-               this.A(var17);
-               this.pc('\u8f50', 1, 7);
-               int var18 = this.A();
-               int var19 = this.alu("and", var18, 224);
-               this.A(var19);
-               this.pc('\u8f52', 2, 19);
-               int var20 = this.IY() + 3;
-               int var21 = this.mem(var20, '\u8f52');
-               int var22 = this.A();
-               int var23 = this.alu("or", var22, var21);
-               this.A(var23);
-               this.pc('\u8f55', 1, 4);
-               int var24 = this.A();
-               this.L(var24);
-               this.pc('\u8f56', 2, 19);
-               int var25 = this.IY() + 0;
-               int var26 = this.mem(var25, '\u8f56');
-               this.A(var26);
-               this.pc('\u8f59', 1, 17);
-               this.push('\u8f5c');
-               int var27 = this.SP();
-               this.$8E5F();
-               if(this.unwinding()) {
-                  int[] var33 = new int[]{'\u8f5c'};
-                  if(this.ownAddress(var33) == -1) {
-                     break;
+                  var38 = new int[]{36670, 36700};
+                  var39 = ownAddress(var1, var2, var38);
+                  if(var39 != 36670) {
+                     break label57;
                   }
-               } else {
-                  int var28 = this.SP();
-                  if(var28 == var27) {
-                     this.pop();
+               }
+
+               do {
+                  pc(36670, 1, 10);
+                  if(flag(64, true)) {
+                     pc(36102, 1, 10);
+                     unwind(36103, "HL");
+                     var2 = var1;
                   } else {
-                     int var29 = var27 + 2 & '\uffff';
-                     if(var28 == var29) {
-                        return;
+                     pc(36673, 2, 19);
+                     A(mem(IY() + 2, 36673));
+                     pc(36676, 1, 7);
+                     int var25 = A();
+                     A(alu("and", var25, 64));
+                     pc(36678, 1, 4);
+                     int var26 = A();
+                     A(alu("rlca", var26));
+                     pc(36679, 1, 4);
+                     int var27 = A();
+                     A(alu("rlca", var27));
+                     pc(36680, 1, 7);
+                     int var28 = A();
+                     A(alu("add", var28, 92));
+                     pc(36682, 1, 4);
+                     H(A());
+                     pc(36683, 2, 19);
+                     A(mem(IY() + 2, 36683));
+                     pc(36686, 1, 4);
+                     int var29 = A();
+                     A(alu("rlca", var29));
+                     pc(36687, 1, 4);
+                     int var30 = A();
+                     A(alu("rlca", var30));
+                     pc(36688, 1, 7);
+                     int var31 = A();
+                     A(alu("and", var31, 224));
+                     pc(36690, 2, 19);
+                     int var32 = mem(IY() + 3, 36690);
+                     int var33 = A();
+                     A(alu("or", var33, var32));
+                     pc(36693, 1, 4);
+                     L(A());
+                     pc(36694, 2, 19);
+                     A(mem(IY() + 0, 36694));
+                     pc(36697, 1, 17);
+                     push(36700);
+                     int var34 = SP();
+                     $8E5F();
+                     if(!unwinding()) {
+                        if(returned(var34)) {
+                           return;
+                        }
+                        break label58;
+                     }
+
+                     var2 = var34 + 2;
+                     int[] var37 = new int[]{36700};
+                     if(ownAddress(var1, var2, var37) != -1) {
+                        break label58;
                      }
                   }
-               }
+
+                  var38 = new int[]{36670, 36700};
+                  var39 = ownAddress(var1, var2, var38);
+               } while(var39 == 36670);
             }
 
-            this.pc('\u8f5c', 1, 10);
-            this.DE(7);
-            this.pc('\u8f5f', 2, 15);
-            int var30 = this.DE();
-            int var31 = this.IY();
-            int var32 = this.alu("add16", var31, var30);
-            this.IY(var32);
-            this.pc('\u8f61', 1, 12);
+            if(var39 != 36700) {
+               return;
+            }
          }
 
-         var34 = new int[]{'\u8f3e', '\u8f5c'};
-      } while(this.isOwnAddress(var34));
-
+         pc(36700, 1, 10);
+         DE(7);
+         pc(36703, 2, 15);
+         int var35 = DE();
+         int var36 = IY();
+         IY(alu("add16", var36, var35));
+         pc(36705, 1, 12);
+      }
    }
 
    public void $8F63() {
-      this.pc('\u8f63', 1, 4);
-      int var1 = this.A();
-      int var2 = this.A();
-      int var3 = this.alu("xor", var2, var1);
-      this.A(var3);
-      this.pc('\u8f64', 1, 13);
-      int var4 = this.A();
-      this.wMem('\u8074', var4, '\u8f64');
-      this.pc('\u8f67', 2, 14);
-      this.IY('\u8075');
+      pc(36707, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("xor", var2, var1));
+      pc(36708, 1, 13);
+      int var3 = A();
+      wMem(32884, var3, 36708);
+      pc(36711, 2, 14);
+      IY(32885);
 
       while(true) {
-         this.pc('\u8f6b', 2, 19);
-         int var5 = this.IY() + 0;
-         int var6 = this.mem(var5, '\u8f6b');
-         this.A(var6);
-         this.pc('\u8f6e', 1, 7);
-         int var7 = this.A();
-         this.alu("cp", var7, 255);
-         this.pc('\u8f70', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
-            this.pc('\u8fba', 1, 13);
-            int var52 = this.mem('\u8074', '\u8fba');
-            this.A(var52);
-            this.pc('\u8fbd', 1, 4);
-            int var53 = this.A();
-            int var54 = this.A();
-            int var55 = this.alu("or", var54, var53);
-            this.A(var55);
-            this.pc('\u8fbe', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
+         pc(36715, 2, 19);
+         A(mem(IY() + 0, 36715));
+         pc(36718, 1, 7);
+         int var4 = A();
+         alu("cp", var4, 255);
+         pc(36720, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            pc(36794, 1, 13);
+            A(mem(32884, 36794));
+            pc(36797, 1, 4);
+            int var20 = A();
+            int var21 = A();
+            A(alu("or", var21, var20));
+            pc(36798, 1, 5);
+            if(flag(64, true)) {
+               tstates(6);
                return;
             }
 
-            this.pc('\u8fbf', 1, 10);
-            this.HL('\u808f');
-            this.pc('\u8fc2', 2, 15);
-            int var56 = this.HL();
-            int var57 = this.mem(var56, '\u8fc2') | 128;
-            int var58 = this.HL();
-            this.wMem(var58, var57, '\u8fc2');
-            this.pc('\u8fc4', 1, 10);
+            pc(36799, 1, 10);
+            HL(32911);
+            pc(36802, 2, 15);
+            int var22 = mem(HL(), 36802) | 128;
+            wMem(HL(), var22, 36802);
+            pc(36804, 1, 10);
             return;
          }
 
-         this.pc('\u8f72', 1, 4);
-         int var8 = this.A();
-         int var9 = this.A();
-         int var10 = this.alu("or", var9, var8);
-         this.A(var10);
-         this.pc('\u8f73', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
+         pc(36722, 1, 4);
+         int var5 = A();
+         int var6 = A();
+         A(alu("or", var6, var5));
+         pc(36723, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
          } else {
-            this.pc('\u8f75', 2, 19);
-            int var11 = this.IY() + 1;
-            int var12 = this.mem(var11, '\u8f75');
-            this.E(var12);
-            this.pc('\u8f78', 2, 19);
-            int var13 = this.IY() + 2;
-            int var14 = this.mem(var13, '\u8f78');
-            this.D(var14);
-            this.pc('\u8f7b', 1, 7);
-            int var15 = this.DE();
-            int var16 = this.mem(var15, '\u8f7b');
-            this.A(var16);
-            this.pc('\u8f7c', 1, 7);
-            int var17 = this.A();
-            int var18 = this.alu("and", var17, 7);
-            this.A(var18);
-            this.pc('\u8f7e', 1, 7);
-            int var19 = this.A();
-            this.alu("cp", var19, 7);
-            this.pc('\u8f80', 1, 7);
-            if(this.flag(64, true)) {
-               this.tstates(5);
-               this.pc('\u8f8e', 2, 19);
-               int var31 = this.IY() + 0;
-               int var32 = this.mem(var31, '\u8f8e');
-               this.A(var32);
-               this.pc('\u8f91', 1, 7);
-               int var33 = this.A();
-               int var34 = this.alu("and", var33, 248);
-               this.A(var34);
-               this.pc('\u8f93', 1, 7);
-               int var35 = this.A();
-               int var36 = this.alu("or", var35, 3);
-               this.A(var36);
-               this.pc('\u8f95', 1, 4);
-               int var37 = this.A();
-               this.B(var37);
-               this.pc('\u8f96', 2, 19);
-               int var38 = this.IY() + 0;
-               int var39 = this.mem(var38, '\u8f96');
-               this.A(var39);
-               this.pc('\u8f99', 1, 7);
-               int var40 = this.A();
-               int var41 = this.alu("and", var40, 3);
-               this.A(var41);
-               this.pc('\u8f9b', 1, 4);
-               int var42 = this.B();
-               int var43 = this.A();
-               int var44 = this.alu("add", var43, var42);
-               this.A(var44);
-               this.pc('\u8f9c', 2, 19);
-               int var45 = this.IY() + 0;
-               int var46 = this.A();
-               this.wMem(var45, var46, '\u8f9c');
-               this.pc('\u8f9f', 1, 7);
-               int var47 = this.A();
-               int var48 = this.DE();
-               this.wMem(var48, var47, '\u8f9f');
-               this.pc('\u8fa0', 1, 13);
-               int var49 = this.A();
-               this.wMem('\u8074', var49, '\u8fa0');
-               this.pc('\u8fa3', 2, 19);
-               int var50 = this.IY() + 3;
-               int var51 = this.mem(var50, '\u8fa3');
-               this.D(var51);
-               this.pc('\u8fa6', 1, 10);
-               this.HL('\u80b4');
-               this.pc('\u8fa9', 1, 7);
-               this.B(8);
-               this.pc('\u8fab', 1, 17);
-               this.$92D5();
+            pc(36725, 2, 19);
+            E(mem(IY() + 1, 36725));
+            pc(36728, 2, 19);
+            D(mem(IY() + 2, 36728));
+            pc(36731, 1, 7);
+            A(mem(DE(), 36731));
+            pc(36732, 1, 7);
+            int var7 = A();
+            A(alu("and", var7, 7));
+            pc(36734, 1, 7);
+            int var8 = A();
+            alu("cp", var8, 7);
+            pc(36736, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               pc(36750, 2, 19);
+               A(mem(IY() + 0, 36750));
+               pc(36753, 1, 7);
+               int var10 = A();
+               A(alu("and", var10, 248));
+               pc(36755, 1, 7);
+               int var11 = A();
+               A(alu("or", var11, 3));
+               pc(36757, 1, 4);
+               B(A());
+               pc(36758, 2, 19);
+               A(mem(IY() + 0, 36758));
+               pc(36761, 1, 7);
+               int var12 = A();
+               A(alu("and", var12, 3));
+               pc(36763, 1, 4);
+               int var13 = B();
+               int var14 = A();
+               A(alu("add", var14, var13));
+               pc(36764, 2, 19);
+               int var15 = IY() + 0;
+               int var16 = A();
+               wMem(var15, var16, 36764);
+               pc(36767, 1, 7);
+               int var17 = A();
+               wMem(DE(), var17, 36767);
+               pc(36768, 1, 13);
+               int var18 = A();
+               wMem(32884, var18, 36768);
+               pc(36771, 2, 19);
+               D(mem(IY() + 3, 36771));
+               pc(36774, 1, 10);
+               HL(32948);
+               pc(36777, 1, 7);
+               B(8);
+               pc(36779, 1, 17);
+               push(36782);
+               int var19 = SP();
+               $92D5();
+               if(returned(var19)) {
+                  return;
+               }
             } else {
-               this.pc('\u8f82', 1, 10);
-               this.HL('\u842c');
-               this.pc('\u8f85', 1, 17);
-               this.$90FE();
-               this.pc('\u8f88', 2, 19);
-               int var20 = this.IY() + 0;
-               this.wMem(var20, 0, '\u8f88');
-               this.pc('\u8f8c', 1, 12);
+               pc(36738, 1, 10);
+               HL(33836);
+               pc(36741, 1, 17);
+               push(36744);
+               int var9 = SP();
+               $90FE();
+               if(returned(var9)) {
+                  return;
+               }
+
+               pc(36744, 2, 19);
+               wMem(IY() + 0, 0, 36744);
+               pc(36748, 1, 12);
             }
          }
 
-         this.pc('\u8fae', 2, 10);
-         int var21 = this.IY();
-         int var22 = this.inc16(var21);
-         this.IY(var22);
-         this.pc('\u8fb0', 2, 10);
-         int var23 = this.IY();
-         int var24 = this.inc16(var23);
-         this.IY(var24);
-         this.pc('\u8fb2', 2, 10);
-         int var25 = this.IY();
-         int var26 = this.inc16(var25);
-         this.IY(var26);
-         this.pc('\u8fb4', 2, 10);
-         int var27 = this.IY();
-         int var28 = this.inc16(var27);
-         this.IY(var28);
-         this.pc('\u8fb6', 2, 10);
-         int var29 = this.IY();
-         int var30 = this.inc16(var29);
-         this.IY(var30);
-         this.pc('\u8fb8', 1, 12);
+         pc(36782, 2, 10);
+         IY(inc16(IY()));
+         pc(36784, 2, 10);
+         IY(inc16(IY()));
+         pc(36786, 2, 10);
+         IY(inc16(IY()));
+         pc(36788, 2, 10);
+         IY(inc16(IY()));
+         pc(36790, 2, 10);
+         IY(inc16(IY()));
+         pc(36792, 1, 12);
       }
    }
 
    public void $8FC5() {
-      this.pc('\u8fc5', 1, 16);
-      int var1 = this.mem16('\u80b0', '\u8fc5');
-      this.HL(var1);
-      this.pc('\u8fc8', 1, 13);
-      int var2 = this.mem('\u806c', '\u8fc8');
-      this.A(var2);
-      this.pc('\u8fcb', 1, 4);
-      int var3 = this.L();
-      int var4 = this.A();
-      this.alu("cp", var4, var3);
-      this.pc('\u8fcc', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
+      pc(36805, 1, 16);
+      HL(mem16(32944, 36805));
+      pc(36808, 1, 13);
+      A(mem(32876, 36808));
+      pc(36811, 1, 4);
+      int var1 = L();
+      int var2 = A();
+      alu("cp", var2, var1);
+      pc(36812, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
       } else {
-         this.pc('\u8fce', 1, 13);
-         int var5 = this.mem('\u806d', '\u8fce');
-         this.A(var5);
-         this.pc('\u8fd1', 1, 4);
-         int var6 = this.H();
-         int var7 = this.A();
-         this.alu("cp", var7, var6);
-         this.pc('\u8fd2', 1, 7);
-         if(this.flag(64, true)) {
-            this.tstates(5);
+         pc(36814, 1, 13);
+         A(mem(32877, 36814));
+         pc(36817, 1, 4);
+         int var3 = H();
+         int var4 = A();
+         alu("cp", var4, var3);
+         pc(36818, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
          } else {
-            this.pc('\u8fd4', 1, 13);
-            int var8 = this.mem('\u808f', '\u8fd4');
-            this.A(var8);
-            this.pc('\u8fd7', 2, 8);
-            int var9 = this.A();
-            this.bit(7, var9);
-            this.pc('\u8fd9', 1, 7);
-            if(!this.flag(64, false)) {
-               this.pc('\u8fdb', 1, 10);
-               this.unwind('\u8fdc', "HL");
+            pc(36820, 1, 13);
+            A(mem(32911, 36820));
+            pc(36823, 2, 8);
+            int var5 = A();
+            bit(7, var5);
+            pc(36825, 1, 7);
+            if(!flag(64, false)) {
+               pc(36827, 1, 10);
+               unwind(36828, "HL");
                return;
             }
 
-            this.tstates(5);
+            tstates(5);
          }
       }
 
-      this.pc('\u8fdf', 1, 13);
-      int var10 = this.mem('\u808f', '\u8fdf');
-      this.A(var10);
-      this.pc('\u8fe2', 1, 7);
-      int var11 = this.A();
-      int var12 = this.HL();
-      this.wMem(var12, var11, '\u8fe2');
-      this.pc('\u8fe3', 1, 6);
-      int var13 = this.HL();
-      int var14 = this.inc16(var13);
-      this.HL(var14);
-      this.pc('\u8fe4', 1, 7);
-      int var15 = this.A();
-      int var16 = this.HL();
-      this.wMem(var16, var15, '\u8fe4');
-      this.pc('\u8fe5', 1, 10);
-      this.DE(31);
-      this.pc('\u8fe8', 1, 11);
-      int var17 = this.DE();
-      int var18 = this.HL();
-      int var19 = this.alu("add16", var18, var17);
-      this.HL(var19);
-      this.pc('\u8fe9', 1, 7);
-      int var20 = this.A();
-      int var21 = this.HL();
-      this.wMem(var21, var20, '\u8fe9');
-      this.pc('\u8fea', 1, 6);
-      int var22 = this.HL();
-      int var23 = this.inc16(var22);
-      this.HL(var23);
-      this.pc('\u8feb', 1, 7);
-      int var24 = this.A();
-      int var25 = this.HL();
-      this.wMem(var25, var24, '\u8feb');
-      this.pc('\u8fec', 1, 10);
-      this.DE('\u8090');
-      this.pc('\u8fef', 1, 16);
-      int var26 = this.mem16('\u80b2', '\u8fef');
-      this.HL(var26);
-      this.pc('\u8ff2', 1, 7);
-      this.C(0);
-      this.$8FF4();
-      if(!this.unwinding()) {
+      pc(36831, 1, 13);
+      A(mem(32911, 36831));
+      pc(36834, 1, 7);
+      int var6 = A();
+      wMem(HL(), var6, 36834);
+      pc(36835, 1, 6);
+      HL(inc16(HL()));
+      pc(36836, 1, 7);
+      int var7 = A();
+      wMem(HL(), var7, 36836);
+      pc(36837, 1, 10);
+      DE(31);
+      pc(36840, 1, 11);
+      int var8 = DE();
+      int var9 = HL();
+      HL(alu("add16", var9, var8));
+      pc(36841, 1, 7);
+      int var10 = A();
+      wMem(HL(), var10, 36841);
+      pc(36842, 1, 6);
+      HL(inc16(HL()));
+      pc(36843, 1, 7);
+      int var11 = A();
+      wMem(HL(), var11, 36843);
+      pc(36844, 1, 10);
+      DE(32912);
+      pc(36847, 1, 16);
+      HL(mem16(32946, 36847));
+      pc(36850, 1, 7);
+      C(0);
+      $8FF4();
+      if(!unwinding()) {
          ;
       }
    }
 
    public void $8FF4() {
-      this.pc('\u8ff4', 1, 7);
-      this.B(16);
+      pc(36852, 1, 7);
+      B(16);
 
       while(true) {
-         this.pc('\u8ff6', 2, 8);
-         int var1 = this.C();
-         this.bit(0, var1);
-         this.pc('\u8ff8', 1, 7);
-         int var2 = this.DE();
-         int var3 = this.mem(var2, '\u8ff8');
-         this.A(var3);
-         this.pc('\u8ff9', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
+         pc(36854, 2, 8);
+         int var1 = C();
+         bit(0, var1);
+         pc(36856, 1, 7);
+         A(mem(DE(), 36856));
+         pc(36857, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
          } else {
-            this.pc('\u8ffb', 1, 7);
-            int var4 = this.HL();
-            int var5 = this.mem(var4, '\u8ffb');
-            int var6 = this.A();
-            int var7 = this.alu("and", var6, var5);
-            this.A(var7);
-            this.pc('\u8ffc', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
+            pc(36859, 1, 7);
+            int var2 = mem(HL(), 36859);
+            int var3 = A();
+            A(alu("and", var3, var2));
+            pc(36860, 1, 5);
+            if(flag(64, true)) {
+               tstates(6);
                return;
             }
 
-            this.pc('\u8ffd', 1, 7);
-            int var8 = this.DE();
-            int var9 = this.mem(var8, '\u8ffd');
-            this.A(var9);
-            this.pc('\u8ffe', 1, 7);
-            int var10 = this.HL();
-            int var11 = this.mem(var10, '\u8ffe');
-            int var12 = this.A();
-            int var13 = this.alu("or", var12, var11);
-            this.A(var13);
+            pc(36861, 1, 7);
+            A(mem(DE(), 36861));
+            pc(36862, 1, 7);
+            int var4 = mem(HL(), 36862);
+            int var5 = A();
+            A(alu("or", var5, var4));
          }
 
-         this.pc('\u8fff', 1, 7);
-         int var14 = this.A();
-         int var15 = this.HL();
-         this.wMem(var15, var14, '\u8fff');
-         this.pc('\u9000', 1, 4);
-         int var16 = this.L();
-         int var17 = this.alu("inc", var16);
-         this.L(var17);
-         this.pc('\u9001', 1, 6);
-         int var18 = this.DE();
-         int var19 = this.inc16(var18);
-         this.DE(var19);
-         this.pc('\u9002', 2, 8);
-         int var20 = this.C();
-         this.bit(0, var20);
-         this.pc('\u9004', 1, 7);
-         int var21 = this.DE();
-         int var22 = this.mem(var21, '\u9004');
-         this.A(var22);
-         this.pc('\u9005', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
+         pc(36863, 1, 7);
+         int var6 = A();
+         wMem(HL(), var6, 36863);
+         pc(36864, 1, 4);
+         int var7 = L();
+         L(alu("inc", var7));
+         pc(36865, 1, 6);
+         DE(inc16(DE()));
+         pc(36866, 2, 8);
+         int var8 = C();
+         bit(0, var8);
+         pc(36868, 1, 7);
+         A(mem(DE(), 36868));
+         pc(36869, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
          } else {
-            this.pc('\u9007', 1, 7);
-            int var23 = this.HL();
-            int var24 = this.mem(var23, '\u9007');
-            int var25 = this.A();
-            int var26 = this.alu("and", var25, var24);
-            this.A(var26);
-            this.pc('\u9008', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
+            pc(36871, 1, 7);
+            int var9 = mem(HL(), 36871);
+            int var10 = A();
+            A(alu("and", var10, var9));
+            pc(36872, 1, 5);
+            if(flag(64, true)) {
+               tstates(6);
                return;
             }
 
-            this.pc('\u9009', 1, 7);
-            int var27 = this.DE();
-            int var28 = this.mem(var27, '\u9009');
-            this.A(var28);
-            this.pc('\u900a', 1, 7);
-            int var29 = this.HL();
-            int var30 = this.mem(var29, '\u900a');
-            int var31 = this.A();
-            int var32 = this.alu("or", var31, var30);
-            this.A(var32);
+            pc(36873, 1, 7);
+            A(mem(DE(), 36873));
+            pc(36874, 1, 7);
+            int var11 = mem(HL(), 36874);
+            int var12 = A();
+            A(alu("or", var12, var11));
          }
 
-         this.pc('\u900b', 1, 7);
-         int var33 = this.A();
-         int var34 = this.HL();
-         this.wMem(var34, var33, '\u900b');
-         this.pc('\u900c', 1, 4);
-         int var35 = this.L();
-         int var36 = this.alu("dec", var35);
-         this.L(var36);
-         this.pc('\u900d', 1, 4);
-         int var37 = this.H();
-         int var38 = this.alu("inc", var37);
-         this.H(var38);
-         this.pc('\u900e', 1, 6);
-         int var39 = this.DE();
-         int var40 = this.inc16(var39);
-         this.DE(var40);
-         this.pc('\u900f', 1, 4);
-         int var41 = this.H();
-         this.A(var41);
-         this.pc('\u9010', 1, 7);
-         int var42 = this.A();
-         int var43 = this.alu("and", var42, 7);
-         this.A(var43);
-         this.pc('\u9012', 1, 7);
-         if(this.flag(64, true)) {
-            this.tstates(5);
+         pc(36875, 1, 7);
+         int var13 = A();
+         wMem(HL(), var13, 36875);
+         pc(36876, 1, 4);
+         int var14 = L();
+         L(alu("dec", var14));
+         pc(36877, 1, 4);
+         int var15 = H();
+         H(alu("inc", var15));
+         pc(36878, 1, 6);
+         DE(inc16(DE()));
+         pc(36879, 1, 4);
+         A(H());
+         pc(36880, 1, 7);
+         int var16 = A();
+         A(alu("and", var16, 7));
+         pc(36882, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
          } else {
-            this.pc('\u9014', 1, 4);
-            int var44 = this.H();
-            this.A(var44);
-            this.pc('\u9015', 1, 7);
-            int var45 = this.A();
-            int var46 = this.alu("sub", var45, 8);
-            this.A(var46);
-            this.pc('\u9017', 1, 4);
-            int var47 = this.A();
-            this.H(var47);
-            this.pc('\u9018', 1, 4);
-            int var48 = this.L();
-            this.A(var48);
-            this.pc('\u9019', 1, 7);
-            int var49 = this.A();
-            int var50 = this.alu("add", var49, 32);
-            this.A(var50);
-            this.pc('\u901b', 1, 4);
-            int var51 = this.A();
-            this.L(var51);
-            this.pc('\u901c', 1, 7);
-            int var52 = this.A();
-            int var53 = this.alu("and", var52, 224);
-            this.A(var53);
-            this.pc('\u901e', 1, 7);
-            if(this.flag(64, true)) {
-               this.tstates(5);
+            pc(36884, 1, 4);
+            A(H());
+            pc(36885, 1, 7);
+            int var17 = A();
+            A(alu("sub", var17, 8));
+            pc(36887, 1, 4);
+            H(A());
+            pc(36888, 1, 4);
+            A(L());
+            pc(36889, 1, 7);
+            int var18 = A();
+            A(alu("add", var18, 32));
+            pc(36891, 1, 4);
+            L(A());
+            pc(36892, 1, 7);
+            int var19 = A();
+            A(alu("and", var19, 224));
+            pc(36894, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
             } else {
-               this.pc('\u9020', 1, 4);
-               int var54 = this.H();
-               this.A(var54);
-               this.pc('\u9021', 1, 7);
-               int var55 = this.A();
-               int var56 = this.alu("add", var55, 8);
-               this.A(var56);
-               this.pc('\u9023', 1, 4);
-               int var57 = this.A();
-               this.H(var57);
+               pc(36896, 1, 4);
+               A(H());
+               pc(36897, 1, 7);
+               int var20 = A();
+               A(alu("add", var20, 8));
+               pc(36899, 1, 4);
+               H(A());
             }
          }
 
-         this.pc('\u9024', 1, 8);
-         int var58 = this.B() - 1 & 255;
-         this.B(var58);
-         if(this.B() == 0) {
-            this.pc('\u9026', 1, 4);
-            int var59 = this.A();
-            int var60 = this.A();
-            int var61 = this.alu("xor", var60, var59);
-            this.A(var61);
-            this.pc('\u9027', 1, 10);
-            int var62 = this.pop();
-            this.unwind(var62);
+         pc(36900, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            pc(36902, 1, 4);
+            int var21 = A();
+            int var22 = A();
+            A(alu("xor", var22, var21));
+            pc(36903, 1, 10);
+            unwind(pop());
             return;
          }
 
-         this.tstates(5);
+         tstates(5);
       }
    }
 
    public void $90FE() {
       while(true) {
-         this.pc('\u90fe', 1, 7);
-         int var1 = this.HL();
-         int var2 = this.mem(var1, '\u90fe');
-         this.A(var2);
-         this.pc('\u90ff', 1, 7);
-         int var3 = this.A();
-         this.alu("cp", var3, 57);
-         this.pc('\u9101', 1, 7);
-         if(!this.flag(64, false)) {
-            this.pc('\u9103', 1, 11);
-            int var4 = this.HL();
-            int var5 = this.mem(var4, '\u9103');
-            int var6 = this.alu("inc", var5);
-            int var7 = this.HL();
-            this.wMem(var7, var6, '\u9103');
-            this.pc('\u9104', 1, 10);
+         pc(37118, 1, 7);
+         A(mem(HL(), 37118));
+         pc(37119, 1, 7);
+         int var1 = A();
+         alu("cp", var1, 57);
+         pc(37121, 1, 7);
+         if(!flag(64, false)) {
+            pc(37123, 1, 11);
+            int var2 = mem(HL(), 37123);
+            int var3 = alu("inc", var2);
+            wMem(HL(), var3, 37123);
+            pc(37124, 1, 10);
             return;
          }
 
-         this.tstates(5);
-         this.pc('\u90ea', 1, 10);
-         int var8 = this.HL();
-         this.wMem(var8, 48, '\u90ea');
-         this.pc('\u90ec', 1, 6);
-         int var9 = this.HL();
-         int var10 = this.dec16(var9);
-         this.HL(var10);
-         this.pc('\u90ed', 1, 4);
-         int var11 = this.L();
-         this.A(var11);
-         this.pc('\u90ee', 1, 7);
-         int var12 = this.A();
-         this.alu("cp", var12, 42);
-         this.pc('\u90f0', 1, 7);
-         if(this.flag(64, true)) {
-            this.tstates(5);
+         tstates(5);
+         pc(37098, 1, 10);
+         wMem(HL(), 48, 37098);
+         pc(37100, 1, 6);
+         HL(dec16(HL()));
+         pc(37101, 1, 4);
+         A(L());
+         pc(37102, 1, 7);
+         int var4 = A();
+         alu("cp", var4, 42);
+         pc(37104, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
          } else {
-            this.pc('\u90f2', 1, 7);
-            this.A(8);
-            this.pc('\u90f4', 1, 13);
-            int var13 = this.A();
-            this.wMem('\u8458', var13, '\u90f4');
-            this.pc('\u90f7', 1, 13);
-            int var14 = this.mem('\u8457', '\u90f7');
-            this.A(var14);
-            this.pc('\u90fa', 1, 4);
-            int var15 = this.A();
-            int var16 = this.alu("inc", var15);
-            this.A(var16);
-            this.pc('\u90fb', 1, 13);
-            int var17 = this.A();
-            this.wMem('\u8457', var17, '\u90fb');
+            pc(37106, 1, 7);
+            A(8);
+            pc(37108, 1, 13);
+            int var5 = A();
+            wMem(33880, var5, 37108);
+            pc(37111, 1, 13);
+            A(mem(33879, 37111));
+            pc(37114, 1, 4);
+            int var6 = A();
+            A(alu("inc", var6));
+            pc(37115, 1, 13);
+            int var7 = A();
+            wMem(33879, var7, 37115);
          }
       }
    }
 
    public void $9105() {
-      this.pc('\u9105', 1, 16);
-      int var1 = this.mem16('\u8070', '\u9105');
-      this.HL(var1);
-      this.pc('\u9108', 1, 4);
-      int var2 = this.L();
-      this.E(var2);
-      this.pc('\u9109', 1, 4);
-      int var3 = this.H();
-      this.D(var3);
-      this.pc('\u910a', 1, 13);
-      int var4 = this.mem('\u8072', '\u910a');
-      this.A(var4);
-      this.pc('\u910d', 1, 4);
-      int var5 = this.A();
-      this.B(var5);
-      this.pc('\u910e', 1, 13);
-      int var6 = this.mem('\u806f', '\u910e');
-      this.A(var6);
-      this.pc('\u9111', 1, 4);
-      int var7 = this.A();
-      int var8 = this.A();
-      int var9 = this.alu("or", var8, var7);
-      this.A(var9);
-      this.pc('\u9112', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
-         this.pc('\u9127', 1, 7);
-         int var35 = this.HL();
-         int var36 = this.mem(var35, '\u9127');
-         this.A(var36);
-         this.pc('\u9128', 2, 8);
-         int var37 = this.A();
-         int var38 = this.alu("rrc", var37);
-         this.A(var38);
-         this.pc('\u912a', 2, 8);
-         int var39 = this.A();
-         int var40 = this.alu("rrc", var39);
-         this.A(var40);
-         this.pc('\u912c', 1, 4);
-         int var41 = this.H();
-         int var42 = this.alu("inc", var41);
-         this.H(var42);
-         this.pc('\u912d', 1, 4);
-         int var43 = this.H();
-         int var44 = this.alu("inc", var43);
-         this.H(var44);
-         this.pc('\u912e', 1, 7);
-         int var45 = this.HL();
-         int var46 = this.mem(var45, '\u912e');
-         this.C(var46);
-         this.pc('\u912f', 2, 8);
-         int var47 = this.C();
-         int var48 = this.alu("rlc", var47);
-         this.C(var48);
-         this.pc('\u9131', 2, 8);
-         int var49 = this.C();
-         int var50 = this.alu("rlc", var49);
-         this.C(var50);
-         this.pc('\u9133', 1, 12);
+      pc(37125, 1, 16);
+      HL(mem16(32880, 37125));
+      pc(37128, 1, 4);
+      E(L());
+      pc(37129, 1, 4);
+      D(H());
+      pc(37130, 1, 13);
+      A(mem(32882, 37130));
+      pc(37133, 1, 4);
+      B(A());
+      pc(37134, 1, 13);
+      A(mem(32879, 37134));
+      pc(37137, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("or", var2, var1));
+      pc(37138, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
+         pc(37159, 1, 7);
+         A(mem(HL(), 37159));
+         pc(37160, 2, 8);
+         int var13 = A();
+         A(alu("rrc", var13));
+         pc(37162, 2, 8);
+         int var14 = A();
+         A(alu("rrc", var14));
+         pc(37164, 1, 4);
+         int var15 = H();
+         H(alu("inc", var15));
+         pc(37165, 1, 4);
+         int var16 = H();
+         H(alu("inc", var16));
+         pc(37166, 1, 7);
+         C(mem(HL(), 37166));
+         pc(37167, 2, 8);
+         int var17 = C();
+         C(alu("rlc", var17));
+         pc(37169, 2, 8);
+         int var18 = C();
+         C(alu("rlc", var18));
+         pc(37171, 1, 12);
       } else {
-         this.pc('\u9114', 1, 7);
-         int var10 = this.HL();
-         int var11 = this.mem(var10, '\u9114');
-         this.A(var11);
-         this.pc('\u9115', 2, 8);
-         int var12 = this.A();
-         int var13 = this.alu("rlc", var12);
-         this.A(var13);
-         this.pc('\u9117', 2, 8);
-         int var14 = this.A();
-         int var15 = this.alu("rlc", var14);
-         this.A(var15);
-         this.pc('\u9119', 1, 4);
-         int var16 = this.H();
-         int var17 = this.alu("inc", var16);
-         this.H(var17);
-         this.pc('\u911a', 1, 4);
-         int var18 = this.H();
-         int var19 = this.alu("inc", var18);
-         this.H(var19);
-         this.pc('\u911b', 1, 7);
-         int var20 = this.HL();
-         int var21 = this.mem(var20, '\u911b');
-         this.C(var21);
-         this.pc('\u911c', 2, 8);
-         int var22 = this.C();
-         int var23 = this.alu("rrc", var22);
-         this.C(var23);
-         this.pc('\u911e', 2, 8);
-         int var24 = this.C();
-         int var25 = this.alu("rrc", var24);
-         this.C(var25);
+         pc(37140, 1, 7);
+         A(mem(HL(), 37140));
+         pc(37141, 2, 8);
+         int var3 = A();
+         A(alu("rlc", var3));
+         pc(37143, 2, 8);
+         int var4 = A();
+         A(alu("rlc", var4));
+         pc(37145, 1, 4);
+         int var5 = H();
+         H(alu("inc", var5));
+         pc(37146, 1, 4);
+         int var6 = H();
+         H(alu("inc", var6));
+         pc(37147, 1, 7);
+         C(mem(HL(), 37147));
+         pc(37148, 2, 8);
+         int var7 = C();
+         C(alu("rrc", var7));
+         pc(37150, 2, 8);
+         int var8 = C();
+         C(alu("rrc", var8));
       }
 
       while(true) {
-         this.pc('\u9120', 1, 7);
-         int var26 = this.A();
-         int var27 = this.DE();
-         this.wMem(var27, var26, '\u9120');
-         this.pc('\u9121', 1, 7);
-         int var28 = this.C();
-         int var29 = this.HL();
-         this.wMem(var29, var28, '\u9121');
-         this.pc('\u9122', 1, 4);
-         int var30 = this.L();
-         int var31 = this.alu("inc", var30);
-         this.L(var31);
-         this.pc('\u9123', 1, 4);
-         int var32 = this.E();
-         int var33 = this.alu("inc", var32);
-         this.E(var33);
-         this.pc('\u9124', 1, 8);
-         int var34 = this.B() - 1 & 255;
-         this.B(var34);
-         if(this.B() == 0) {
-            this.pc('\u9126', 1, 10);
+         pc(37152, 1, 7);
+         int var9 = A();
+         wMem(DE(), var9, 37152);
+         pc(37153, 1, 7);
+         int var10 = C();
+         wMem(HL(), var10, 37153);
+         pc(37154, 1, 4);
+         int var11 = L();
+         L(alu("inc", var11));
+         pc(37155, 1, 4);
+         int var12 = E();
+         E(alu("inc", var12));
+         pc(37156, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            pc(37158, 1, 10);
             return;
          }
 
-         this.tstates(5);
+         tstates(5);
       }
    }
 
    public void $9135() {
-      int[] var6;
-      do {
-         label117: {
-            if(this.isNextPC('\u9209')) {
-               this.setNextAddress('\u9209');
-            } else if(!this.isNextPC('\u91da')) {
-               label121: {
-                  this.pc('\u9135', 1, 10);
-                  this.HL(23558);
-                  this.pc('\u9138', 1, 17);
-                  this.$921B();
-                  this.pc('\u913b', 1, 13);
-                  int var21 = this.mem('\u80db', '\u913b');
-                  this.A(var21);
-                  this.pc('\u913e', 1, 7);
-                  int var22 = this.A();
-                  this.alu("cp", var22, 2);
-                  this.pc('\u9140', 1, 5);
-                  if(this.flag(64, false)) {
-                     this.tstates(6);
-                     int var120 = this.pop();
-                     this.unwind(var120);
-                     break label117;
+      int var1 = SP();
+      pc(37173, 1, 10);
+      HL(23558);
+      pc(37176, 1, 17);
+      push(37179);
+      int var3 = SP();
+      $921B();
+      if(!returned(var3)) {
+         pc(37179, 1, 13);
+         A(mem(32987, 37179));
+         pc(37182, 1, 7);
+         int var4 = A();
+         alu("cp", var4, 2);
+         pc(37184, 1, 5);
+         int var2;
+         if(flag(64, false)) {
+            tstates(6);
+            unwind(pop());
+            var2 = var1;
+         } else {
+            label134: {
+               pc(37185, 1, 13);
+               A(mem(29958, 37185));
+               pc(37188, 1, 7);
+               int var5 = A();
+               alu("cp", var5, 16);
+               pc(37190, 1, 10);
+               if(!flag(64, false)) {
+                  pc(37193, 1, 13);
+                  A(mem(24433, 37193));
+                  pc(37196, 1, 4);
+                  int var11 = A();
+                  int var12 = A();
+                  A(alu("or", var12, var11));
+                  pc(37197, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                  } else {
+                     pc(37199, 1, 10);
+                     HL(32625);
+
+                     while(true) {
+                        pc(37202, 1, 7);
+                        A(mem(HL(), 37202));
+                        pc(37203, 1, 4);
+                        int var13 = A();
+                        int var14 = A();
+                        A(alu("or", var14, var13));
+                        pc(37204, 1, 7);
+                        if(flag(64, true)) {
+                           tstates(5);
+                           pc(37228, 1, 10);
+                           wMem(HL(), 0, 37228);
+                           pc(37230, 1, 7);
+                           L(145);
+                           pc(37232, 1, 4);
+                           A(H());
+                           pc(37233, 1, 7);
+                           int var47 = A();
+                           A(alu("xor", var47, 7));
+                           pc(37235, 1, 4);
+                           H(A());
+                           pc(37236, 1, 10);
+                           wMem(HL(), 0, 37236);
+                           break;
+                        }
+
+                        pc(37206, 1, 4);
+                        int var15 = H();
+                        H(alu("dec", var15));
+                        pc(37207, 1, 4);
+                        A(H());
+                        pc(37208, 1, 7);
+                        int var16 = A();
+                        alu("cp", var16, 119);
+                        pc(37210, 1, 7);
+                        if(!flag(64, true)) {
+                           pc(37212, 1, 13);
+                           A(mem(32800, 37212));
+                           pc(37215, 1, 13);
+                           int var17 = A();
+                           wMem(24433, var17, 37215);
+                           pc(37218, 1, 13);
+                           int var18 = A();
+                           wMem(24465, var18, 37218);
+                           pc(37221, 1, 7);
+                           A(114);
+                           pc(37223, 1, 13);
+                           int var19 = A();
+                           wMem(32971, var19, 37223);
+                           pc(37226, 1, 12);
+                           break;
+                        }
+
+                        tstates(5);
+                     }
                   }
 
-                  this.pc('\u9141', 1, 13);
-                  int var23 = this.mem(29958, '\u9141');
-                  this.A(var23);
-                  this.pc('\u9144', 1, 7);
-                  int var24 = this.A();
-                  this.alu("cp", var24, 16);
-                  this.pc('\u9146', 1, 10);
-                  if(!this.flag(64, false)) {
-                     this.pc('\u9149', 1, 13);
-                     int var33 = this.mem(24433, '\u9149');
-                     this.A(var33);
-                     this.pc('\u914c', 1, 4);
-                     int var34 = this.A();
-                     int var35 = this.A();
-                     int var36 = this.alu("or", var35, var34);
-                     this.A(var36);
-                     this.pc('\u914d', 1, 7);
-                     if(this.flag(64, false)) {
-                        this.tstates(5);
-                     } else {
-                        this.pc('\u914f', 1, 10);
-                        this.HL(32625);
+                  pc(37238, 1, 10);
+                  HL(23570);
+                  pc(37241, 1, 17);
+                  push(37244);
+                  int var20 = SP();
+                  $921B();
+                  if(returned(var20)) {
+                     return;
+                  }
 
-                        while(true) {
-                           this.pc('\u9152', 1, 7);
-                           int var37 = this.HL();
-                           int var38 = this.mem(var37, '\u9152');
-                           this.A(var38);
-                           this.pc('\u9153', 1, 4);
-                           int var39 = this.A();
-                           int var40 = this.A();
-                           int var41 = this.alu("or", var40, var39);
-                           this.A(var41);
-                           this.pc('\u9154', 1, 7);
-                           if(this.flag(64, true)) {
-                              this.tstates(5);
-                              this.pc('\u916c', 1, 10);
-                              int var114 = this.HL();
-                              this.wMem(var114, 0, '\u916c');
-                              this.pc('\u916e', 1, 7);
-                              this.L(145);
-                              this.pc('\u9170', 1, 4);
-                              int var115 = this.H();
-                              this.A(var115);
-                              this.pc('\u9171', 1, 7);
-                              int var116 = this.A();
-                              int var117 = this.alu("xor", var116, 7);
-                              this.A(var117);
-                              this.pc('\u9173', 1, 4);
-                              int var118 = this.A();
-                              this.H(var118);
-                              this.pc('\u9174', 1, 10);
-                              int var119 = this.HL();
-                              this.wMem(var119, 0, '\u9174');
-                              break;
-                           }
+                  pc(37244, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                  } else {
+                     pc(37246, 1, 4);
+                     int var21 = A();
+                     int var22 = A();
+                     A(alu("xor", var22, var21));
+                     pc(37247, 1, 13);
+                     int var23 = A();
+                     wMem(32988, var23, 37247);
+                     pc(37250, 1, 4);
+                     int var24 = A();
+                     A(alu("inc", var24));
+                     pc(37251, 1, 13);
+                     int var25 = A();
+                     wMem(32987, var25, 37251);
+                     pc(37254, 1, 13);
+                     A(mem(32800, 37254));
+                     pc(37257, 1, 13);
+                     int var26 = A();
+                     wMem(24143, var26, 37257);
+                     pc(37260, 1, 13);
+                     int var27 = A();
+                     wMem(24144, var27, 37260);
+                     pc(37263, 1, 10);
+                     HL(28751);
+                     pc(37266, 1, 7);
+                     B(8);
 
-                           this.pc('\u9156', 1, 4);
-                           int var42 = this.H();
-                           int var43 = this.alu("dec", var42);
-                           this.H(var43);
-                           this.pc('\u9157', 1, 4);
-                           int var44 = this.H();
-                           this.A(var44);
-                           this.pc('\u9158', 1, 7);
-                           int var45 = this.A();
-                           this.alu("cp", var45, 119);
-                           this.pc('\u915a', 1, 7);
-                           if(!this.flag(64, true)) {
-                              this.pc('\u915c', 1, 13);
-                              int var46 = this.mem('\u8020', '\u915c');
-                              this.A(var46);
-                              this.pc('\u915f', 1, 13);
-                              int var47 = this.A();
-                              this.wMem(24433, var47, '\u915f');
-                              this.pc('\u9162', 1, 13);
-                              int var48 = this.A();
-                              this.wMem(24465, var48, '\u9162');
-                              this.pc('\u9165', 1, 7);
-                              this.A(114);
-                              this.pc('\u9167', 1, 13);
-                              int var49 = this.A();
-                              this.wMem('\u80cb', var49, '\u9167');
-                              this.pc('\u916a', 1, 12);
-                              break;
-                           }
-
-                           this.tstates(5);
+                     while(true) {
+                        pc(37268, 1, 10);
+                        wMem(HL(), 0, 37268);
+                        pc(37270, 1, 4);
+                        int var28 = L();
+                        L(alu("inc", var28));
+                        pc(37271, 1, 10);
+                        wMem(HL(), 0, 37271);
+                        pc(37273, 1, 4);
+                        int var29 = L();
+                        L(alu("dec", var29));
+                        pc(37274, 1, 4);
+                        int var30 = H();
+                        H(alu("inc", var30));
+                        pc(37275, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           break;
                         }
+
+                        tstates(5);
                      }
+                  }
 
-                     this.pc('\u9176', 1, 10);
-                     this.HL(23570);
-                     this.pc('\u9179', 1, 17);
-                     this.$921B();
-                     this.pc('\u917c', 1, 7);
-                     if(this.flag(64, true)) {
-                        this.tstates(5);
+                  pc(37277, 1, 13);
+                  A(mem(32987, 37277));
+                  pc(37280, 1, 4);
+                  int var31 = A();
+                  int var32 = A();
+                  A(alu("or", var32, var31));
+                  pc(37281, 1, 7);
+                  if(!flag(64, false)) {
+                     pc(37283, 1, 13);
+                     A(mem(32988, 37283));
+                     pc(37286, 1, 7);
+                     int var33 = A();
+                     alu("cp", var33, 100);
+                     pc(37288, 1, 7);
+                     if(flag(64, false)) {
+                        tstates(5);
+                        pc(37363, 1, 7);
+                        A(2);
+                        pc(37365, 1, 13);
+                        int var46 = A();
+                        wMem(32987, var46, 37365);
+                        pc(37368, 1, 10);
+                        unwind(pop());
+                        var2 = var1;
+                        break label134;
                      } else {
-                        this.pc('\u917e', 1, 4);
-                        int var50 = this.A();
-                        int var51 = this.A();
-                        int var52 = this.alu("xor", var51, var50);
-                        this.A(var52);
-                        this.pc('\u917f', 1, 13);
-                        int var53 = this.A();
-                        this.wMem('\u80dc', var53, '\u917f');
-                        this.pc('\u9182', 1, 4);
-                        int var54 = this.A();
-                        int var55 = this.alu("inc", var54);
-                        this.A(var55);
-                        this.pc('\u9183', 1, 13);
-                        int var56 = this.A();
-                        this.wMem('\u80db', var56, '\u9183');
-                        this.pc('\u9186', 1, 13);
-                        int var57 = this.mem('\u8020', '\u9186');
-                        this.A(var57);
-                        this.pc('\u9189', 1, 13);
-                        int var58 = this.A();
-                        this.wMem(24143, var58, '\u9189');
-                        this.pc('\u918c', 1, 13);
-                        int var59 = this.A();
-                        this.wMem(24144, var59, '\u918c');
-                        this.pc('\u918f', 1, 10);
-                        this.HL(28751);
-                        this.pc('\u9192', 1, 7);
-                        this.B(8);
+                        pc(37290, 1, 7);
+                        int var34 = A();
+                        A(alu("add", var34, 4));
+                        pc(37292, 1, 13);
+                        int var35 = A();
+                        wMem(32988, var35, 37292);
+                        pc(37295, 1, 4);
+                        C(A());
+                        pc(37296, 1, 7);
+                        D(16);
+                        pc(37298, 1, 13);
+                        A(mem(32883, 37298));
 
                         while(true) {
-                           this.pc('\u9194', 1, 10);
-                           int var60 = this.HL();
-                           this.wMem(var60, 0, '\u9194');
-                           this.pc('\u9196', 1, 4);
-                           int var61 = this.L();
-                           int var62 = this.alu("inc", var61);
-                           this.L(var62);
-                           this.pc('\u9197', 1, 10);
-                           int var63 = this.HL();
-                           this.wMem(var63, 0, '\u9197');
-                           this.pc('\u9199', 1, 4);
-                           int var64 = this.L();
-                           int var65 = this.alu("dec", var64);
-                           this.L(var65);
-                           this.pc('\u919a', 1, 4);
-                           int var66 = this.H();
-                           int var67 = this.alu("inc", var66);
-                           this.H(var67);
-                           this.pc('\u919b', 1, 8);
-                           int var68 = this.B() - 1 & 255;
-                           this.B(var68);
-                           if(this.B() == 0) {
-                              break;
-                           }
-
-                           this.tstates(5);
-                        }
-                     }
-
-                     this.pc('\u919d', 1, 13);
-                     int var69 = this.mem('\u80db', '\u919d');
-                     this.A(var69);
-                     this.pc('\u91a0', 1, 4);
-                     int var70 = this.A();
-                     int var71 = this.A();
-                     int var72 = this.alu("or", var71, var70);
-                     this.A(var72);
-                     this.pc('\u91a1', 1, 7);
-                     if(!this.flag(64, false)) {
-                        this.pc('\u91a3', 1, 13);
-                        int var73 = this.mem('\u80dc', '\u91a3');
-                        this.A(var73);
-                        this.pc('\u91a6', 1, 7);
-                        int var74 = this.A();
-                        this.alu("cp", var74, 100);
-                        this.pc('\u91a8', 1, 7);
-                        if(this.flag(64, false)) {
-                           this.tstates(5);
-                           this.pc('\u91f3', 1, 7);
-                           this.A(2);
-                           this.pc('\u91f5', 1, 13);
-                           int var112 = this.A();
-                           this.wMem('\u80db', var112, '\u91f5');
-                           this.pc('\u91f8', 1, 10);
-                           int var113 = this.pop();
-                           this.unwind(var113);
-                           break label117;
-                        }
-
-                        this.pc('\u91aa', 1, 7);
-                        int var75 = this.A();
-                        int var76 = this.alu("add", var75, 4);
-                        this.A(var76);
-                        this.pc('\u91ac', 1, 13);
-                        int var77 = this.A();
-                        this.wMem('\u80dc', var77, '\u91ac');
-                        this.pc('\u91af', 1, 4);
-                        int var78 = this.A();
-                        this.C(var78);
-                        this.pc('\u91b0', 1, 7);
-                        this.D(16);
-                        this.pc('\u91b2', 1, 13);
-                        int var79 = this.mem('\u8073', '\u91b2');
-                        this.A(var79);
-
-                        while(true) {
-                           this.pc('\u91b5', 1, 11);
-                           int var80 = this.A() << 8 | 254;
-                           int var81 = this.A();
-                           this.out(var80, var81);
-                           this.pc('\u91b7', 1, 7);
-                           int var82 = this.A();
-                           int var83 = this.alu("xor", var82, 24);
-                           this.A(var83);
-                           this.pc('\u91b9', 1, 4);
-                           int var84 = this.C();
-                           this.B(var84);
+                           pc(37301, 1, 11);
+                           int var36 = A() << 8 | 254;
+                           int var37 = A();
+                           out(var36, var37);
+                           pc(37303, 1, 7);
+                           int var38 = A();
+                           A(alu("xor", var38, 24));
+                           pc(37305, 1, 4);
+                           B(C());
 
                            while(true) {
-                              this.pc('\u91ba', 1, 8);
-                              int var85 = this.B() - 1 & 255;
-                              this.B(var85);
-                              if(this.B() == 0) {
-                                 this.pc('\u91bc', 1, 4);
-                                 int var86 = this.D();
-                                 int var87 = this.alu("dec", var86);
-                                 this.D(var87);
-                                 this.pc('\u91bd', 1, 7);
-                                 if(!this.flag(64, true)) {
-                                    this.pc('\u91bf', 1, 4);
-                                    int var88 = this.C();
-                                    this.A(var88);
-                                    this.pc('\u91c0', 1, 4);
-                                    int var89 = this.A();
-                                    int var90 = this.alu("rlca", var89);
-                                    this.A(var90);
-                                    this.pc('\u91c1', 1, 4);
-                                    int var91 = this.A();
-                                    this.E(var91);
-                                    this.pc('\u91c2', 1, 7);
-                                    this.D(131);
-                                    this.pc('\u91c4', 1, 7);
-                                    int var92 = this.DE();
-                                    int var93 = this.mem(var92, '\u91c4');
-                                    this.A(var93);
-                                    this.pc('\u91c5', 1, 7);
-                                    int var94 = this.A();
-                                    int var95 = this.alu("or", var94, 15);
-                                    this.A(var95);
-                                    this.pc('\u91c7', 1, 4);
-                                    int var96 = this.A();
-                                    this.L(var96);
-                                    this.pc('\u91c8', 1, 6);
-                                    int var97 = this.DE();
-                                    int var98 = this.inc16(var97);
-                                    this.DE(var98);
-                                    this.pc('\u91c9', 1, 7);
-                                    int var99 = this.DE();
-                                    int var100 = this.mem(var99, '\u91c9');
-                                    this.A(var100);
-                                    this.pc('\u91ca', 1, 4);
-                                    int var101 = this.A();
-                                    this.H(var101);
-                                    this.pc('\u91cb', 1, 7);
-                                    this.D(129);
-                                    this.pc('\u91cd', 1, 13);
-                                    int var102 = this.mem('\u80bd', '\u91cd');
-                                    this.A(var102);
-                                    this.pc('\u91d0', 1, 7);
-                                    int var103 = this.A();
-                                    int var104 = this.alu("and", var103, 32);
-                                    this.A(var104);
-                                    this.pc('\u91d2', 1, 7);
-                                    int var105 = this.A();
-                                    int var106 = this.alu("or", var105, 64);
-                                    this.A(var106);
-                                    this.pc('\u91d4', 1, 4);
-                                    int var107 = this.A();
-                                    this.E(var107);
-                                    this.pc('\u91d5', 1, 7);
-                                    this.C(0);
-                                    this.pc('\u91d7', 1, 17);
-                                    this.push('\u91da');
-                                    int var108 = this.SP();
-                                    this.$8FF4();
-                                    if(this.unwinding()) {
-                                       int[] var111 = new int[]{'\u91da'};
-                                       if(this.ownAddress(var111) == -1) {
-                                          break label117;
+                              pc(37306, 1, 8);
+                              B(B() - 1 & 255);
+                              if(B() == 0) {
+                                 pc(37308, 1, 4);
+                                 int var39 = D();
+                                 D(alu("dec", var39));
+                                 pc(37309, 1, 7);
+                                 if(!flag(64, true)) {
+                                    pc(37311, 1, 4);
+                                    A(C());
+                                    pc(37312, 1, 4);
+                                    int var40 = A();
+                                    A(alu("rlca", var40));
+                                    pc(37313, 1, 4);
+                                    E(A());
+                                    pc(37314, 1, 7);
+                                    D(131);
+                                    pc(37316, 1, 7);
+                                    A(mem(DE(), 37316));
+                                    pc(37317, 1, 7);
+                                    int var41 = A();
+                                    A(alu("or", var41, 15));
+                                    pc(37319, 1, 4);
+                                    L(A());
+                                    pc(37320, 1, 6);
+                                    DE(inc16(DE()));
+                                    pc(37321, 1, 7);
+                                    A(mem(DE(), 37321));
+                                    pc(37322, 1, 4);
+                                    H(A());
+                                    pc(37323, 1, 7);
+                                    D(129);
+                                    pc(37325, 1, 13);
+                                    A(mem(32957, 37325));
+                                    pc(37328, 1, 7);
+                                    int var42 = A();
+                                    A(alu("and", var42, 32));
+                                    pc(37330, 1, 7);
+                                    int var43 = A();
+                                    A(alu("or", var43, 64));
+                                    pc(37332, 1, 4);
+                                    E(A());
+                                    pc(37333, 1, 7);
+                                    C(0);
+                                    pc(37335, 1, 17);
+                                    push(37338);
+                                    int var44 = SP();
+                                    $8FF4();
+                                    if(unwinding()) {
+                                       var2 = var44 + 2;
+                                       int[] var45 = new int[]{37338};
+                                       if(ownAddress(var1, var2, var45) == -1) {
+                                          break label134;
                                        }
-                                    } else {
-                                       int var109 = this.SP();
-                                       if(var109 == var108) {
-                                          this.pop();
-                                       } else {
-                                          int var110 = var108 + 2 & '\uffff';
-                                          if(var109 == var110) {
-                                             return;
-                                          }
-                                       }
+                                    } else if(returned(var44)) {
+                                       return;
                                     }
-                                    break label121;
+
+                                    $91DA();
+                                    if(!unwinding()) {
+                                       return;
+                                    }
+
+                                    var2 = var1;
+                                    break label134;
                                  }
 
-                                 this.tstates(5);
+                                 tstates(5);
                                  break;
                               }
 
-                              this.tstates(5);
+                              tstates(5);
                            }
                         }
                      }
-
-                     this.tstates(5);
                   }
 
-                  this.pc('\u91f9', 1, 13);
-                  int var25 = this.mem('\u80bd', '\u91f9');
-                  this.A(var25);
-                  this.pc('\u91fc', 1, 7);
-                  int var26 = this.A();
-                  int var27 = this.alu("and", var26, 32);
-                  this.A(var27);
-                  this.pc('\u91fe', 1, 4);
-                  int var28 = this.A();
-                  this.E(var28);
-                  this.pc('\u91ff', 1, 7);
-                  this.D(129);
-                  this.pc('\u9201', 1, 10);
-                  this.HL(24591);
-                  this.pc('\u9204', 1, 7);
-                  this.C(1);
-                  this.pc('\u9206', 1, 17);
-                  this.push('\u9209');
-                  int var29 = this.SP();
-                  this.$8FF4();
-                  if(this.unwinding()) {
-                     int[] var32 = new int[]{'\u9209'};
-                     if(this.ownAddress(var32) == -1) {
-                        break label117;
-                     }
-                  } else {
-                     int var30 = this.SP();
-                     if(var30 == var29) {
-                        this.pop();
-                     } else {
-                        int var31 = var29 + 2 & '\uffff';
-                        if(var30 == var31) {
-                           return;
-                        }
-                     }
-                  }
-
-                  this.setNextAddress('\u9209');
+                  tstates(5);
                }
-            }
 
-            if(!this.isNextPC('\u9209')) {
-               this.pc('\u91da', 1, 10);
-               this.HL('\u842c');
-               this.pc('\u91dd', 1, 17);
-               this.$90FE();
-               this.pc('\u91e0', 1, 13);
-               int var7 = this.mem('\u80dc', '\u91e0');
-               this.A(var7);
-               this.pc('\u91e3', 1, 7);
-               int var8 = this.A();
-               int var9 = this.alu("and", var8, 120);
-               this.A(var9);
-               this.pc('\u91e5', 1, 4);
-               int var10 = this.A();
-               this.L(var10);
-               this.pc('\u91e6', 1, 7);
-               this.H(23);
-               this.pc('\u91e8', 1, 11);
-               int var11 = this.HL();
-               int var12 = this.HL();
-               int var13 = this.alu("add16", var12, var11);
-               this.HL(var13);
-               this.pc('\u91e9', 1, 11);
-               int var14 = this.HL();
-               int var15 = this.HL();
-               int var16 = this.alu("add16", var15, var14);
-               this.HL(var16);
-               this.pc('\u91ea', 1, 4);
-               int var17 = this.L();
-               this.A(var17);
-               this.pc('\u91eb', 1, 7);
-               int var18 = this.A();
-               int var19 = this.alu("or", var18, 15);
-               this.A(var19);
-               this.pc('\u91ed', 1, 4);
-               int var20 = this.A();
-               this.L(var20);
-               this.pc('\u91ee', 1, 7);
-               this.A(6);
-               this.pc('\u91f0', 1, 10);
-               this.$8E5F();
-               if(!this.unwinding()) {
+               pc(37369, 1, 13);
+               A(mem(32957, 37369));
+               pc(37372, 1, 7);
+               int var6 = A();
+               A(alu("and", var6, 32));
+               pc(37374, 1, 4);
+               E(A());
+               pc(37375, 1, 7);
+               D(129);
+               pc(37377, 1, 10);
+               HL(24591);
+               pc(37380, 1, 7);
+               C(1);
+               pc(37382, 1, 17);
+               push(37385);
+               int var7 = SP();
+               $8FF4();
+               if(unwinding()) {
+                  var2 = var7 + 2;
+                  int[] var10 = new int[]{37385};
+                  if(ownAddress(var1, var2, var10) == -1) {
+                     break label134;
+                  }
+               } else if(returned(var7)) {
                   return;
                }
-            } else {
-               this.pc('\u9209', 1, 10);
-               if(this.flag(64, true)) {
-                  this.pc('\u8d06', 1, 10);
-                  this.unwind('\u8d07', "HL");
-               } else {
-                  this.pc('\u920c', 1, 7);
-                  this.A(68);
-                  this.pc('\u920e', 1, 13);
-                  int var1 = this.A();
-                  this.wMem(23599, var1, '\u920e');
-                  this.pc('\u9211', 1, 13);
-                  int var2 = this.A();
-                  this.wMem(23600, var2, '\u9211');
-                  this.pc('\u9214', 1, 13);
-                  int var3 = this.A();
-                  this.wMem(23567, var3, '\u9214');
-                  this.pc('\u9217', 1, 13);
-                  int var4 = this.A();
-                  this.wMem(23568, var4, '\u9217');
-                  this.pc('\u921a', 1, 10);
-                  int var5 = this.pop();
-                  this.unwind(var5);
+
+               $9209();
+               if(!unwinding()) {
+                  return;
                }
+
+               var2 = var1;
             }
          }
 
-         var6 = new int[]{'\u91da', '\u9209'};
-      } while(this.isOwnAddress(var6));
+         while(true) {
+            while(true) {
+               int[] var8 = new int[]{37338, 37385};
+               int var9 = ownAddress(var1, var2, var8);
+               if(var9 != 37338) {
+                  if(var9 != 37385) {
+                     return;
+                  }
+
+                  $9209();
+                  if(!unwinding()) {
+                     return;
+                  }
+
+                  var2 = var1;
+               } else {
+                  $91DA();
+                  if(!unwinding()) {
+                     return;
+                  }
+
+                  var2 = var1;
+               }
+            }
+         }
+      }
+   }
+
+   public void $91DA() {
+      pc(37338, 1, 10);
+      HL(33836);
+      pc(37341, 1, 17);
+      push(37344);
+      int var1 = SP();
+      $90FE();
+      if(!returned(var1)) {
+         pc(37344, 1, 13);
+         A(mem(32988, 37344));
+         pc(37347, 1, 7);
+         int var2 = A();
+         A(alu("and", var2, 120));
+         pc(37349, 1, 4);
+         L(A());
+         pc(37350, 1, 7);
+         H(23);
+         pc(37352, 1, 11);
+         int var3 = HL();
+         int var4 = HL();
+         HL(alu("add16", var4, var3));
+         pc(37353, 1, 11);
+         int var5 = HL();
+         int var6 = HL();
+         HL(alu("add16", var6, var5));
+         pc(37354, 1, 4);
+         A(L());
+         pc(37355, 1, 7);
+         int var7 = A();
+         A(alu("or", var7, 15));
+         pc(37357, 1, 4);
+         L(A());
+         pc(37358, 1, 7);
+         A(6);
+         pc(37360, 1, 10);
+         $8E5F();
+         if(!unwinding()) {
+            ;
+         }
+      }
+   }
+
+   public void $9209() {
+      int var1 = SP();
+
+      int var2;
+      int[] var7;
+      do {
+         pc(37385, 1, 10);
+         if(flag(64, true)) {
+            pc(36102, 1, 10);
+            unwind(36103, "HL");
+            var2 = var1;
+         } else {
+            pc(37388, 1, 7);
+            A(68);
+            pc(37390, 1, 13);
+            int var3 = A();
+            wMem(23599, var3, 37390);
+            pc(37393, 1, 13);
+            int var4 = A();
+            wMem(23600, var4, 37393);
+            pc(37396, 1, 13);
+            int var5 = A();
+            wMem(23567, var5, 37396);
+            pc(37399, 1, 13);
+            int var6 = A();
+            wMem(23568, var6, 37399);
+            pc(37402, 1, 10);
+            unwind(pop());
+            var2 = var1;
+         }
+
+         var7 = new int[]{37385};
+      } while(ownAddress(var1, var2, var7) == 37385);
 
    }
 
    public void $921B() {
-      this.pc('\u921b', 1, 13);
-      int var1 = this.mem('\u806c', '\u921b');
-      this.A(var1);
-      this.pc('\u921e', 1, 4);
-      int var2 = this.A();
-      int var3 = this.alu("inc", var2);
-      this.A(var3);
-      this.pc('\u921f', 1, 7);
-      int var4 = this.A();
-      int var5 = this.alu("and", var4, 254);
-      this.A(var5);
-      this.pc('\u9221', 1, 4);
-      int var6 = this.L();
-      int var7 = this.A();
-      this.alu("cp", var7, var6);
-      this.pc('\u9222', 1, 5);
-      if(this.flag(64, true)) {
-         this.tstates(6);
+      pc(37403, 1, 13);
+      A(mem(32876, 37403));
+      pc(37406, 1, 4);
+      int var1 = A();
+      A(alu("inc", var1));
+      pc(37407, 1, 7);
+      int var2 = A();
+      A(alu("and", var2, 254));
+      pc(37409, 1, 4);
+      int var3 = L();
+      int var4 = A();
+      alu("cp", var4, var3);
+      pc(37410, 1, 5);
+      if(flag(64, true)) {
+         tstates(6);
       } else {
-         this.pc('\u9223', 1, 13);
-         int var8 = this.mem('\u806d', '\u9223');
-         this.A(var8);
-         this.pc('\u9226', 1, 4);
-         int var9 = this.H();
-         int var10 = this.A();
-         this.alu("cp", var10, var9);
-         this.pc('\u9227', 1, 5);
-         if(this.flag(64, true)) {
-            this.tstates(6);
+         pc(37411, 1, 13);
+         A(mem(32877, 37411));
+         pc(37414, 1, 4);
+         int var5 = H();
+         int var6 = A();
+         alu("cp", var6, var5);
+         pc(37415, 1, 5);
+         if(flag(64, true)) {
+            tstates(6);
          } else {
-            this.pc('\u9228', 1, 13);
-            int var11 = this.mem('\u8065', '\u9228');
-            this.A(var11);
-            this.pc('\u922b', 1, 7);
-            this.H(117);
-            this.pc('\u922d', 1, 7);
-            int var12 = this.HL();
-            int var13 = this.mem(var12, '\u922d');
-            int var14 = this.A();
-            this.alu("cp", var14, var13);
-            this.pc('\u922e', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
+            pc(37416, 1, 13);
+            A(mem(32869, 37416));
+            pc(37419, 1, 7);
+            H(117);
+            pc(37421, 1, 7);
+            int var7 = mem(HL(), 37421);
+            int var8 = A();
+            alu("cp", var8, var7);
+            pc(37422, 1, 5);
+            if(flag(64, true)) {
+               tstates(6);
             } else {
-               this.pc('\u922f', 1, 10);
-               int var15 = this.HL();
-               this.wMem(var15, 8, '\u922f');
-               this.pc('\u9231', 1, 4);
-               int var16 = this.H();
-               int var17 = this.alu("inc", var16);
-               this.H(var17);
-               this.pc('\u9232', 1, 10);
-               int var18 = this.HL();
-               this.wMem(var18, 6, '\u9232');
-               this.pc('\u9234', 1, 4);
-               int var19 = this.H();
-               int var20 = this.alu("inc", var19);
-               this.H(var20);
-               this.pc('\u9235', 1, 10);
-               int var21 = this.HL();
-               this.wMem(var21, 6, '\u9235');
-               this.pc('\u9237', 1, 4);
-               int var22 = this.A();
-               int var23 = this.A();
-               int var24 = this.alu("xor", var23, var22);
-               this.A(var24);
-               this.pc('\u9238', 1, 4);
-               int var25 = this.A();
-               int var26 = this.A();
-               int var27 = this.alu("or", var26, var25);
-               this.A(var27);
-               this.pc('\u9239', 1, 10);
+               pc(37423, 1, 10);
+               wMem(HL(), 8, 37423);
+               pc(37425, 1, 4);
+               int var9 = H();
+               H(alu("inc", var9));
+               pc(37426, 1, 10);
+               wMem(HL(), 6, 37426);
+               pc(37428, 1, 4);
+               int var10 = H();
+               H(alu("inc", var10));
+               pc(37429, 1, 10);
+               wMem(HL(), 6, 37429);
+               pc(37431, 1, 4);
+               int var11 = A();
+               int var12 = A();
+               A(alu("xor", var12, var11));
+               pc(37432, 1, 4);
+               int var13 = A();
+               int var14 = A();
+               A(alu("or", var14, var13));
+               pc(37433, 1, 10);
             }
          }
       }
    }
 
    public void $923A() {
-      int[] var67;
-      do {
-         label164: {
-            label165: {
-               if(!this.isNextPC('\u9245')) {
-                  if(this.isNextPC('\u9249')) {
-                     this.setNextAddress('\u9249');
-                  } else if(this.isNextPC('\u924d')) {
-                     this.setNextAddress('\u924d');
-                  } else if(this.isNextPC('\u9251')) {
-                     this.setNextAddress('\u9251');
-                  } else if(this.isNextPC('\u9259')) {
-                     this.setNextAddress('\u9259');
-                  } else {
-                     if(this.isNextPC('\u925d')) {
-                        break label165;
-                     }
+      int var1 = SP();
+      pc(37434, 1, 16);
+      HL(mem16(32876, 37434));
+      pc(37437, 1, 10);
+      DE(31);
+      pc(37440, 1, 7);
+      C(15);
+      pc(37442, 1, 17);
+      push(37445);
+      int var3 = SP();
+      $925F();
+      int var2;
+      if(unwinding()) {
+         var2 = var3 + 2;
 
-                     this.pc('\u923a', 1, 16);
-                     int var107 = this.mem16('\u806c', '\u923a');
-                     this.HL(var107);
-                     this.pc('\u923d', 1, 10);
-                     this.DE(31);
-                     this.pc('\u9240', 1, 7);
-                     this.C(15);
-                     this.pc('\u9242', 1, 17);
-                     this.push('\u9245');
-                     int var108 = this.SP();
-                     this.$925F();
-                     if(this.unwinding()) {
-                        int[] var111 = new int[]{'\u8d06'};
-                        if(this.ownAddress(var111) == '\u8d06') {
-                           int var113 = this.pop();
-                           this.HL(var113);
-                           this.pc('\u8d06', 1, 10);
-                           this.unwind('\u8d07');
-                           return;
-                        }
-
-                        int[] var112 = new int[]{'\u9245'};
-                        if(this.ownAddress(var112) == -1) {
-                           break label164;
-                        }
-                     } else {
-                        int var109 = this.SP();
-                        if(var109 == var108) {
-                           this.pop();
-                        } else {
-                           int var110 = var108 + 2 & '\uffff';
-                           if(var109 == var110) {
-                              return;
-                           }
-                        }
-                     }
-                  }
+         while(true) {
+            int[] var7 = new int[]{36102};
+            if(ownAddress(var1, var2, var7) != 36102) {
+               int[] var8 = new int[]{37445};
+               if(ownAddress(var1, var2, var8) == -1) {
+                  return;
                }
-
-               if(!this.isNextPC('\u9249')) {
-                  if(this.isNextPC('\u924d')) {
-                     this.setNextAddress('\u924d');
-                  } else if(this.isNextPC('\u9251')) {
-                     this.setNextAddress('\u9251');
-                  } else if(this.isNextPC('\u9259')) {
-                     this.setNextAddress('\u9259');
-                  } else {
-                     this.pc('\u9245', 1, 6);
-                     int var99 = this.HL();
-                     int var100 = this.inc16(var99);
-                     this.HL(var100);
-                     this.pc('\u9246', 1, 17);
-                     this.push('\u9249');
-                     int var101 = this.SP();
-                     this.$925F();
-                     if(this.unwinding()) {
-                        int[] var104 = new int[]{'\u8d06'};
-                        if(this.ownAddress(var104) == '\u8d06') {
-                           int var106 = this.pop();
-                           this.HL(var106);
-                           this.pc('\u8d06', 1, 10);
-                           this.unwind('\u8d07');
-                           return;
-                        }
-
-                        int[] var105 = new int[]{'\u9249'};
-                        if(this.ownAddress(var105) == -1) {
-                           break label164;
-                        }
-                     } else {
-                        int var102 = this.SP();
-                        if(var102 == var101) {
-                           this.pop();
-                        } else {
-                           int var103 = var101 + 2 & '\uffff';
-                           if(var102 == var103) {
-                              return;
-                           }
-                        }
-                     }
-                  }
-               }
-
-               if(!this.isNextPC('\u924d')) {
-                  if(this.isNextPC('\u9251')) {
-                     this.setNextAddress('\u9251');
-                  } else if(this.isNextPC('\u9259')) {
-                     this.setNextAddress('\u9259');
-                  } else {
-                     this.pc('\u9249', 1, 11);
-                     int var90 = this.DE();
-                     int var91 = this.HL();
-                     int var92 = this.alu("add16", var91, var90);
-                     this.HL(var92);
-                     this.pc('\u924a', 1, 17);
-                     this.push('\u924d');
-                     int var93 = this.SP();
-                     this.$925F();
-                     if(this.unwinding()) {
-                        int[] var96 = new int[]{'\u8d06'};
-                        if(this.ownAddress(var96) == '\u8d06') {
-                           int var98 = this.pop();
-                           this.HL(var98);
-                           this.pc('\u8d06', 1, 10);
-                           this.unwind('\u8d07');
-                           return;
-                        }
-
-                        int[] var97 = new int[]{'\u924d'};
-                        if(this.ownAddress(var97) == -1) {
-                           break label164;
-                        }
-                     } else {
-                        int var94 = this.SP();
-                        if(var94 == var93) {
-                           this.pop();
-                        } else {
-                           int var95 = var93 + 2 & '\uffff';
-                           if(var94 == var95) {
-                              return;
-                           }
-                        }
-                     }
-                  }
-               }
-
-               if(!this.isNextPC('\u9251')) {
-                  if(this.isNextPC('\u9259')) {
-                     this.setNextAddress('\u9259');
-                  } else {
-                     this.pc('\u924d', 1, 6);
-                     int var82 = this.HL();
-                     int var83 = this.inc16(var82);
-                     this.HL(var83);
-                     this.pc('\u924e', 1, 17);
-                     this.push('\u9251');
-                     int var84 = this.SP();
-                     this.$925F();
-                     if(this.unwinding()) {
-                        int[] var87 = new int[]{'\u8d06'};
-                        if(this.ownAddress(var87) == '\u8d06') {
-                           int var89 = this.pop();
-                           this.HL(var89);
-                           this.pc('\u8d06', 1, 10);
-                           this.unwind('\u8d07');
-                           return;
-                        }
-
-                        int[] var88 = new int[]{'\u9251'};
-                        if(this.ownAddress(var88) == -1) {
-                           break label164;
-                        }
-                     } else {
-                        int var85 = this.SP();
-                        if(var85 == var84) {
-                           this.pop();
-                        } else {
-                           int var86 = var84 + 2 & '\uffff';
-                           if(var85 == var86) {
-                              return;
-                           }
-                        }
-                     }
-                  }
-               }
-
-               if(!this.isNextPC('\u9259')) {
-                  this.pc('\u9251', 1, 13);
-                  int var71 = this.mem('\u8068', '\u9251');
-                  this.A(var71);
-                  this.pc('\u9254', 1, 4);
-                  int var72 = this.A();
-                  this.C(var72);
-                  this.pc('\u9255', 1, 11);
-                  int var73 = this.DE();
-                  int var74 = this.HL();
-                  int var75 = this.alu("add16", var74, var73);
-                  this.HL(var75);
-                  this.pc('\u9256', 1, 17);
-                  this.push('\u9259');
-                  int var76 = this.SP();
-                  this.$925F();
-                  if(this.unwinding()) {
-                     int[] var79 = new int[]{'\u8d06'};
-                     if(this.ownAddress(var79) == '\u8d06') {
-                        int var81 = this.pop();
-                        this.HL(var81);
-                        this.pc('\u8d06', 1, 10);
-                        this.unwind('\u8d07');
-                        return;
-                     }
-
-                     int[] var80 = new int[]{'\u9259'};
-                     if(this.ownAddress(var80) == -1) {
-                        break label164;
-                     }
-                  } else {
-                     int var77 = this.SP();
-                     if(var77 == var76) {
-                        this.pop();
-                     } else {
-                        int var78 = var76 + 2 & '\uffff';
-                        if(var77 == var78) {
-                           return;
-                        }
-                     }
-                  }
-               }
-
-               this.pc('\u9259', 1, 6);
-               int var1 = this.HL();
-               int var2 = this.inc16(var1);
-               this.HL(var2);
-               this.pc('\u925a', 1, 17);
-               this.push('\u925d');
-               int var3 = this.SP();
-               this.$925F();
-               if(this.unwinding()) {
-                  int[] var68 = new int[]{'\u8d06'};
-                  if(this.ownAddress(var68) == '\u8d06') {
-                     int var70 = this.pop();
-                     this.HL(var70);
-                     this.pc('\u8d06', 1, 10);
-                     this.unwind('\u8d07');
-                     return;
-                  }
-
-                  int[] var69 = new int[]{'\u925d'};
-                  if(this.ownAddress(var69) == -1) {
-                     break label164;
-                  }
-               } else {
-                  int var4 = this.SP();
-                  if(var4 == var3) {
-                     this.pop();
-                  } else {
-                     int var5 = var3 + 2 & '\uffff';
-                     if(var4 == var5) {
-                        return;
-                     }
-                  }
-               }
+               break;
             }
 
-            this.pc('\u925d', 1, 12);
-            this.pc('\u927f', 1, 13);
-            int var6 = this.mem('\u8068', '\u927f');
-            this.A(var6);
-            this.pc('\u9282', 2, 11);
-            this.IXH(131);
-            this.pc('\u9285', 2, 8);
-            int var7 = this.A();
-            this.IXL(var7);
-            this.pc('\u9287', 1, 13);
-            int var8 = this.mem('\u806a', '\u9287');
-            this.A(var8);
-            this.pc('\u928a', 1, 7);
-            int var9 = this.A();
-            int var10 = this.alu("and", var9, 1);
-            this.A(var10);
-            this.pc('\u928c', 1, 4);
-            int var11 = this.A();
-            int var12 = this.alu("rrca", var11);
-            this.A(var12);
-            this.pc('\u928d', 1, 4);
-            int var13 = this.A();
-            this.E(var13);
-            this.pc('\u928e', 1, 13);
-            int var14 = this.mem('\u8069', '\u928e');
-            this.A(var14);
-            this.pc('\u9291', 1, 7);
-            int var15 = this.A();
-            int var16 = this.alu("and", var15, 3);
-            this.A(var16);
-            this.pc('\u9293', 1, 4);
-            int var17 = this.A();
-            int var18 = this.alu("rrca", var17);
-            this.A(var18);
-            this.pc('\u9294', 1, 4);
-            int var19 = this.A();
-            int var20 = this.alu("rrca", var19);
-            this.A(var20);
-            this.pc('\u9295', 1, 4);
-            int var21 = this.A();
-            int var22 = this.alu("rrca", var21);
-            this.A(var22);
-            this.pc('\u9296', 1, 4);
-            int var23 = this.E();
-            int var24 = this.A();
-            int var25 = this.alu("or", var24, var23);
-            this.A(var25);
-            this.pc('\u9297', 1, 4);
-            int var26 = this.A();
-            this.E(var26);
-            this.pc('\u9298', 1, 7);
-            this.D(130);
-            this.pc('\u929a', 1, 7);
-            this.B(16);
-            this.pc('\u929c', 1, 13);
-            int var27 = this.mem('\u806c', '\u929c');
-            this.A(var27);
-            this.pc('\u929f', 1, 7);
-            int var28 = this.A();
-            int var29 = this.alu("and", var28, 31);
-            this.A(var29);
-            this.pc('\u92a1', 1, 4);
-            int var30 = this.A();
-            this.C(var30);
+            pc(36102, 1, 10);
+            unwind(36103, "HL");
+            var2 = var3 + 2;
+         }
+      } else if(returned(var3)) {
+         return;
+      }
+
+      $9245();
+      if(unwinding()) {
+         var2 = var1;
+
+         while(true) {
+            int[] var4 = new int[]{36102};
+            if(ownAddress(var1, var2, var4) != 36102) {
+               while(true) {
+                  int[] var5 = new int[]{37445};
+                  if(ownAddress(var1, var2, var5) != 37445) {
+                     break;
+                  }
+
+                  $9245();
+                  if(!unwinding()) {
+                     break;
+                  }
+
+                  var2 = var1;
+
+                  while(true) {
+                     int[] var6 = new int[]{36102};
+                     if(ownAddress(var1, var2, var6) != 36102) {
+                        break;
+                     }
+
+                     pc(36102, 1, 10);
+                     unwind(36103, "HL");
+                     var2 = var1;
+                  }
+               }
+
+               return;
+            }
+
+            pc(36102, 1, 10);
+            unwind(36103, "HL");
+            var2 = var1;
+         }
+      }
+   }
+
+   public void $9245() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label62: {
+            pc(37445, 1, 6);
+            HL(inc16(HL()));
+            pc(37446, 1, 17);
+            push(37449);
+            int var3 = SP();
+            $925F();
+            if(unwinding()) {
+               var2 = var3 + 2;
+
+               while(true) {
+                  int[] var8 = new int[]{36102};
+                  if(ownAddress(var1, var2, var8) != 36102) {
+                     int[] var9 = new int[]{37449};
+                     if(ownAddress(var1, var2, var9) == -1) {
+                        break label62;
+                     }
+                     break;
+                  }
+
+                  pc(36102, 1, 10);
+                  unwind(36103, "HL");
+                  var2 = var3 + 2;
+               }
+            } else if(returned(var3)) {
+               return;
+            }
+
+            $9249();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
 
             while(true) {
-               this.pc('\u92a2', 2, 19);
-               int var31 = this.IX() + 0;
-               int var32 = this.mem(var31, '\u92a2');
-               this.A(var32);
-               this.pc('\u92a5', 2, 19);
-               int var33 = this.IX() + 1;
-               int var34 = this.mem(var33, '\u92a5');
-               this.H(var34);
-               this.pc('\u92a8', 1, 4);
-               int var35 = this.C();
-               int var36 = this.A();
-               int var37 = this.alu("or", var36, var35);
-               this.A(var37);
-               this.pc('\u92a9', 1, 4);
-               int var38 = this.A();
-               this.L(var38);
-               this.pc('\u92aa', 1, 7);
-               int var39 = this.DE();
-               int var40 = this.mem(var39, '\u92aa');
-               this.A(var40);
-               this.pc('\u92ab', 1, 7);
-               int var41 = this.HL();
-               int var42 = this.mem(var41, '\u92ab');
-               int var43 = this.A();
-               int var44 = this.alu("or", var43, var42);
-               this.A(var44);
-               this.pc('\u92ac', 1, 7);
-               int var45 = this.A();
-               int var46 = this.HL();
-               this.wMem(var46, var45, '\u92ac');
-               this.pc('\u92ad', 1, 6);
-               int var47 = this.HL();
-               int var48 = this.inc16(var47);
-               this.HL(var48);
-               this.pc('\u92ae', 1, 6);
-               int var49 = this.DE();
-               int var50 = this.inc16(var49);
-               this.DE(var50);
-               this.pc('\u92af', 1, 7);
-               int var51 = this.DE();
-               int var52 = this.mem(var51, '\u92af');
-               this.A(var52);
-               this.pc('\u92b0', 1, 7);
-               int var53 = this.HL();
-               int var54 = this.mem(var53, '\u92b0');
-               int var55 = this.A();
-               int var56 = this.alu("or", var55, var54);
-               this.A(var56);
-               this.pc('\u92b1', 1, 7);
-               int var57 = this.A();
-               int var58 = this.HL();
-               this.wMem(var58, var57, '\u92b1');
-               this.pc('\u92b2', 2, 10);
-               int var59 = this.IX();
-               int var60 = this.inc16(var59);
-               this.IX(var60);
-               this.pc('\u92b4', 2, 10);
-               int var61 = this.IX();
-               int var62 = this.inc16(var61);
-               this.IX(var62);
-               this.pc('\u92b6', 1, 6);
-               int var63 = this.DE();
-               int var64 = this.inc16(var63);
-               this.DE(var64);
-               this.pc('\u92b7', 1, 8);
-               int var65 = this.B() - 1 & 255;
-               this.B(var65);
-               if(this.B() == 0) {
-                  this.pc('\u92b9', 1, 10);
-                  int var66 = this.pop();
-                  this.unwind(var66);
+               int[] var4 = new int[]{36102};
+               if(ownAddress(var1, var2, var4) != 36102) {
                   break;
                }
 
-               this.tstates(5);
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
             }
          }
 
-         var67 = new int[]{'\u9245', '\u9249', '\u924d', '\u9251', '\u9259', '\u925d'};
-      } while(this.isOwnAddress(var67));
+         while(true) {
+            int[] var5 = new int[]{37445, 37449};
+            int var6 = ownAddress(var1, var2, var5);
+            if(var6 == 37445) {
+               break;
+            }
 
+            if(var6 != 37449) {
+               return;
+            }
+
+            $9249();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var7 = new int[]{36102};
+               if(ownAddress(var1, var2, var7) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+      }
+   }
+
+   public void $9249() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label62: {
+            pc(37449, 1, 11);
+            int var3 = DE();
+            int var4 = HL();
+            HL(alu("add16", var4, var3));
+            pc(37450, 1, 17);
+            push(37453);
+            int var5 = SP();
+            $925F();
+            if(unwinding()) {
+               var2 = var5 + 2;
+
+               while(true) {
+                  int[] var10 = new int[]{36102};
+                  if(ownAddress(var1, var2, var10) != 36102) {
+                     int[] var11 = new int[]{37453};
+                     if(ownAddress(var1, var2, var11) == -1) {
+                        break label62;
+                     }
+                     break;
+                  }
+
+                  pc(36102, 1, 10);
+                  unwind(36103, "HL");
+                  var2 = var5 + 2;
+               }
+            } else if(returned(var5)) {
+               return;
+            }
+
+            $924D();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var6 = new int[]{36102};
+               if(ownAddress(var1, var2, var6) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+
+         while(true) {
+            int[] var7 = new int[]{37449, 37453};
+            int var8 = ownAddress(var1, var2, var7);
+            if(var8 == 37449) {
+               break;
+            }
+
+            if(var8 != 37453) {
+               return;
+            }
+
+            $924D();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var9 = new int[]{36102};
+               if(ownAddress(var1, var2, var9) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+      }
+   }
+
+   public void $924D() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label62: {
+            pc(37453, 1, 6);
+            HL(inc16(HL()));
+            pc(37454, 1, 17);
+            push(37457);
+            int var3 = SP();
+            $925F();
+            if(unwinding()) {
+               var2 = var3 + 2;
+
+               while(true) {
+                  int[] var8 = new int[]{36102};
+                  if(ownAddress(var1, var2, var8) != 36102) {
+                     int[] var9 = new int[]{37457};
+                     if(ownAddress(var1, var2, var9) == -1) {
+                        break label62;
+                     }
+                     break;
+                  }
+
+                  pc(36102, 1, 10);
+                  unwind(36103, "HL");
+                  var2 = var3 + 2;
+               }
+            } else if(returned(var3)) {
+               return;
+            }
+
+            $9251();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var4 = new int[]{36102};
+               if(ownAddress(var1, var2, var4) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+
+         while(true) {
+            int[] var5 = new int[]{37453, 37457};
+            int var6 = ownAddress(var1, var2, var5);
+            if(var6 == 37453) {
+               break;
+            }
+
+            if(var6 != 37457) {
+               return;
+            }
+
+            $9251();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var7 = new int[]{36102};
+               if(ownAddress(var1, var2, var7) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+      }
+   }
+
+   public void $9251() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label62: {
+            pc(37457, 1, 13);
+            A(mem(32872, 37457));
+            pc(37460, 1, 4);
+            C(A());
+            pc(37461, 1, 11);
+            int var3 = DE();
+            int var4 = HL();
+            HL(alu("add16", var4, var3));
+            pc(37462, 1, 17);
+            push(37465);
+            int var5 = SP();
+            $925F();
+            if(unwinding()) {
+               var2 = var5 + 2;
+
+               while(true) {
+                  int[] var10 = new int[]{36102};
+                  if(ownAddress(var1, var2, var10) != 36102) {
+                     int[] var11 = new int[]{37465};
+                     if(ownAddress(var1, var2, var11) == -1) {
+                        break label62;
+                     }
+                     break;
+                  }
+
+                  pc(36102, 1, 10);
+                  unwind(36103, "HL");
+                  var2 = var5 + 2;
+               }
+            } else if(returned(var5)) {
+               return;
+            }
+
+            $9259();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var6 = new int[]{36102};
+               if(ownAddress(var1, var2, var6) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+
+         while(true) {
+            int[] var7 = new int[]{37457, 37465};
+            int var8 = ownAddress(var1, var2, var7);
+            if(var8 == 37457) {
+               break;
+            }
+
+            if(var8 != 37465) {
+               return;
+            }
+
+            $9259();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var9 = new int[]{36102};
+               if(ownAddress(var1, var2, var9) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+      }
+   }
+
+   public void $9259() {
+      int var1 = SP();
+
+      while(true) {
+         int var2;
+         label62: {
+            pc(37465, 1, 6);
+            HL(inc16(HL()));
+            pc(37466, 1, 17);
+            push(37469);
+            int var3 = SP();
+            $925F();
+            if(unwinding()) {
+               var2 = var3 + 2;
+
+               while(true) {
+                  int[] var8 = new int[]{36102};
+                  if(ownAddress(var1, var2, var8) != 36102) {
+                     int[] var9 = new int[]{37469};
+                     if(ownAddress(var1, var2, var9) == -1) {
+                        break label62;
+                     }
+                     break;
+                  }
+
+                  pc(36102, 1, 10);
+                  unwind(36103, "HL");
+                  var2 = var3 + 2;
+               }
+            } else if(returned(var3)) {
+               return;
+            }
+
+            $925D();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var4 = new int[]{36102};
+               if(ownAddress(var1, var2, var4) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+
+         while(true) {
+            int[] var5 = new int[]{37465, 37469};
+            int var6 = ownAddress(var1, var2, var5);
+            if(var6 == 37465) {
+               break;
+            }
+
+            if(var6 != 37469) {
+               return;
+            }
+
+            $925D();
+            if(!unwinding()) {
+               return;
+            }
+
+            var2 = var1;
+
+            while(true) {
+               int[] var7 = new int[]{36102};
+               if(ownAddress(var1, var2, var7) != 36102) {
+                  break;
+               }
+
+               pc(36102, 1, 10);
+               unwind(36103, "HL");
+               var2 = var1;
+            }
+         }
+      }
+   }
+
+   public void $925D() {
+      pc(37469, 1, 12);
+      pc(37503, 1, 13);
+      A(mem(32872, 37503));
+      pc(37506, 2, 11);
+      IXH(131);
+      pc(37509, 2, 8);
+      IXL(A());
+      pc(37511, 1, 13);
+      A(mem(32874, 37511));
+      pc(37514, 1, 7);
+      int var1 = A();
+      A(alu("and", var1, 1));
+      pc(37516, 1, 4);
+      int var2 = A();
+      A(alu("rrca", var2));
+      pc(37517, 1, 4);
+      E(A());
+      pc(37518, 1, 13);
+      A(mem(32873, 37518));
+      pc(37521, 1, 7);
+      int var3 = A();
+      A(alu("and", var3, 3));
+      pc(37523, 1, 4);
+      int var4 = A();
+      A(alu("rrca", var4));
+      pc(37524, 1, 4);
+      int var5 = A();
+      A(alu("rrca", var5));
+      pc(37525, 1, 4);
+      int var6 = A();
+      A(alu("rrca", var6));
+      pc(37526, 1, 4);
+      int var7 = E();
+      int var8 = A();
+      A(alu("or", var8, var7));
+      pc(37527, 1, 4);
+      E(A());
+      pc(37528, 1, 7);
+      D(130);
+      pc(37530, 1, 7);
+      B(16);
+      pc(37532, 1, 13);
+      A(mem(32876, 37532));
+      pc(37535, 1, 7);
+      int var9 = A();
+      A(alu("and", var9, 31));
+      pc(37537, 1, 4);
+      C(A());
+
+      while(true) {
+         pc(37538, 2, 19);
+         A(mem(IX() + 0, 37538));
+         pc(37541, 2, 19);
+         H(mem(IX() + 1, 37541));
+         pc(37544, 1, 4);
+         int var10 = C();
+         int var11 = A();
+         A(alu("or", var11, var10));
+         pc(37545, 1, 4);
+         L(A());
+         pc(37546, 1, 7);
+         A(mem(DE(), 37546));
+         pc(37547, 1, 7);
+         int var12 = mem(HL(), 37547);
+         int var13 = A();
+         A(alu("or", var13, var12));
+         pc(37548, 1, 7);
+         int var14 = A();
+         wMem(HL(), var14, 37548);
+         pc(37549, 1, 6);
+         HL(inc16(HL()));
+         pc(37550, 1, 6);
+         DE(inc16(DE()));
+         pc(37551, 1, 7);
+         A(mem(DE(), 37551));
+         pc(37552, 1, 7);
+         int var15 = mem(HL(), 37552);
+         int var16 = A();
+         A(alu("or", var16, var15));
+         pc(37553, 1, 7);
+         int var17 = A();
+         wMem(HL(), var17, 37553);
+         pc(37554, 2, 10);
+         IX(inc16(IX()));
+         pc(37556, 2, 10);
+         IX(inc16(IX()));
+         pc(37558, 1, 6);
+         DE(inc16(DE()));
+         pc(37559, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            pc(37561, 1, 10);
+            unwind(pop());
+            return;
+         }
+
+         tstates(5);
+      }
    }
 
    public void $925F() {
-      this.pc('\u925f', 1, 13);
-      int var1 = this.mem('\u8020', '\u925f');
-      this.A(var1);
-      this.pc('\u9262', 1, 7);
-      int var2 = this.HL();
-      int var3 = this.mem(var2, '\u9262');
-      int var4 = this.A();
-      this.alu("cp", var4, var3);
-      this.pc('\u9263', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
+      pc(37471, 1, 13);
+      A(mem(32800, 37471));
+      pc(37474, 1, 7);
+      int var1 = mem(HL(), 37474);
+      int var2 = A();
+      alu("cp", var2, var1);
+      pc(37475, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
       } else {
-         this.pc('\u9265', 1, 4);
-         int var5 = this.C();
-         this.A(var5);
-         this.pc('\u9266', 1, 7);
-         int var6 = this.A();
-         int var7 = this.alu("and", var6, 15);
-         this.A(var7);
-         this.pc('\u9268', 1, 7);
-         if(this.flag(64, false)) {
-            this.tstates(5);
+         pc(37477, 1, 4);
+         A(C());
+         pc(37478, 1, 7);
+         int var3 = A();
+         A(alu("and", var3, 15));
+         pc(37480, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
          } else {
-            this.pc('\u926a', 1, 13);
-            int var8 = this.mem('\u8020', '\u926a');
-            this.A(var8);
-            this.pc('\u926d', 1, 7);
-            int var9 = this.A();
-            int var10 = this.alu("or", var9, 7);
-            this.A(var10);
-            this.pc('\u926f', 1, 7);
-            int var11 = this.A();
-            int var12 = this.HL();
-            this.wMem(var12, var11, '\u926f');
+            pc(37482, 1, 13);
+            A(mem(32800, 37482));
+            pc(37485, 1, 7);
+            int var4 = A();
+            A(alu("or", var4, 7));
+            pc(37487, 1, 7);
+            int var5 = A();
+            wMem(HL(), var5, 37487);
          }
       }
 
-      this.pc('\u9270', 1, 13);
-      int var13 = this.mem('\u804d', '\u9270');
-      this.A(var13);
-      this.pc('\u9273', 1, 7);
-      int var14 = this.HL();
-      int var15 = this.mem(var14, '\u9273');
-      int var16 = this.A();
-      this.alu("cp", var16, var15);
-      this.pc('\u9274', 1, 10);
-      if(this.flag(64, false)) {
-         this.pc('\u8d05', 1, 10);
-         this.unwind('\u8d06', "HL");
+      pc(37488, 1, 13);
+      A(mem(32845, 37488));
+      pc(37491, 1, 7);
+      int var6 = mem(HL(), 37491);
+      int var7 = A();
+      alu("cp", var7, var6);
+      pc(37492, 1, 10);
+      if(flag(64, false)) {
+         pc(36101, 1, 10);
+         unwind(36102, "HL");
       } else {
-         this.pc('\u9277', 1, 13);
-         int var17 = this.mem('\u8056', '\u9277');
-         this.A(var17);
-         this.pc('\u927a', 1, 7);
-         int var18 = this.HL();
-         int var19 = this.mem(var18, '\u927a');
-         int var20 = this.A();
-         this.alu("cp", var20, var19);
-         this.pc('\u927b', 1, 10);
-         if(this.flag(64, false)) {
-            this.pc('\u8d05', 1, 10);
-            this.unwind('\u8d06', "HL");
+         pc(37495, 1, 13);
+         A(mem(32854, 37495));
+         pc(37498, 1, 7);
+         int var8 = mem(HL(), 37498);
+         int var9 = A();
+         alu("cp", var9, var8);
+         pc(37499, 1, 10);
+         if(flag(64, false)) {
+            pc(36101, 1, 10);
+            unwind(36102, "HL");
          } else {
-            this.pc('\u927e', 1, 10);
-            int var21 = this.pop();
-            this.unwind(var21);
+            pc(37502, 1, 10);
+            unwind(pop());
          }
       }
    }
 
    public void $92BA() {
       while(true) {
-         this.pc('\u92ba', 2, 19);
-         int var1 = this.IX() + 0;
-         int var2 = this.mem(var1, '\u92ba');
-         this.A(var2);
-         this.pc('\u92bd', 1, 17);
-         this.$92CB();
-         this.pc('\u92c0', 2, 10);
-         int var3 = this.IX();
-         int var4 = this.inc16(var3);
-         this.IX(var4);
-         this.pc('\u92c2', 1, 4);
-         int var5 = this.E();
-         int var6 = this.alu("inc", var5);
-         this.E(var6);
-         this.pc('\u92c3', 1, 4);
-         int var7 = this.D();
-         this.A(var7);
-         this.pc('\u92c4', 1, 7);
-         int var8 = this.A();
-         int var9 = this.alu("sub", var8, 8);
-         this.A(var9);
-         this.pc('\u92c6', 1, 4);
-         int var10 = this.A();
-         this.D(var10);
-         this.pc('\u92c7', 1, 4);
-         int var11 = this.C();
-         int var12 = this.alu("dec", var11);
-         this.C(var12);
-         this.pc('\u92c8', 1, 7);
-         if(!this.flag(64, true)) {
-            this.pc('\u92ca', 1, 10);
+         pc(37562, 2, 19);
+         A(mem(IX() + 0, 37562));
+         pc(37565, 1, 17);
+         push(37568);
+         int var1 = SP();
+         $92CB();
+         if(returned(var1)) {
             return;
          }
 
-         this.tstates(5);
+         pc(37568, 2, 10);
+         IX(inc16(IX()));
+         pc(37570, 1, 4);
+         int var2 = E();
+         E(alu("inc", var2));
+         pc(37571, 1, 4);
+         A(D());
+         pc(37572, 1, 7);
+         int var3 = A();
+         A(alu("sub", var3, 8));
+         pc(37574, 1, 4);
+         D(A());
+         pc(37575, 1, 4);
+         int var4 = C();
+         C(alu("dec", var4));
+         pc(37576, 1, 7);
+         if(!flag(64, true)) {
+            pc(37578, 1, 10);
+            return;
+         }
+
+         tstates(5);
       }
    }
 
    public void $92CB() {
-      this.pc('\u92cb', 1, 7);
-      this.H(7);
-      this.pc('\u92cd', 1, 4);
-      int var1 = this.A();
-      this.L(var1);
-      this.pc('\u92ce', 2, 8);
-      int var2 = this.L() | 128;
-      this.L(var2);
-      this.pc('\u92d0', 1, 11);
-      int var3 = this.HL();
-      int var4 = this.HL();
-      int var5 = this.alu("add16", var4, var3);
-      this.HL(var5);
-      this.pc('\u92d1', 1, 11);
-      int var6 = this.HL();
-      int var7 = this.HL();
-      int var8 = this.alu("add16", var7, var6);
-      this.HL(var8);
-      this.pc('\u92d2', 1, 11);
-      int var9 = this.HL();
-      int var10 = this.HL();
-      int var11 = this.alu("add16", var10, var9);
-      this.HL(var11);
-      this.pc('\u92d3', 1, 7);
-      this.B(8);
-      this.$92D5();
+      pc(37579, 1, 7);
+      H(7);
+      pc(37581, 1, 4);
+      L(A());
+      pc(37582, 2, 8);
+      L(L() | 128);
+      pc(37584, 1, 11);
+      int var1 = HL();
+      int var2 = HL();
+      HL(alu("add16", var2, var1));
+      pc(37585, 1, 11);
+      int var3 = HL();
+      int var4 = HL();
+      HL(alu("add16", var4, var3));
+      pc(37586, 1, 11);
+      int var5 = HL();
+      int var6 = HL();
+      HL(alu("add16", var6, var5));
+      pc(37587, 1, 7);
+      B(8);
+      $92D5();
    }
 
    public void $92D5() {
       while(true) {
-         this.pc('\u92d5', 1, 7);
-         int var1 = this.HL();
-         int var2 = this.mem(var1, '\u92d5');
-         this.A(var2);
-         this.pc('\u92d6', 1, 7);
-         int var3 = this.A();
-         int var4 = this.DE();
-         this.wMem(var4, var3, '\u92d6');
-         this.pc('\u92d7', 1, 6);
-         int var5 = this.HL();
-         int var6 = this.inc16(var5);
-         this.HL(var6);
-         this.pc('\u92d8', 1, 4);
-         int var7 = this.D();
-         int var8 = this.alu("inc", var7);
-         this.D(var8);
-         this.pc('\u92d9', 1, 8);
-         int var9 = this.B() - 1 & 255;
-         this.B(var9);
-         if(this.B() == 0) {
-            this.pc('\u92db', 1, 10);
+         pc(37589, 1, 7);
+         A(mem(HL(), 37589));
+         pc(37590, 1, 7);
+         int var1 = A();
+         wMem(DE(), var1, 37590);
+         pc(37591, 1, 6);
+         HL(inc16(HL()));
+         pc(37592, 1, 4);
+         int var2 = D();
+         D(alu("inc", var2));
+         pc(37593, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            pc(37595, 1, 10);
             return;
          }
 
-         this.tstates(5);
+         tstates(5);
       }
    }
 
    public void $92DC() {
-      if(this.isNextPC('\u92f8')) {
-         this.setNextAddress('\u92f8');
-      } else if(this.isNextPC('\u92fb')) {
-         this.setNextAddress('\u92fb');
+      boolean entry = false;
+      if(isNextPC(37627)) {
+         entry = true;
       }
 
-      int var16;
-      do {
-         if(!this.isNextPC('\u92f8')) {
-            if(this.isNextPC('\u92fb')) {
-               this.setNextAddress('\u92fb');
-            } else {
-               this.pc('\u92dc', 2, 19);
-               int var1 = this.IY() + 0;
-               int var2 = this.mem(var1, '\u92dc');
-               this.A(var2);
-               this.pc('\u92df', 1, 7);
-               int var3 = this.A();
-               this.alu("cp", var3, 255);
-               this.pc('\u92e1', 1, 5);
-               if(this.flag(64, false)) {
-                  this.tstates(6);
-                  return;
-               }
-
-               this.pc('\u92e2', 1, 4);
-               int var4 = this.A();
-               this.C(var4);
-               this.pc('\u92e3', 1, 7);
-               this.B(0);
-               this.pc('\u92e5', 1, 4);
-               int var5 = this.A();
-               int var6 = this.A();
-               int var7 = this.alu("xor", var6, var5);
-               this.A(var7);
-               this.pc('\u92e6', 2, 19);
-               int var8 = this.IY() + 1;
-               int var9 = this.mem(var8, '\u92e6');
-               this.D(var9);
-               this.pc('\u92e9', 1, 4);
-               int var10 = this.D();
-               this.A(var10);
-               this.pc('\u92ea', 1, 17);
-               this.$932B();
-               this.pc('\u92ed', 1, 10);
-               int var11 = this.HL();
-               this.wMem(var11, 80, '\u92ed');
-               this.pc('\u92ef', 2, 19);
-               int var12 = this.IY() + 2;
-               int var13 = this.mem(var12, '\u92ef');
-               this.E(var13);
-               this.pc('\u92f2', 1, 4);
-               int var14 = this.E();
-               this.A(var14);
-               this.pc('\u92f3', 1, 17);
-               this.$932B();
-               this.pc('\u92f6', 1, 10);
-               int var15 = this.HL();
-               this.wMem(var15, 40, '\u92f6');
-            }
-         }
-
-         do {
-            if(!this.isNextPC('\u92fb') && this.$92F8() != 0) {
+      while(true) {
+         int var13;
+         int var14;
+         int var15;
+         if(entry) {
+            entry = false;
+         } else {
+            pc(37596, 2, 19);
+            A(mem(IY() + 0, 37596));
+            pc(37599, 1, 7);
+            int var8 = A();
+            alu("cp", var8, 255);
+            pc(37601, 1, 5);
+            if(flag(64, false)) {
+               tstates(6);
                return;
             }
 
-            var16 = this.$92FB();
-         } while(var16 == 0 || var16 == 1);
-      } while(var16 == 2);
-
-   }
-
-   public int $92F8() {
-      this.pc('\u92f8', 1, 11);
-      int var1 = this.A() << 8 | 254;
-      int var2 = this.A();
-      this.out(var1, var2);
-      this.pc('\u92fa', 1, 4);
-      int var3 = this.D();
-      int var4 = this.alu("dec", var3);
-      this.D(var4);
-      return 0;
-   }
-
-   public int $92FB() {
-      this.pc('\u92fb', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
-      } else {
-         this.pc('\u92fd', 2, 19);
-         int var1 = this.IY() + 1;
-         int var2 = this.mem(var1, '\u92fd');
-         this.D(var2);
-         this.pc('\u9300', 1, 7);
-         int var3 = this.A();
-         int var4 = this.alu("xor", var3, 24);
-         this.A(var4);
-      }
-
-      this.pc('\u9302', 1, 4);
-      int var5 = this.E();
-      int var6 = this.alu("dec", var5);
-      this.E(var6);
-      this.pc('\u9303', 1, 7);
-      if(this.flag(64, true)) {
-         this.tstates(5);
-      } else {
-         this.pc('\u9305', 2, 19);
-         int var7 = this.IY() + 2;
-         int var8 = this.mem(var7, '\u9305');
-         this.E(var8);
-         this.pc('\u9308', 1, 7);
-         int var9 = this.A();
-         int var10 = this.alu("xor", var9, 24);
-         this.A(var10);
-      }
-
-      this.pc('\u930a', 1, 8);
-      int var11 = this.B() - 1 & 255;
-      this.B(var11);
-      if(this.B() != 0) {
-         this.tstates(5);
-         return 0;
-      } else {
-         this.pc('\u930c', 1, 4);
-         int var12 = this.C();
-         int var13 = this.alu("dec", var12);
-         this.C(var13);
-         this.pc('\u930d', 1, 7);
-         if(this.flag(64, true)) {
-            this.tstates(5);
-            return 1;
-         } else {
-            this.pc('\u930f', 1, 17);
-            this.$9337();
-            this.pc('\u9312', 1, 5);
-            if(this.flag(64, true)) {
-               this.tstates(6);
-               return -1;
-            } else {
-               this.pc('\u9313', 2, 19);
-               int var14 = this.IY() + 1;
-               int var15 = this.mem(var14, '\u9313');
-               this.A(var15);
-               this.pc('\u9316', 1, 17);
-               this.$932B();
-               this.pc('\u9319', 1, 10);
-               int var16 = this.HL();
-               this.wMem(var16, 56, '\u9319');
-               this.pc('\u931b', 2, 19);
-               int var17 = this.IY() + 2;
-               int var18 = this.mem(var17, '\u931b');
-               this.A(var18);
-               this.pc('\u931e', 1, 17);
-               this.$932B();
-               this.pc('\u9321', 1, 10);
-               int var19 = this.HL();
-               this.wMem(var19, 56, '\u9321');
-               this.pc('\u9323', 2, 10);
-               int var20 = this.IY();
-               int var21 = this.inc16(var20);
-               this.IY(var21);
-               this.pc('\u9325', 2, 10);
-               int var22 = this.IY();
-               int var23 = this.inc16(var22);
-               this.IY(var23);
-               this.pc('\u9327', 2, 10);
-               int var24 = this.IY();
-               int var25 = this.inc16(var24);
-               this.IY(var25);
-               this.pc('\u9329', 1, 12);
-               return 2;
+            pc(37602, 1, 4);
+            C(A());
+            pc(37603, 1, 7);
+            B(0);
+            pc(37605, 1, 4);
+            int var9 = A();
+            int var10 = A();
+            A(alu("xor", var10, var9));
+            pc(37606, 2, 19);
+            D(mem(IY() + 1, 37606));
+            pc(37609, 1, 4);
+            A(D());
+            pc(37610, 1, 17);
+            push(37613);
+            int var11 = SP();
+            $932B();
+            if(returned(var11)) {
+               return;
             }
+
+            pc(37613, 1, 10);
+            wMem(HL(), 80, 37613);
+            pc(37615, 2, 19);
+            E(mem(IY() + 2, 37615));
+            pc(37618, 1, 4);
+            A(E());
+            pc(37619, 1, 17);
+            push(37622);
+            int var12 = SP();
+            $932B();
+            if(returned(var12)) {
+               return;
+            }
+
+            pc(37622, 1, 10);
+            wMem(HL(), 40, 37622);
+            pc(37624, 1, 11);
+            var13 = A() << 8 | 254;
+            var14 = A();
+            out(var13, var14);
+            pc(37626, 1, 4);
+            var15 = D();
+            D(alu("dec", var15));
+         }
+
+         while(true) {
+            pc(37627, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               pc(37629, 2, 19);
+               D(mem(IY() + 1, 37629));
+               pc(37632, 1, 7);
+               int var1 = A();
+               A(alu("xor", var1, 24));
+            }
+
+            pc(37634, 1, 4);
+            int var2 = E();
+            E(alu("dec", var2));
+            pc(37635, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               pc(37637, 2, 19);
+               E(mem(IY() + 2, 37637));
+               pc(37640, 1, 7);
+               int var3 = A();
+               A(alu("xor", var3, 24));
+            }
+
+            pc(37642, 1, 8);
+            B(B() - 1 & 255);
+            if(B() != 0) {
+               tstates(5);
+            } else {
+               pc(37644, 1, 4);
+               int var4 = C();
+               C(alu("dec", var4));
+               pc(37645, 1, 7);
+               if(!flag(64, true)) {
+                  pc(37647, 1, 17);
+                  push(37650);
+                  int var5 = SP();
+                  $9337();
+                  if(returned(var5)) {
+                     return;
+                  }
+
+                  pc(37650, 1, 5);
+                  if(flag(64, true)) {
+                     tstates(6);
+                     return;
+                  }
+
+                  pc(37651, 2, 19);
+                  A(mem(IY() + 1, 37651));
+                  pc(37654, 1, 17);
+                  push(37657);
+                  int var6 = SP();
+                  $932B();
+                  if(returned(var6)) {
+                     return;
+                  }
+
+                  pc(37657, 1, 10);
+                  wMem(HL(), 56, 37657);
+                  pc(37659, 2, 19);
+                  A(mem(IY() + 2, 37659));
+                  pc(37662, 1, 17);
+                  push(37665);
+                  int var7 = SP();
+                  $932B();
+                  if(returned(var7)) {
+                     return;
+                  }
+
+                  pc(37665, 1, 10);
+                  wMem(HL(), 56, 37665);
+                  pc(37667, 2, 10);
+                  IY(inc16(IY()));
+                  pc(37669, 2, 10);
+                  IY(inc16(IY()));
+                  pc(37671, 2, 10);
+                  IY(inc16(IY()));
+                  pc(37673, 1, 12);
+                  break;
+               }
+
+               tstates(5);
+            }
+
+            pc(37624, 1, 11);
+            var13 = A() << 8 | 254;
+            var14 = A();
+            out(var13, var14);
+            pc(37626, 1, 4);
+            var15 = D();
+            D(alu("dec", var15));
          }
       }
    }
 
    public void $932B() {
-      this.pc('\u932b', 1, 7);
-      int var1 = this.A();
-      int var2 = this.alu("sub", var1, 8);
-      this.A(var2);
-      this.pc('\u932d', 1, 4);
-      int var3 = this.A();
-      int var4 = this.alu("rrca", var3);
-      this.A(var4);
-      this.pc('\u932e', 1, 4);
-      int var5 = this.A();
-      int var6 = this.alu("rrca", var5);
-      this.A(var6);
-      this.pc('\u932f', 1, 4);
-      int var7 = this.A();
-      int var8 = this.alu("rrca", var7);
-      this.A(var8);
-      this.pc('\u9330', 1, 4);
-      int var9 = this.A();
-      int var10 = this.alu("cpl", var9);
-      this.A(var10);
-      this.pc('\u9331', 1, 7);
-      int var11 = this.A();
-      int var12 = this.alu("or", var11, 224);
-      this.A(var12);
-      this.pc('\u9333', 1, 4);
-      int var13 = this.A();
-      this.L(var13);
-      this.pc('\u9334', 1, 7);
-      this.H(89);
-      this.pc('\u9336', 1, 10);
+      pc(37675, 1, 7);
+      int var1 = A();
+      A(alu("sub", var1, 8));
+      pc(37677, 1, 4);
+      int var2 = A();
+      A(alu("rrca", var2));
+      pc(37678, 1, 4);
+      int var3 = A();
+      A(alu("rrca", var3));
+      pc(37679, 1, 4);
+      int var4 = A();
+      A(alu("rrca", var4));
+      pc(37680, 1, 4);
+      int var5 = A();
+      A(alu("cpl", var5));
+      pc(37681, 1, 7);
+      int var6 = A();
+      A(alu("or", var6, 224));
+      pc(37683, 1, 4);
+      L(A());
+      pc(37684, 1, 7);
+      H(89);
+      pc(37686, 1, 10);
    }
 
    public void $9337() {
-      this.pc('\u9337', 1, 13);
-      int var1 = this.mem('\u8459', '\u9337');
-      this.A(var1);
-      this.pc('\u933a', 1, 4);
-      int var2 = this.A();
-      int var3 = this.A();
-      int var4 = this.alu("or", var3, var2);
-      this.A(var4);
-      this.pc('\u933b', 1, 7);
-      if(this.flag(64, false)) {
-         this.tstates(5);
+      pc(37687, 1, 13);
+      A(mem(33881, 37687));
+      pc(37690, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("or", var2, var1));
+      pc(37691, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
       } else {
-         this.pc('\u933d', 1, 11);
-         int var5 = this.A() << 8 | 31;
-         int var6 = this.in(var5, '\u933d');
-         this.A(var6);
-         this.pc('\u933f', 2, 8);
-         int var7 = this.A();
-         this.bit(4, var7);
-         this.pc('\u9341', 1, 5);
-         if(this.flag(64, true)) {
-            this.tstates(6);
+         pc(37693, 1, 11);
+         A(in(A() << 8 | 31, 37693));
+         pc(37695, 2, 8);
+         int var3 = A();
+         bit(4, var3);
+         pc(37697, 1, 5);
+         if(flag(64, true)) {
+            tstates(6);
             return;
          }
       }
 
-      this.pc('\u9342', 1, 10);
-      this.BC('\ubffe');
-      this.pc('\u9345', 2, 12);
-      int var8 = this.BC();
-      int var9 = this.inC(var8, '\u9345');
-      this.A(var9);
-      this.pc('\u9347', 1, 7);
-      int var10 = this.A();
-      int var11 = this.alu("and", var10, 1);
-      this.A(var11);
-      this.pc('\u9349', 1, 7);
-      int var12 = this.A();
-      this.alu("cp", var12, 1);
-      this.pc('\u934b', 1, 10);
+      pc(37698, 1, 10);
+      BC(49150);
+      pc(37701, 2, 12);
+      A(inC(BC(), 37701));
+      pc(37703, 1, 7);
+      int var4 = A();
+      A(alu("and", var4, 1));
+      pc(37705, 1, 7);
+      int var5 = A();
+      alu("cp", var5, 1);
+      pc(37707, 1, 10);
    }
 
-   public void $8661() {
-      this.setNextAddress('\u8661');
-      this.$8636();
-   }
-
-   public void $870E() {
-      this.setNextAddress('\u870e');
-      this.$8636();
-   }
-
-   public void $872A() {
-      this.setNextAddress('\u872a');
-      this.$8636();
-   }
-
-   public void $873F() {
-      this.setNextAddress('\u873f');
-      this.$8636();
-   }
-
-   public void $875F() {
-      this.setNextAddress('\u875f');
-      this.$8636();
-   }
-
-   public void $8766() {
-      this.setNextAddress('\u8766');
-      this.$8636();
-   }
-
-   public void $8769() {
-      this.setNextAddress('\u8769');
-      this.$8636();
-   }
-
-   public void $8777() {
-      this.setNextAddress('\u8777');
-      this.$8636();
-   }
-
-   public void $8787() {
-      this.setNextAddress('\u8787');
-      this.$8636();
-   }
-
-   public void $878F() {
-      this.setNextAddress('\u878f');
-      this.$8636();
-   }
-
-   public void $8797() {
-      this.setNextAddress('\u8797');
-      this.$8636();
-   }
-
-   public void $87A2() {
-      this.setNextAddress('\u87a2');
-      this.$8636();
-   }
-
-   public void $8AD1() {
-      this.setNextAddress('\u8ad1');
-      this.$8ABB();
-   }
-
-   public void $8BAF() {
-      this.setNextAddress('\u8baf');
-      this.$8ABB();
-   }
-
-   public void $8DEE() {
-      this.setNextAddress('\u8dee');
-      this.$8DAA();
-   }
-
-   public void $8E3C() {
-      this.setNextAddress('\u8e3c');
-      this.$8DF8();
-   }
-
-   public void $8ECC() {
-      this.setNextAddress('\u8ecc');
-      this.$8636();
-   }
-
-   public void $8EEA() {
-      this.setNextAddress('\u8eea');
-      this.$8636();
-   }
-
-   public void $8F3E() {
-      this.setNextAddress('\u8f3e');
-      this.$8EF1();
-   }
-
-   public void $8F5C() {
-      this.setNextAddress('\u8f5c');
-      this.$8EF1();
-   }
-
-   public void $9028() {
-      this.setNextAddress('\u9028');
-      this.$8636();
-   }
-
-   public void $9049() {
-      this.setNextAddress('\u9049');
-      this.$8636();
-   }
-
-   public void $9052() {
-      this.setNextAddress('\u9052');
-      this.$8636();
-   }
-
-   public void $91DA() {
-      this.setNextAddress('\u91da');
-      this.$9135();
-   }
-
-   public void $9209() {
-      this.setNextAddress('\u9209');
-      this.$9135();
-   }
-
-   public void $9245() {
-      this.setNextAddress('\u9245');
-      this.$923A();
-   }
-
-   public void $9249() {
-      this.setNextAddress('\u9249');
-      this.$923A();
-   }
-
-   public void $924D() {
-      this.setNextAddress('\u924d');
-      this.$923A();
-   }
-
-   public void $9251() {
-      this.setNextAddress('\u9251');
-      this.$923A();
-   }
-
-   public void $9259() {
-      this.setNextAddress('\u9259');
-      this.$923A();
-   }
-
-   public void $925D() {
-      this.setNextAddress('\u925d');
-      this.$923A();
+   public void $92FB() {
+      setNextAddress(37627);
+      $92DC();
    }
 
    protected boolean runTranslated(int var1) {
-      switch(this.pagedCopy(var1)) {
-      case 34358:
-         this.$8636();
-         return true;
-      case 34401:
-         this.setNextAddress('\u8661');
-         this.$8636();
-         return true;
-      case 34449:
-         this.setNextAddress('\u8691');
-         this.$8636();
-         return true;
-      case 34574:
-         this.setNextAddress('\u870e');
-         this.$8636();
-         return true;
-      case 34602:
-         this.setNextAddress('\u872a');
-         this.$8636();
-         return true;
-      case 34623:
-         this.setNextAddress('\u873f');
-         this.$8636();
-         return true;
-      case 34655:
-         this.setNextAddress('\u875f');
-         this.$8636();
-         return true;
-      case 34662:
-         this.setNextAddress('\u8766');
-         this.$8636();
-         return true;
-      case 34665:
-         this.setNextAddress('\u8769');
-         this.$8636();
-         return true;
-      case 34679:
-         this.setNextAddress('\u8777');
-         this.$8636();
-         return true;
-      case 34695:
-         this.setNextAddress('\u8787');
-         this.$8636();
-         return true;
-      case 34703:
-         this.setNextAddress('\u878f');
-         this.$8636();
-         return true;
-      case 34711:
-         this.setNextAddress('\u8797');
-         this.$8636();
-         return true;
-      case 34722:
-         this.setNextAddress('\u87a2');
-         this.$8636();
-         return true;
-      case 34725:
-         this.setNextAddress('\u87a5');
-         this.$8636();
-         return true;
-      case 35388:
-         this.$8A3C();
-         return true;
-      case 35445:
-         this.$8A75();
-         return true;
-      case 35466:
-         this.$8A8A();
-         return true;
-      case 35515:
-         this.$8ABB();
-         return true;
-      case 35537:
-         this.setNextAddress('\u8ad1');
-         this.$8ABB();
-         return true;
-      case 35714:
-         this.$8B82();
-         return true;
-      case 35759:
-         this.setNextAddress('\u8baf');
-         this.$8ABB();
-         return true;
-      case 35770:
-         this.$8BBA();
-         return true;
-      case 36111:
-         this.$8D0F();
-         return true;
-      case 36211:
-         this.$8D73();
-         return true;
-      case 36266:
-         this.$8DAA();
-         return true;
-      case 36334:
-         this.setNextAddress('\u8dee');
-         this.$8DAA();
-         return true;
-      case 36344:
-         this.$8DF8();
-         return true;
-      case 36412:
-         this.setNextAddress('\u8e3c');
-         this.$8DF8();
-         return true;
-      case 36447:
-         this.$8E5F();
-         return true;
-      case 36556:
-         this.setNextAddress('\u8ecc');
-         this.$8636();
-         return true;
-      case 36586:
-         this.setNextAddress('\u8eea');
-         this.$8636();
-         return true;
-      case 36593:
-         this.$8EF1();
-         return true;
-      case 36670:
-         this.setNextAddress('\u8f3e');
-         this.$8EF1();
-         return true;
-      case 36700:
-         this.setNextAddress('\u8f5c');
-         this.$8EF1();
-         return true;
-      case 36707:
-         this.$8F63();
-         return true;
-      case 36805:
-         this.$8FC5();
-         return true;
-      case 36852:
-         this.$8FF4();
-         return true;
-      case 36904:
-         this.setNextAddress('\u9028');
-         this.$8636();
-         return true;
-      case 36937:
-         this.setNextAddress('\u9049');
-         this.$8636();
-         return true;
-      case 36946:
-         this.setNextAddress('\u9052');
-         this.$8636();
-         return true;
-      case 37118:
-         this.$90FE();
-         return true;
-      case 37125:
-         this.$9105();
-         return true;
-      case 37173:
-         this.$9135();
-         return true;
-      case 37338:
-         this.setNextAddress('\u91da');
-         this.$9135();
-         return true;
-      case 37385:
-         this.setNextAddress('\u9209');
-         this.$9135();
-         return true;
-      case 37403:
-         this.$921B();
-         return true;
-      case 37434:
-         this.$923A();
-         return true;
-      case 37445:
-         this.setNextAddress('\u9245');
-         this.$923A();
-         return true;
-      case 37449:
-         this.setNextAddress('\u9249');
-         this.$923A();
-         return true;
-      case 37453:
-         this.setNextAddress('\u924d');
-         this.$923A();
-         return true;
-      case 37457:
-         this.setNextAddress('\u9251');
-         this.$923A();
-         return true;
-      case 37465:
-         this.setNextAddress('\u9259');
-         this.$923A();
-         return true;
-      case 37469:
-         this.setNextAddress('\u925d');
-         this.$923A();
-         return true;
-      case 37471:
-         this.$925F();
-         return true;
-      case 37562:
-         this.$92BA();
-         return true;
-      case 37579:
-         this.$92CB();
-         return true;
-      case 37589:
-         this.$92D5();
-         return true;
-      case 37596:
-         this.$92DC();
-         return true;
-      case 37624:
-         this.setNextAddress('\u92f8');
-         this.$92DC();
-         return true;
-      case 37627:
-         this.setNextAddress('\u92fb');
-         this.$92DC();
-         return true;
-      case 37675:
-         this.$932B();
-         return true;
-      case 37687:
-         this.$9337();
-         return true;
-      default:
-         return false;
+      pagedCopy(var1);
+      return false;
+   }
+
+   protected void start(int var1) {
+      if(pagedCopy(var1) == 37627) {
+         $92FB();
+      } else {
+         goOnFrom(var1);
+      }
+   }
+
+   protected void returnTo(int var1) {
+      if(pagedCopy(var1) == 34358) {
+         $8636();
+      } else {
+         goOnFrom(var1);
       }
    }
 }
