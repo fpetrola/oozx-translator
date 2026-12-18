@@ -154,7 +154,7 @@ public class Emlyn extends MiniZX {
    static final int KICK_TYPE = 37530;
    // $929E: ciclos de fisica en que nadie puede tomar la pelota (5 tras una patada o una toma, 3 tras un toque); la ISR lo descuenta. @abstraccion Pelota (13 accesos)
    static final int BALL_TOUCH_COOLDOWN = 37534;
-   // $92A0: estado del partido. Valores de r4: 0 antes del saque, 0xC0 en juego, 3 y 4 gol (pelota en la red), 2 vuelta al centro, 0xC5 lateral, 0xC6 / 0xC7 corner, 0xCA arquero con la pelota, 1 fin del tiempo. Bit 7 = se puede disputar la pelota; bit 6 = la camara sigue a la pelota. INCIERTO: 0xC8, 0xC9, 0xCB, 0xCC (no aparecieron; el informe de octubre daba 2 y 5 como juego y no es asi). Queda para la fase 4e. @abstraccion Partido (57 accesos)
+   // $92A0: estado del partido. Valores de r4: 0 antes del saque, 0xC0 en juego, 3 y 4 gol (pelota en la red), 2 vuelta al centro, 0xC5 lateral, 0xC6 / 0xC7 corner, 0xCA arquero con la pelota, 1 fin del tiempo. Bit 7 = se puede disputar la pelota; bit 6 = la camara sigue a la pelota. Fase 4e: 0xC7 = el del corner ya apunta; 0xC8 saque de arco, 0xC9 el arquero ya corre a patearlo, 0xCB tiro libre, 0xCC penal (por el codigo de decideRestart y la tabla del cartel; no aparecieron en r4). El nibble bajo es el ENTITY_STATE del que ejecuta la reanudacion. Las transiciones estan en refereeStep, decideRestart y resumePlay. @abstraccion Partido (57 accesos)
    static final int MATCH_STATE = 37536;
    // $92A1: adelanto de la camara: 0 deja ver mas campo a la derecha de la pelota, 0x80 a la izquierda, 0xC0 recien reiniciada. @abstraccion Camara (6 accesos)
    static final int CAMERA_LEAD = 37537;
@@ -228,7 +228,7 @@ public class Emlyn extends MiniZX {
    static final int PLAYER_ENERGY_HIGH = 32692;
    // $FFB4: 22 bytes bajos de la energia. @abstraccion Plantel (1 accesos)
    static final int PLAYER_ENERGY_LOW = 65460;
-   // $7602: lista de equipos del menu, registros de 15 bytes con el nombre. INCIERTO: el resto del formato (el informe de octubre habla de 0xD0 bytes por equipo); fase 4f. @abstraccion Plantel (3 accesos)
+   // $7602: lista de los 8 equipos, registros de 16 bytes: nombre de 12 letras empaquetado en 8 bytes (ENGLAND, SCOTLAND, WEST GERMANY, SPAIN, ITALY...) y 8 bytes de la tabla de la liga (ver updateLeagueTable). Los 0xD0 bytes por equipo del informe de octubre son los planteles (SQUADS). @abstraccion Plantel (3 accesos)
    static final int TEAM_LIST = 30210;
    // $7D80: nombres de los dos equipos del partido, 15 caracteres cada uno (los copia el menu). @abstraccion Plantel (2 accesos)
    static final int MATCH_TEAM_NAMES = 32128;
@@ -292,6 +292,121 @@ public class Emlyn extends MiniZX {
    static final int ENTITY_ACTION_TIMER = 44;
    // Campo de entidad, desplazamiento 58: (arreglo en $9395) escalon de aceleracion * 16 (0 fresco a 80 agotado); indice de ACCELERATION_BY_FITNESS y BRAKING_BY_FITNESS. @abstraccion Jugador (6 accesos)
    static final int ENTITY_ACCELERATION = 58;
+
+   // ---- Constantes de la fase 4e: estado del partido ----
+   // $9249: direccion del menu a la que vuelve leaveMatch. @abstraccion Partido (3 accesos)
+   static final int MENU_RETURN_ADDRESS = 37449;
+   // $924B: pila del menu mientras dura el partido. @abstraccion Partido (2 accesos)
+   static final int MENU_SAVED_SP = 37451;
+   // $9258, $9259: identidad del jugador cuyo nombre esta escrito abajo, una por humano; 0xFF = hay que redibujar. @abstraccion Cartel (8 accesos)
+   static final int SHOWN_PLAYER_IDENTITIES = 37464;
+   // $9295: tarea del planificador en curso, 0 a 7. @abstraccion Planificador (2 accesos)
+   static final int CURRENT_TASK = 37525;
+   // $94DF: 8 pares (ultimo tick, periodo) del planificador; periodos 12, 3, 3, 12, 9, 3, 0, 6. @abstraccion Planificador (1 accesos)
+   static final int TASK_TIMING = 38111;
+   // $94EF: 8 direcciones de tarea: $AB5A, $AE63, $B0E8, $C25E, $DE30, $ABBC, $B3C4, $BF2B. @abstraccion Planificador (1 accesos)
+   static final int TASK_ADDRESSES = 38127;
+   // $9510: 16 palabras de descuento de energia, una por duracion de la tabla $94FF, mas un 0 final en $9532 para "sin cansancio". @abstraccion Plantel (2 accesos)
+   static final int ENERGY_DRAIN_TABLE = 38160;
+   // $929D: direccion hacia la que tiene que mirar el que saca el corner. @abstraccion Reanudacion (2 accesos)
+   static final int CORNER_AIM_DIRECTION = 37533;
+   // $92A6: bit 7 = lado del equipo que saca del medio (0 al empezar cada tiempo; despues de un gol, el que lo recibio). @abstraccion Partido (9 accesos)
+   static final int KICKOFF_SIDE = 37542;
+   // $92A7: entidad en turno de la tarea $B3C4, de 6 a 0. Pista para la fase 4h. @abstraccion IA (10 accesos)
+   static final int ROUND_ROBIN_ENTITY = 37543;
+   // $92AD: identidad del ultimo que pateo la pelota: es el goleador del cartel y de PLAYER_GOALS. INCIERTO: la diferencia exacta con LAST_TOUCH_IDENTITY, que el arbitro invierte al dar una reanudacion. @abstraccion Pelota (8 accesos)
+   static final int LAST_KICKER_IDENTITY = 37549;
+   // $92C4: valor de TICKS cuando arranco el temporizador general (startTimer); 0 = parado. @abstraccion Partido (11 accesos)
+   static final int TIMER_START = 37572;
+   // $92C5: distinto de 0 = se juega el alargue (guarda su duracion). @abstraccion Partido (4 accesos)
+   static final int EXTRA_TIME = 37573;
+   // $92C6: con bit 7 la tarea del plantel no recicla entidades: 0x80 durante el salto de la entrada con Space, 0xFF en el fin del tiempo y mientras festeja el goleador. @abstraccion Plantel (7 accesos)
+   static final int ROSTER_FROZEN = 37574;
+   // $92CF: potencia que eligio la computadora para la patada; va a KICK_POWER al soltar. INCIERTO: quien la calcula (fase 4h). @abstraccion IA (7 accesos)
+   static final int COMPUTER_KICK_POWER = 37583;
+   // $92D0: 1 = el que saca ya puede soltar la pelota (un humano apreto el disparo o paso la espera al azar). @abstraccion Reanudacion (5 accesos)
+   static final int RESTART_KICK_READY = 37584;
+   // $92D1: cuenta de veces que se coloco la pelota para la reanudacion en curso; 0 = todavia no. INCIERTO: el uso del bit 7 en el festejo ($D178). @abstraccion Reanudacion (11 accesos)
+   static final int BALL_PLACED = 37585;
+   // $92D2: vueltas completas del turno de entidades; reloj de los periodos por rol de $FB1E. Pista para la fase 4h. @abstraccion IA (5 accesos)
+   static final int ROUND_ROBIN_LAPS = 37586;
+   // $92D4: cartel de abajo: 0 = nombres de los jugadores, distinto de 0 = mensaje ya dibujado, 0xFF = cartel de gol. @abstraccion Cartel (5 accesos)
+   static final int BANNER_STATE = 37588;
+   // $92D6-$92D9: entidades por equipo en pantalla (2 bytes) y cuantas de ellas son reciclables (2 bytes). @abstraccion Plantel (7 accesos)
+   static final int TEAM_COUNTS = 37590;
+   // $92DA: pasadas del arbitro que faltan para volver a examinar una salida ya atendida; 10 con la pelota adentro. @abstraccion Arbitro (5 accesos)
+   static final int OUT_RECHECK_COUNTDOWN = 37594;
+   // $7F9E: 22 bytes, goles de cada jugador en este partido. @abstraccion Plantel (2 accesos)
+   static final int PLAYER_GOALS = 32670;
+   // $7FDE: modo de juego, 0 a 3: 0 un humano contra la computadora, 1 dos humanos enfrentados, 2 dos humanos en el mismo equipo, 3 demostracion (ver assignKickoffControl). INCIERTO: 2 y 3 salen de leer la tabla $B8BB; en r4 vale 0. @abstraccion Opciones (7 accesos)
+   static final int OPTION_GAME_MODE = 32734;
+   // $7FE1: minutos de cada tiempo (2 en r4). @abstraccion Opciones (3 accesos)
+   static final int OPTION_HALF_LENGTH = 32737;
+   // $7FE4: nivel de la computadora, indice de la tabla $FAFD (el modo 3 usa 10). Pista para la fase 4h. @abstraccion Opciones (3 accesos)
+   static final int OPTION_SKILL_LEVEL = 32740;
+   // $7FE5: color de fondo de la cancha. @abstraccion Opciones (1 accesos)
+   static final int OPTION_PITCH_PAPER = 32741;
+   // $7FE6: color de tinta de la cancha. @abstraccion Opciones (1 accesos)
+   static final int OPTION_PITCH_INK = 32742;
+   // $7FE7: distinto de 0 = con empate se juega alargue. @abstraccion Opciones (3 accesos)
+   static final int OPTION_EXTRA_TIME = 32743;
+   // $7FE9: distinto de 0 = valen las habilidades y el cansancio de cada jugador; 0 = todos iguales y sin cansancio (opcion EQUAL SKILL, o un amistoso). @abstraccion Opciones (3 accesos)
+   static final int OPTION_INDIVIDUAL_SKILLS = 32745;
+   // $FF01: 31 letras del cartel de abajo cuando no es un texto fijo (gol, borrado). @abstraccion Cartel (5 accesos)
+   static final int BANNER_TEXT = 65281;
+   // $C211: ultimo de los 7 valores de MATCH_STATE con cartel ($C20B-$C211: 0xC5, 0xC6, 0xCB, 0xCC, 0xC8, 3, 4); la busqueda va hacia atras. @abstraccion Cartel (1 accesos)
+   static final int BANNER_STATES = 49681;
+   // $C212: 5 mensajes de 12 letras: THROW-IN, CORNER, FREE-KICK, PENALTY, GOAL-KICK; sigue "GAME PAUSED" en $C24E. @abstraccion Cartel (3 accesos)
+   static final int BANNER_MESSAGES = 49682;
+   // ---- Constantes de la fase 4f: menus ----
+   // $5C0B-$5C0E: limites del cursor del menu (maximos X, Y y minimos X, Y), en el lugar de variables del sistema de la ROM. @abstraccion Menu (5 accesos)
+   static final int MENU_CURSOR_LIMITS = 23563;
+   // $5C0F: bit 1 = al local lo maneja un humano, bit 0 = al visitante. @abstraccion Competencia (2 accesos)
+   static final int HUMAN_TEAMS = 23567;
+   // $5C21: posicion del cursor antes del ultimo movimiento. @abstraccion Menu (5 accesos)
+   static final int MENU_CURSOR_SAVED = 23585;
+   // $5C28: pagina del menu principal: 0 OPTIONS, 1 COLOURS, 2 GAME, 3 DISPLAYS. @abstraccion Menu (6 accesos)
+   static final int MENU_PAGE = 23592;
+   // $5C2C: rutina que dibuja la pantalla actual del menu; runCurrentScreen la llama al entrar. @abstraccion Menu (4 accesos)
+   static final int CURRENT_SCREEN = 23596;
+   // $5C2F: equipo elegido, 0 a 7. @abstraccion Equipos (5 accesos)
+   static final int SELECTED_TEAM = 23599;
+   // $5C33: los dos equipos del amistoso arreglado, un nibble cada uno. @abstraccion Competencia (2 accesos)
+   static final int FRIENDLY_FIXTURE = 23603;
+   // $5C7F: disparo en la lectura anterior. @abstraccion Menu (2 accesos)
+   static final int MENU_FIRE_PREVIOUS = 23679;
+   // $5C80: disparo en esta lectura; $5C81 = bit 0 izquierda, bit 1 derecha. @abstraccion Menu (2 accesos)
+   static final int MENU_FIRE_CURRENT = 23680;
+   // $5C96: 4 punteros al descriptor de cada pagina: cantidad de renglones, 2 bytes de columnas y los rotulos empaquetados. @abstraccion Menu (1 accesos)
+   static final int MENU_PAGE_DESCRIPTORS = 23702;
+   // $5C9E: 4 punteros a la tabla de rutinas de cada pagina ($66F5, $5C42, $6713, $672F), una por renglon. @abstraccion Menu (1 accesos)
+   static final int MENU_PAGE_HANDLERS = 23710;
+   // $6A25, $6A26: numeros de los dos equipos del partido. @abstraccion Competencia (3 accesos)
+   static final int MATCH_TEAMS = 27173;
+   // $7523: puntero al proximo partido de la lista de la competencia. @abstraccion Competencia (4 accesos)
+   static final int CURRENT_FIXTURE = 29987;
+   // $7682: 8 nombres empaquetados de 8 bytes: quien maneja cada equipo ("COMPUTER" = la computadora). @abstraccion Equipos (2 accesos)
+   static final int PLAYED_BY_NAMES = 30338;
+   // $76CA: planteles, 0xD0 bytes por equipo: 16 nombres empaquetados de 8 bytes y 5 columnas de 16 bytes (habilidades, FIT, MAT, GLS y numero en la formacion). @abstraccion Equipos (1 accesos)
+   static final int SQUADS = 30410;
+   // $774A: columna de habilidades del equipo 0 (bits 6-7 SPD, 4-5 DEF, 2-3 ATT); $774B la misma desde el segundo byte. @abstraccion Equipos (3 accesos)
+   static final int SQUAD_SKILLS = 30538;
+   // $775A: columna FIT del equipo 0 (99 = entero); le siguen MAT ($776A) y GLS ($777A). @abstraccion Equipos (4 accesos)
+   static final int SQUAD_FITNESS = 30554;
+   // $778A: columna del numero en la formacion del equipo 0: 1 a 11 juegan, 0 = afuera. @abstraccion Equipos (2 accesos)
+   static final int SQUAD_LINEUP = 30602;
+   // $7D4A: valores de las opciones del menu; los 11 primeros se copian a $7FDF-$7FE9 al armar el partido ($7D4B direcciones de patada, $7D4C duracion, $7D4F nivel, $7D50 / $7D51 colores, $7D52 alargue, $7D53 tacos, $7D54 EQUAL SKILL). INCIERTO: $7D4A, $7D4D y $7D4E. @abstraccion Opciones (1 accesos)
+   static final int OPTION_VALUES = 32074;
+   // $7D5C, $7D5D: semana y partido dentro de la semana de la competencia. @abstraccion Competencia (6 accesos)
+   static final int COMPETITION_WEEK = 32092;
+   // $7D5F: competencia en curso: 0 ninguna; bits 0-1 liga (se lleva tabla), bit 2 copa (alargue y repeticion). INCIERTO: no hubo competencia en r4. @abstraccion Competencia (6 accesos)
+   static final int COMPETITION_TYPE = 32095;
+   // $7D6C, $7D76: nombre de 10 letras del control de cada humano ("SINCLAIR  ", "KEMPSTON  "). @abstraccion Control (4 accesos)
+   static final int CONTROL_NAMES = 32108;
+   // $D962: copia de TEAM_LIST y del plantel en edicion (2 bloques de 0xD0) para deshacer EDIT TEAM; en el partido esa zona es de los sprites. @abstraccion Equipos (1 accesos)
+   static final int TEAM_LIST_BACKUP = 55650;
+   // $DB88: texto desempaquetado en curso (hasta 14 letras). @abstraccion MenuTexto (3 accesos)
+   static final int TEXT_BUFFER = 56200;
 
    public String getProgramBytes() {
       return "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";
@@ -533,7 +648,7 @@ public class Emlyn extends MiniZX {
                   pc(728, 1, 17);
                   push(731);
                   int var7 = SP();
-                  $31E();
+                  romKeyTest();
                   if(returned(var7)) {
                      return;
                   }
@@ -611,7 +726,7 @@ public class Emlyn extends MiniZX {
                            pc(771, 1, 17);
                            push(774);
                            int var16 = SP();
-                           $333();
+                           romKeyDecode();
                            if(returned(var16)) {
                               return;
                            }
@@ -672,7 +787,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $31E() {
+   // $31E: K-TEST de la ROM: convierte la tecla de KEY-SCAN en el codigo principal.
+   // @abstraccion Teclado
+   public void romKeyTest() {
       pc(798, 1, 4);
       B(D());
       pc(799, 1, 7);
@@ -718,7 +835,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $333() {
+   // $333: K-DECODE de la ROM: aplica mayusculas y modo al codigo de la tecla.
+   // @abstraccion Teclado
+   public void romKeyDecode() {
       pc(819, 1, 4);
       A(E());
       pc(820, 1, 7);
@@ -983,7 +1102,7 @@ public class Emlyn extends MiniZX {
       pc(3653, 1, 17);
       push(3656);
       int var1 = SP();
-      $E9B();
+      romLineAddress();
       if(!returned(var1)) {
          pc(3656, 1, 7);
          C(8);
@@ -1059,7 +1178,7 @@ public class Emlyn extends MiniZX {
                      pc(3694, 1, 17);
                      push(3697);
                      int var13 = SP();
-                     $E88();
+                     romAttributeAddress();
                      if(returned(var13)) {
                         return;
                      }
@@ -1108,7 +1227,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $E88() {
+   // $E88: CL-ATTR de la ROM: direccion de atributos de una linea.
+   // @abstraccion Pantalla
+   public void romAttributeAddress() {
       pc(3720, 1, 4);
       A(H());
       pc(3721, 1, 4);
@@ -1161,7 +1282,9 @@ public class Emlyn extends MiniZX {
       pc(3738, 1, 10);
    }
 
-   public void $E9B() {
+   // $E9B: CL-ADDR de la ROM: direccion de pantalla de la linea B.
+   // @abstraccion Pantalla
+   public void romLineAddress() {
       pc(3739, 1, 7);
       A(24);
       pc(3741, 1, 4);
@@ -1274,7 +1397,9 @@ public class Emlyn extends MiniZX {
       pc(8906, 1, 10);
    }
 
-   public void $2C8D() {
+   // $2C8D: ALPHA de la ROM: carry = A es una letra.
+   // @abstraccion Teclado
+   public void romIsAlpha() {
       pc(11405, 1, 7);
       int var1 = A();
       alu("cp", var1, 65);
@@ -1311,7 +1436,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5C55() {
+   // $5C55: espera B interrupciones (HALT; DJNZ).
+   // @abstraccion Menu
+   public void waitFrames() {
       while(true) {
          pc(23637, 1, 4);
          halt(23637);
@@ -1326,7 +1453,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5C5D() {
+   // $5C5D: A = A * 16.
+   // @abstraccion Menu
+   public void multiplyBy16() {
       pc(23645, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -1409,7 +1538,7 @@ public class Emlyn extends MiniZX {
       pc(23744, 1, 17);
       push(23747);
       int var1 = SP();
-      $5CD0();
+      setHighlightMenuAttribute();
       if(!returned(var1)) {
          pc(23747, 1, 7);
          A(7);
@@ -1424,14 +1553,18 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5CCC() {
+   // $5CCC: atributo de texto normal (0x0F) por setMenuAttribute.
+   // @abstraccion MenuTexto
+   public void setNormalMenuAttribute() {
       pc(23756, 1, 7);
       A(15);
       pc(23758, 1, 12);
       setMenuAttribute();
    }
 
-   public void $5CD0() {
+   // $5CD0: atributo de texto resaltado (0x39) por setMenuAttribute.
+   // @abstraccion MenuTexto
+   public void setHighlightMenuAttribute() {
       pc(23760, 1, 7);
       A(57);
       setMenuAttribute();
@@ -1447,10 +1580,13 @@ public class Emlyn extends MiniZX {
       pc(23765, 1, 13);
       int var2 = A();
       wMem(MENU_ATTR, var2, 23765);
-      $5CD8();
+      clearInverseVideo();
    }
 
-   public void $5CD8() {
+   // $5CD8: RES 0,(IY+84): apaga el bit 0 de $5C8E.
+   // INCIERTO: el efecto de ese bit en drawMenuGlyph.
+   // @abstraccion MenuTexto
+   public void clearInverseVideo() {
       pc(23768, 2, 23);
       int var1 = IY() + 84;
       int var2 = mem(var1, 23768) & -2;
@@ -1551,7 +1687,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D01() {
+   // $5D01: A (0 a 99) -> E = caracter de las decenas, D = el de las unidades.
+   // @abstraccion MenuTexto
+   public void byteToDecimalChars() {
       pc(23809, 1, 7);
       E(47);
 
@@ -1577,7 +1715,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D0C() {
+   // $5D0C: espera una tecla nueva de la ROM (bit 5 de FLAGS) y devuelve LAST_K en A.
+   // Evidencia: 464688 corridas (el bucle de espera del nombre en EDIT TEAM).
+   // @abstraccion Teclado
+   public void waitRomKey() {
       while(true) {
          pc(23820, 2, 20);
          int var1 = mem(IY() + 1, 23820);
@@ -1727,11 +1868,13 @@ public class Emlyn extends MiniZX {
       pc(23893, 1, 10);
    }
 
-   public void $5D5D() {
+   // $5D5D: como byteToDecimalChars pero la decena 0 sale como espacio.
+   // @abstraccion MenuTexto
+   public void byteToDecimalCharsBlankZero() {
       pc(23901, 1, 17);
       push(23904);
       int var1 = SP();
-      $5D01();
+      byteToDecimalChars();
       if(!returned(var1)) {
          pc(23904, 1, 4);
          A(E());
@@ -1749,7 +1892,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D67() {
+   // $5D67: imprime A en dos caracteres; si A es 0 imprime dos espacios.
+   // @abstraccion MenuTexto
+   public void printTwoDigitsOrBlank() {
       pc(23911, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -1759,23 +1904,27 @@ public class Emlyn extends MiniZX {
       pc(23915, 1, 7);
       if(flag(64, false)) {
          tstates(5);
-         $5D70();
+         printCharsED();
       } else {
-         $5D6D();
+         printTwoDigits();
       }
    }
 
-   public void $5D6D() {
+   // $5D6D: imprime A en dos caracteres, sin cero a la izquierda.
+   // @abstraccion MenuTexto
+   public void printTwoDigits() {
       pc(23917, 1, 17);
       push(23920);
       int var1 = SP();
-      $5D5D();
+      byteToDecimalCharsBlankZero();
       if(!returned(var1)) {
-         $5D70();
+         printCharsED();
       }
    }
 
-   public void $5D70() {
+   // $5D70: imprime el caracter E y despues el D.
+   // @abstraccion MenuTexto
+   public void printCharsED() {
       pc(23920, 1, 4);
       A(E());
       pc(23921, 1, 17);
@@ -1790,7 +1939,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D78() {
+   // $5D78: A = byte numero A de la tabla cuya direccion esta escrita en los 2 bytes que siguen al CALL (parametro en linea: la rutina corrige su direccion de retorno). HL queda apuntando al byte.
+   // Evidencia: 5584 corridas; el POP HL / CALL loadWordFromHL / EX (SP),HL del principio.
+   // @abstraccion Menu
+   public void inlineTableByte() {
       pc(23928, 1, 10);
       HL(pop());
       pc(23929, 1, 11);
@@ -1798,13 +1950,13 @@ public class Emlyn extends MiniZX {
       pc(23930, 1, 17);
       push(23933);
       int var1 = SP();
-      $5D9E();
+      loadWordFromHL();
       if(!returned(var1)) {
          pc(23933, 1, 19);
          HL(ex_iSP_REG(HL()));
          pc(23934, 1, 4);
          exHLDE();
-         $5D7F();
+         byteAtHLPlusA();
          int var2 = peek();
          if(var2 == 24906 || var2 == 25164 || var2 == 25172 || var2 == 25376 || var2 == 25378 || var2 == 25995 || var2 == 27808 || var2 == 27813) {
             pop();
@@ -1813,7 +1965,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D7F() {
+   // $5D7F: HL += A; A = (HL). Conserva DE.
+   // @abstraccion Menu
+   public void byteAtHLPlusA() {
       pc(23935, 1, 11);
       push(DE());
       pc(23936, 1, 4);
@@ -1885,7 +2039,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5D99() {
+   // $5D99: HL += 2 * A y sigue en loadWordFromHL.
+   // @abstraccion Menu
+   public void wordAtHLPlus2A() {
       pc(23961, 1, 4);
       E(A());
       pc(23962, 1, 7);
@@ -1898,10 +2054,12 @@ public class Emlyn extends MiniZX {
       int var3 = DE();
       int var4 = HL();
       HL(alu("add16", var4, var3));
-      $5D9E();
+      loadWordFromHL();
    }
 
-   public void $5D9E() {
+   // $5D9E: DE = palabra en (HL); HL += 2.
+   // @abstraccion Menu
+   public void loadWordFromHL() {
       pc(23966, 1, 7);
       E(mem(HL(), 23966));
       pc(23967, 1, 6);
@@ -2199,15 +2357,19 @@ public class Emlyn extends MiniZX {
       romPixelAddress();
    }
 
-   public void $5E29() {
+   // $5E29: HL = HL * 32.
+   // @abstraccion Menu
+   public void multiplyHLBy32() {
       pc(24105, 1, 11);
       int var1 = HL();
       int var2 = HL();
       HL(alu("add16", var2, var1));
-      $5E2A();
+      multiplyHLBy16();
    }
 
-   public void $5E2A() {
+   // $5E2A: HL = HL * 16.
+   // @abstraccion Menu
+   public void multiplyHLBy16() {
       pc(24106, 1, 11);
       int var1 = HL();
       int var2 = HL();
@@ -2280,7 +2442,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(24132, 2, 20);
-      BC(mem16(23585, 24132));
+      BC(mem16(MENU_CURSOR_SAVED, 24132));
       pc(24136, 1, 17);
       push(24139);
       int var5 = SP();
@@ -2311,7 +2473,7 @@ public class Emlyn extends MiniZX {
                pc(24151, 1, 7);
                B(6);
                pc(24153, 1, 10);
-               $5C55();
+               waitFrames();
             }
          }
       }
@@ -2551,7 +2713,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Control
    public void pollMenuControls() {
       pc(24269, 2, 14);
-      IX(23563);
+      IX(MENU_CURSOR_LIMITS);
       pc(24273, 1, 10);
       HL(P1_CONTROL_TABLE);
       pc(24276, 1, 17);
@@ -2582,14 +2744,14 @@ public class Emlyn extends MiniZX {
          HL(mem16(MENU_CURSOR_POS, 24288));
          pc(24291, 1, 16);
          int var5 = HL();
-         wMem16(23585, var5, 24291);
+         wMem16(MENU_CURSOR_SAVED, var5, 24291);
          pc(24294, 1, 4);
          B(A());
          pc(24295, 1, 13);
-         A(mem(23680, 24295));
+         A(mem(MENU_FIRE_CURRENT, 24295));
          pc(24298, 1, 13);
          int var6 = A();
-         wMem(23679, var6, 24298);
+         wMem(MENU_FIRE_PREVIOUS, var6, 24298);
          pc(24301, 1, 10);
          DE(0);
          pc(24304, 2, 8);
@@ -2716,37 +2878,45 @@ public class Emlyn extends MiniZX {
          A(E());
          pc(24362, 2, 20);
          int var29 = DE();
-         wMem16(23680, var29, 24362);
-         $5F2E();
+         wMem16(MENU_FIRE_CURRENT, var29, 24362);
+         storeMenuCursor();
       }
    }
 
-   public void $5F2E() {
+   // $5F2E: MENU_CURSOR_POS = HL.
+   // @abstraccion Menu
+   public void storeMenuCursor() {
       pc(24366, 1, 16);
       int var1 = HL();
       wMem16(MENU_CURSOR_POS, var1, 24366);
       pc(24369, 1, 10);
    }
 
-   public void $5F32() {
+   // $5F32: MENU_CURSOR_POS = MENU_CURSOR_SAVED: deshace el movimiento que hizo pollMenuControls.
+   // @abstraccion Menu
+   public void restoreMenuCursor() {
       pc(24370, 1, 16);
-      HL(mem16(23585, 24370));
+      HL(mem16(MENU_CURSOR_SAVED, 24370));
       pc(24373, 1, 12);
-      $5F2E();
+      storeMenuCursor();
    }
 
-   public void $5F37() {
+   // $5F37: cursor en su posicion inicial ($6480).
+   // @abstraccion Menu
+   public void resetMenuCursor() {
       pc(24375, 1, 10);
       HL(25728);
-      $5F3A();
+      setMenuCursor();
    }
 
-   public void $5F3A() {
+   // $5F3A: MENU_CURSOR_SAVED = MENU_CURSOR_POS = HL.
+   // @abstraccion Menu
+   public void setMenuCursor() {
       pc(24378, 1, 16);
       int var1 = HL();
-      wMem16(23585, var1, 24378);
+      wMem16(MENU_CURSOR_SAVED, var1, 24378);
       pc(24381, 1, 12);
-      $5F2E();
+      storeMenuCursor();
    }
 
    // $5F4E: pinta D celdas de atributo con el color E desde la columna de texto C (pasada a bytes con menuColumnToByteColumn), fila B.
@@ -2771,7 +2941,7 @@ public class Emlyn extends MiniZX {
          pc(24408, 1, 17);
          push(24411);
          int var2 = SP();
-         $5E29();
+         multiplyHLBy32();
          if(!returned(var2)) {
             pc(24411, 1, 11);
             int var3 = BC();
@@ -2799,13 +2969,17 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5F62() {
+   // $5F62: convierte MENU_CURSOR_POS (pixeles) en celda de texto: H = fila ((175 - Y) / 8), L = columna de 6 pixeles.
+   // @abstraccion Menu
+   public void cursorToCell() {
       pc(24418, 1, 16);
       HL(mem16(MENU_CURSOR_POS, 24418));
-      $5F65();
+      cursorYToRow();
    }
 
-   public void $5F65() {
+   // $5F65: la misma cuenta desde H.
+   // @abstraccion Menu
+   public void cursorYToRow() {
       pc(24421, 1, 7);
       A(175);
       pc(24423, 1, 4);
@@ -2851,11 +3025,14 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5F79() {
+   // $5F79: Z = el disparo se acaba de apretar (MENU_FIRE_PREVIOUS en 0 y MENU_FIRE_CURRENT en 1).
+   // Evidencia: 2560 corridas.
+   // @abstraccion Menu
+   public void testFireJustPressed() {
       pc(24441, 1, 11);
       push(HL());
       pc(24442, 1, 16);
-      HL(mem16(23679, 24442));
+      HL(mem16(MENU_FIRE_PREVIOUS, 24442));
       pc(24445, 1, 4);
       A(L());
       pc(24446, 1, 4);
@@ -2874,21 +3051,27 @@ public class Emlyn extends MiniZX {
       pc(24451, 1, 10);
    }
 
-   public void $5F84() {
+   // $5F84: entrada al menu (JP desde $5C14 al arrancar y al volver de un partido): cursor al inicio y runCurrentScreen.
+   // Evidencia: 4 corridas (el arranque y las 3 vueltas del partido).
+   // @abstraccion Menu
+   public void menuStart() {
       pc(24452, 1, 17);
       push(24455);
       int var1 = SP();
-      $5F37();
+      resetMenuCursor();
       if(!returned(var1)) {
          pc(24455, 1, 12);
-         $5FEE();
+         runCurrentScreen();
          if(!unwinding()) {
             ;
          }
       }
    }
 
-   public void $5F89() {
+   // $5F89: un paso del cursor: pollMenuControls, moveMenuCursor, cursorToCell; D = fila actual, E = fila anterior (se guardan en $5C3F/$5C40), A = 0.
+   // Evidencia: 19026 corridas, una por cuadro de menu.
+   // @abstraccion Menu
+   public void pollMenuCursor() {
       pc(24457, 1, 17);
       push(24460);
       int var1 = SP();
@@ -2903,7 +3086,7 @@ public class Emlyn extends MiniZX {
                pc(24463, 1, 17);
                push(24466);
                int var3 = SP();
-               $5F62();
+               cursorToCell();
                if(!returned(var3)) {
                   pc(24466, 2, 20);
                   DE(mem16(23615, 24466));
@@ -2925,11 +3108,14 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5FEE() {
+   // $5FEE: llama a la rutina de pantalla guardada en CURRENT_SCREEN (CALL $162C = JP (HL) de la ROM) y sigue en el bucle de la barra de arriba, que dibuja las 4 pestanas "OPTIONS COLOURS GAME DISPLAYS".
+   // El bucle ($5F9E-$5FE4) espera el disparo sobre una pestana, guarda su numero en MENU_PAGE y llama a enterMenuPage.
+   // @abstraccion Menu
+   public void runCurrentScreen() {
       label103:
       while(true) {
          pc(24558, 1, 16);
-         HL(mem16(23596, 24558));
+         HL(mem16(CURRENT_SCREEN, 24558));
          pc(24561, 1, 17);
          push(24564);
          int var1 = SP();
@@ -2951,7 +3137,7 @@ public class Emlyn extends MiniZX {
          pc(24564, 1, 17);
          push(24567);
          int var3 = SP();
-         $5FF9();
+         setTabBarCursorLimits();
          if(returned(var3)) {
             return;
          }
@@ -2962,7 +3148,7 @@ public class Emlyn extends MiniZX {
             pc(24490, 1, 17);
             push(24493);
             int var4 = SP();
-            $5CCC();
+            setNormalMenuAttribute();
             if(returned(var4)) {
                return;
             }
@@ -2972,7 +3158,7 @@ public class Emlyn extends MiniZX {
             pc(24496, 1, 17);
             push(24499);
             int var5 = SP();
-            $63DC();
+            printPackedLabelAt();
             if(returned(var5)) {
                return;
             }
@@ -2991,7 +3177,7 @@ public class Emlyn extends MiniZX {
                pc(24478, 1, 17);
                push(24481);
                int var7 = SP();
-               $5F89();
+               pollMenuCursor();
                if(unwinding()) {
                   return;
                }
@@ -3012,7 +3198,7 @@ public class Emlyn extends MiniZX {
                   pc(24505, 1, 17);
                   push(24508);
                   int var13 = SP();
-                  $5D01();
+                  byteToDecimalChars();
                   if(returned(var13)) {
                      return;
                   }
@@ -3058,7 +3244,7 @@ public class Emlyn extends MiniZX {
                      pc(24529, 1, 17);
                      push(24532);
                      int var18 = SP();
-                     $5D99();
+                     wordAtHLPlus2A();
                      if(returned(var18)) {
                         return;
                      }
@@ -3087,7 +3273,7 @@ public class Emlyn extends MiniZX {
                         pc(24543, 1, 17);
                         push(24546);
                         int var20 = SP();
-                        $5F79();
+                        testFireJustPressed();
                         if(returned(var20)) {
                            return;
                         }
@@ -3098,11 +3284,11 @@ public class Emlyn extends MiniZX {
                            A(D());
                            pc(24549, 1, 13);
                            int var21 = A();
-                           wMem(23592, var21, 24549);
+                           wMem(MENU_PAGE, var21, 24549);
                            pc(24552, 1, 17);
                            push(24555);
                            int var22 = SP();
-                           $6031();
+                           enterMenuPage();
                            if(unwinding()) {
                               return;
                            }
@@ -3151,25 +3337,31 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $5FF9() {
+   // $5FF9: limites del cursor para toda la pantalla del menu principal.
+   // @abstraccion Menu
+   public void setTabBarCursorLimits() {
       pc(24569, 1, 10);
       HL(44518);
       pc(24572, 1, 10);
       DE(514);
-      $5FFF();
+      setCursorLimits();
    }
 
-   public void $5FFF() {
+   // $5FFF: MENU_CURSOR_LIMITS = HL (maximos) y DE (minimos); los usa pollMenuControls.
+   // @abstraccion Menu
+   public void setCursorLimits() {
       pc(24575, 1, 16);
       int var1 = HL();
-      wMem16(23563, var1, 24575);
+      wMem16(MENU_CURSOR_LIMITS, var1, 24575);
       pc(24578, 2, 20);
       int var2 = DE();
-      wMem16(23565, var2, 24578);
+      wMem16(MENU_CURSOR_LIMITS + 2, var2, 24578);
       pc(24582, 1, 10);
    }
 
-   public void $6027() {
+   // $6027: imprime espacios hasta la columna D.
+   // @abstraccion MenuTexto
+   public void padToColumn() {
       while(true) {
          pc(24615, 1, 13);
          A(mem(MENU_PRINT_POS, 24615));
@@ -3195,7 +3387,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6031() {
+   // $6031: dibuja la pagina A (drawMenuPage) y entra en menuPageLoop.
+   // Evidencia: 9 corridas.
+   // @abstraccion Menu
+   public void enterMenuPage() {
       pc(24625, 1, 11);
       push(AF());
       pc(24626, 1, 17);
@@ -3208,7 +3403,7 @@ public class Emlyn extends MiniZX {
          pc(24630, 1, 17);
          push(24633);
          int var2 = SP();
-         $608A();
+         drawMenuPage();
          if(!unwinding()) {
             if(!returned(var2)) {
                pc(24633, 1, 17);
@@ -3216,7 +3411,7 @@ public class Emlyn extends MiniZX {
                int var3 = SP();
                xorMenuCursorAtPosition();
                if(!returned(var3)) {
-                  $603C();
+                  menuPageLoop();
                   if(!unwinding()) {
                      ;
                   }
@@ -3226,12 +3421,17 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $603C() {
+   // $603C: bucle de una pagina: mueve el cursor, resalta el renglon donde esta (paintMenuItemRow con 0x39) y apaga el anterior (0x0F); con el disparo en la fila 0 vuelve a la barra; en un renglon llama a su rutina.
+   // La rutina sale de MENU_PAGE_HANDLERS[pagina][renglon - 1] y se llama con CALL $162C. Pagina 0 OPTIONS: 14 opciones con changeOption y EXIT MENU. Pagina 1 COLOURS: PITCH COLOUR, PLAYER COLOUR. Pagina 2 GAME: PLAY MATCH playMatch, ARRANGE FRIENDLY arrangeFriendly,
+   // PICK TEAM $6844, POSTPONE MATCH $711A, START CUP / LEAGUE / SEASON $6B33, EDIT TEAM editTeam, TEAM $62E1, LOAD TEAM / SAVE TEAM / LOAD ALL / SAVE ALL $6A89. Pagina 3 DISPLAYS: SHOW TEAMS $6485, SHOW PLAYERS $6407, TEAM, SHOW FIXTURES $65A0, SHOW RESULTS $65B3, SHOW TABLE $652E, BY TEAM / BY WEEK $6134, WEEK $629C.
+   // Evidencia: 1123 corridas; los rotulos salen de desempaquetar los descriptores de MENU_PAGE_DESCRIPTORS ($5B00, $7502, $5B7D, $74B5).
+   // @abstraccion Menu
+   public void menuPageLoop() {
       while(true) {
          pc(24636, 1, 17);
          push(24639);
          int var1 = SP();
-         $5F89();
+         pollMenuCursor();
          if(unwinding()) {
             return;
          }
@@ -3257,7 +3457,7 @@ public class Emlyn extends MiniZX {
             pc(24646, 1, 17);
             push(24649);
             int var4 = SP();
-            $6101();
+            paintMenuItemRow();
             if(unwinding()) {
                return;
             }
@@ -3273,7 +3473,7 @@ public class Emlyn extends MiniZX {
             pc(24652, 1, 17);
             push(24655);
             int var5 = SP();
-            $6101();
+            paintMenuItemRow();
             if(unwinding()) {
                return;
             }
@@ -3295,7 +3495,7 @@ public class Emlyn extends MiniZX {
             pc(24665, 1, 17);
             push(24668);
             int var9 = SP();
-            $5F79();
+            testFireJustPressed();
             if(returned(var9)) {
                return;
             }
@@ -3307,7 +3507,7 @@ public class Emlyn extends MiniZX {
                pc(24670, 1, 17);
                push(24673);
                int var10 = SP();
-               $660F();
+               xorCursorKeepingRegisters();
                if(returned(var10)) {
                   return;
                }
@@ -3315,13 +3515,13 @@ public class Emlyn extends MiniZX {
                pc(24673, 1, 4);
                B(D());
                pc(24674, 1, 13);
-               A(mem(23592, 24674));
+               A(mem(MENU_PAGE, 24674));
                pc(24677, 1, 10);
-               HL(23710);
+               HL(MENU_PAGE_HANDLERS);
                pc(24680, 1, 17);
                push(24683);
                int var11 = SP();
-               $5D99();
+               wordAtHLPlus2A();
                if(returned(var11)) {
                   return;
                }
@@ -3339,7 +3539,7 @@ public class Emlyn extends MiniZX {
                pc(24689, 1, 17);
                push(24692);
                int var14 = SP();
-               $5D99();
+               wordAtHLPlus2A();
                if(returned(var14)) {
                   return;
                }
@@ -3352,22 +3552,22 @@ public class Emlyn extends MiniZX {
                pc(5676, 1, 4);
                int var16 = HL();
                if(var16 == 25251) {
-                  $62A3();
+                  changeOption();
                   if(unwinding()) {
                      return;
                   }
                } else if(var16 == 26685) {
-                  $683D();
+                  editTeam();
                   if(unwinding()) {
                      return;
                   }
                } else if(var16 == 28122) {
-                  $6DDA();
+                  playMatch();
                   if(unwinding()) {
                      return;
                   }
                } else if(var16 == 28908) {
-                  $70EC();
+                  arrangeFriendly();
                   if(unwinding()) {
                      return;
                   }
@@ -3385,7 +3585,7 @@ public class Emlyn extends MiniZX {
                }
 
                pc(24696, 1, 16);
-               HL(mem16(23592, 24696));
+               HL(mem16(MENU_PAGE, 24696));
                pc(24699, 1, 4);
                A(L());
                pc(24700, 1, 4);
@@ -3396,7 +3596,7 @@ public class Emlyn extends MiniZX {
                   tstates(7);
                   push(24704);
                   int var19 = SP();
-                  $608A();
+                  drawMenuPage();
                   if(unwinding()) {
                      return;
                   }
@@ -3422,7 +3622,7 @@ public class Emlyn extends MiniZX {
             pc(24659, 1, 17);
             push(24662);
             int var8 = SP();
-            $5F79();
+            testFireJustPressed();
             if(returned(var8)) {
                return;
             }
@@ -3438,18 +3638,21 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $608A() {
+   // $608A: dibuja la pagina A: de su descriptor (MENU_PAGE_DESCRIPTORS) saca cantidad de renglones, columna del valor y columna inicial; por renglon imprime una vineta, el rotulo (texto empaquetado, printPackedLabel) y el valor (drawMenuItemValue); al final el marco de abajo y los limites del cursor.
+   // Evidencia: 13 corridas.
+   // @abstraccion Menu
+   public void drawMenuPage() {
       pc(24714, 1, 10);
-      HL(23702);
+      HL(MENU_PAGE_DESCRIPTORS);
       pc(24717, 1, 17);
       push(24720);
       int var1 = SP();
-      $5D99();
+      wordAtHLPlus2A();
       if(!returned(var1)) {
          pc(24720, 1, 17);
          push(24723);
          int var2 = SP();
-         $5CCC();
+         setNormalMenuAttribute();
          if(!returned(var2)) {
             pc(24723, 1, 4);
             exHLDE();
@@ -3504,7 +3707,7 @@ public class Emlyn extends MiniZX {
                pc(24746, 1, 17);
                push(24749);
                int var6 = SP();
-               $63E2();
+               printPackedLabel();
                if(returned(var6)) {
                   return;
                }
@@ -3516,7 +3719,7 @@ public class Emlyn extends MiniZX {
                pc(24751, 1, 17);
                push(24754);
                int var7 = SP();
-               $6027();
+               padToColumn();
                if(returned(var7)) {
                   return;
                }
@@ -3534,7 +3737,7 @@ public class Emlyn extends MiniZX {
                pc(24759, 1, 17);
                push(24762);
                int var9 = SP();
-               $616E();
+               drawMenuItemValue();
                if(unwinding()) {
                   return;
                }
@@ -3546,7 +3749,7 @@ public class Emlyn extends MiniZX {
                pc(24762, 1, 17);
                push(24765);
                int var10 = SP();
-               $5CD8();
+               clearInverseVideo();
                if(returned(var10)) {
                   return;
                }
@@ -3625,13 +3828,13 @@ public class Emlyn extends MiniZX {
                         H(173);
                         pc(24801, 1, 16);
                         int var19 = HL();
-                        wMem16(23563, var19, 24801);
+                        wMem16(MENU_CURSOR_LIMITS, var19, 24801);
                         pc(24804, 1, 10);
                         BC(pop());
                         pc(24805, 1, 10);
                         DE(pop());
                         pc(24806, 1, 13);
-                        A(mem(23592, 24806));
+                        A(mem(MENU_PAGE, 24806));
                         pc(24809, 1, 7);
                         int var20 = A();
                         alu("cp", var20, 1);
@@ -3672,7 +3875,7 @@ public class Emlyn extends MiniZX {
                         L(alu("inc", var31));
                         pc(24824, 1, 16);
                         int var32 = HL();
-                        wMem16(23565, var32, 24824);
+                        wMem16(MENU_CURSOR_LIMITS + 2, var32, 24824);
                         pc(24827, 1, 4);
                         D(B());
                         pc(24828, 2, 20);
@@ -3692,7 +3895,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6101() {
+   // $6101: pinta con el atributo A el renglon B de la pagina (paintMenuAttributeRun); B = 0 no pinta.
+   // @abstraccion Menu
+   public void paintMenuItemRow() {
       pc(24833, 1, 11);
       push(DE());
       pc(24834, 1, 10);
@@ -3739,12 +3944,14 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6115() {
+   // $6115: cambia el byte (HL) de una opcion: con el disparo recien apretado o izquierda / derecha ($5C81: 1 baja, 2 sube) lo mueve de a 1 entre E (minimo) y D (maximo, sin incluir).
+   // @abstraccion Opciones
+   public void adjustValueWithControls() {
       boolean entry = false;
       pc(24853, 1, 17);
       push(24856);
       int var1 = SP();
-      $5F79();
+      testFireJustPressed();
       if(!returned(var1)) {
          pc(24856, 1, 4);
          int var2 = A();
@@ -3834,17 +4041,19 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6140() {
+   // $6140: columna de impresion = la columna del valor de la pagina actual (tabla en linea por MENU_PAGE).
+   // @abstraccion Menu
+   public void setValuePrintPosition() {
       pc(24896, 1, 11);
       push(HL());
       pc(24897, 1, 11);
       push(AF());
       pc(24898, 1, 13);
-      A(mem(23592, 24898));
+      A(mem(MENU_PAGE, 24898));
       pc(24901, 1, 17);
       push(24904);
       int var1 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var1);
       pc(24906, 1, 13);
       int var2 = A();
@@ -3861,13 +4070,16 @@ public class Emlyn extends MiniZX {
       pc(23591, 1, 10);
    }
 
-   public void $616E() {
+   // $616E: dibuja el valor del renglon $5C1F de la pagina MENU_PAGE: opciones con su descriptor (loadOptionDescriptor), colores, o el dato del renglon de GAME / DISPLAYS (equipo elegido, semana).
+   // Evidencia: 231 corridas.
+   // @abstraccion Opciones
+   public void drawMenuItemValue() {
       pc(24942, 1, 4);
       exx();
       pc(24943, 1, 17);
       push(24946);
       int var1 = SP();
-      $6140();
+      setValuePrintPosition();
       if(!returned(var1)) {
          pc(24946, 1, 10);
          HL(26125);
@@ -3876,7 +4088,7 @@ public class Emlyn extends MiniZX {
          pc(24950, 2, 19);
          B(mem(IY() + -27, 24950));
          pc(24953, 1, 13);
-         A(mem(23592, 24953));
+         A(mem(MENU_PAGE, 24953));
          pc(24956, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -3894,7 +4106,7 @@ public class Emlyn extends MiniZX {
                tstates(6);
                int var57 = pop();
                if(var57 == 26125) {
-                  $660D();
+                  swapRegistersAndReturn();
                } else {
                   jump(var57);
                   if(unwinding()) {
@@ -3906,7 +4118,7 @@ public class Emlyn extends MiniZX {
                pc(25081, 1, 17);
                push(25084);
                int var46 = SP();
-               $6246();
+               loadOptionDescriptor();
                if(!returned(var46)) {
                   pc(25084, 1, 7);
                   int var47 = A();
@@ -3919,14 +4131,14 @@ public class Emlyn extends MiniZX {
                      pc(25104, 1, 17);
                      push(25107);
                      int var55 = SP();
-                     $6215();
+                     durationIndexToDoubleMinutes();
                      if(!returned(var55)) {
                         pc(25107, 1, 12);
-                        $6243();
+                        printOptionNumber();
                         if(peek() == 26125) {
                            int var56 = pop();
                            if(var56 == 26125) {
-                              $660D();
+                              swapRegistersAndReturn();
                               return;
                            }
 
@@ -3941,11 +4153,11 @@ public class Emlyn extends MiniZX {
                      pc(25088, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
-                        $622D();
+                        printToggleValue();
                         if(peek() == 26125) {
                            int var54 = pop();
                            if(var54 == 26125) {
-                              $660D();
+                              swapRegistersAndReturn();
                               return;
                            }
 
@@ -3962,11 +4174,11 @@ public class Emlyn extends MiniZX {
                         pc(25092, 1, 7);
                         if(flag(64, true)) {
                            tstates(5);
-                           $6242();
+                           printOptionByte();
                            if(peek() == 26125) {
                               int var53 = pop();
                               if(var53 == 26125) {
-                                 $660D();
+                                 swapRegistersAndReturn();
                                  return;
                               }
 
@@ -3987,11 +4199,11 @@ public class Emlyn extends MiniZX {
                            int var51 = A();
                            A(alu("dec", var51));
                            pc(25099, 1, 12);
-                           $6243();
+                           printOptionNumber();
                            if(peek() == 26125) {
                               int var52 = pop();
                               if(var52 == 26125) {
-                                 $660D();
+                                 swapRegistersAndReturn();
                                  return;
                               }
 
@@ -4039,20 +4251,20 @@ public class Emlyn extends MiniZX {
                pc(25043, 1, 17);
                push(25046);
                int var42 = SP();
-               $5CD8();
+               clearInverseVideo();
                if(!returned(var42)) {
                   pc(25046, 1, 17);
                   push(25049);
                   int var43 = SP();
-                  $721D();
+                  printInlineTextAt();
                   if(!unwinding()) {
                      returned(var43);
                      pc(25061, 1, 10);
-                     $5CCC();
+                     setNormalMenuAttribute();
                      if(peek() == 26125) {
                         int var44 = pop();
                         if(var44 == 26125) {
-                           $660D();
+                           swapRegistersAndReturn();
                            return;
                         }
 
@@ -4102,11 +4314,11 @@ public class Emlyn extends MiniZX {
                            }
 
                            pc(25014, 1, 10);
-                           $623D();
+                           printCurrentWeek();
                            if(peek() == 26125) {
                               int var26 = pop();
                               if(var26 == 26125) {
-                                 $660D();
+                                 swapRegistersAndReturn();
                                  return;
                               }
 
@@ -4127,7 +4339,7 @@ public class Emlyn extends MiniZX {
                      pc(25021, 1, 17);
                      push(25024);
                      int var27 = SP();
-                     $622D();
+                     printToggleValue();
                      if(returned(var27)) {
                         return;
                      }
@@ -4143,11 +4355,11 @@ public class Emlyn extends MiniZX {
                      int var31 = A();
                      A(alu("cpl", var31));
                      pc(25029, 1, 10);
-                     $622E();
+                     printToggleChar();
                      if(peek() == 26125) {
                         int var32 = pop();
                         if(var32 == 26125) {
-                           $660D();
+                           swapRegistersAndReturn();
                            return;
                         }
 
@@ -4190,7 +4402,7 @@ public class Emlyn extends MiniZX {
                               tstates(6);
                               int var18 = pop();
                               if(var18 == 26125) {
-                                 $660D();
+                                 swapRegistersAndReturn();
                                  return;
                               }
 
@@ -4206,7 +4418,7 @@ public class Emlyn extends MiniZX {
                         pc(24989, 1, 17);
                         push(24992);
                         int var16 = SP();
-                        $71B6();
+                        testSeasonStarted();
                         if(returned(var16)) {
                            return;
                         }
@@ -4216,7 +4428,7 @@ public class Emlyn extends MiniZX {
                            tstates(6);
                            int var17 = pop();
                            if(var17 == 26125) {
-                              $660D();
+                              swapRegistersAndReturn();
                               return;
                            }
 
@@ -4233,7 +4445,7 @@ public class Emlyn extends MiniZX {
                         pc(24976, 1, 17);
                         push(24979);
                         int var8 = SP();
-                        $6224();
+                        testMatchArranged();
                         if(returned(var8)) {
                            return;
                         }
@@ -4243,7 +4455,7 @@ public class Emlyn extends MiniZX {
                            tstates(6);
                            int var13 = pop();
                            if(var13 == 26125) {
-                              $660D();
+                              swapRegistersAndReturn();
                               return;
                            }
 
@@ -4342,11 +4554,11 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(25074, 1, 10);
-                     $63B9();
+                     printPackedName();
                      if(peek() == 26125) {
                         int var21 = pop();
                         if(var21 == 26125) {
-                           $660D();
+                           swapRegistersAndReturn();
                            return;
                         }
 
@@ -4366,7 +4578,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6215() {
+   // $6215: duracion elegida -> el doble de los minutos por tiempo: menos de 10 = A * 2; desde 10 = (A - 8) * 10.
+   // prepareMatch lo divide por 2 para OPTION_HALF_LENGTH: 1 a 9, 10, 15, 20... minutos.
+   // @abstraccion Opciones
+   public void durationIndexToDoubleMinutes() {
       pc(25109, 1, 7);
       int var1 = A();
       alu("cp", var1, 10);
@@ -4405,24 +4620,28 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6224() {
+   // $6224: NZ = hay un partido para jugar: un amistoso arreglado (testFriendlyArranged) o una competencia en curso (COMPETITION_TYPE).
+   // @abstraccion Competencia
+   public void testMatchArranged() {
       pc(25124, 1, 17);
       push(25127);
       int var1 = SP();
-      $6B2E();
+      testFriendlyArranged();
       if(!returned(var1)) {
          pc(25127, 1, 5);
          if(flag(64, true)) {
             tstates(6);
          } else {
-            $6228();
+            loadCompetitionType();
          }
       }
    }
 
-   public void $6228() {
+   // $6228: A = COMPETITION_TYPE; Z = no hay competencia.
+   // @abstraccion Competencia
+   public void loadCompetitionType() {
       pc(25128, 1, 13);
-      A(mem(32095, 25128));
+      A(mem(COMPETITION_TYPE, 25128));
       pc(25131, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -4430,13 +4649,17 @@ public class Emlyn extends MiniZX {
       pc(25132, 1, 10);
    }
 
-   public void $622D() {
+   // $622D: imprime el valor de una opcion si / no: el caracter 0x5C menos el byte (0 o 0xFF).
+   // @abstraccion Opciones
+   public void printToggleValue() {
       pc(25133, 1, 7);
       A(mem(HL(), 25133));
-      $622E();
+      printToggleChar();
    }
 
-   public void $622E() {
+   // $622E: cuerpo de printToggleValue con el byte en A.
+   // @abstraccion Opciones
+   public void printToggleChar() {
       pc(25134, 2, 8);
       int var1 = A();
       A(alu("neg", var1));
@@ -4448,7 +4671,7 @@ public class Emlyn extends MiniZX {
       pc(25139, 1, 17);
       push(25142);
       int var3 = SP();
-      $6140();
+      setValuePrintPosition();
       if(!returned(var3)) {
          pc(25142, 1, 17);
          push(25145);
@@ -4463,32 +4686,42 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $623D() {
+   // $623D: imprime $7D5B (la semana que se muestra).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void printCurrentWeek() {
       pc(25149, 1, 13);
       A(mem(32091, 25149));
       pc(25152, 1, 12);
-      $6243();
+      printOptionNumber();
    }
 
-   public void $6242() {
+   // $6242: imprime el byte (HL) en dos caracteres.
+   // @abstraccion Opciones
+   public void printOptionByte() {
       pc(25154, 1, 7);
       A(mem(HL(), 25154));
-      $6243();
+      printOptionNumber();
    }
 
-   public void $6243() {
+   // $6243: JP printTwoDigits.
+   // @abstraccion Opciones
+   public void printOptionNumber() {
       pc(25155, 1, 10);
-      $5D6D();
+      printTwoDigits();
    }
 
-   public void $6246() {
+   // $6246: A = descriptor de la opcion A (tabla $6274, un byte: nibble alto tipo, nibble bajo indice) y HL = su byte en OPTION_VALUES.
+   // Evidencia: 134 corridas.
+   // @abstraccion Opciones
+   public void loadOptionDescriptor() {
       pc(25158, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(25159, 1, 17);
       push(25162);
       int var2 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var2);
       pc(25164, 1, 11);
       push(AF());
@@ -4498,40 +4731,45 @@ public class Emlyn extends MiniZX {
       pc(25167, 1, 17);
       push(25170);
       int var4 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var4);
       pc(25172, 1, 10);
       AF(pop());
       pc(25173, 1, 10);
    }
 
-   // $6256: menu: HL = TEAM_LIST, registros de 15 bytes, equipo elegido en $5C2F; sigue en $650F.
-   // INCIERTO: queda para la fase 4f (menus).
+   // $6256: menu: HL = registro de TEAM_LIST del equipo SELECTED_TEAM (16 bytes por equipo; el 15 que carga en BC no se usa); sigue en teamRecordByte.
    // @abstraccion Plantel
    public void locateTeamListEntry() {
       pc(25174, 1, 13);
-      A(mem(23599, 25174));
-      $6259();
+      A(mem(SELECTED_TEAM, 25174));
+      locateTeamRecord();
    }
 
-   public void $6259() {
+   // $6259: HL = TEAM_LIST + 16 * A.
+   // @abstraccion Equipos
+   public void locateTeamRecord() {
       pc(25177, 1, 10);
       HL(TEAM_LIST);
       pc(25180, 1, 10);
       BC(15);
       pc(25183, 1, 10);
-      $650F();
+      teamRecordByte();
    }
 
-   public void $6262() {
+   // $6262: HL = SQUADS + 0xD0 * SELECTED_TEAM.
+   // @abstraccion Equipos
+   public void locateSquad() {
       pc(25186, 1, 10);
-      HL(30410);
-      $6265();
+      HL(SQUADS);
+      addSquadOffset();
    }
 
-   public void $6265() {
+   // $6265: HL += 0xD0 * SELECTED_TEAM: lleva un puntero del bloque del equipo 0 al equipo elegido.
+   // @abstraccion Equipos
+   public void addSquadOffset() {
       pc(25189, 1, 13);
-      A(mem(23599, 25189));
+      A(mem(SELECTED_TEAM, 25189));
       pc(25192, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -4566,13 +4804,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $62A3() {
+   // $62A3: rutina de los 14 renglones de OPTIONS: segun el descriptor invierte un si / no o ajusta un numero entre sus limites mientras se mantenga apretado (adjustValueWhileHeld).
+   // Evidencia: 10 corridas.
+   // @abstraccion Opciones
+   public void changeOption() {
       pc(25251, 1, 13);
       A(mem(23583, 25251));
       pc(25254, 1, 17);
       push(25257);
       int var1 = SP();
-      $6246();
+      loadOptionDescriptor();
       if(!returned(var1)) {
          pc(25257, 1, 7);
          int var2 = A();
@@ -4589,12 +4830,12 @@ public class Emlyn extends MiniZX {
             pc(25266, 1, 17);
             push(25269);
             int var7 = SP();
-            $6140();
+            setValuePrintPosition();
             if(!returned(var7)) {
                pc(25269, 1, 17);
                push(25272);
                int var8 = SP();
-               $7218();
+               printInlineText();
                if(!unwinding()) {
                   returned(var8);
                   pc(25278, 1, 10);
@@ -4602,24 +4843,24 @@ public class Emlyn extends MiniZX {
                   pc(25279, 1, 17);
                   push(25282);
                   int var9 = SP();
-                  $6515();
+                  highNibble();
                   if(!returned(var9)) {
                      pc(25282, 1, 10);
                      HL(25218);
                      pc(25285, 1, 17);
                      push(25288);
                      int var10 = SP();
-                     $5D99();
+                     wordAtHLPlus2A();
                      if(!returned(var10)) {
                         pc(25288, 1, 10);
                         HL(pop());
                         pc(25289, 1, 17);
                         push(25292);
                         int var11 = SP();
-                        $62E7();
+                        adjustValueWhileHeld();
                         if(!unwinding()) {
                            if(!returned(var11)) {
-                              $62CC();
+                              printInlineTextThenReturn();
                               if(!unwinding()) {
                                  ;
                               }
@@ -4633,7 +4874,7 @@ public class Emlyn extends MiniZX {
             pc(24887, 1, 17);
             push(24890);
             int var3 = SP();
-            $5F79();
+            testFireJustPressed();
             if(!returned(var3)) {
                pc(24890, 1, 5);
                if(flag(64, true)) {
@@ -4648,7 +4889,7 @@ public class Emlyn extends MiniZX {
                   int var5 = A();
                   wMem(HL(), var5, 24893);
                   pc(24894, 1, 12);
-                  $616E();
+                  drawMenuItemValue();
                   if(!unwinding()) {
                      ;
                   }
@@ -4658,18 +4899,23 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $62CC() {
+   // $62CC: tramo de changeOption: imprime un texto en linea.
+   // @abstraccion Opciones
+   public void printInlineTextThenReturn() {
       pc(25292, 1, 17);
       push(25295);
       int var1 = SP();
-      $7218();
+      printInlineText();
       if(!unwinding()) {
          returned(var1);
          pc(25302, 1, 10);
       }
    }
 
-   public void $62E7() {
+   // $62E7: repite adjustValueWithControls, redibuja el valor y espera 12 cuadros hasta que se suelten los controles.
+   // Evidencia: 50 corridas.
+   // @abstraccion Opciones
+   public void adjustValueWhileHeld() {
       while(true) {
          pc(25319, 1, 11);
          push(DE());
@@ -4678,7 +4924,7 @@ public class Emlyn extends MiniZX {
          pc(25321, 1, 17);
          push(25324);
          int var1 = SP();
-         $6115();
+         adjustValueWithControls();
          if(returned(var1)) {
             return;
          }
@@ -4686,7 +4932,7 @@ public class Emlyn extends MiniZX {
          pc(25324, 1, 17);
          push(25327);
          int var2 = SP();
-         $616E();
+         drawMenuItemValue();
          if(unwinding()) {
             return;
          }
@@ -4700,7 +4946,7 @@ public class Emlyn extends MiniZX {
          pc(25329, 1, 17);
          push(25332);
          int var3 = SP();
-         $5C55();
+         waitFrames();
          if(returned(var3)) {
             return;
          }
@@ -4708,7 +4954,7 @@ public class Emlyn extends MiniZX {
          pc(25332, 1, 17);
          push(25335);
          int var4 = SP();
-         $72AC();
+         pollControlsKeepingCursor();
          if(returned(var4)) {
             return;
          }
@@ -4727,37 +4973,46 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $631C() {
+   // $631C: A (0 a 31) -> caracter del alfabeto de 32 simbolos PACKED_ALPHABET: espacio, apostrofe, A-Z, 1, 2, & y "!" (fin de texto).
+   // Evidencia: 5019 corridas.
+   // @abstraccion MenuTexto
+   public void alphabetChar() {
       pc(25372, 1, 11);
       push(HL());
       pc(25373, 1, 17);
       push(25376);
       int var1 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var1);
       pc(25378, 1, 10);
       HL(pop());
       pc(25379, 1, 10);
    }
 
-   public void $6324() {
+   // $6324: pasa D, E y C por alphabetChar.
+   // @abstraccion MenuTexto
+   public void unpackedCodesToChars() {
       pc(25380, 1, 11);
       push(HL());
       pc(25381, 1, 10);
       HL(25372);
       pc(25384, 1, 12);
-      $632E();
+      mapDECThroughHL();
    }
 
-   public void $632A() {
+   // $632A: pasa D, E y C por charToAlphabetCode.
+   // @abstraccion MenuTexto
+   public void charsToPackedCodes() {
       pc(25386, 1, 11);
       push(HL());
       pc(25387, 1, 10);
       HL(25468);
-      $632E();
+      mapDECThroughHL();
    }
 
-   public void $632E() {
+   // $632E: aplica la rutina HL (CALL $162C) a D, E y C.
+   // @abstraccion MenuTexto
+   public void mapDECThroughHL() {
       pc(25390, 1, 4);
       A(D());
       pc(25391, 1, 17);
@@ -4766,12 +5021,12 @@ public class Emlyn extends MiniZX {
       pc(5676, 1, 4);
       int var2 = HL();
       if(var2 == 25372) {
-         $631C();
+         alphabetChar();
          if(unwinding()) {
             return;
          }
       } else if(var2 == 25468) {
-         $637C();
+         charToAlphabetCode();
       } else {
          jump(var2);
          if(unwinding()) {
@@ -4790,12 +5045,12 @@ public class Emlyn extends MiniZX {
          pc(5676, 1, 4);
          int var4 = HL();
          if(var4 == 25372) {
-            $631C();
+            alphabetChar();
             if(unwinding()) {
                return;
             }
          } else if(var4 == 25468) {
-            $637C();
+            charToAlphabetCode();
          } else {
             jump(var4);
             if(unwinding()) {
@@ -4814,12 +5069,12 @@ public class Emlyn extends MiniZX {
             pc(5676, 1, 4);
             int var6 = HL();
             if(var6 == 25372) {
-               $631C();
+               alphabetChar();
                if(unwinding()) {
                   return;
                }
             } else if(var6 == 25468) {
-               $637C();
+               charToAlphabetCode();
             } else {
                jump(var6);
                if(unwinding()) {
@@ -4838,21 +5093,25 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $633F() {
+   // $633F: desempaqueta B letras de (HL) a TEXT_BUFFER y agrega dos espacios; DE = TEXT_BUFFER.
+   // @abstraccion MenuTexto
+   public void unpackTextToBuffer() {
       pc(25407, 1, 10);
-      DE(56200);
+      DE(TEXT_BUFFER);
       pc(25410, 1, 11);
       push(DE());
       pc(25411, 1, 17);
       push(25414);
       int var1 = SP();
-      $634E();
+      unpackText();
       if(!returned(var1)) {
-         $6346();
+         appendTwoSpaces();
       }
    }
 
-   public void $6346() {
+   // $6346: escribe dos espacios en (DE) y recupera DE.
+   // @abstraccion MenuTexto
+   public void appendTwoSpaces() {
       pc(25414, 1, 7);
       A(32);
       pc(25416, 1, 7);
@@ -4868,13 +5127,18 @@ public class Emlyn extends MiniZX {
       pc(25420, 1, 10);
    }
 
-   public void $634D() {
+   // $634D: B = C y unpackText.
+   // @abstraccion MenuTexto
+   public void unpackTextOfLengthC() {
       pc(25421, 1, 4);
       B(C());
-      $634E();
+      unpackText();
    }
 
-   public void $634E() {
+   // $634E: desempaqueta de (HL) a (DE): cada palabra de 16 bits lleva 3 codigos de 5 bits (bits 0-4, 5-9 y 10-14); B = letras; corta en el "!".
+   // Asi estan guardados los nombres de equipos y jugadores y los rotulos del menu. Evidencia: 1673 corridas; con esta regla se leyeron los rotulos y los nombres ENGLAND, SCOTLAND, WEST GERMANY, SPAIN, ITALY.
+   // @abstraccion MenuTexto
+   public void unpackText() {
       while(true) {
          pc(25422, 1, 11);
          push(HL());
@@ -4883,7 +5147,7 @@ public class Emlyn extends MiniZX {
          pc(25424, 1, 17);
          push(25427);
          int var1 = SP();
-         $5D9E();
+         loadWordFromHL();
          if(returned(var1)) {
             return;
          }
@@ -4919,7 +5183,7 @@ public class Emlyn extends MiniZX {
          pc(25445, 1, 17);
          push(25448);
          int var10 = SP();
-         $6324();
+         unpackedCodesToChars();
          if(returned(var10)) {
             return;
          }
@@ -4977,7 +5241,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $637C() {
+   // $637C: caracter -> su indice en PACKED_ALPHABET (31 si no esta).
+   // @abstraccion MenuTexto
+   public void charToAlphabetCode() {
       pc(25468, 1, 11);
       push(HL());
       pc(25469, 1, 11);
@@ -5022,9 +5288,12 @@ public class Emlyn extends MiniZX {
       pc(25486, 1, 10);
    }
 
-   public void $638F() {
+   // $638F: empaqueta B letras de TEXT_BUFFER en (DE): la inversa de unpackText.
+   // Evidencia: 1 corrida (el nombre que se edito en r4).
+   // @abstraccion MenuTexto
+   public void packTextFromBuffer() {
       pc(25487, 1, 10);
-      HL(56200);
+      HL(TEXT_BUFFER);
 
       while(true) {
          pc(25490, 1, 7);
@@ -5038,7 +5307,7 @@ public class Emlyn extends MiniZX {
          pc(25494, 1, 17);
          push(25497);
          int var1 = SP();
-         $5D9E();
+         loadWordFromHL();
          if(returned(var1)) {
             return;
          }
@@ -5046,7 +5315,7 @@ public class Emlyn extends MiniZX {
          pc(25497, 1, 17);
          push(25500);
          int var2 = SP();
-         $632A();
+         charsToPackedCodes();
          if(returned(var2)) {
             return;
          }
@@ -5072,7 +5341,7 @@ public class Emlyn extends MiniZX {
          pc(25506, 1, 17);
          push(25509);
          int var9 = SP();
-         $5E2A();
+         multiplyHLBy16();
          if(returned(var9)) {
             return;
          }
@@ -5126,28 +5395,36 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $63B9() {
+   // $63B9: imprime 12 letras empaquetadas desde (HL).
+   // @abstraccion MenuTexto
+   public void printPackedName() {
       pc(25529, 1, 10);
       BC(12);
-      $63BC();
+      printPackedText();
    }
 
-   public void $63BC() {
+   // $63BC: imprime C letras empaquetadas desde (HL).
+   // @abstraccion MenuTexto
+   public void printPackedText() {
       pc(25532, 1, 17);
       push(25535);
       int var1 = SP();
-      $63C2();
+      unpackCLetters();
       if(!returned(var1)) {
-         $63BF();
+         printUnpackedBuffer();
       }
    }
 
-   public void $63BF() {
+   // $63BF: JP printMenuText con el texto ya desempaquetado.
+   // @abstraccion MenuTexto
+   public void printUnpackedBuffer() {
       pc(25535, 1, 10);
       printMenuText();
    }
 
-   public void $63C2() {
+   // $63C2: unpackTextToBuffer con B = C, conservando BC.
+   // @abstraccion MenuTexto
+   public void unpackCLetters() {
       pc(25538, 1, 11);
       push(BC());
       pc(25539, 1, 4);
@@ -5155,23 +5432,27 @@ public class Emlyn extends MiniZX {
       pc(25540, 1, 17);
       push(25543);
       int var1 = SP();
-      $633F();
+      unpackTextToBuffer();
       if(!returned(var1)) {
-         $63C7();
+         restoreBCAfterUnpack();
       }
    }
 
-   public void $63C7() {
+   // $63C7: POP BC final de unpackCLetters.
+   // @abstraccion MenuTexto
+   public void restoreBCAfterUnpack() {
       pc(25543, 1, 10);
       BC(pop());
       pc(25544, 1, 10);
    }
 
-   public void $63C9() {
+   // $63C9: como printPackedText pero sin los espacios del final.
+   // @abstraccion MenuTexto
+   public void printPackedTextTrimmed() {
       pc(25545, 1, 17);
       push(25548);
       int var1 = SP();
-      $63C2();
+      unpackCLetters();
       if(!returned(var1)) {
          pc(25548, 1, 10);
          HL(56214);
@@ -5186,7 +5467,7 @@ public class Emlyn extends MiniZX {
             pc(25554, 1, 7);
             if(flag(64, true)) {
                tstates(5);
-               $63BF();
+               printUnpackedBuffer();
                return;
             }
 
@@ -5214,29 +5495,35 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $63DC() {
+   // $63DC: (HL) = posicion (2 bytes) y despues texto empaquetado hasta "!": lo imprime con mayuscula inicial (pone en minuscula cada letra que sigue a otra letra).
+   // Evidencia: 21 corridas.
+   // @abstraccion MenuTexto
+   public void printPackedLabelAt() {
       pc(25564, 1, 17);
       push(25567);
       int var1 = SP();
-      $5D9E();
+      loadWordFromHL();
       if(!returned(var1)) {
          pc(25567, 1, 17);
          push(25570);
          int var2 = SP();
          setMenuPrintPosition();
          if(!returned(var2)) {
-            $63E2();
+            printPackedLabel();
          }
       }
    }
 
-   public void $63E2() {
+   // $63E2: lo mismo sin la posicion.
+   // Evidencia: 198 corridas (los rotulos de los renglones).
+   // @abstraccion MenuTexto
+   public void printPackedLabel() {
       pc(25570, 1, 7);
       C(60);
       pc(25572, 1, 17);
       push(25575);
       int var1 = SP();
-      $63C2();
+      unpackCLetters();
       if(!returned(var1)) {
          pc(25575, 1, 4);
          exHLDE();
@@ -5257,7 +5544,7 @@ public class Emlyn extends MiniZX {
                pc(25593, 1, 17);
                push(25596);
                int var7 = SP();
-               $720A();
+               printTextUntilBang();
                if(returned(var7)) {
                   return;
                }
@@ -5290,18 +5577,24 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $63FE() {
+   // $63FE: la rutina que la llama queda como CURRENT_SCREEN (POP HL; guarda; JP (HL)): al volver al menu se redibuja esa pantalla.
+   // Evidencia: 2 corridas.
+   // @abstraccion Menu
+   public void setCurrentScreen() {
       pc(25598, 1, 10);
       HL(pop());
       pc(25599, 1, 16);
       int var1 = HL();
-      wMem16(23596, var1, 25599);
+      wMem16(CURRENT_SCREEN, var1, 25599);
       pc(25602, 2, 19);
       wMem(IY() + -17, 255, 25602);
       pc(25606, 1, 4);
    }
 
-   public void $640A() {
+   // $640A: pantalla SHOW PLAYERS: borra, lista los 16 nombres del plantel de SELECTED_TEAM, el nombre del equipo y "Played by:" con quien lo maneja.
+   // Evidencia: 2 corridas.
+   // @abstraccion Equipos
+   public void showPlayersScreen() {
       pc(25610, 1, 17);
       push(25613);
       int var1 = SP();
@@ -5310,7 +5603,7 @@ public class Emlyn extends MiniZX {
          pc(25613, 1, 17);
          push(25616);
          int var2 = SP();
-         $6262();
+         locateSquad();
          if(!returned(var2)) {
             pc(25616, 1, 10);
             DE(1280);
@@ -5319,7 +5612,7 @@ public class Emlyn extends MiniZX {
             pc(25622, 1, 17);
             push(25625);
             int var3 = SP();
-            $6459();
+            drawPackedColumn();
             if(!returned(var3)) {
                pc(25625, 2, 19);
                wMem(IY() + -27, 2, 25625);
@@ -5331,50 +5624,50 @@ public class Emlyn extends MiniZX {
                   pc(25632, 1, 17);
                   push(25635);
                   int var5 = SP();
-                  $63BC();
+                  printPackedText();
                   if(!returned(var5)) {
                      pc(25635, 1, 17);
                      push(25638);
                      int var6 = SP();
-                     $643A();
+                     printPlayedByLabel();
                      if(!returned(var6)) {
                         pc(25638, 1, 13);
-                        A(mem(23599, 25638));
+                        A(mem(SELECTED_TEAM, 25638));
                         pc(25641, 1, 17);
                         push(25644);
                         int var7 = SP();
-                        $6431();
+                        locatePlayedByName();
                         if(!returned(var7)) {
                            pc(25644, 1, 17);
                            push(25647);
                            int var8 = SP();
-                           $63B9();
+                           printPackedName();
                            if(!returned(var8)) {
                               pc(25647, 1, 12);
                               pc(25742, 1, 17);
                               push(25745);
                               int var9 = SP();
-                              $721D();
+                              printInlineTextAt();
                               if(!unwinding()) {
                                  returned(var9);
                                  pc(25762, 1, 17);
                                  push(25765);
                                  int var10 = SP();
-                                 $6CBC();
+                                 printMatchTitle();
                                  if(!returned(var10)) {
                                     pc(25765, 1, 17);
                                     push(25768);
                                     int var11 = SP();
-                                    $64AE();
+                                    currentFixturePointer();
                                     if(!returned(var11)) {
                                        pc(25768, 1, 17);
                                        push(25771);
                                        int var12 = SP();
-                                       $64B9();
+                                       drawFixtureIfSet();
                                        if(!unwinding()) {
                                           if(!returned(var12)) {
                                              pc(25771, 1, 10);
-                                             $5CCC();
+                                             setNormalMenuAttribute();
                                           }
                                        }
                                     }
@@ -5390,13 +5683,17 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6431() {
+   // $6431: HL = PLAYED_BY_NAMES + 8 * A: el nombre (12 letras empaquetadas) de quien maneja el equipo A; "COMPUTER" = la computadora.
+   // @abstraccion Equipos
+   public void locatePlayedByName() {
       pc(25649, 1, 10);
-      HL(30338);
-      $6434();
+      HL(PLAYED_BY_NAMES);
+      addEightTimesA();
    }
 
-   public void $6434() {
+   // $6434: HL += 8 * A y lee el byte.
+   // @abstraccion Equipos
+   public void addEightTimesA() {
       pc(25652, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -5410,21 +5707,25 @@ public class Emlyn extends MiniZX {
       int var6 = A();
       A(alu("add", var6, var5));
       pc(25655, 1, 10);
-      $5D7F();
+      byteAtHLPlusA();
    }
 
-   public void $643A() {
+   // $643A: imprime "Played by:" ($5BF2).
+   // @abstraccion Equipos
+   public void printPlayedByLabel() {
       pc(25658, 1, 10);
       HL(23538);
       pc(25661, 1, 10);
-      $7204();
+      printTextAt();
    }
 
-   public void $6440() {
+   // $6440: renglon de la lista de equipos: imprime el nombre y avanza HL al equipo siguiente.
+   // @abstraccion Equipos
+   public void printTeamNameAndStep() {
       pc(25664, 1, 17);
       push(25667);
       int var1 = SP();
-      $63BC();
+      printPackedText();
       if(!returned(var1)) {
          pc(25667, 1, 10);
          DE(6);
@@ -5436,7 +5737,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6448() {
+   // $6448: columna con los 8 nombres de TEAM_LIST.
+   // @abstraccion Equipos
+   public void drawTeamNamesColumn() {
       pc(25672, 1, 10);
       DE(1280);
       pc(25675, 1, 10);
@@ -5446,16 +5749,21 @@ public class Emlyn extends MiniZX {
       pc(25682, 1, 10);
       BC(2063);
       pc(25685, 1, 12);
-      $645D();
+      drawListColumn();
    }
 
-   public void $6459() {
+   // $6459: drawListColumn con printPackedText como rutina de renglon.
+   // @abstraccion Menu
+   public void drawPackedColumn() {
       pc(25689, 2, 14);
       IX(25532);
-      $645D();
+      drawListColumn();
    }
 
-   public void $645D() {
+   // $645D: columna de B renglones desde la posicion DE: en cada uno llama a la rutina IX y baja una fila.
+   // La llamada es CALL $03F4: en la ROM esa direccion es el JP (IX) final de BEEPER, usado como "CALL (IX)". El informe de octubre lo tomo por un tono; no suena nada.
+   // @abstraccion Menu
+   public void drawListColumn() {
       pc(25693, 1, 17);
       push(25696);
       int var1 = SP();
@@ -5472,17 +5780,17 @@ public class Emlyn extends MiniZX {
             pc(1012, 2, 8);
             int var3 = IX();
             if(var3 == 25532) {
-               $63BC();
+               printPackedText();
             } else if(var3 == 25664) {
-               $6440();
+               printTeamNameAndStep();
             } else if(var3 == 26457) {
-               $6759();
+               drawSkillBarAndStep();
             } else if(var3 == 26498) {
-               $6782();
+               printSquadNumber();
             } else if(var3 == 26509) {
-               $678D();
+               printSquadNumberOrBlank();
             } else if(var3 == 28515) {
-               $6F63();
+               printLineupName();
             } else {
                jump(var3);
                if(unwinding()) {
@@ -5522,7 +5830,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6474() {
+   // $6474: borra y dibuja la columna de equipos y, al lado, la de quien maneja cada uno (PLAYED_BY_NAMES).
+   // Evidencia: 2 corridas (ARRANGE FRIENDLY).
+   // @abstraccion Equipos
+   public void showTeamsAndManagersScreen() {
       pc(25716, 1, 17);
       push(25719);
       int var1 = SP();
@@ -5531,42 +5842,47 @@ public class Emlyn extends MiniZX {
          pc(25719, 1, 17);
          push(25722);
          int var2 = SP();
-         $6448();
+         drawTeamNamesColumn();
          if(!returned(var2)) {
             pc(25722, 1, 10);
             DE(1297);
             pc(25725, 1, 10);
-            HL(30338);
+            HL(PLAYED_BY_NAMES);
             pc(25728, 1, 7);
             C(12);
             pc(25730, 1, 10);
             pc(25687, 1, 7);
             B(8);
-            $6459();
+            drawPackedColumn();
          }
       }
    }
 
-   public void $64AE() {
+   // $64AE: HL = el partido a jugar: FRIENDLY_FIXTURE si hay amistoso, si no CURRENT_FIXTURE (la lista de partidos de la competencia).
+   // Un partido es un byte con los dos equipos (nibble alto y nibble bajo); en la lista le siguen los dos goles.
+   // @abstraccion Competencia
+   public void currentFixturePointer() {
       pc(25774, 1, 16);
-      HL(mem16(29987, 25774));
+      HL(mem16(CURRENT_FIXTURE, 25774));
       pc(25777, 1, 17);
       push(25780);
       int var1 = SP();
-      $6B2E();
+      testFriendlyArranged();
       if(!returned(var1)) {
          pc(25780, 1, 5);
          if(flag(64, false)) {
             tstates(6);
          } else {
             pc(25781, 1, 10);
-            HL(23603);
+            HL(FRIENDLY_FIXTURE);
             pc(25784, 1, 10);
          }
       }
    }
 
-   public void $64B9() {
+   // $64B9: si el byte del partido no es 0 lo escribe en la fila 23.
+   // @abstraccion Competencia
+   public void drawFixtureIfSet() {
       pc(25785, 1, 7);
       A(mem(HL(), 25785));
       pc(25786, 1, 4);
@@ -5582,7 +5898,7 @@ public class Emlyn extends MiniZX {
          tstates(7);
          push(25797);
          int var3 = SP();
-         $65D3();
+         drawFixtureLine();
          if(unwinding()) {
             return;
          }
@@ -5595,18 +5911,22 @@ public class Emlyn extends MiniZX {
       pc(25797, 1, 10);
    }
 
-   public void $650F() {
+   // $650F: HL += 16 * A y lee el byte.
+   // @abstraccion Equipos
+   public void teamRecordByte() {
       pc(25871, 1, 17);
       push(25874);
       int var1 = SP();
-      $5C5D();
+      multiplyBy16();
       if(!returned(var1)) {
          pc(25874, 1, 10);
-         $5D7F();
+         byteAtHLPlusA();
       }
    }
 
-   public void $6515() {
+   // $6515: A = A >> 4.
+   // @abstraccion Menu
+   public void highNibble() {
       pc(25877, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -5625,7 +5945,10 @@ public class Emlyn extends MiniZX {
       pc(25883, 1, 10);
    }
 
-   public void $6579() {
+   // $6579: avanza por la lista de partidos salteando los que no son de los equipos pedidos.
+   // INCIERTO: no corrio en r4, leido solo del codigo. solo se leyo por arriba.
+   // @abstraccion Competencia
+   public void nextFixtureOfSelectedTeams() {
       while(true) {
          pc(25977, 1, 4);
          int var1 = A();
@@ -5661,7 +5984,7 @@ public class Emlyn extends MiniZX {
                pc(25990, 1, 17);
                push(25993);
                int var5 = SP();
-               $5D78();
+               inlineTableByte();
                returned(var5);
                pc(25995, 1, 10);
                AF(pop());
@@ -5690,7 +6013,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6595() {
+   // $6595: busca el partido numero A.
+   // INCIERTO: no corrio en r4, leido solo del codigo. idem.
+   // @abstraccion Competencia
+   public void fixtureOfWeek() {
       pc(26005, 1, 4);
       B(A());
       pc(26006, 1, 7);
@@ -5700,7 +6026,7 @@ public class Emlyn extends MiniZX {
          pc(26008, 1, 17);
          push(26011);
          int var1 = SP();
-         $6579();
+         nextFixtureOfSelectedTeams();
          if(returned(var1)) {
             return;
          }
@@ -5725,16 +6051,20 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $65D3() {
+   // $65D3: escribe "EQUIPO vs EQUIPO" del partido (HL) en la posicion DE.
+   // @abstraccion Competencia
+   public void drawFixtureLine() {
       pc(26067, 1, 7);
       A(mem(HL(), 26067));
-      $65D4();
+      drawFixtureLineAtPosition();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $65D4() {
+   // $65D4: cuerpo de drawFixtureLine: un byte 0 o de 0xE0 en adelante no es un partido.
+   // @abstraccion Competencia
+   public void drawFixtureLineAtPosition() {
       pc(26068, 1, 17);
       push(26071);
       int var1 = SP();
@@ -5765,12 +6095,12 @@ public class Emlyn extends MiniZX {
                pc(26080, 1, 17);
                push(26083);
                int var6 = SP();
-               $6259();
+               locateTeamRecord();
                if(!returned(var6)) {
                   pc(26083, 1, 17);
                   push(26086);
                   int var7 = SP();
-                  $63C9();
+                  printPackedTextTrimmed();
                   if(!returned(var7)) {
                      pc(26086, 2, 20);
                      int var8 = mem(IY() + -12, 26086);
@@ -5785,7 +6115,7 @@ public class Emlyn extends MiniZX {
                         pc(26099, 1, 17);
                         push(26102);
                         int var14 = SP();
-                        $66D8();
+                        formatFixtureScore();
                         if(returned(var14)) {
                            return;
                         }
@@ -5801,7 +6131,7 @@ public class Emlyn extends MiniZX {
                         pc(26108, 1, 17);
                         push(26111);
                         int var15 = SP();
-                        $720A();
+                        printTextUntilBang();
                         if(returned(var15)) {
                            return;
                         }
@@ -5809,7 +6139,7 @@ public class Emlyn extends MiniZX {
                         pc(26092, 1, 17);
                         push(26095);
                         int var9 = SP();
-                        $6615();
+                        printVersus();
                         if(unwinding()) {
                            return;
                         }
@@ -5826,7 +6156,7 @@ public class Emlyn extends MiniZX {
                      pc(26112, 1, 17);
                      push(26115);
                      int var10 = SP();
-                     $6515();
+                     highNibble();
                      if(!returned(var10)) {
                         pc(26115, 1, 7);
                         int var11 = A();
@@ -5834,19 +6164,19 @@ public class Emlyn extends MiniZX {
                         pc(26117, 1, 7);
                         if(flag(1, true)) {
                            tstates(5);
-                           $660D();
+                           swapRegistersAndReturn();
                         } else {
                            pc(26119, 1, 17);
                            push(26122);
                            int var12 = SP();
-                           $6259();
+                           locateTeamRecord();
                            if(!returned(var12)) {
                               pc(26122, 1, 17);
                               push(26125);
                               int var13 = SP();
-                              $63BC();
+                              printPackedText();
                               if(!returned(var13)) {
-                                 $660D();
+                                 swapRegistersAndReturn();
                               }
                            }
                         }
@@ -5858,13 +6188,17 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $660D() {
+   // $660D: EXX final de drawMenuItemValue.
+   // @abstraccion Menu
+   public void swapRegistersAndReturn() {
       pc(26125, 1, 4);
       exx();
       pc(26126, 1, 10);
    }
 
-   public void $660F() {
+   // $660F: xorMenuCursorAtPosition entre dos EXX.
+   // @abstraccion Menu
+   public void xorCursorKeepingRegisters() {
       pc(26127, 1, 4);
       exx();
       pc(26128, 1, 17);
@@ -5878,24 +6212,29 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6615() {
+   // $6615: imprime " vs ".
+   // @abstraccion Competencia
+   public void printVersus() {
       pc(26133, 1, 17);
       push(26136);
       int var1 = SP();
-      $7218();
+      printInlineText();
       if(!unwinding()) {
          returned(var1);
          pc(26141, 1, 10);
       }
    }
 
-   public void $66D8() {
+   // $66D8: pone los dos goles en el texto "LL -LL" ($66CF).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void formatFixtureScore() {
       pc(26328, 1, 11);
       push(DE());
       pc(26329, 1, 17);
       push(26332);
       int var1 = SP();
-      $66EA();
+      scoreDigitsOrBlank();
       if(!returned(var1)) {
          pc(26332, 2, 20);
          int var2 = DE();
@@ -5905,7 +6244,7 @@ public class Emlyn extends MiniZX {
          pc(26337, 1, 10);
          if(flag(1, false)) {
             tstates(7);
-            $66EA();
+            scoreDigitsOrBlank();
          }
 
          pc(26340, 2, 20);
@@ -5917,13 +6256,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $66EA() {
+   // $66EA: dos caracteres de un gol; "L " si todavia no se jugo.
+   // INCIERTO: no corrio en r4, leido solo del codigo. el caso del valor sin jugar.
+   // @abstraccion Competencia
+   public void scoreDigitsOrBlank() {
       pc(26346, 1, 7);
       A(mem(HL(), 26346));
       pc(26347, 1, 17);
       push(26350);
       int var1 = SP();
-      $5D5D();
+      byteToDecimalCharsBlankZero();
       if(!returned(var1)) {
          pc(26350, 1, 7);
          int var2 = A();
@@ -5939,7 +6281,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6743() {
+   // $6743: dibuja una habilidad de 2 bits (mascara C sobre el byte de SQUAD_SKILLS) como 3 simbolos, llenos hasta el nivel.
+   // Evidencia: 117 corridas.
+   // @abstraccion Equipos
+   public void drawSkillBar() {
       pc(26435, 1, 4);
       A(C());
       pc(26436, 1, 4);
@@ -6000,13 +6345,15 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6759() {
+   // $6759: renglon de la columna de barras.
+   // @abstraccion Equipos
+   public void drawSkillBarAndStep() {
       pc(26457, 2, 19);
       C(mem(IY() + -16, 26457));
       pc(26460, 1, 17);
       push(26463);
       int var1 = SP();
-      $6743();
+      drawSkillBar();
       if(!returned(var1)) {
          pc(26463, 1, 6);
          HL(inc16(HL()));
@@ -6014,18 +6361,22 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6761() {
+   // $6761: columna de 16 numeros de un arreglo del plantel.
+   // @abstraccion Equipos
+   public void drawSquadNumberColumn() {
       pc(26465, 1, 7);
       D(5);
       pc(26467, 1, 7);
       B(16);
       pc(26469, 1, 12);
-      $6775();
+      drawSquadColumn();
    }
 
-   public void $6767() {
+   // $6767: columna de 16 barras de SQUAD_SKILLS con la mascara C (0x40 SPD, 0x10 DEF, 0x04 ATT).
+   // @abstraccion Equipos
+   public void drawSquadSkillColumn() {
       pc(26471, 1, 10);
-      HL(30539);
+      HL(SQUAD_SKILLS + 1);
       pc(26474, 2, 14);
       IX(26457);
       pc(26478, 2, 19);
@@ -6036,21 +6387,23 @@ public class Emlyn extends MiniZX {
       D(6);
       pc(26483, 1, 7);
       B(15);
-      $6775();
+      drawSquadColumn();
    }
 
-   public void $6775() {
+   // $6775: comun: lleva HL al equipo elegido y llama a drawListColumn.
+   // @abstraccion Equipos
+   public void drawSquadColumn() {
       pc(26485, 1, 17);
       push(26488);
       int var1 = SP();
-      $6265();
+      addSquadOffset();
       if(!returned(var1)) {
          pc(26488, 1, 7);
          C(3);
          pc(26490, 1, 17);
          push(26493);
          int var2 = SP();
-         $645D();
+         drawListColumn();
          if(!returned(var2)) {
             pc(26493, 1, 4);
             int var3 = E();
@@ -6069,7 +6422,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6782() {
+   // $6782: renglon: espacio y el byte en dos caracteres.
+   // @abstraccion Equipos
+   public void printSquadNumber() {
       pc(26498, 1, 17);
       push(26501);
       int var1 = SP();
@@ -6082,14 +6437,16 @@ public class Emlyn extends MiniZX {
          pc(26503, 1, 17);
          push(26506);
          int var2 = SP();
-         $5D6D();
+         printTwoDigits();
          if(!returned(var2)) {
-            $678A();
+            stepSquadRow();
          }
       }
    }
 
-   public void $678A() {
+   // $678A: POP DE; INC HL.
+   // @abstraccion Equipos
+   public void stepSquadRow() {
       pc(26506, 1, 10);
       DE(pop());
       pc(26507, 1, 6);
@@ -6097,7 +6454,9 @@ public class Emlyn extends MiniZX {
       pc(26508, 1, 10);
    }
 
-   public void $678D() {
+   // $678D: renglon: espacio y el byte, en blanco si es 0 (el numero en la formacion).
+   // @abstraccion Equipos
+   public void printSquadNumberOrBlank() {
       pc(26509, 1, 17);
       push(26512);
       int var1 = SP();
@@ -6110,51 +6469,56 @@ public class Emlyn extends MiniZX {
          pc(26514, 1, 17);
          push(26517);
          int var2 = SP();
-         $5D67();
+         printTwoDigitsOrBlank();
          if(!returned(var2)) {
             pc(26517, 1, 12);
-            $678A();
+            stepSquadRow();
          }
       }
    }
 
-   public void $67B3() {
+   // $67B3: setCurrentScreen y showEditTeamScreen.
+   // @abstraccion Equipos
+   public void showEditTeamScreenAsCurrent() {
       pc(26547, 1, 17);
       push(26550);
       int var1 = SP();
-      $63FE();
+      setCurrentScreen();
       if(!unwinding()) {
          returned(var1);
-         $67B6();
+         showEditTeamScreen();
          if(!unwinding()) {
             ;
          }
       }
    }
 
-   public void $67B6() {
+   // $67B6: pantalla del plantel: showPlayersScreen mas las columnas SPD DEF ATT (barras), FIT, MAT y GLS de los 16 jugadores.
+   // Evidencia: 2 corridas.
+   // @abstraccion Equipos
+   public void showEditTeamScreen() {
       pc(26550, 1, 17);
       push(26553);
       int var1 = SP();
-      $640A();
+      showPlayersScreen();
       if(!unwinding()) {
          if(!returned(var1)) {
             pc(26553, 1, 17);
             push(26556);
             int var2 = SP();
-            $5CD0();
+            setHighlightMenuAttribute();
             if(!returned(var2)) {
                pc(26556, 1, 10);
                HL(26519);
                pc(26559, 1, 17);
                push(26562);
                int var3 = SP();
-               $63DC();
+               printPackedLabelAt();
                if(!returned(var3)) {
                   pc(26562, 1, 17);
                   push(26565);
                   int var4 = SP();
-                  $63DC();
+                  printPackedLabelAt();
                   if(!returned(var4)) {
                      pc(26565, 1, 10);
                      BC(832);
@@ -6167,7 +6531,7 @@ public class Emlyn extends MiniZX {
                         pc(26571, 1, 17);
                         push(26574);
                         int var5 = SP();
-                        $6767();
+                        drawSquadSkillColumn();
                         if(returned(var5)) {
                            return;
                         }
@@ -6186,43 +6550,43 @@ public class Emlyn extends MiniZX {
                            pc(26581, 2, 14);
                            IX(26498);
                            pc(26585, 1, 10);
-                           HL(30554);
+                           HL(SQUAD_FITNESS);
                            pc(26588, 1, 17);
                            push(26591);
                            int var8 = SP();
-                           $6761();
+                           drawSquadNumberColumn();
                            if(returned(var8)) {
                               return;
                            }
 
                            pc(26591, 1, 10);
-                           HL(30570);
+                           HL(SQUAD_FITNESS + 16);
                            pc(26594, 1, 17);
                            push(26597);
                            int var9 = SP();
-                           $6761();
+                           drawSquadNumberColumn();
                            if(returned(var9)) {
                               return;
                            }
 
                            pc(26597, 1, 10);
-                           HL(30586);
+                           HL(SQUAD_FITNESS + 32);
                            pc(26600, 1, 17);
                            push(26603);
                            int var10 = SP();
-                           $6761();
+                           drawSquadNumberColumn();
                            if(returned(var10)) {
                               return;
                            }
 
                            pc(26603, 1, 10);
-                           HL(30602);
+                           HL(SQUAD_LINEUP);
                            pc(26606, 1, 7);
                            E(14);
                            pc(26608, 2, 14);
                            IX(26509);
                            pc(26612, 1, 10);
-                           $6761();
+                           drawSquadNumberColumn();
                            return;
                         }
 
@@ -6235,32 +6599,41 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6827() {
+   // $6827: HL = el plantel elegido, BC = 0xD0.
+   // @abstraccion Equipos
+   public void squadBackupArguments() {
       pc(26663, 1, 17);
       push(26666);
       int var1 = SP();
-      $6262();
+      locateSquad();
       if(!returned(var1)) {
          pc(26666, 1, 12);
-         $6832();
+         loadSquadBlockLength();
       }
    }
 
-   public void $682C() {
+   // $682C: HL = TEAM_LIST, DE = TEAM_LIST_BACKUP, BC = 0xD0.
+   // @abstraccion Equipos
+   public void teamBackupArguments() {
       pc(26668, 1, 10);
       HL(TEAM_LIST);
       pc(26671, 1, 10);
-      DE(55650);
-      $6832();
+      DE(TEAM_LIST_BACKUP);
+      loadSquadBlockLength();
    }
 
-   public void $6832() {
+   // $6832: BC = 0xD0.
+   // @abstraccion Equipos
+   public void loadSquadBlockLength() {
       pc(26674, 1, 10);
       BC(208);
       pc(26677, 1, 10);
    }
 
-   public void $6836() {
+   // $6836: sale del bucle de edicion si el cursor esta en las filas de arriba.
+   // INCIERTO: solo se leyo el arranque.
+   // @abstraccion Equipos
+   public void testCursorOnPlayerRows() {
       pc(26678, 1, 4);
       A(H());
       pc(26679, 1, 7);
@@ -6276,11 +6649,14 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $683D() {
+   // $683D: EDIT TEAM: solo si la temporada no empezo (testSeasonStarted).
+   // Evidencia: 2 corridas.
+   // @abstraccion Equipos
+   public void editTeam() {
       pc(26685, 1, 17);
       push(26688);
       int var1 = SP();
-      $71B6();
+      testSeasonStarted();
       if(!returned(var1)) {
          pc(26688, 1, 5);
          if(flag(1, true)) {
@@ -6297,24 +6673,24 @@ public class Emlyn extends MiniZX {
             pc(26700, 1, 17);
             push(26703);
             int var5 = SP();
-            $67B3();
+            showEditTeamScreenAsCurrent();
             if(!unwinding()) {
                if(!returned(var5)) {
                   pc(26703, 1, 17);
                   push(26706);
                   int var6 = SP();
-                  $682C();
+                  teamBackupArguments();
                   if(!returned(var6)) {
                      pc(26706, 2, 21);
                      ldir(26706);
                      pc(26708, 1, 17);
                      push(26711);
                      int var7 = SP();
-                     $6827();
+                     squadBackupArguments();
                      if(!returned(var7)) {
                         pc(26711, 2, 21);
                         ldir(26711);
-                        $6859();
+                        editTeamLoop();
                         if(!unwinding()) {
                            ;
                         }
@@ -6326,7 +6702,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6859() {
+   // $6859: bucle de edicion: limites del cursor y espera del disparo; segun la celda edita un nombre (inputName), sube una habilidad o cambia el numero en la formacion. Antes copia TEAM_LIST y el plantel a TEAM_LIST_BACKUP para poder deshacer.
+   // Al salir pregunta con confirmChoice y restaura la copia si se cancela.
+   // INCIERTO: las ramas de habilidad y de formacion ($688A-$68D0, $698A-$69F8) no se verificaron en pantalla.
+   // @abstraccion Equipos
+   public void editTeamLoop() {
       boolean entry = false;
       int var1 = SP();
 
@@ -6339,7 +6719,7 @@ public class Emlyn extends MiniZX {
          pc(26719, 1, 17);
          push(26722);
          int var3 = SP();
-         $5FFF();
+         setCursorLimits();
          if(returned(var3)) {
             return;
          }
@@ -6369,7 +6749,7 @@ public class Emlyn extends MiniZX {
                                  pc(26725, 1, 17);
                                  push(26728);
                                  int var5 = SP();
-                                 $5F89();
+                                 pollMenuCursor();
                                  if(unwinding()) {
                                     var2 = var5 + 2;
                                  } else {
@@ -6380,7 +6760,7 @@ public class Emlyn extends MiniZX {
                                     pc(26728, 1, 17);
                                     push(26731);
                                     int var6 = SP();
-                                    $5F79();
+                                    testFireJustPressed();
                                     if(returned(var6)) {
                                        return;
                                     }
@@ -6411,7 +6791,7 @@ public class Emlyn extends MiniZX {
                                        pc(26618, 1, 17);
                                        push(26621);
                                        int var101 = SP();
-                                       $6C27();
+                                       confirmChoice();
                                        if(unwinding()) {
                                           var2 = var101 + 2;
                                        } else {
@@ -6427,7 +6807,7 @@ public class Emlyn extends MiniZX {
                                                 tstates(5);
                                              } else {
                                                 pc(26630, 1, 17);
-                                                $682C();
+                                                teamBackupArguments();
                                                 pc(26633, 1, 4);
                                                 exHLDE();
                                                 pc(26634, 2, 21);
@@ -6435,7 +6815,7 @@ public class Emlyn extends MiniZX {
                                                 pc(26636, 1, 4);
                                                 exHLDE();
                                                 pc(26637, 1, 17);
-                                                $6827();
+                                                squadBackupArguments();
                                                 pc(26640, 1, 4);
                                                 exHLDE();
                                                 pc(26641, 2, 21);
@@ -6453,7 +6833,7 @@ public class Emlyn extends MiniZX {
                                              pc(26653, 1, 17);
                                              push(26656);
                                              int var105 = SP();
-                                             $5F37();
+                                             resetMenuCursor();
                                              if(returned(var105)) {
                                                 return;
                                              }
@@ -6462,7 +6842,7 @@ public class Emlyn extends MiniZX {
                                              HL(23744);
                                              pc(26659, 1, 16);
                                              int var106 = HL();
-                                             wMem16(23596, var106, 26659);
+                                             wMem16(CURRENT_SCREEN, var106, 26659);
                                              pc(26662, 1, 4);
                                              if(HL() == 23744) {
                                                 clearMenuScreen();
@@ -6479,7 +6859,7 @@ public class Emlyn extends MiniZX {
                                              pc(26623, 1, 17);
                                              push(26626);
                                              int var102 = SP();
-                                             $67B6();
+                                             showEditTeamScreen();
                                              if(!unwinding()) {
                                                 if(returned(var102)) {
                                                    return;
@@ -6538,11 +6918,11 @@ public class Emlyn extends MiniZX {
 
                                           tstates(5);
                                           pc(26862, 1, 13);
-                                          A(mem(23599, 26862));
+                                          A(mem(SELECTED_TEAM, 26862));
                                           pc(26865, 1, 17);
                                           push(26868);
                                           int var99 = SP();
-                                          $6431();
+                                          locatePlayedByName();
                                           if(returned(var99)) {
                                              return;
                                           }
@@ -6555,7 +6935,7 @@ public class Emlyn extends MiniZX {
                                        pc(26749, 1, 17);
                                        push(26752);
                                        int var94 = SP();
-                                       $6836();
+                                       testCursorOnPlayerRows();
                                        if(!unwinding()) {
                                           if(returned(var94)) {
                                              return;
@@ -6601,7 +6981,7 @@ public class Emlyn extends MiniZX {
                                        pc(26835, 1, 17);
                                        push(26838);
                                        int var85 = SP();
-                                       $6262();
+                                       locateSquad();
                                        if(returned(var85)) {
                                           return;
                                        }
@@ -6614,7 +6994,7 @@ public class Emlyn extends MiniZX {
                                        pc(26841, 1, 17);
                                        push(26844);
                                        int var87 = SP();
-                                       $6434();
+                                       addEightTimesA();
                                        if(returned(var87)) {
                                           return;
                                        }
@@ -6669,7 +7049,7 @@ public class Emlyn extends MiniZX {
                                        pc(26782, 1, 17);
                                        push(26785);
                                        int var58 = SP();
-                                       $660F();
+                                       xorCursorKeepingRegisters();
                                        if(returned(var58)) {
                                           return;
                                        }
@@ -6700,11 +7080,11 @@ public class Emlyn extends MiniZX {
                                        pc(26797, 1, 4);
                                        B(H());
                                        pc(26798, 1, 10);
-                                       HL(30538);
+                                       HL(SQUAD_SKILLS);
                                        pc(26801, 1, 17);
                                        push(26804);
                                        int var63 = SP();
-                                       $6265();
+                                       addSquadOffset();
                                        if(returned(var63)) {
                                           return;
                                        }
@@ -6717,7 +7097,7 @@ public class Emlyn extends MiniZX {
                                        pc(26807, 1, 17);
                                        push(26810);
                                        int var65 = SP();
-                                       $5D7F();
+                                       byteAtHLPlusA();
                                        if(returned(var65)) {
                                           return;
                                        }
@@ -6770,7 +7150,7 @@ public class Emlyn extends MiniZX {
                                              pc(26824, 1, 17);
                                              push(26827);
                                              int var83 = SP();
-                                             $6743();
+                                             drawSkillBar();
                                              if(returned(var83)) {
                                                 return;
                                              }
@@ -6779,7 +7159,7 @@ public class Emlyn extends MiniZX {
                                                 pc(26827, 1, 17);
                                                 push(26830);
                                                 int var84 = SP();
-                                                $72AC();
+                                                pollControlsKeepingCursor();
                                                 if(returned(var84)) {
                                                    return;
                                                 }
@@ -6801,7 +7181,7 @@ public class Emlyn extends MiniZX {
                                  pc(27018, 1, 17);
                                  push(27021);
                                  int var11 = SP();
-                                 $6836();
+                                 testCursorOnPlayerRows();
                                  if(!unwinding()) {
                                     if(returned(var11)) {
                                        return;
@@ -6847,7 +7227,7 @@ public class Emlyn extends MiniZX {
                      pc(27024, 1, 17);
                      push(27027);
                      int var12 = SP();
-                     $660F();
+                     xorCursorKeepingRegisters();
                      if(returned(var12)) {
                         return;
                      }
@@ -6868,7 +7248,7 @@ public class Emlyn extends MiniZX {
                      pc(27036, 1, 17);
                      push(27039);
                      int var18 = SP();
-                     $6982();
+                     printLineupNumberAtRow();
                      if(returned(var18)) {
                         return;
                      }
@@ -6881,7 +7261,7 @@ public class Emlyn extends MiniZX {
                         pc(27082, 1, 17);
                         push(27085);
                         int var19 = SP();
-                        $6975();
+                        lineupNumberOfRow();
                         if(returned(var19)) {
                            return;
                         }
@@ -6965,7 +7345,7 @@ public class Emlyn extends MiniZX {
                            pc(27125, 1, 17);
                            push(27128);
                            int var29 = SP();
-                           $5D67();
+                           printTwoDigitsOrBlank();
                            if(returned(var29)) {
                               return;
                            }
@@ -6985,7 +7365,7 @@ public class Emlyn extends MiniZX {
                            pc(27044, 1, 17);
                            push(27047);
                            int var31 = SP();
-                           $5F62();
+                           cursorToCell();
                            if(returned(var31)) {
                               return;
                            }
@@ -6993,11 +7373,11 @@ public class Emlyn extends MiniZX {
                            pc(27047, 1, 11);
                            push(HL());
                            pc(27048, 1, 16);
-                           HL(mem16(23585, 27048));
+                           HL(mem16(MENU_CURSOR_SAVED, 27048));
                            pc(27051, 1, 17);
                            push(27054);
                            int var32 = SP();
-                           $5F65();
+                           cursorYToRow();
                            if(returned(var32)) {
                               return;
                            }
@@ -7009,7 +7389,7 @@ public class Emlyn extends MiniZX {
                            pc(27055, 1, 17);
                            push(27058);
                            int var35 = SP();
-                           $6982();
+                           printLineupNumberAtRow();
                            if(returned(var35)) {
                               return;
                            }
@@ -7034,7 +7414,7 @@ public class Emlyn extends MiniZX {
                            pc(27070, 1, 17);
                            push(27073);
                            int var40 = SP();
-                           $6982();
+                           printLineupNumberAtRow();
                            if(returned(var40)) {
                               return;
                            }
@@ -7042,7 +7422,7 @@ public class Emlyn extends MiniZX {
                            pc(27073, 1, 17);
                            push(27076);
                            int var41 = SP();
-                           $5CD0();
+                           setHighlightMenuAttribute();
                            if(returned(var41)) {
                               return;
                            }
@@ -7050,7 +7430,7 @@ public class Emlyn extends MiniZX {
                            pc(27076, 1, 17);
                            push(27079);
                            int var42 = SP();
-                           $5F79();
+                           testFireJustPressed();
                            if(returned(var42)) {
                               return;
                            }
@@ -7069,7 +7449,7 @@ public class Emlyn extends MiniZX {
                pc(26873, 1, 17);
                push(26876);
                int var88 = SP();
-               $660F();
+               xorCursorKeepingRegisters();
                if(returned(var88)) {
                   return;
                }
@@ -7089,7 +7469,7 @@ public class Emlyn extends MiniZX {
                pc(26881, 1, 17);
                push(26884);
                int var90 = SP();
-               $633F();
+               unpackTextToBuffer();
                if(returned(var90)) {
                   return;
                }
@@ -7099,7 +7479,7 @@ public class Emlyn extends MiniZX {
                pc(26885, 1, 17);
                push(26888);
                int var91 = SP();
-               $693C();
+               inputName();
                if(returned(var91)) {
                   return;
                }
@@ -7113,7 +7493,7 @@ public class Emlyn extends MiniZX {
                pc(26891, 1, 17);
                push(26894);
                int var92 = SP();
-               $638F();
+               packTextFromBuffer();
                if(returned(var92)) {
                   return;
                }
@@ -7126,7 +7506,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6910() {
+   // $6910: dibuja el cursor de escritura ("_" en inverso) y la letra que sigue.
+   // @abstraccion MenuTexto
+   public void drawTextCursor() {
       pc(26896, 2, 23);
       int var1 = IY() + 87;
       int var2 = mem(var1, 26896) | 1;
@@ -7165,11 +7547,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6929() {
+   // $6929: espera una tecla (waitRomKey); Z = es DELETE (12).
+   // @abstraccion Teclado
+   public void waitKeyTestDelete() {
       pc(26921, 1, 17);
       push(26924);
       int var1 = SP();
-      $5D0C();
+      waitRomKey();
       if(!returned(var1)) {
          pc(26924, 1, 7);
          int var2 = A();
@@ -7178,7 +7562,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $692F() {
+   // $692F: acepta espacio, apostrofe o una letra (ALPHA de la ROM), que pasa a mayuscula; carry = rechazada.
+   // @abstraccion Teclado
+   public void acceptNameChar() {
       pc(26927, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -7196,7 +7582,7 @@ public class Emlyn extends MiniZX {
             pc(26933, 1, 17);
             push(26936);
             int var3 = SP();
-            $2C8D();
+            romIsAlpha();
             if(!returned(var3)) {
                pc(26936, 1, 4);
                int var4 = A();
@@ -7209,9 +7595,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $693C() {
+   // $693C: lee un nombre de hasta B letras en TEXT_BUFFER, con DELETE y ENTER.
+   // Evidencia: 1 corrida (cuadros de EDIT TEAM en r4).
+   // @abstraccion Equipos
+   // @abstraccion Teclado
+   public void inputName() {
       pc(26940, 1, 10);
-      HL(56200);
+      HL(TEXT_BUFFER);
       pc(26943, 1, 4);
       C(B());
       pc(26944, 2, 23);
@@ -7224,7 +7614,7 @@ public class Emlyn extends MiniZX {
          pc(26948, 1, 17);
          push(26951);
          int var3 = SP();
-         $6910();
+         drawTextCursor();
          if(returned(var3)) {
             return;
          }
@@ -7234,7 +7624,7 @@ public class Emlyn extends MiniZX {
                pc(26951, 1, 17);
                push(26954);
                int var4 = SP();
-               $6929();
+               waitKeyTestDelete();
                if(returned(var4)) {
                   return;
                }
@@ -7249,14 +7639,14 @@ public class Emlyn extends MiniZX {
                   pc(26958, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
-                     $6910();
+                     drawTextCursor();
                      return;
                   }
 
                   pc(26960, 1, 17);
                   push(26963);
                   int var6 = SP();
-                  $692F();
+                  acceptNameChar();
                   if(returned(var6)) {
                      return;
                   }
@@ -7290,7 +7680,7 @@ public class Emlyn extends MiniZX {
                   pc(26972, 1, 17);
                   push(26975);
                   int var9 = SP();
-                  $6910();
+                  drawTextCursor();
                   if(returned(var9)) {
                      return;
                   }
@@ -7299,7 +7689,7 @@ public class Emlyn extends MiniZX {
                      pc(26975, 1, 17);
                      push(26978);
                      int var10 = SP();
-                     $6929();
+                     waitKeyTestDelete();
                      if(returned(var10)) {
                         return;
                      }
@@ -7316,7 +7706,7 @@ public class Emlyn extends MiniZX {
                      pc(26982, 1, 7);
                      if(!flag(64, true)) {
                         pc(26984, 1, 12);
-                        $6910();
+                        drawTextCursor();
                         return;
                      }
 
@@ -7349,48 +7739,61 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6975() {
+   // $6975: lee el numero de formacion (SQUAD_LINEUP) del jugador de la fila.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void lineupNumberOfRow() {
       pc(26997, 1, 4);
       D(A());
       pc(26998, 1, 10);
-      HL(30602);
+      HL(SQUAD_LINEUP);
       pc(27001, 1, 17);
       push(27004);
       int var1 = SP();
-      $6265();
+      addSquadOffset();
       if(!returned(var1)) {
          pc(27004, 1, 4);
          A(D());
          pc(27005, 1, 7);
          int var2 = A();
          A(alu("sub", var2, 5));
-         $697F();
+         lineupNumberAtOffset();
       }
    }
 
-   public void $697F() {
+   // $697F: tramo final de lineupNumberOfRow.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void lineupNumberAtOffset() {
       pc(27007, 1, 10);
-      $5D7F();
+      byteAtHLPlusA();
    }
 
-   public void $6982() {
+   // $6982: imprime el numero de formacion en la columna 13 de la fila.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void printLineupNumberAtRow() {
       pc(27010, 1, 7);
       L(13);
       pc(27012, 1, 16);
       int var1 = HL();
       wMem16(MENU_PRINT_POS, var1, 27012);
       pc(27015, 1, 10);
-      $5D67();
+      printTwoDigitsOrBlank();
    }
 
-   public void $6B2E() {
+   // $6B2E: NZ = hay un amistoso arreglado (bit 0 de $5C34).
+   // @abstraccion Competencia
+   public void testFriendlyArranged() {
       pc(27438, 2, 20);
       int var1 = mem(IY() + -6, 27438);
       bit(0, var1);
       pc(27442, 1, 10);
    }
 
-   public void $6BF8() {
+   // $6BF8: dibuja el cuadro de confirmacion (atributo 0x27, textos en linea).
+   // @abstraccion Menu
+   public void drawConfirmBox() {
       pc(27640, 1, 7);
       A(39);
       pc(27642, 1, 17);
@@ -7401,13 +7804,13 @@ public class Emlyn extends MiniZX {
          pc(27645, 1, 17);
          push(27648);
          int var2 = SP();
-         $721D();
+         printInlineTextAt();
          if(!unwinding()) {
             returned(var2);
             pc(27660, 1, 17);
             push(27663);
             int var3 = SP();
-            $721D();
+            printInlineTextAt();
             if(!unwinding()) {
                returned(var3);
                pc(27675, 1, 10);
@@ -7420,18 +7823,22 @@ public class Emlyn extends MiniZX {
                   pc(27681, 1, 10);
                   HL(27650);
                   pc(27684, 1, 10);
-                  $720A();
+                  printTextUntilBang();
                }
             }
          }
       }
    }
 
-   public void $6C27() {
+   // $6C27: cuadro de confirmacion: mueve el cursor entre las respuestas y devuelve cual se eligio en las banderas (carry, Z).
+   // Evidencia: 4 corridas.
+   // INCIERTO: que respuesta es cada bandera.
+   // @abstraccion Menu
+   public void confirmChoice() {
       pc(27687, 1, 17);
       push(27690);
       int var1 = SP();
-      $6BF8();
+      drawConfirmBox();
       if(!unwinding()) {
          if(!returned(var1)) {
             pc(27690, 1, 10);
@@ -7439,14 +7846,14 @@ public class Emlyn extends MiniZX {
             pc(27693, 1, 17);
             push(27696);
             int var2 = SP();
-            $5F3A();
+            setMenuCursor();
             if(!returned(var2)) {
                pc(27696, 1, 10);
                DE(19303);
                pc(27699, 1, 17);
                push(27702);
                int var3 = SP();
-               $5FFF();
+               setCursorLimits();
                if(!returned(var3)) {
                   pc(27702, 1, 17);
                   push(27705);
@@ -7460,7 +7867,7 @@ public class Emlyn extends MiniZX {
                         pc(27709, 1, 17);
                         push(27712);
                         int var5 = SP();
-                        $5F89();
+                        pollMenuCursor();
                         if(unwinding()) {
                            return;
                         }
@@ -7472,7 +7879,7 @@ public class Emlyn extends MiniZX {
                         pc(27712, 1, 17);
                         push(27715);
                         int var6 = SP();
-                        $5F79();
+                        testFireJustPressed();
                         if(returned(var6)) {
                            return;
                         }
@@ -7515,23 +7922,25 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6C9A() {
+   // $6C9A: imprime la palabra A de la tabla $6C4E: TO BE ARRANGED, ASL, CUP, LEAGUE - WEEK, FRIENDLY, SEMI, QUARTER FINAL.
+   // @abstraccion Competencia
+   public void printCompetitionWord() {
       pc(27802, 1, 4);
       exx();
       pc(27803, 1, 17);
       push(27806);
       int var1 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var1);
       pc(27808, 1, 17);
       push(27811);
       int var2 = SP();
-      $5D78();
+      inlineTableByte();
       returned(var2);
       pc(27813, 1, 17);
       push(27816);
       int var3 = SP();
-      $720A();
+      printTextUntilBang();
       if(!returned(var3)) {
          pc(27816, 1, 4);
          exx();
@@ -7539,32 +7948,35 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6CBC() {
+   // $6CBC: titulo del partido: FRIENDLY, o el nombre de la competencia con la semana o la ronda.
+   // Evidencia: 5 corridas (en r4 siempre FRIENDLY).
+   // @abstraccion Competencia
+   public void printMatchTitle() {
       pc(27836, 1, 17);
       push(27839);
       int var1 = SP();
-      $6B2E();
+      testFriendlyArranged();
       if(!returned(var1)) {
          pc(27839, 1, 7);
          A(4);
          pc(27841, 1, 7);
          if(flag(64, true)) {
             tstates(5);
-            $6C9A();
+            printCompetitionWord();
          } else {
             pc(27843, 1, 13);
-            A(mem(32092, 27843));
+            A(mem(COMPETITION_WEEK, 27843));
             pc(27846, 1, 4);
             C(A());
             pc(27847, 1, 17);
             push(27850);
             int var2 = SP();
-            $6228();
+            loadCompetitionType();
             if(!returned(var2)) {
                pc(27850, 1, 7);
                if(flag(64, false)) {
                   tstates(5);
-                  $6C9A();
+                  printCompetitionWord();
                } else {
                   pc(27852, 1, 4);
                   L(A());
@@ -7573,7 +7985,7 @@ public class Emlyn extends MiniZX {
                   pc(27855, 1, 17);
                   push(27858);
                   int var3 = SP();
-                  $6C9A();
+                  printCompetitionWord();
                   if(!returned(var3)) {
                      pc(27858, 2, 8);
                      int var4 = L();
@@ -7586,14 +7998,14 @@ public class Emlyn extends MiniZX {
                         pc(27873, 1, 17);
                         push(27876);
                         int var6 = SP();
-                        $6C9A();
+                        printCompetitionWord();
                         if(!returned(var6)) {
                            pc(27876, 1, 4);
                            A(C());
                            pc(27877, 1, 17);
                            push(27880);
                            int var7 = SP();
-                           $6595();
+                           fixtureOfWeek();
                            if(!returned(var7)) {
                               pc(27880, 1, 7);
                               int var8 = A();
@@ -7601,7 +8013,7 @@ public class Emlyn extends MiniZX {
                               pc(27882, 1, 7);
                               if(flag(64, false)) {
                                  tstates(5);
-                                 $6C9A();
+                                 printCompetitionWord();
                               } else {
                                  pc(27884, 1, 7);
                                  int var9 = A();
@@ -7615,7 +8027,7 @@ public class Emlyn extends MiniZX {
                                     pc(27890, 1, 17);
                                     push(27893);
                                     int var10 = SP();
-                                    $6C9A();
+                                    printCompetitionWord();
                                     if(returned(var10)) {
                                        return;
                                     }
@@ -7624,7 +8036,7 @@ public class Emlyn extends MiniZX {
                                  pc(27893, 1, 7);
                                  A(7);
                                  pc(27895, 1, 12);
-                                 $6C9A();
+                                 printCompetitionWord();
                               }
                            }
                         }
@@ -7634,12 +8046,12 @@ public class Emlyn extends MiniZX {
                         pc(27864, 1, 17);
                         push(27867);
                         int var5 = SP();
-                        $6C9A();
+                        printCompetitionWord();
                         if(!returned(var5)) {
                            pc(27867, 1, 4);
                            A(C());
                            pc(27868, 1, 10);
-                           $5D6D();
+                           printTwoDigits();
                         }
                      }
                   }
@@ -7649,13 +8061,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6CF9() {
+   // $6CF9: compara el nombre de quien maneja el equipo A con "COMPUTER" ($5C6C); carry = lo maneja un humano.
+   // Evidencia: 6 corridas.
+   // @abstraccion Competencia
+   public void testTeamHumanManaged() {
       pc(27897, 1, 4);
       exx();
       pc(27898, 1, 17);
       push(27901);
       int var1 = SP();
-      $6431();
+      locatePlayedByName();
       if(!returned(var1)) {
          pc(27901, 1, 10);
          DE(23660);
@@ -7664,7 +8079,7 @@ public class Emlyn extends MiniZX {
          pc(27906, 1, 17);
          push(27909);
          int var2 = SP();
-         $7414();
+         compareBytes();
          if(!returned(var2)) {
             pc(27909, 1, 4);
             exx();
@@ -7681,7 +8096,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6D09() {
+   // $6D09: E = indice (0 a 15) del jugador del plantel cuyo numero de formacion (SQUAD_LINEUP) es 12 - B.
+   // Evidencia: 132 corridas.
+   // @abstraccion Equipos
+   public void findPlayerAtLineupPosition() {
       pc(27913, 1, 7);
       A(12);
       pc(27915, 1, 4);
@@ -7720,7 +8138,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6D1C() {
+   // $6D1C: para los 11 puestos: copia el nombre (12 letras desempaquetadas) y el byte de habilidad al registro de 13 bytes de PLAYER_RECORDS; con EQUAL SKILL la habilidad es 0.
+   // Evidencia: 6 corridas (2 equipos por 3 partidos).
+   // @abstraccion Equipos
+   public void copyLineupToMatch() {
       pc(27932, 1, 7);
       B(11);
 
@@ -7730,7 +8151,7 @@ public class Emlyn extends MiniZX {
          pc(27935, 1, 17);
          push(27938);
          int var1 = SP();
-         $6D09();
+         findPlayerAtLineupPosition();
          if(returned(var1)) {
             return;
          }
@@ -7744,7 +8165,7 @@ public class Emlyn extends MiniZX {
          pc(27943, 1, 17);
          push(27946);
          int var2 = SP();
-         $6434();
+         addEightTimesA();
          if(returned(var2)) {
             return;
          }
@@ -7754,7 +8175,7 @@ public class Emlyn extends MiniZX {
          pc(27948, 1, 17);
          push(27951);
          int var3 = SP();
-         $633F();
+         unpackTextToBuffer();
          if(returned(var3)) {
             return;
          }
@@ -7778,7 +8199,7 @@ public class Emlyn extends MiniZX {
          pc(27964, 1, 17);
          push(27967);
          int var4 = SP();
-         $5D7F();
+         byteAtHLPlusA();
          if(returned(var4)) {
             return;
          }
@@ -7788,7 +8209,7 @@ public class Emlyn extends MiniZX {
          pc(27968, 1, 17);
          push(27971);
          int var5 = SP();
-         $6D8E();
+         testIndividualSkills();
          if(returned(var5)) {
             return;
          }
@@ -7821,38 +8242,48 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6D4C() {
+   // $6D4C: recorre los 11 puestos sumando PLAYER_GOALS a los goles del plantel.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void addMatchGoalsToPlayers() {
       pc(27980, 1, 10);
       DE(27169);
       pc(27983, 2, 14);
       IX(28031);
       pc(27987, 1, 12);
-      $6D62();
+      forEachLineupPlayer();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $6D55() {
+   // $6D55: recorre los 11 puestos guardando la energia del partido en la columna FIT.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void copyEnergyBackToFitness() {
       pc(27989, 2, 14);
       IX(28028);
       pc(27993, 1, 12);
-      $6D5F();
+      forEachLineupFitness();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $6D5F() {
+   // $6D5F: comun: DE = puntero de la columna FIT.
+   // @abstraccion Equipos
+   public void forEachLineupFitness() {
       pc(27999, 1, 10);
       DE(27165);
-      $6D62();
+      forEachLineupPlayer();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $6D62() {
+   // $6D62: para los 11 puestos llama a la rutina IX (CALL $03F4 = JP (IX)) con DE = el byte del jugador en la columna elegida.
+   // @abstraccion Equipos
+   public void forEachLineupPlayer() {
       pc(28002, 2, 20);
       int var1 = DE();
       wMem16(28014, var1, 28002);
@@ -7865,7 +8296,7 @@ public class Emlyn extends MiniZX {
          pc(28009, 1, 17);
          push(28012);
          int var2 = SP();
-         $6D09();
+         findPlayerAtLineupPosition();
          if(returned(var2)) {
             return;
          }
@@ -7877,7 +8308,7 @@ public class Emlyn extends MiniZX {
          pc(28016, 1, 17);
          push(28019);
          int var3 = SP();
-         $5D7F();
+         byteAtHLPlusA();
          if(returned(var3)) {
             return;
          }
@@ -7890,13 +8321,13 @@ public class Emlyn extends MiniZX {
          pc(1012, 2, 8);
          int var5 = IX();
          if(var5 == 28028) {
-            $6D7C();
+            copyByteToSquad();
          } else if(var5 == 28031) {
-            $6D7F();
+            addByteToSquad();
          } else if(var5 == 28037) {
-            $6D85();
+            loadFitnessOrFull();
          } else if(var5 == 28660) {
-            $6FF4();
+            incrementByteAtDE();
          } else {
             jump(var5);
             if(unwinding()) {
@@ -7923,7 +8354,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6D7C() {
+   // $6D7C: (DE) = (HL).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void copyByteToSquad() {
       pc(28028, 1, 7);
       A(mem(HL(), 28028));
       pc(28029, 1, 7);
@@ -7932,7 +8366,10 @@ public class Emlyn extends MiniZX {
       pc(28030, 1, 10);
    }
 
-   public void $6D7F() {
+   // $6D7F: (DE) += (HL); (HL) = 0.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void addByteToSquad() {
       pc(28031, 1, 7);
       A(mem(DE(), 28031));
       pc(28032, 1, 7);
@@ -7952,11 +8389,14 @@ public class Emlyn extends MiniZX {
       pc(28036, 1, 10);
    }
 
-   public void $6D85() {
+   // $6D85: (HL) = la columna FIT del jugador, o 99 con EQUAL SKILL: la energia inicial del partido.
+   // Evidencia: 66 corridas.
+   // @abstraccion Equipos
+   public void loadFitnessOrFull() {
       pc(28037, 1, 17);
       push(28040);
       int var1 = SP();
-      $6D8E();
+      testIndividualSkills();
       if(!returned(var1)) {
          pc(28040, 1, 7);
          if(flag(64, true)) {
@@ -7973,11 +8413,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6D8E() {
+   // $6D8E: NZ = valen las habilidades de cada jugador (bit 0 de $7FE9).
+   // @abstraccion Opciones
+   public void testIndividualSkills() {
       pc(28046, 1, 11);
       push(HL());
       pc(28047, 1, 10);
-      HL(32745);
+      HL(OPTION_INDIVIDUAL_SKILLS);
       pc(28050, 2, 12);
       int var1 = mem(HL(), 28050);
       bit(0, var1);
@@ -7986,26 +8428,28 @@ public class Emlyn extends MiniZX {
       pc(28053, 1, 10);
    }
 
-   public void $6D96() {
+   // $6D96: SELECTED_TEAM = A y prepara los punteros del plantel: nombres ($6A19) y las 5 columnas de 16 bytes ($6A1B-$6A23: habilidades, FIT, MAT, GLS, formacion).
+   // @abstraccion Equipos
+   public void selectTeamPointers() {
       pc(28054, 1, 13);
       int var1 = A();
-      wMem(23599, var1, 28054);
+      wMem(SELECTED_TEAM, var1, 28054);
       pc(28057, 1, 4);
       exx();
       pc(28058, 1, 17);
       push(28061);
       int var2 = SP();
-      $6262();
+      locateSquad();
       if(!returned(var2)) {
          pc(28061, 1, 16);
          int var3 = HL();
          wMem16(27161, var3, 28061);
          pc(28064, 1, 10);
-         HL(30538);
+         HL(SQUAD_SKILLS);
          pc(28067, 1, 17);
          push(28070);
          int var4 = SP();
-         $6265();
+         addSquadOffset();
          if(!returned(var4)) {
             pc(28070, 1, 10);
             DE(27163);
@@ -8055,7 +8499,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6DBC: menu, al armar el partido: prepara PLAYER_RECORDS y PLAYER_ENERGY_HIGH de los dos equipos elegidos (registros desde $7E80 y $7F0F, energia desde $7FB4 y $7FBF) con la rutina $6DCF.
-   // INCIERTO: el formato de origen; solo se leyo el arranque. Queda para la fase 4f (menus).
+   // Fase 4f: el origen son los planteles del menu (SQUADS): ver copyLineupToMatch y loadFitnessOrFull.
    // @abstraccion Plantel
    public void copySquadsToMatch() {
       pc(28092, 1, 4);
@@ -8069,7 +8513,7 @@ public class Emlyn extends MiniZX {
       pc(28100, 1, 17);
       push(28103);
       int var1 = SP();
-      $6DCF();
+      copySquadToMatch();
       if(!unwinding()) {
          if(!returned(var1)) {
             pc(28103, 1, 10);
@@ -8080,7 +8524,7 @@ public class Emlyn extends MiniZX {
             HL(PLAYER_RECORDS + 143);
             pc(28108, 1, 10);
             DE(PLAYER_ENERGY_HIGH + 11);
-            $6DCF();
+            copySquadToMatch();
             if(!unwinding()) {
                ;
             }
@@ -8088,25 +8532,27 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6DCF() {
+   // $6DCF: un equipo: selectTeamPointers, copyLineupToMatch y la energia inicial.
+   // @abstraccion Equipos
+   public void copySquadToMatch() {
       pc(28111, 1, 17);
       push(28114);
       int var1 = SP();
-      $6D96();
+      selectTeamPointers();
       if(!returned(var1)) {
          pc(28114, 1, 11);
          push(DE());
          pc(28115, 1, 17);
          push(28118);
          int var2 = SP();
-         $6D1C();
+         copyLineupToMatch();
          if(!returned(var2)) {
             pc(28118, 1, 10);
             HL(pop());
             pc(28119, 1, 10);
             pc(27995, 2, 14);
             IX(28037);
-            $6D5F();
+            forEachLineupFitness();
             if(!unwinding()) {
                ;
             }
@@ -8114,12 +8560,15 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6DDA() {
+   // $6DDA: PLAY MATCH: si hay partido arreglado lo prepara (prepareMatch), muestra las formaciones y los controles y llama al partido: newMatchVector, resumeMatchVector si quedo uno empezado, o la simulacion $6F69 cuando juegan dos equipos de la computadora y no se pidio verlo.
+   // Evidencia: 3 corridas (los 3 partidos de r4).
+   // @abstraccion Competencia
+   public void playMatch() {
       int var1 = SP();
       pc(28122, 1, 17);
       push(28125);
       int var3 = SP();
-      $6224();
+      testMatchArranged();
       if(!returned(var3)) {
          pc(28125, 1, 5);
          if(flag(64, false)) {
@@ -8128,7 +8577,7 @@ public class Emlyn extends MiniZX {
             pc(28126, 1, 17);
             push(28129);
             int var4 = SP();
-            $6E5C();
+            prepareMatch();
             if(!unwinding()) {
                if(!returned(var4)) {
                   pc(28129, 2, 20);
@@ -8143,7 +8592,7 @@ public class Emlyn extends MiniZX {
                      pc(28138, 1, 17);
                      push(28141);
                      int var6 = SP();
-                     $6F24();
+                     showLineupsScreen();
                      if(unwinding()) {
                         return;
                      }
@@ -8153,7 +8602,7 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(28141, 1, 13);
-                     A(mem(23567, 28141));
+                     A(mem(HUMAN_TEAMS, 28141));
                      pc(28144, 1, 4);
                      int var7 = A();
                      int var8 = A();
@@ -8168,7 +8617,7 @@ public class Emlyn extends MiniZX {
                            pc(28153, 1, 17);
                            push(28156);
                            int var18 = SP();
-                           $72AC();
+                           pollControlsKeepingCursor();
                            if(returned(var18)) {
                               return;
                            }
@@ -8184,7 +8633,7 @@ public class Emlyn extends MiniZX {
                         pc(28148, 1, 17);
                         push(28151);
                         int var9 = SP();
-                        $7174();
+                        swapControlsScreen();
                         if(returned(var9)) {
                            return;
                         }
@@ -8219,7 +8668,7 @@ public class Emlyn extends MiniZX {
                      int var13 = HL();
                      int var2;
                      if(var13 == 32759) {
-                        $7FF7();
+                        newMatchVector();
                         if(unwinding()) {
                            var2 = var12 + 2;
                            int[] var17 = new int[]{28174};
@@ -8229,7 +8678,7 @@ public class Emlyn extends MiniZX {
                            break label62;
                         }
                      } else if(var13 == 32762) {
-                        $7FFA();
+                        resumeMatchVector();
                         if(unwinding()) {
                            var2 = var12 + 2;
                            int[] var16 = new int[]{28174};
@@ -8255,7 +8704,7 @@ public class Emlyn extends MiniZX {
 
                   pc(28174, 1, 10);
                   SP(56417);
-                  Runnable var14 = this::$6E11;
+                  Runnable var14 = this::handleMatchResult;
                   unwind(28177, var14);
                }
             }
@@ -8263,7 +8712,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6E11() {
+   // $6E11: vuelta del partido (E = como termino, BC = goles; la pila vuelve a $DC61): con T o un amistoso no se anota nada; E = 1 deja el partido marcado como empezado; si termino, pasa goles y partidos jugados al plantel, anota el resultado en la lista y actualiza la tabla.
+   // Evidencia: 3 corridas, las tres por la rama de abandono ($6E53).
+   // INCIERTO: las ramas de partido terminado no corrieron.
+   // @abstraccion Competencia
+   public void handleMatchResult() {
       label81: {
          pc(28177, 1, 13);
          A(mem(32735, 28177));
@@ -8286,7 +8739,7 @@ public class Emlyn extends MiniZX {
             pc(28186, 1, 17);
             push(28189);
             int var5 = SP();
-            $6B2E();
+            testFriendlyArranged();
             if(returned(var5)) {
                return;
             }
@@ -8298,7 +8751,7 @@ public class Emlyn extends MiniZX {
                pc(28191, 1, 17);
                push(28194);
                int var6 = SP();
-               $6D8E();
+               testIndividualSkills();
                if(returned(var6)) {
                   return;
                }
@@ -8308,7 +8761,7 @@ public class Emlyn extends MiniZX {
                   tstates(7);
                   push(28197);
                   int var16 = SP();
-                  $6FF8();
+                  storeEnergiesAsFitness();
                   if(unwinding()) {
                      return;
                   }
@@ -8321,7 +8774,7 @@ public class Emlyn extends MiniZX {
                pc(28197, 1, 17);
                push(28200);
                int var7 = SP();
-               $7006();
+               addGoalsToSquads();
                if(unwinding()) {
                   return;
                }
@@ -8335,7 +8788,7 @@ public class Emlyn extends MiniZX {
                pc(28203, 1, 17);
                push(28206);
                int var8 = SP();
-               $700C();
+               forBothMatchTeams();
                if(unwinding()) {
                   return;
                }
@@ -8361,24 +8814,24 @@ public class Emlyn extends MiniZX {
 
             tstates(5);
             pc(28216, 1, 17);
-            $6B2E();
+            testFriendlyArranged();
             pc(28219, 1, 7);
             if(!flag(64, true)) {
                pc(28221, 1, 13);
-               A(mem(32092, 28221));
+               A(mem(COMPETITION_WEEK, 28221));
                pc(28224, 1, 13);
                int var11 = A();
                wMem(32091, var11, 28224);
                pc(28227, 1, 11);
                push(BC());
                pc(28228, 1, 17);
-               $7021();
+               updateLeagueTable();
                pc(28231, 1, 10);
                BC(pop());
                pc(28232, 1, 17);
                push(28235);
                int var12 = SP();
-               $6FB1();
+               storeResultInFixture();
                if(returned(var12)) {
                   return;
                }
@@ -8386,7 +8839,7 @@ public class Emlyn extends MiniZX {
                pc(28235, 1, 17);
                push(28238);
                int var13 = SP();
-               $6FE5();
+               countMatchPlayed();
                if(unwinding()) {
                   return;
                }
@@ -8398,7 +8851,7 @@ public class Emlyn extends MiniZX {
                pc(28238, 1, 17);
                push(28241);
                int var14 = SP();
-               $7143();
+               resetAfterMatch();
                if(returned(var14)) {
                   return;
                }
@@ -8415,24 +8868,29 @@ public class Emlyn extends MiniZX {
          pc(28246, 1, 17);
          push(28249);
          int var15 = SP();
-         $714A();
+         setCurrentScreenTo();
          if(returned(var15)) {
             return;
          }
       }
 
       pc(28249, 1, 10);
-      $5F84();
+      menuStart();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $6E5C() {
+   // $6E5C: arma el partido: HUMAN_TEAMS (bit 1 = el local lo maneja un humano, bit 0 = el visitante), MATCH_TEAMS, modo de juego, nombres a MATCH_TEAM_NAMES, las 11 opciones de OPTION_VALUES a $7FDF-$7FE9 y los planteles (copySquadsToMatch).
+   // Ajustes despues de copiar: $7FE9 se invierte (EQUAL SKILL) o queda en 0 en un amistoso; $7FE0 pasa de 1-3 a 0, 0x40, 0x80; la duracion pasa a minutos; sin copa (bit 2 de COMPETITION_TYPE) no hay alargue.
+   // Evidencia: 3 corridas; las escrituras de $7FDE-$7FE9 en el cuadro 7792 de r4.
+   // @abstraccion Competencia
+   // @abstraccion Opciones
+   public void prepareMatch() {
       pc(28252, 1, 17);
       push(28255);
       int var1 = SP();
-      $64AE();
+      currentFixturePointer();
       if(!returned(var1)) {
          pc(28255, 1, 7);
          A(mem(HL(), 28255));
@@ -8446,7 +8904,7 @@ public class Emlyn extends MiniZX {
          pc(28260, 1, 17);
          push(28263);
          int var3 = SP();
-         $6515();
+         highNibble();
          if(!returned(var3)) {
             pc(28263, 1, 7);
             E(0);
@@ -8455,7 +8913,7 @@ public class Emlyn extends MiniZX {
             pc(28266, 1, 17);
             push(28269);
             int var4 = SP();
-            $6CF9();
+            testTeamHumanManaged();
             if(!returned(var4)) {
                pc(28269, 2, 8);
                int var5 = E();
@@ -8465,7 +8923,7 @@ public class Emlyn extends MiniZX {
                pc(28272, 1, 17);
                push(28275);
                int var6 = SP();
-               $6CF9();
+               testTeamHumanManaged();
                if(!returned(var6)) {
                   pc(28275, 2, 8);
                   int var7 = E();
@@ -8474,7 +8932,7 @@ public class Emlyn extends MiniZX {
                   A(E());
                   pc(28278, 1, 13);
                   int var8 = A();
-                  wMem(23567, var8, 28278);
+                  wMem(HUMAN_TEAMS, var8, 28278);
                   pc(28281, 1, 7);
                   int var9 = A();
                   alu("cp", var9, 2);
@@ -8498,11 +8956,11 @@ public class Emlyn extends MiniZX {
                   wMem(23600, var11, 28290);
                   pc(28293, 2, 20);
                   int var12 = BC();
-                  wMem16(27173, var12, 28293);
+                  wMem16(MATCH_TEAMS, var12, 28293);
                   pc(28297, 1, 17);
                   push(28300);
                   int var13 = SP();
-                  $6EDD();
+                  storeGameMode();
                   if(!returned(var13)) {
                      pc(28300, 1, 10);
                      DE(MATCH_TEAM_NAMES);
@@ -8513,12 +8971,12 @@ public class Emlyn extends MiniZX {
                      pc(28305, 1, 17);
                      push(28308);
                      int var14 = SP();
-                     $6259();
+                     locateTeamRecord();
                      if(!returned(var14)) {
                         pc(28308, 1, 17);
                         push(28311);
                         int var15 = SP();
-                        $634D();
+                        unpackTextOfLengthC();
                         if(!returned(var15)) {
                            pc(28311, 1, 10);
                            AF(pop());
@@ -8527,17 +8985,17 @@ public class Emlyn extends MiniZX {
                            pc(28313, 1, 17);
                            push(28316);
                            int var16 = SP();
-                           $6259();
+                           locateTeamRecord();
                            if(!returned(var16)) {
                               pc(28316, 1, 17);
                               push(28319);
                               int var17 = SP();
-                              $634D();
+                              unpackTextOfLengthC();
                               if(!returned(var17)) {
                                  pc(28319, 1, 10);
                                  DE(32735);
                                  pc(28322, 1, 10);
-                                 HL(32074);
+                                 HL(OPTION_VALUES);
                                  pc(28325, 1, 10);
                                  BC(11);
                                  pc(28328, 2, 21);
@@ -8552,7 +9010,7 @@ public class Emlyn extends MiniZX {
                                  pc(28333, 1, 17);
                                  push(28336);
                                  int var19 = SP();
-                                 $6B2E();
+                                 testFriendlyArranged();
                                  if(!returned(var19)) {
                                     pc(28336, 1, 7);
                                     if(flag(64, false)) {
@@ -8596,7 +9054,7 @@ public class Emlyn extends MiniZX {
                                           pc(28354, 1, 17);
                                           push(28357);
                                           int var30 = SP();
-                                          $6215();
+                                          durationIndexToDoubleMinutes();
                                           if(!returned(var30)) {
                                              pc(28357, 1, 4);
                                              int var31 = A();
@@ -8605,7 +9063,7 @@ public class Emlyn extends MiniZX {
                                              int var32 = A();
                                              wMem(HL(), var32, 28358);
                                              pc(28359, 1, 13);
-                                             A(mem(32095, 28359));
+                                             A(mem(COMPETITION_TYPE, 28359));
                                              pc(28362, 1, 7);
                                              int var33 = A();
                                              A(alu("and", var33, 4));
@@ -8615,7 +9073,7 @@ public class Emlyn extends MiniZX {
                                              } else {
                                                 pc(28366, 1, 13);
                                                 int var34 = A();
-                                                wMem(32743, var34, 28366);
+                                                wMem(OPTION_EXTRA_TIME, var34, 28366);
                                              }
 
                                              pc(28369, 2, 20);
@@ -8647,7 +9105,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6EDD() {
+   // $6EDD: OPTION_GAME_MODE = tabla $5C7B por HUMAN_TEAMS; el valor 2 se filtra con la opcion "1 OR 2 VS C" ($7D55).
+   // INCIERTO: el contenido de la tabla $5C7B (zona de variables del menu).
+   // @abstraccion Opciones
+   public void storeGameMode() {
       pc(28381, 1, 10);
       HL(23675);
       pc(28384, 1, 7);
@@ -8657,7 +9118,7 @@ public class Emlyn extends MiniZX {
       pc(28385, 1, 17);
       push(28388);
       int var3 = SP();
-      $5D7F();
+      byteAtHLPlusA();
       if(!returned(var3)) {
          pc(28388, 1, 7);
          int var4 = A();
@@ -8676,12 +9137,15 @@ public class Emlyn extends MiniZX {
 
          pc(28396, 1, 13);
          int var7 = A();
-         wMem(32734, var7, 28396);
+         wMem(OPTION_GAME_MODE, var7, 28396);
          pc(28399, 1, 10);
       }
    }
 
-   public void $6F24() {
+   // $6F24: pantalla previa al partido: titulo (printMatchTitle), los 11 nombres de cada equipo desde PLAYER_RECORDS y el partido abajo.
+   // Evidencia: 3 corridas.
+   // @abstraccion Competencia
+   public void showLineupsScreen() {
       pc(28452, 1, 17);
       push(28455);
       int var1 = SP();
@@ -8697,7 +9161,7 @@ public class Emlyn extends MiniZX {
             pc(28461, 1, 17);
             push(28464);
             int var3 = SP();
-            $6CBC();
+            printMatchTitle();
             if(!returned(var3)) {
                pc(28464, 1, 7);
                B(4);
@@ -8710,7 +9174,7 @@ public class Emlyn extends MiniZX {
                pc(28473, 1, 17);
                push(28476);
                int var4 = SP();
-               $6F56();
+               drawLineupColumn();
                if(!returned(var4)) {
                   pc(28476, 1, 10);
                   HL(pop());
@@ -8719,12 +9183,12 @@ public class Emlyn extends MiniZX {
                   pc(28479, 1, 17);
                   push(28482);
                   int var5 = SP();
-                  $6F56();
+                  drawLineupColumn();
                   if(!returned(var5)) {
                      pc(28482, 1, 17);
                      push(28485);
                      int var6 = SP();
-                     $64AE();
+                     currentFixturePointer();
                      if(!returned(var6)) {
                         pc(28485, 1, 7);
                         A(mem(HL(), 28485));
@@ -8752,7 +9216,7 @@ public class Emlyn extends MiniZX {
                         pc(28496, 1, 10);
                         DE(4867);
                         pc(28499, 1, 10);
-                        $65D4();
+                        drawFixtureLineAtPosition();
                         if(!unwinding()) {
                            ;
                         }
@@ -8764,7 +9228,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6F56() {
+   // $6F56: columna de 11 nombres.
+   // @abstraccion Competencia
+   public void drawLineupColumn() {
       pc(28502, 1, 7);
       D(7);
       pc(28504, 1, 4);
@@ -8774,10 +9240,12 @@ public class Emlyn extends MiniZX {
       pc(28508, 2, 14);
       IX(28515);
       pc(28512, 1, 10);
-      $645D();
+      drawListColumn();
    }
 
-   public void $6F63() {
+   // $6F63: renglon: 12 letras con printMenuTextFromHL y salta el byte de habilidad.
+   // @abstraccion Competencia
+   public void printLineupName() {
       pc(28515, 1, 17);
       push(28518);
       int var1 = SP();
@@ -8791,7 +9259,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6FB1() {
+   // $6FB1: anota los dos goles despues del byte del partido y avanza CURRENT_FIXTURE; en copa un empate no avanza (se repite).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void storeResultInFixture() {
       pc(28593, 2, 20);
       int var1 = mem(IY() + -10, 28593);
       bit(7, var1);
@@ -8808,7 +9279,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(28602, 1, 16);
-      HL(mem16(29987, 28602));
+      HL(mem16(CURRENT_FIXTURE, 28602));
       pc(28605, 1, 6);
       HL(inc16(HL()));
       pc(28606, 1, 7);
@@ -8822,7 +9293,7 @@ public class Emlyn extends MiniZX {
       pc(28609, 1, 6);
       HL(inc16(HL()));
       pc(28610, 1, 13);
-      A(mem(32095, 28610));
+      A(mem(COMPETITION_TYPE, 28610));
       pc(28613, 1, 7);
       int var4 = A();
       A(alu("and", var4, 4));
@@ -8845,14 +9316,14 @@ public class Emlyn extends MiniZX {
 
       pc(28620, 1, 16);
       int var7 = HL();
-      wMem16(29987, var7, 28620);
+      wMem16(CURRENT_FIXTURE, var7, 28620);
       pc(28623, 1, 7);
       A(mem(HL(), 28623));
       pc(28624, 1, 4);
       int var8 = A();
       A(alu("inc", var8));
       pc(28625, 1, 16);
-      HL(mem16(32092, 28625));
+      HL(mem16(COMPETITION_WEEK, 28625));
       pc(28628, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -8876,12 +9347,12 @@ public class Emlyn extends MiniZX {
          L(alu("inc", var12));
          pc(28639, 1, 16);
          int var13 = HL();
-         wMem16(32092, var13, 28639);
+         wMem16(COMPETITION_WEEK, var13, 28639);
          pc(28642, 1, 10);
          pc(27566, 1, 4);
          A(L());
          pc(27567, 1, 17);
-         $6595();
+         fixtureOfWeek();
          pc(27570, 1, 7);
          if(flag(64, true)) {
             tstates(5);
@@ -8902,11 +9373,11 @@ public class Emlyn extends MiniZX {
                pc(27607, 1, 10);
                HL(30068);
                pc(27610, 1, 17);
-               $708D();
+               pairWinners();
                pc(27613, 1, 11);
                push(AF());
                pc(27614, 1, 17);
-               $708D();
+               pairWinners();
                pc(27617, 1, 4);
                B(A());
                pc(27618, 1, 10);
@@ -8935,7 +9406,7 @@ public class Emlyn extends MiniZX {
                pc(27629, 1, 10);
                HL(30159);
                pc(27632, 1, 17);
-               $708D();
+               pairWinners();
                pc(27635, 1, 10);
                HL(30198);
                pc(27638, 1, 12);
@@ -8948,39 +9419,45 @@ public class Emlyn extends MiniZX {
          }
 
          pc(27584, 1, 17);
-         $709C();
+         recoverSquadsFitness();
          pc(27587, 1, 10);
          HL(pop());
          pc(27588, 1, 7);
          A(mem(HL(), 27588));
          pc(27589, 1, 13);
          int var16 = A();
-         wMem(32095, var16, 27589);
+         wMem(COMPETITION_TYPE, var16, 27589);
          pc(27592, 1, 6);
          HL(inc16(HL()));
          pc(27593, 1, 16);
          int var17 = HL();
-         wMem16(29987, var17, 27593);
+         wMem16(CURRENT_FIXTURE, var17, 27593);
          pc(27596, 1, 10);
       } else {
          pc(27603, 1, 16);
          int var11 = HL();
-         wMem16(32092, var11, 27603);
+         wMem16(COMPETITION_WEEK, var11, 27603);
          pc(27606, 1, 10);
       }
    }
 
-   public void $6FE5() {
+   // $6FE5: suma 1 a la columna MAT de los 11 de cada equipo.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void countMatchPlayed() {
       pc(28645, 1, 10);
       DE(28650);
       pc(28648, 1, 12);
-      $700C();
+      forBothMatchTeams();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $6FF4() {
+   // $6FF4: (DE)++.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void incrementByteAtDE() {
       pc(28660, 1, 7);
       A(mem(DE(), 28660));
       pc(28661, 1, 4);
@@ -8992,7 +9469,10 @@ public class Emlyn extends MiniZX {
       pc(28663, 1, 10);
    }
 
-   public void $6FF8() {
+   // $6FF8: guarda la energia final de los dos equipos en la columna FIT.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void storeEnergiesAsFitness() {
       pc(28664, 1, 10);
       HL(PLAYER_ENERGY_HIGH);
       pc(28667, 1, 7);
@@ -9006,32 +9486,38 @@ public class Emlyn extends MiniZX {
       pc(28673, 1, 10);
       DE(27989);
       pc(28676, 1, 12);
-      $700C();
+      forBothMatchTeams();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $7006() {
+   // $7006: suma PLAYER_GOALS a la columna GLS de los dos equipos.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void addGoalsToSquads() {
       pc(28678, 1, 10);
-      HL(32670);
+      HL(PLAYER_GOALS);
       pc(28681, 1, 10);
       DE(27980);
-      $700C();
+      forBothMatchTeams();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $700C() {
+   // $700C: llama a la rutina DE para los dos equipos de MATCH_TEAMS.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void forBothMatchTeams() {
       pc(28684, 2, 20);
-      BC(mem16(27173, 28684));
+      BC(mem16(MATCH_TEAMS, 28684));
       pc(28688, 1, 4);
       A(C());
       pc(28689, 1, 17);
       push(28692);
       int var1 = SP();
-      $6D96();
+      selectTeamPointers();
       if(!returned(var1)) {
          pc(28692, 1, 11);
          push(BC());
@@ -9040,7 +9526,7 @@ public class Emlyn extends MiniZX {
          pc(28694, 1, 17);
          push(28697);
          int var2 = SP();
-         $701F();
+         callDE();
          if(!unwinding()) {
             if(!returned(var2)) {
                pc(28697, 1, 10);
@@ -9052,9 +9538,9 @@ public class Emlyn extends MiniZX {
                pc(28700, 1, 17);
                push(28703);
                int var3 = SP();
-               $6D96();
+               selectTeamPointers();
                if(!returned(var3)) {
-                  $701F();
+                  callDE();
                   if(!unwinding()) {
                      ;
                   }
@@ -9064,20 +9550,23 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $701F() {
+   // $701F: PUSH DE; RET.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Menu
+   public void callDE() {
       pc(28703, 1, 11);
       push(DE());
       pc(28704, 1, 10);
       int var1 = pop();
       if(var1 == 28866) {
-         $70C2();
+         ensureLineupSubstitutes();
       } else if(var1 == 27989) {
-         $6D55();
+         copyEnergyBackToFitness();
          if(!unwinding()) {
             ;
          }
       } else if(var1 == 27980) {
-         $6D4C();
+         addMatchGoalsToPlayers();
          if(!unwinding()) {
             ;
          }
@@ -9090,9 +9579,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7021() {
+   // $7021: solo en liga: suma el resultado a los registros de los dos equipos en TEAM_LIST.
+   // Bytes 10 a 15 del registro: puntos, diferencia de gol + 0x80, goles a favor, goles en contra, jugados * 16 + perdidos, empatados * 16 + ganados. Los puntos por ganar salen de la opcion PTS FOR WIN ($5C1D).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void updateLeagueTable() {
       pc(28705, 1, 13);
-      A(mem(32095, 28705));
+      A(mem(COMPETITION_TYPE, 28705));
       pc(28708, 1, 7);
       int var1 = A();
       A(alu("and", var1, 3));
@@ -9103,7 +9596,7 @@ public class Emlyn extends MiniZX {
          pc(28711, 1, 11);
          push(BC());
          pc(28712, 2, 20);
-         BC(mem16(27173, 28712));
+         BC(mem16(MATCH_TEAMS, 28712));
          pc(28716, 1, 4);
          A(C());
          pc(28717, 1, 11);
@@ -9111,7 +9604,7 @@ public class Emlyn extends MiniZX {
          pc(28718, 1, 17);
          push(28721);
          int var2 = SP();
-         $6259();
+         locateTeamRecord();
          if(!returned(var2)) {
             pc(28721, 1, 10);
             BC(pop());
@@ -9122,7 +9615,7 @@ public class Emlyn extends MiniZX {
             pc(28724, 1, 17);
             push(28727);
             int var3 = SP();
-            $6259();
+            locateTeamRecord();
             if(!returned(var3)) {
                pc(28727, 1, 10);
                DE(pop());
@@ -9142,12 +9635,12 @@ public class Emlyn extends MiniZX {
                   pc(28787, 1, 10);
                   DE(4112);
                   pc(28790, 1, 17);
-                  $707B();
+                  addDrawToTeamRecord();
                   pc(28793, 1, 10);
                   HL(pop());
                   pc(28794, 1, 4);
                   D(E());
-                  $707B();
+                  addDrawToTeamRecord();
                } else {
                   pc(28733, 1, 7);
                   if(flag(1, false)) {
@@ -9172,7 +9665,7 @@ public class Emlyn extends MiniZX {
                   pc(28744, 1, 17);
                   push(28747);
                   int var6 = SP();
-                  $7058();
+                  addResultToTeamRecord();
                   if(!returned(var6)) {
                      pc(28747, 1, 6);
                      HL(dec16(HL()));
@@ -9195,7 +9688,7 @@ public class Emlyn extends MiniZX {
                      C(A());
                      pc(28757, 1, 10);
                      DE(272);
-                     $7058();
+                     addResultToTeamRecord();
                   }
                }
             }
@@ -9203,13 +9696,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7058() {
+   // $7058: suma a un registro: D al byte 15, E al 14, B a los goles a favor, C a los goles en contra, y recalcula la diferencia.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void addResultToTeamRecord() {
       pc(28760, 1, 7);
       A(15);
       pc(28762, 1, 17);
       push(28765);
       int var1 = SP();
-      $5D7F();
+      byteAtHLPlusA();
       if(!returned(var1)) {
          pc(28765, 1, 4);
          int var2 = D();
@@ -9269,9 +9765,12 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $707B() {
+   // $707B: empate: addResultToTeamRecord y un punto.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void addDrawToTeamRecord() {
       pc(28795, 1, 17);
-      $7058();
+      addResultToTeamRecord();
       pc(28798, 1, 6);
       HL(dec16(HL()));
       pc(28799, 1, 11);
@@ -9281,13 +9780,16 @@ public class Emlyn extends MiniZX {
       pc(28800, 1, 10);
    }
 
-   public void $7081() {
+   // $7081: lee un partido jugado y devuelve el equipo que gano.
+   // INCIERTO: no corrio en r4, leido solo del codigo. solo se leyo por arriba.
+   // @abstraccion Competencia
+   public void fixtureWinnerNibble() {
       pc(28801, 1, 7);
       C(mem(HL(), 28801));
       pc(28802, 1, 6);
       HL(inc16(HL()));
       pc(28803, 1, 17);
-      $5D9E();
+      loadWordFromHL();
       pc(28806, 1, 4);
       A(E());
       pc(28807, 1, 4);
@@ -9299,21 +9801,24 @@ public class Emlyn extends MiniZX {
       pc(28809, 1, 10);
       if(flag(1, false)) {
          tstates(7);
-         $6515();
+         highNibble();
       }
 
       pc(28812, 1, 10);
    }
 
-   public void $708D() {
+   // $708D: arma el partido de la ronda siguiente de la copa con dos ganadores.
+   // INCIERTO: no corrio en r4, leido solo del codigo. idem.
+   // @abstraccion Competencia
+   public void pairWinners() {
       pc(28813, 1, 17);
-      $7081();
+      fixtureWinnerNibble();
       pc(28816, 1, 4);
       B(A());
       pc(28817, 1, 17);
-      $7081();
+      fixtureWinnerNibble();
       pc(28820, 1, 17);
-      $5C5D();
+      multiplyBy16();
       pc(28823, 1, 4);
       int var1 = B();
       int var2 = A();
@@ -9328,11 +9833,14 @@ public class Emlyn extends MiniZX {
       pc(28827, 1, 10);
    }
 
-   public void $709C() {
+   // $709C: entre partidos: FIT = FIT / 2 + 50 para los 16 jugadores de los 8 equipos.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void recoverSquadsFitness() {
       pc(28828, 1, 10);
       BC(2240);
       pc(28831, 1, 10);
-      HL(30554);
+      HL(SQUAD_FITNESS);
 
       while(true) {
          pc(28834, 1, 11);
@@ -9379,7 +9887,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $70B3() {
+   // $70B3: busca el numero A en SQUAD_LINEUP; si no esta lo pone en el primer lugar libre.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Equipos
+   public void findOrReplaceLineupNumber() {
       pc(28851, 1, 7);
       B(16);
 
@@ -9430,7 +9941,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $70C2() {
+   // $70C2: asegura los numeros 12 y 14 en la formacion.
+   // INCIERTO: no corrio en r4, leido solo del codigo. para que.
+   // @abstraccion Equipos
+   public void ensureLineupSubstitutes() {
       pc(28866, 1, 16);
       HL(mem16(27171, 28866));
       pc(28869, 1, 11);
@@ -9440,29 +9954,31 @@ public class Emlyn extends MiniZX {
       pc(28872, 1, 17);
       push(28875);
       int var1 = SP();
-      $70B3();
+      findOrReplaceLineupNumber();
       if(!returned(var1)) {
          pc(28875, 1, 10);
          HL(pop());
          pc(28876, 1, 7);
          A(14);
          pc(28878, 1, 12);
-         $70B3();
+         findOrReplaceLineupNumber();
       }
    }
 
-   public void $70D0() {
+   // $70D0: showTeamsAndManagersScreen y waitTeamChoice.
+   // @abstraccion Competencia
+   public void chooseTeam() {
       pc(28880, 1, 17);
       push(28883);
       int var1 = SP();
-      $6474();
+      showTeamsAndManagersScreen();
       if(!returned(var1)) {
          pc(28883, 1, 17);
          push(28886);
          int var2 = SP();
          xorMenuCursorAtPosition();
          if(!returned(var2)) {
-            $70D6();
+            waitTeamChoice();
             if(!unwinding()) {
                ;
             }
@@ -9470,12 +9986,15 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $70D6() {
+   // $70D6: espera el disparo sobre uno de los 8 equipos (filas 5 a 12); A = numero de equipo con bit 7.
+   // Evidencia: 609 corridas.
+   // @abstraccion Competencia
+   public void waitTeamChoice() {
       while(true) {
          pc(28886, 1, 17);
          push(28889);
          int var1 = SP();
-         $5F89();
+         pollMenuCursor();
          if(unwinding()) {
             return;
          }
@@ -9487,7 +10006,7 @@ public class Emlyn extends MiniZX {
          pc(28889, 1, 17);
          push(28892);
          int var2 = SP();
-         $5F79();
+         testFireJustPressed();
          if(returned(var2)) {
             return;
          }
@@ -9526,12 +10045,15 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $70EC() {
+   // $70EC: ARRANGE FRIENDLY: se eligen los dos equipos en la pantalla de equipos (chooseTeam), se guardan en FRIENDLY_FIXTURE como dos nibbles, se confirma y se marca el amistoso.
+   // Evidencia: 2 corridas; FRIENDLY_FIXTURE queda en 0x40 (cuadro 40005) y 0x60 (44031).
+   // @abstraccion Competencia
+   public void arrangeFriendly() {
       while(true) {
          pc(28908, 1, 17);
          push(28911);
          int var1 = SP();
-         $5FF9();
+         setTabBarCursorLimits();
          if(returned(var1)) {
             return;
          }
@@ -9539,7 +10061,7 @@ public class Emlyn extends MiniZX {
          pc(28911, 1, 17);
          push(28914);
          int var2 = SP();
-         $70D0();
+         chooseTeam();
          if(unwinding()) {
             return;
          }
@@ -9549,7 +10071,7 @@ public class Emlyn extends MiniZX {
          }
 
          pc(28914, 1, 10);
-         HL(23603);
+         HL(FRIENDLY_FIXTURE);
          pc(28917, 1, 7);
          int var3 = A();
          wMem(HL(), var3, 28917);
@@ -9560,7 +10082,7 @@ public class Emlyn extends MiniZX {
             pc(28919, 1, 17);
             push(28922);
             int var4 = SP();
-            $64B9();
+            drawFixtureIfSet();
             if(unwinding()) {
                return;
             }
@@ -9572,7 +10094,7 @@ public class Emlyn extends MiniZX {
             pc(28922, 1, 17);
             push(28925);
             int var5 = SP();
-            $70D6();
+            waitTeamChoice();
             if(unwinding()) {
                return;
             }
@@ -9592,7 +10114,7 @@ public class Emlyn extends MiniZX {
                pc(28929, 1, 17);
                push(28932);
                int var8 = SP();
-               $5C5D();
+               multiplyBy16();
                if(returned(var8)) {
                   return;
                }
@@ -9610,7 +10132,7 @@ public class Emlyn extends MiniZX {
                pc(28936, 1, 17);
                push(28939);
                int var13 = SP();
-               $64B9();
+               drawFixtureIfSet();
                if(unwinding()) {
                   return;
                }
@@ -9630,7 +10152,7 @@ public class Emlyn extends MiniZX {
                pc(28942, 1, 17);
                push(28945);
                int var15 = SP();
-               $6C27();
+               confirmChoice();
                if(unwinding()) {
                   return;
                }
@@ -9652,7 +10174,7 @@ public class Emlyn extends MiniZX {
                   int var17 = mem(var16, 28948) | 1;
                   wMem(var16, var17, 28948);
                   pc(28952, 1, 12);
-                  $7151();
+                  clearMatchInProgress();
                   return;
                }
 
@@ -9665,7 +10187,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7143() {
+   // $7143: despues de un partido terminado: $7D5A = 0, CURRENT_SCREEN = $65B6 (resultados) y banderas en 0.
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Competencia
+   public void resetAfterMatch() {
       pc(28995, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -9675,25 +10200,32 @@ public class Emlyn extends MiniZX {
       wMem(32090, var3, 28996);
       pc(28999, 1, 10);
       HL(26038);
-      $714A();
+      setCurrentScreenTo();
    }
 
-   public void $714A() {
+   // $714A: CURRENT_SCREEN = HL y borra las banderas de amistoso arreglado ($5C34) y de partido empezado ($5C31).
+   // @abstraccion Menu
+   public void setCurrentScreenTo() {
       pc(29002, 1, 16);
       int var1 = HL();
-      wMem16(23596, var1, 29002);
+      wMem16(CURRENT_SCREEN, var1, 29002);
       pc(29005, 2, 19);
       wMem(IY() + -6, 0, 29005);
-      $7151();
+      clearMatchInProgress();
    }
 
-   public void $7151() {
+   // $7151: borra el bit de partido empezado ($5C31).
+   // @abstraccion Competencia
+   public void clearMatchInProgress() {
       pc(29009, 2, 19);
       wMem(IY() + -9, 0, 29009);
       pc(29013, 1, 10);
    }
 
-   public void $7156() {
+   // $7156: intercambia 10 bytes entre (HL) y (DE).
+   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // @abstraccion Control
+   public void swapTenBytes() {
       pc(29014, 1, 7);
       B(10);
 
@@ -9725,13 +10257,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7174() {
+   // $7174: "SPACE TO SWAP CONTROLS": muestra el control de cada humano (CONTROL_NAMES: SINCLAIR, KEMPSTON); Space intercambia las dos tablas de teclas y los dos nombres; cualquier control sigue.
+   // Evidencia: 3 corridas (cuadros 7876 a 44559).
+   // @abstraccion Control
+   public void swapControlsScreen() {
       pc(29044, 1, 10);
       HL(29026);
       pc(29047, 1, 17);
       push(29050);
       int var1 = SP();
-      $63DC();
+      printPackedLabelAt();
       if(!returned(var1)) {
          while(true) {
             pc(29050, 1, 10);
@@ -9745,7 +10280,7 @@ public class Emlyn extends MiniZX {
             }
 
             pc(29056, 1, 10);
-            DE(32108);
+            DE(CONTROL_NAMES);
             pc(29059, 1, 10);
             BC(10);
             pc(29062, 1, 11);
@@ -9790,19 +10325,19 @@ public class Emlyn extends MiniZX {
                   pc(29096, 1, 17);
                   push(29099);
                   int var7 = SP();
-                  $7156();
+                  swapTenBytes();
                   if(returned(var7)) {
                      return;
                   }
 
                   pc(29099, 1, 10);
-                  HL(32108);
+                  HL(CONTROL_NAMES);
                   pc(29102, 1, 10);
-                  DE(32118);
+                  DE(CONTROL_NAMES + 10);
                   pc(29105, 1, 17);
                   push(29108);
                   int var8 = SP();
-                  $7156();
+                  swapTenBytes();
                   if(returned(var8)) {
                      return;
                   }
@@ -9814,7 +10349,7 @@ public class Emlyn extends MiniZX {
                pc(29084, 1, 17);
                push(29087);
                int var6 = SP();
-               $72AC();
+               pollControlsKeepingCursor();
                if(returned(var6)) {
                   return;
                }
@@ -9831,9 +10366,12 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $71B6() {
+   // $71B6: carry = todavia no se jugo nada (semana y partido en menos de 2); si no, segun COMPETITION_TYPE.
+   // INCIERTO: la regla.
+   // @abstraccion Competencia
+   public void testSeasonStarted() {
       pc(29110, 1, 16);
-      HL(mem16(32092, 29110));
+      HL(mem16(COMPETITION_WEEK, 29110));
       pc(29113, 1, 4);
       A(L());
       pc(29114, 1, 4);
@@ -9848,7 +10386,7 @@ public class Emlyn extends MiniZX {
          tstates(6);
       } else {
          pc(29118, 1, 13);
-         A(mem(32095, 29118));
+         A(mem(COMPETITION_TYPE, 29118));
          pc(29121, 1, 7);
          int var4 = A();
          A(alu("sub", var4, 1));
@@ -9856,23 +10394,27 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7204() {
+   // $7204: (HL) = posicion (2 bytes) y texto ASCII hasta "!".
+   // @abstraccion MenuTexto
+   public void printTextAt() {
       pc(29188, 1, 17);
       push(29191);
       int var1 = SP();
-      $5D9E();
+      loadWordFromHL();
       if(!returned(var1)) {
          pc(29191, 1, 17);
          push(29194);
          int var2 = SP();
          setMenuPrintPosition();
          if(!returned(var2)) {
-            $720A();
+            printTextUntilBang();
          }
       }
    }
 
-   public void $720A() {
+   // $720A: imprime el texto ASCII de (HL) hasta "!"; C = letras impresas.
+   // @abstraccion MenuTexto
+   public void printTextUntilBang() {
       pc(29194, 1, 7);
       C(0);
 
@@ -9911,25 +10453,29 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7218() {
+   // $7218: imprime el texto ASCII que sigue al CALL (parametro en linea) y vuelve despues del "!".
+   // @abstraccion MenuTexto
+   public void printInlineText() {
       pc(29208, 1, 10);
       HL(pop());
       pc(29209, 1, 17);
       push(29212);
       int var1 = SP();
-      $720A();
+      printTextUntilBang();
       if(!returned(var1)) {
          pc(29212, 1, 4);
       }
    }
 
-   public void $721D() {
+   // $721D: lo mismo con la posicion en los 2 primeros bytes.
+   // @abstraccion MenuTexto
+   public void printInlineTextAt() {
       pc(29213, 1, 10);
       HL(pop());
       pc(29214, 1, 17);
       push(29217);
       int var1 = SP();
-      $7204();
+      printTextAt();
       if(!returned(var1)) {
          pc(29217, 1, 4);
       }
@@ -9961,7 +10507,10 @@ public class Emlyn extends MiniZX {
       pc(29227, 1, 10);
    }
 
-   public void $72AC() {
+   // $72AC: lee los controles (pollMenuControls) sin mover el cursor; NZ = hay algo apretado.
+   // Evidencia: 60946 corridas.
+   // @abstraccion Menu
+   public void pollControlsKeepingCursor() {
       pc(29356, 1, 17);
       push(29359);
       int var1 = SP();
@@ -9970,7 +10519,7 @@ public class Emlyn extends MiniZX {
          pc(29359, 1, 17);
          push(29362);
          int var2 = SP();
-         $5F32();
+         restoreMenuCursor();
          if(!returned(var2)) {
             pc(29362, 1, 4);
             int var3 = A();
@@ -9981,7 +10530,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7414() {
+   // $7414: Z = los B bytes de (DE) y (HL) son iguales.
+   // @abstraccion Menu
+   public void compareBytes() {
       while(true) {
          pc(29716, 1, 7);
          A(mem(DE(), 29716));
@@ -10039,7 +10590,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7D9E() {
+   // $7D9E: en pausa y sin B: solo con la pelota en juego (bit 7 de MATCH_STATE) mira la tecla V.
+   // @abstraccion Partido
+   public void testInPlayForClockSkip() {
       pc(32158, 1, 13);
       A(mem(MATCH_STATE, 32158));
       pc(32161, 1, 4);
@@ -10048,7 +10601,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7DA4: pregunta por la tecla V (semifila 0xFE, bit 4) con testKeyRow.
-   // INCIERTO: la funcion. El codigo que sigue ($7DAD), con V apretada, pone los segundos ($92A4) en 0 y los minutos ($92A3) en la duracion ($9282): parece terminar el tiempo.
+   // Fase 4e: pausa mas V termina el tiempo (skipClockToEndOfHalf); solo se mira en pausa y con la pelota en juego.
    // Evidencia: A = 0xFE, E = 0x10; 14 corridas, sin llamador estatico (entra por despacho).
    // @abstraccion Control
    public void testVKey() {
@@ -10065,7 +10618,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7DAD() {
+   // $7DAD: pausa mas V: CLOCK_SECONDS = 0 y CLOCK_MINUTES = HALF_MINUTES: el tiempo termina en la proxima pasada del arbitro.
+   // Evidencia: el codigo; no corrio en r4.
+   // @abstraccion Partido
+   public void skipClockToEndOfHalf() {
       pc(32173, 1, 13);
       int var1 = A();
       wMem(CLOCK_SECONDS, var1, 32173);
@@ -10125,7 +10681,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7DD6() {
+   // $7DD6: el reloj solo corre con MATCH_STATE 2 o mas (no antes del saque inicial ni en el fin del tiempo).
+   // @abstraccion Marcador
+   public void testClockRunning() {
       pc(32214, 1, 13);
       A(mem(MATCH_STATE, 32214));
       pc(32217, 1, 7);
@@ -10176,7 +10734,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var4, var3));
    }
 
-   public void $7DFA() {
+   // $7DFA: con los segundos en 0 y los minutos iguales a HALF_MINUTES el reloj queda quieto.
+   // @abstraccion Marcador
+   public void testClockAtHalfEnd() {
       pc(32250, 1, 13);
       A(mem(HALF_MINUTES, 32250));
       pc(32253, 1, 4);
@@ -10277,7 +10837,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $7E36() {
+   // $7E36: si el texto del reloj cambio lo dibuja (drawClock); despues vuelve al planificador.
+   // @abstraccion Marcador
+   public void testClockTextChanged() {
       pc(32310, 1, 13);
       A(mem(37494, 32310));
       pc(32313, 1, 4);
@@ -10430,43 +10992,57 @@ public class Emlyn extends MiniZX {
       readControls();
    }
 
-   public void $7FF7() {
+   // $7FF7: vector de la tabla de saltos: JP $93BD, que pone A = 0 (partido nuevo) y entra en callMatchFromMenu. El menu lo llama con CALL $162C (JP (HL) de la ROM).
+   // @abstraccion Partido
+   public void newMatchVector() {
       pc(32759, 1, 10);
       pc(37821, 1, 7);
       A(0);
       pc(37823, 1, 12);
-      $93C3();
+      callMatchFromMenu();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $7FFA() {
+   // $7FFA: vector de la tabla de saltos: JP $93C1, que pone A = 1 (reanudar el partido que se dejo con T) y entra en callMatchFromMenu.
+   // Evidencia: el menu ($6DDE) lo elige cuando el bit 0 de $5C31 dice que hay un partido empezado.
+   // @abstraccion Partido
+   public void resumeMatchVector() {
       pc(32762, 1, 10);
       pc(37825, 1, 7);
       A(1);
-      $93C3();
+      callMatchFromMenu();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $93C3() {
+   // $93C3: el partido es una subrutina del menu: saca la direccion de retorno a MENU_RETURN_ADDRESS, guarda la pila del menu en MENU_SAVED_SP y sigue en matchMainLoop. A = 0 partido nuevo, distinto de 0 reanudar.
+   // Vuelve por leaveMatch con E = resultado (0xFF se apreto T, 0 termino el partido, 1 pausa mas B con la pelota parada) y BC = SCORE.
+   // @abstraccion Partido
+   public void callMatchFromMenu() {
       pc(37827, 1, 10);
       HL(pop());
       pc(37828, 1, 16);
       int var1 = HL();
-      wMem16(37449, var1, 37828);
+      wMem16(MENU_RETURN_ADDRESS, var1, 37828);
       pc(37831, 2, 20);
       int var2 = SP();
-      wMem16(37451, var2, 37831);
-      $93CB();
+      wMem16(MENU_SAVED_SP, var2, 37831);
+      matchMainLoop();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $93CB() {
+   // $93CB: el partido entero visto desde el bucle principal: DI, enterMatch (pantalla y variables), EI y el planificador de 8 tareas ($94AA), que no vuelve hasta leaveMatch.
+   // El metodo es gigante porque las tareas terminan con JP $94AA (no son llamadas): todas quedaron dentro de este cuerpo, con sus piezas $93CB_n.
+   // Tareas (TASK_ADDRESSES, periodo en ticks de TASK_TIMING): 0 $AB5A orden de dibujo (12); 1 $AE63 toma y disputa de la pelota (3); 2 $B0E8 a quien se manda a la pelota (3, IA); 3 $C25E cartel de abajo (12);
+   // 4 $DE30 marcador, reloj y teclas de pausa (9); 5 $ABBC plantel: entrada y reciclado de entidades (3); 6 $B3C4 jugador en turno: arbitro de la pelota afuera, roles y estado de cada jugador (0 = siempre); 7 $BF2B choques y paso del arbitro (6).
+   // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
+   // @abstraccion Planificador
+   public void matchMainLoop() {
       boolean entry5 = false;
       byte entry4 = 0;
       byte entry3 = 0;
@@ -10509,9 +11085,10 @@ public class Emlyn extends MiniZX {
                                                          while(true) {
                                                             label1843:
                                                             while(true) {
+                                                               // planificador: una vuelta por tarea; cada tarea termina saltando aca
                                                                pc(38058, 1, 13);
                                                                A(mem(QUIT_REQUESTED, 38058));
-                                                               $94AD();
+                                                               testQuitRequested();
                                                                pc(38064, 1, 10);
                                                                if(flag(64, true)) {
                                                                   var214 = 1;
@@ -10553,7 +11130,7 @@ public class Emlyn extends MiniZX {
                                                                                                    drawScore();
                                                                                                 }
 
-                                                                                                $7DD6();
+                                                                                                testClockRunning();
                                                                                                 pc(32219, 1, 7);
                                                                                                 if(flag(1, false)) {
                                                                                                    tstates(5);
@@ -10587,7 +11164,7 @@ public class Emlyn extends MiniZX {
                                                                                                    if(flag(64, true)) {
                                                                                                       tstates(5);
                                                                                                    } else {
-                                                                                                      $7DAD();
+                                                                                                      skipClockToEndOfHalf();
                                                                                                    }
                                                                                                 }
                                                                                                 break label1850;
@@ -10608,6 +11185,7 @@ public class Emlyn extends MiniZX {
                                                                                                 continue;
                                                                                              }
                                                                                           case 6:
+                                                                                             // tarea 2 (periodo 3): a quien se manda a la pelota (IA, fase 4h)
                                                                                              pc(45288, 2, 14);
                                                                                              IY(37729);
                                                                                              $B0EC();
@@ -10752,8 +11330,9 @@ public class Emlyn extends MiniZX {
                                                                                                 }
                                                                                              }
                                                                                           case 5:
+                                                                                             // tarea 6 (siempre): jugador en turno (ROUND_ROBIN_ENTITY)
                                                                                              pc(46020, 1, 13);
-                                                                                             A(mem(37543, 46020));
+                                                                                             A(mem(ROUND_ROBIN_ENTITY, 46020));
                                                                                              $B3C7();
                                                                                              pc(46031, 1, 7);
                                                                                              if(!flag(1, true)) {
@@ -10848,22 +11427,22 @@ public class Emlyn extends MiniZX {
                                                                                           if(flag(64, true)) {
                                                                                              tstates(5);
                                                                                           } else {
-                                                                                             $C422();
+                                                                                             testKeeperWhileInPlay();
                                                                                           }
 
                                                                                           label1690: {
                                                                                              label1689: {
-                                                                                                $C42A();
+                                                                                                loadLastTouchSide();
                                                                                                 pc(50230, 1, 7);
                                                                                                 if(flag(64, true)) {
                                                                                                    tstates(5);
                                                                                                 } else {
-                                                                                                   $C438();
+                                                                                                   testRefereeTick();
                                                                                                    pc(50237, 1, 7);
                                                                                                    if(flag(64, false)) {
                                                                                                       tstates(5);
                                                                                                    } else {
-                                                                                                      $C43F();
+                                                                                                      testBallJustOut();
                                                                                                       pc(50243, 1, 10);
                                                                                                       if(flag(1, true)) {
                                                                                                          break label1689;
@@ -10871,7 +11450,7 @@ public class Emlyn extends MiniZX {
                                                                                                    }
                                                                                                 }
 
-                                                                                                $C446();
+                                                                                                clearStaleRestartRoles();
                                                                                                 switch($93CB_5(shared, sharedReferences)) {
                                                                                                 case 0:
                                                                                                 default:
@@ -10889,7 +11468,7 @@ public class Emlyn extends MiniZX {
                                                                                                 }
                                                                                              }
 
-                                                                                             $C673();
+                                                                                             beginTurnEntity();
                                                                                           }
 
                                                                                           label1673:
@@ -10897,7 +11476,7 @@ public class Emlyn extends MiniZX {
                                                                                              if(entry5) {
                                                                                                 entry5 = false;
                                                                                              } else {
-                                                                                                $C67A();
+                                                                                                loadTurnEntity();
                                                                                              }
 
                                                                                              label1936: {
@@ -11018,15 +11597,16 @@ public class Emlyn extends MiniZX {
                                                                                                 break label1843;
                                                                                              }
                                                                                           case 10:
+                                                                                             // ENTITY_STATE 7: apunta el corner
                                                                                              pc(51878, 1, 13);
-                                                                                             A(mem(37533, 51878));
+                                                                                             A(mem(CORNER_AIM_DIRECTION, 51878));
                                                                                              $CAA9();
                                                                                              pc(51887, 1, 10);
                                                                                              if(!flag(64, false)) {
                                                                                                 break label1929;
                                                                                              }
 
-                                                                                             $CAB5();
+                                                                                             testCornerKickReady();
                                                                                              switch($93CB_58(shared, sharedReferences)) {
                                                                                              case 0:
                                                                                              default:
@@ -11343,8 +11923,9 @@ public class Emlyn extends MiniZX {
                                                                                              entry = 13;
                                                                                              break label1843;
                                                                                           case 11:
+                                                                                             // ENTITY_STATE 5: saca el lateral
                                                                                              pc(51705, 1, 13);
-                                                                                             A(mem(37543, 51705));
+                                                                                             A(mem(ROUND_ROBIN_ENTITY, 51705));
                                                                                              $C9FC();
                                                                                              pc(51713, 1, 7);
                                                                                              if(!flag(64, false)) {
@@ -11352,7 +11933,7 @@ public class Emlyn extends MiniZX {
                                                                                              }
 
                                                                                              tstates(5);
-                                                                                             $CA0B();
+                                                                                             testThrowInStance();
                                                                                              switch($93CB_26(shared, sharedReferences)) {
                                                                                              case 0:
                                                                                              default:
@@ -11468,7 +12049,7 @@ public class Emlyn extends MiniZX {
                                                                      break;
                                                                   }
 
-                                                                  $CA03();
+                                                                  runToBallForRestart();
                                                                   entry = 2;
                                                                   break;
                                                                }
@@ -11805,6 +12386,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                     entry3 = 16;
                                                                                                                                     break;
                                                                                                                                  default:
+                                                                                                                                    // tarea 7 (periodo 6): choques entre jugadores; fuera del juego (bit 7 de MATCH_STATE en 0) solo el paso del arbitro
                                                                                                                                     pc(48939, 1, 13);
                                                                                                                                     A(mem(MATCH_STATE, 48939));
                                                                                                                                     pc(48942, 1, 4);
@@ -12433,7 +13015,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                shared[2] = 1;
                                                                                                                                                                continue;
                                                                                                                                                             default:
-                                                                                                                                                               $B710();
+                                                                                                                                                               refereeStep();
                                                                                                                                                                break label1225;
                                                                                                                                                             }
                                                                                                                                                          }
@@ -12636,7 +13218,7 @@ public class Emlyn extends MiniZX {
                                                             }
                                                          }
 
-                                                         $CA57();
+                                                         loadRestartKick();
                                                          break label1848;
                                                       }
 
@@ -12648,7 +13230,7 @@ public class Emlyn extends MiniZX {
                                                    break label1853;
                                                 }
 
-                                                $CA60();
+                                                resumePlay();
                                                 break label1853;
                                              }
 
@@ -12743,7 +13325,7 @@ public class Emlyn extends MiniZX {
                            }
                         }
 
-                        $7E36();
+                        testClockTextChanged();
                         pc(32314, 1, 7);
                         if(flag(64, false)) {
                            tstates(5);
@@ -12764,7 +13346,7 @@ public class Emlyn extends MiniZX {
 
                   pc(56830, 1, 10);
                   if(!flag(128, false)) {
-                     $DE01();
+                     markFoulAtBall();
                   }
                }
 
@@ -12821,7 +13403,7 @@ public class Emlyn extends MiniZX {
       pc(37879, 2, 21);
       ldir(37879);
       pc(37881, 1, 13);
-      A(mem(32741, 37881));
+      A(mem(OPTION_PITCH_PAPER, 37881));
       pc(37884, 1, 4);
       int var3 = A();
       A(alu("rlca", var3));
@@ -12834,7 +13416,7 @@ public class Emlyn extends MiniZX {
       pc(37887, 1, 4);
       E(A());
       pc(37888, 1, 13);
-      A(mem(32742, 37888));
+      A(mem(OPTION_PITCH_INK, 37888));
       pc(37891, 1, 4);
       int var6 = E();
       int var7 = A();
@@ -12900,14 +13482,14 @@ public class Emlyn extends MiniZX {
                      wMem(CLOCK_LAST_SECOND_TICK, var18, 37941);
                      pc(37944, 1, 13);
                      int var19 = A();
-                     wMem(37464, var19, 37944);
+                     wMem(SHOWN_PLAYER_IDENTITIES, var19, 37944);
                      pc(37947, 1, 13);
                      int var20 = A();
-                     wMem(37465, var20, 37947);
+                     wMem(SHOWN_PLAYER_IDENTITIES + 1, var20, 37947);
                      pc(37950, 1, 10);
-                     DE(38194);
+                     DE(ENERGY_DRAIN_TABLE + 34);
                      pc(37953, 1, 13);
-                     A(mem(32745, 37953));
+                     A(mem(OPTION_INDIVIDUAL_SKILLS, 37953));
                      pc(37956, 1, 4);
                      int var21 = A();
                      int var22 = A();
@@ -12919,14 +13501,19 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $9447() {
+   // $9447: con cansancio activado (OPTION_INDIVIDUAL_SKILLS distinto de 0): busca OPTION_HALF_LENGTH en la tabla $94FF-$950F para elegir el descuento de energia.
+   // Tabla de duraciones $94FF: 0, 2 a 10, 15, 20, 25, 30, 35, 40 minutos; a cada una le toca una palabra de ENERGY_DRAIN_TABLE (640 para la mas corta, 14 para la mas larga). Sin cansancio el descuento es 0.
+   // @abstraccion Plantel
+   public void selectEnergyDrain() {
       pc(37959, 1, 13);
-      A(mem(32737, 37959));
+      A(mem(OPTION_HALF_LENGTH, 37959));
       pc(37962, 1, 10);
-      HL(38160);
+      HL(ENERGY_DRAIN_TABLE);
    }
 
-   public void $944D() {
+   // $944D: bucle: retrocede en la tabla de duraciones (HL) y en la de descuentos (DE, de a 2) hasta la primera duracion que no supera la elegida.
+   // @abstraccion Plantel
+   public void scanHalfLengthTable() {
       pc(37965, 1, 6);
       HL(dec16(HL()));
       pc(37966, 1, 6);
@@ -12939,7 +13526,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $9453() {
+   // $9453: ENERGY_DRAIN = la palabra elegida; despues, con A distinto de 0 (reanudar) saltea el reinicio de variables.
+   // @abstraccion Plantel
+   public void storeEnergyDrain() {
       pc(37971, 1, 4);
       exHLDE();
       pc(37972, 1, 7);
@@ -12959,7 +13548,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var3, var2));
    }
 
-   public void $945F() {
+   // $945F: partido nuevo: pone en 0 los 0x150 bytes de variables desde QUIT_REQUESTED ($925C-$93AB), fase de salto 20 (en el suelo) para las 7 entidades, CAMERA_X = 246, BALL_OWNER = 0xFF, pelota al centro, HALF_MINUTES = OPTION_HALF_LENGTH y PLAYER_GOALS en 0.
+   // Evidencia: 3 corridas; MATCH_STATE pasa a 0 en $9469 (cuadro 45024, el LDIR).
+   // @abstraccion Partido
+   public void resetMatchVariables() {
       pc(37983, 1, 10);
       HL(37468);
       pc(37986, 1, 10);
@@ -12997,20 +13589,22 @@ public class Emlyn extends MiniZX {
       resetBallToCentre();
       if(!returned(var4)) {
          pc(38021, 1, 13);
-         A(mem(32737, 38021));
+         A(mem(OPTION_HALF_LENGTH, 38021));
          pc(38024, 1, 13);
          int var5 = A();
          wMem(HALF_MINUTES, var5, 38024);
          pc(38027, 1, 7);
          A(0);
          pc(38029, 1, 10);
-         HL(32670);
+         HL(PLAYER_GOALS);
          pc(38032, 1, 7);
          B(22);
       }
    }
 
-   public void $9496() {
+   // $9496: SCORE = 0 a 0.
+   // @abstraccion Marcador
+   public void clearScore() {
       pc(38038, 1, 13);
       int var1 = A();
       wMem(SCORE, var1, 38038);
@@ -13019,7 +13613,9 @@ public class Emlyn extends MiniZX {
       wMem(37460, var2, 38041);
    }
 
-   public void $949C() {
+   // $949C: dibuja los nombres de los equipos, ISR_PHASE = 0, OUT_RECHECK_COUNTDOWN = 10 y EI: desde aca corre la ISR del partido. Sigue el planificador.
+   // @abstraccion Partido
+   public void startMatchInterrupts() {
       pc(38044, 1, 17);
       push(38047);
       int var1 = SP();
@@ -13034,13 +13630,16 @@ public class Emlyn extends MiniZX {
          A(10);
          pc(38054, 1, 13);
          int var3 = A();
-         wMem(37594, var3, 38054);
+         wMem(OUT_RECHECK_COUNTDOWN, var3, 38054);
          pc(38057, 1, 4);
          ei();
       }
    }
 
-   public void $94AD() {
+   // $94AD: planificador, en cada vuelta: con QUIT_REQUESTED distinto de 0 (tecla T, la lee la ISR) sale por leaveMatch con E = 0xFF.
+   // Evidencia: las 3 salidas de r4 fueron por aca (el menu siguio en $6E53).
+   // @abstraccion Planificador
+   public void testQuitRequested() {
       pc(38061, 1, 7);
       E(255);
       pc(38063, 1, 4);
@@ -13049,9 +13648,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $94B3() {
+   // $94B3: planificador: CURRENT_TASK = (CURRENT_TASK + 1) & 7; BC = indice * 2. Con PAUSE_STATE distinto de 0 no mira periodos: todas las tareas corren en cada vuelta.
+   // @abstraccion Planificador
+   public void selectNextTask() {
       pc(38067, 1, 13);
-      A(mem(37525, 38067));
+      A(mem(CURRENT_TASK, 38067));
       pc(38070, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
@@ -13060,7 +13661,7 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, 7));
       pc(38073, 1, 13);
       int var3 = A();
-      wMem(37525, var3, 38073);
+      wMem(CURRENT_TASK, var3, 38073);
       pc(38076, 1, 4);
       int var4 = A();
       A(alu("rlca", var4));
@@ -13076,9 +13677,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var6, var5));
    }
 
-   public void $94C6() {
+   // $94C6: planificador: si TICKS - ultimo tick de la tarea es menor que su periodo, pasa a la tarea siguiente.
+   // @abstraccion Planificador
+   public void testTaskPeriodElapsed() {
       pc(38086, 1, 10);
-      HL(38111);
+      HL(TASK_TIMING);
       pc(38089, 1, 11);
       int var1 = BC();
       int var2 = HL();
@@ -13097,7 +13700,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var6, var5);
    }
 
-   public void $94D2() {
+   // $94D2: planificador: ultimo tick de la tarea += periodo.
+   // @abstraccion Planificador
+   public void stampTaskRun() {
       pc(38098, 1, 7);
       A(mem(HL(), 38098));
       pc(38099, 1, 6);
@@ -13111,9 +13716,11 @@ public class Emlyn extends MiniZX {
       wMem(HL(), var3, 38101);
    }
 
-   public void $94D6() {
+   // $94D6: planificador: HL = TASK_ADDRESSES[tarea]; el JP (HL) que sigue entra a la tarea, que termina con JP $94AA.
+   // @abstraccion Planificador
+   public void loadTaskAddress() {
       pc(38102, 1, 10);
-      HL(38127);
+      HL(TASK_ADDRESSES);
       pc(38105, 1, 11);
       int var1 = BC();
       int var2 = HL();
@@ -13148,9 +13755,9 @@ public class Emlyn extends MiniZX {
          pc(38203, 1, 10);
          DE(pop());
          pc(38204, 2, 20);
-         SP(mem16(37451, 38204));
+         SP(mem16(MENU_SAVED_SP, 38204));
          pc(38208, 1, 16);
-         HL(mem16(37449, 38208));
+         HL(mem16(MENU_RETURN_ADDRESS, 38208));
          pc(38211, 1, 7);
          A(mem(38212, 38211));
          pc(38213, 2, 9);
@@ -22233,7 +22840,7 @@ public class Emlyn extends MiniZX {
 
    public void $A182() {
       pc(41346, 1, 13);
-      A(mem(37585, 41346));
+      A(mem(BALL_PLACED, 41346));
       pc(41349, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -22654,7 +23261,7 @@ public class Emlyn extends MiniZX {
 
    public void $A2B2() {
       pc(41650, 1, 13);
-      A(mem(37585, 41650));
+      A(mem(BALL_PLACED, 41650));
       pc(41653, 1, 7);
       int var1 = A();
       alu("cp", var1, 4);
@@ -25157,7 +25764,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $ABE5: ATTACKING_SIDE = mitad de la cancha donde esta la camara; solo con la camara cerca de un fondo (X menor que 40 o desde 462) sigue al balance de equipos.
-   // INCIERTO: el balance ($AC03-$AC96): cuenta entidades por equipo y cuantas estan fuera de camara ($92D6-$92D9) y pide una entidad mas del equipo que falta con el numero 0. El informe lo leyo como fuera de juego; no se verifico.
+   // Fase 4e: el balance es countTeamsOnScreen y chooseTeamToReinforce; no es fuera de juego (el arbitro no tiene esa reanudacion: ver decideRestart).
    // @abstraccion Plantel
    public void testCameraNearGoalEnd() {
       pc(44005, 1, 16);
@@ -25196,24 +25803,29 @@ public class Emlyn extends MiniZX {
       HL(alu("sbc16", var2, var1));
    }
 
-   public void $AC03() {
+   // $AC03: camara cerca de un fondo: cuenta por equipo cuantas de las 7 entidades hay (TEAM_COUNTS + 0 y + 1) y cuantas de ellas son reciclables (+ 2 y + 3: fuera de camara, estado libre, sin humano).
+   // El informe de octubre leyo esto como fuera de juego. No hay fuera de juego: el resultado solo decide de que equipo es el proximo jugador que entra a pantalla.
+   // @abstraccion Plantel
+   public void countTeamsOnScreen() {
       pc(44035, 1, 10);
       BC(0);
       pc(44038, 2, 20);
       int var1 = BC();
-      wMem16(37590, var1, 44038);
+      wMem16(TEAM_COUNTS, var1, 44038);
       pc(44042, 2, 20);
       int var2 = BC();
-      wMem16(37592, var2, 44042);
+      wMem16(TEAM_COUNTS + 2, var2, 44042);
       pc(44046, 1, 7);
       B(7);
       pc(44048, 2, 14);
       IY(37729);
    }
 
-   public void $AC14() {
+   // $AC14: bucle de countTeamsOnScreen.
+   // @abstraccion Plantel
+   public void countEntityTeam() {
       pc(44052, 2, 14);
-      IX(37590);
+      IX(TEAM_COUNTS);
       pc(44056, 1, 13);
       A(mem(ATTACKING_SIDE, 44056));
       pc(44059, 2, 19);
@@ -25265,7 +25877,11 @@ public class Emlyn extends MiniZX {
       wMem(var1, var3, 44096);
    }
 
-   public void $AC47() {
+   // $AC47: C = -1, 0 o 1 segun los conteos: que equipo necesita una entidad mas cerca del arco.
+   // INCIERTO: la regla exacta (umbral de 4 del equipo que ataca).
+   // @abstraccion Plantel
+   // @abstraccion IA
+   public void chooseTeamToReinforce() {
       pc(44103, 2, 14);
       IY(37729);
       pc(44107, 1, 7);
@@ -25273,7 +25889,7 @@ public class Emlyn extends MiniZX {
       pc(44109, 1, 7);
       C(255);
       pc(44111, 1, 13);
-      A(mem(37591, 44111));
+      A(mem(TEAM_COUNTS + 1, 44111));
       pc(44114, 1, 7);
       int var1 = A();
       alu("cp", var1, 4);
@@ -25281,7 +25897,7 @@ public class Emlyn extends MiniZX {
 
    public void $AC56() {
       pc(44118, 1, 13);
-      A(mem(37593, 44118));
+      A(mem(TEAM_COUNTS + 3, 44118));
       pc(44121, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -25293,7 +25909,7 @@ public class Emlyn extends MiniZX {
       int var1 = C();
       C(alu("inc", var1));
       pc(44125, 1, 13);
-      A(mem(37592, 44125));
+      A(mem(TEAM_COUNTS + 2, 44125));
       pc(44128, 1, 4);
       int var2 = A();
       int var3 = A();
@@ -25305,14 +25921,16 @@ public class Emlyn extends MiniZX {
       int var1 = C();
       C(alu("dec", var1));
       pc(44132, 1, 13);
-      A(mem(37593, 44132));
+      A(mem(TEAM_COUNTS + 3, 44132));
       pc(44135, 1, 4);
       int var2 = A();
       int var3 = A();
       A(alu("and", var3, var2));
    }
 
-   public void $AC6C() {
+   // $AC6C: bucle: busca una entidad sin humano, del equipo que sobra y fuera de camara.
+   // @abstraccion Plantel
+   public void findEntityToReassign() {
       pc(44140, 2, 19);
       A(mem(IY() + ENTITY_CONTROL, 44140));
       pc(44143, 1, 7);
@@ -25334,7 +25952,9 @@ public class Emlyn extends MiniZX {
       testEntityOutsideCamera();
    }
 
-   public void $AC96() {
+   // $AC96: la reasigna (assignPlayerToEntity) con A = ATTACKING_SIDE.
+   // @abstraccion Plantel
+   public void reassignToAttackingSide() {
       pc(44182, 1, 13);
       A(mem(ATTACKING_SIDE, 44182));
       pc(44185, 1, 10);
@@ -25884,7 +26504,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(44585, 1, 13);
-                     A(mem(37542, 44585));
+                     A(mem(KICKOFF_SIDE, 44585));
                      pc(44588, 2, 19);
                      int var12 = mem(IY() + ENTITY_IDENTITY, 44588);
                      int var13 = A();
@@ -26037,7 +26657,7 @@ public class Emlyn extends MiniZX {
 
    public void $AEAE() {
       pc(44718, 1, 13);
-      A(mem(37585, 44718));
+      A(mem(BALL_PLACED, 44718));
       pc(44721, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -26389,7 +27009,7 @@ public class Emlyn extends MiniZX {
       A(E());
       pc(45028, 1, 13);
       int var1 = A();
-      wMem(37549, var1, 45028);
+      wMem(LAST_KICKER_IDENTITY, var1, 45028);
    }
 
    // $AFEA: entidad anterior; al terminar vuelve al planificador.
@@ -27937,7 +28557,7 @@ public class Emlyn extends MiniZX {
 
    public void $B42A() {
       pc(46122, 1, 10);
-      HL(37543);
+      HL(ROUND_ROBIN_ENTITY);
       pc(46125, 1, 11);
       int var1 = mem(HL(), 46125);
       int var2 = alu("dec", var1);
@@ -27948,7 +28568,7 @@ public class Emlyn extends MiniZX {
       pc(46129, 1, 10);
       wMem(HL(), 6, 46129);
       pc(46131, 1, 10);
-      HL(37586);
+      HL(ROUND_ROBIN_LAPS);
       pc(46134, 1, 11);
       int var1 = mem(HL(), 46134);
       int var2 = alu("inc", var1);
@@ -28001,6 +28621,7 @@ public class Emlyn extends MiniZX {
 
    public void $B462() {
       pc(46178, 1, 10);
+      // arbitro de la pelota afuera y reparto de roles, antes del jugador en turno
       pc(50204, 1, 13);
       A(mem(BALL_TOUCH_COOLDOWN, 50204));
       pc(50207, 1, 4);
@@ -28011,7 +28632,7 @@ public class Emlyn extends MiniZX {
 
    public void $B470() {
       pc(46192, 1, 13);
-      A(mem(37549, 46192));
+      A(mem(LAST_KICKER_IDENTITY, 46192));
       pc(46195, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 46195);
       int var2 = A();
@@ -28020,6 +28641,7 @@ public class Emlyn extends MiniZX {
 
    public void $B478() {
       pc(46200, 1, 10);
+      // el goleador festeja (MATCH_STATE 4)
       pc(53624, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 53624));
       pc(53627, 1, 13);
@@ -28029,7 +28651,7 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       wMem(SOUND_TRIGGERS + 2, var2, 53630);
       pc(53633, 1, 13);
-      A(mem(37585, 53633));
+      A(mem(BALL_PLACED, 53633));
       pc(53636, 1, 4);
       int var3 = A();
       int var4 = A();
@@ -28199,7 +28821,7 @@ public class Emlyn extends MiniZX {
       pc(46315, 1, 4);
       D(A());
       pc(46316, 1, 13);
-      A(mem(37543, 46316));
+      A(mem(ROUND_ROBIN_ENTITY, 46316));
       pc(46319, 1, 4);
       E(A());
       pc(46320, 1, 13);
@@ -28237,7 +28859,7 @@ public class Emlyn extends MiniZX {
 
    public void $B517() {
       pc(46359, 1, 13);
-      A(mem(37585, 46359));
+      A(mem(BALL_PLACED, 46359));
       pc(46362, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -28420,7 +29042,7 @@ public class Emlyn extends MiniZX {
 
    public void $B5B6() {
       pc(46518, 1, 13);
-      A(mem(32734, 46518));
+      A(mem(OPTION_GAME_MODE, 46518));
       pc(46521, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -28440,7 +29062,7 @@ public class Emlyn extends MiniZX {
 
    public void $B5CA() {
       pc(46538, 1, 13);
-      A(mem(32740, 46538));
+      A(mem(OPTION_SKILL_LEVEL, 46538));
       pc(46541, 1, 7);
       int var1 = A();
       alu("cp", var1, 7);
@@ -28645,7 +29267,7 @@ public class Emlyn extends MiniZX {
       } else {
          label29: {
             pc(46703, 1, 13);
-            A(mem(37542, 46703));
+            A(mem(KICKOFF_SIDE, 46703));
             pc(46706, 2, 19);
             int var14 = mem(IY() + ENTITY_IDENTITY, 46706);
             int var15 = A();
@@ -28668,7 +29290,7 @@ public class Emlyn extends MiniZX {
                pc(46735, 1, 10);
                HL(269);
                pc(46738, 1, 13);
-               A(mem(37542, 46738));
+               A(mem(KICKOFF_SIDE, 46738));
                pc(46741, 1, 4);
                int var21 = A();
                A(alu("rlca", var21));
@@ -28688,7 +29310,7 @@ public class Emlyn extends MiniZX {
                pc(46718, 1, 10);
                HL(302);
                pc(46721, 1, 13);
-               A(mem(37542, 46721));
+               A(mem(KICKOFF_SIDE, 46721));
                pc(46724, 1, 4);
                int var18 = A();
                A(alu("rlca", var18));
@@ -28875,7 +29497,7 @@ public class Emlyn extends MiniZX {
 
       pc(46838, 1, 13);
       int var4 = A();
-      wMem(37572, var4, 46838);
+      wMem(TIMER_START, var4, 46838);
       pc(46841, 1, 10);
    }
 
@@ -28887,7 +29509,7 @@ public class Emlyn extends MiniZX {
       pc(46843, 1, 4);
       D(A());
       pc(46844, 1, 13);
-      A(mem(37572, 46844));
+      A(mem(TIMER_START, 46844));
       pc(46847, 1, 4);
       E(A());
       pc(46848, 1, 13);
@@ -28908,7 +29530,7 @@ public class Emlyn extends MiniZX {
          A(0);
          pc(46857, 1, 13);
          int var5 = A();
-         wMem(37572, var5, 46857);
+         wMem(TIMER_START, var5, 46857);
          pc(46860, 1, 4);
          int var6 = A();
          int var7 = A();
@@ -28923,7 +29545,12 @@ public class Emlyn extends MiniZX {
       pc(46863, 1, 10);
    }
 
-   public void $B710() {
+   // $B710: paso del arbitro, al final de la tarea de choques ($BF2B, periodo 6): despacha por MATCH_STATE con las tablas $B74C (valores 0, 1, 2, 3, 4, 0xC0) y $B752 (rutinas).
+   // 0 y 2 -> $B7C7 espera del saque del medio; 1 -> $B8C7 fin del tiempo; 3 -> $BA29 festejo del gol; 4 -> nada (el goleador festeja, rutina $D178); 0xC0 y cualquier otro -> $B973 fin del tiempo y gol.
+   // Antes, cuando TICKS acaba de dar la vuelta (menor que 8) y sale 1 de cada 8 del registro R, dispara un sonido de publico (canal 3 o 4).
+   // Evidencia: MATCH_STATE en r4: 0 -> 0xC0 ($B83E, 6 saques), 0xC0 -> 3 o 4 ($BA1E, 4 goles), 3 -> 2 ($BA38), 0xC0 -> 1 ($B99C, cuadro 19625), 1 -> 0 ($B964).
+   // @abstraccion Arbitro
+   public void refereeStep() {
       pc(46864, 1, 13);
       A(mem(TICKS, 46864));
       pc(46867, 1, 7);
@@ -28931,7 +29558,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 8);
    }
 
-   public void $B717() {
+   // $B717: azar del publico: R & 7 distinto de 0 = nada.
+   // @abstraccion Arbitro
+   public void rollCrowdNoise() {
       pc(46871, 2, 9);
       A(ldAR());
       pc(46873, 1, 4);
@@ -28941,7 +29570,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 7));
    }
 
-   public void $B71E() {
+   // $B71E: el bit 4 de R elige el canal de sonido 3 o 4.
+   // @abstraccion Arbitro
+   public void chooseCrowdSound() {
       pc(46878, 1, 4);
       A(E());
       pc(46879, 1, 7);
@@ -28951,20 +29582,26 @@ public class Emlyn extends MiniZX {
       A(1);
    }
 
-   public void $B725() {
+   // $B725: SOUND_TRIGGERS + 4 = 1.
+   // @abstraccion Arbitro
+   public void triggerCrowdSound4() {
       pc(46885, 1, 13);
       int var1 = A();
       wMem(SOUND_TRIGGERS + 4, var1, 46885);
       pc(46888, 1, 12);
    }
 
-   public void $B72A() {
+   // $B72A: SOUND_TRIGGERS + 3 = 1.
+   // @abstraccion Arbitro
+   public void triggerCrowdSound3() {
       pc(46890, 1, 13);
       int var1 = A();
       wMem(SOUND_TRIGGERS + 3, var1, 46890);
    }
 
-   public void $B72D() {
+   // $B72D: busca MATCH_STATE en los 6 valores de $B74C (de atras para adelante); si no esta sigue en la rutina de pelota en juego ($B973).
+   // @abstraccion Arbitro
+   public void dispatchMatchState() {
       pc(46893, 1, 13);
       A(mem(MATCH_STATE, 46893));
       pc(46896, 1, 10);
@@ -28973,7 +29610,9 @@ public class Emlyn extends MiniZX {
       BC(5);
    }
 
-   public void $B741() {
+   // $B741: HL = rutina del estado, de la tabla $B752; el JP (HL) que sigue entra.
+   // @abstraccion Arbitro
+   public void loadMatchStateHandler() {
       pc(46913, 2, 8);
       int var1 = C();
       C(alu("sla", var1));
@@ -28993,12 +29632,16 @@ public class Emlyn extends MiniZX {
       L(A());
    }
 
-   public void $B75E() {
+   // $B75E: Space antes del saque: ROSTER_FROZEN = 0x80 y las 7 entidades aparecen de golpe en su lugar de formacion, mirando a la derecha o a la izquierda segun su lado, sin esperar a que entren caminando.
+   // Los numeros que quedan en pantalla salen de la lista $B7B9 o $B7C0 segun KICKOFF_SIDE. Termina en markAllPlayersEntered.
+   // Evidencia: 53 corridas (cuadros 8692 a 45044); llega desde testSpaceKey.
+   // @abstraccion Partido
+   public void skipTeamsEntry() {
       pc(46942, 1, 7);
       A(128);
       pc(46944, 1, 13);
       int var1 = A();
-      wMem(37574, var1, 46944);
+      wMem(ROSTER_FROZEN, var1, 46944);
       pc(46947, 2, 14);
       IY(ENTITIES);
       pc(46951, 1, 7);
@@ -29006,18 +29649,22 @@ public class Emlyn extends MiniZX {
       pc(46953, 1, 10);
       HL(47033);
       pc(46956, 1, 13);
-      A(mem(37542, 46956));
+      A(mem(KICKOFF_SIDE, 46956));
       pc(46959, 1, 4);
       int var2 = A();
       A(alu("rlca", var2));
    }
 
-   public void $B772() {
+   // $B772: lista de identidades $B7C0 (saca el otro equipo).
+   // @abstraccion Partido
+   public void selectKickoffLineupB() {
       pc(46962, 1, 10);
       HL(47040);
    }
 
-   public void $B775() {
+   // $B775: bucle de skipTeamsEntry: identidad de la lista, direccion 0x20 (derecha) o 0x60 (izquierda) por el bit 7.
+   // @abstraccion Partido
+   public void placeEntityForKickoff() {
       pc(46965, 1, 7);
       E(32);
       pc(46967, 1, 7);
@@ -29031,7 +29678,9 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var3));
    }
 
-   public void $B780() {
+   // $B780: velocidad, accion, estado y joystick en 0 y posicion = loadFormationPosition.
+   // @abstraccion Partido
+   public void resetPlacedEntity() {
       pc(46976, 2, 19);
       int var1 = IY() + ENTITY_DIRECTION;
       int var2 = E();
@@ -29102,7 +29751,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B7CD: pregunta por la tecla Space (semifila 0x7F, bit 0) con testKeyRow.
-   // INCIERTO: para que la usa la tarea que la llama (con Space apretada pone $92C6 = 0x80 y recorre las 7 entidades).
+   // Fase 4e: antes del saque del medio, Space saltea la entrada de los equipos (skipTeamsEntry).
    // Evidencia: A = 0x7F, E = 1; 311 corridas.
    // @abstraccion Control
    public void testSpaceKey() {
@@ -29119,14 +29768,18 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B7D6() {
+   // $B7D6: sin Space: recorre las 7 entidades; hasta que todas esten quietas (velocidad menor que 16), dentro de la cancha (Y 65 o mas) y sin joystick no hay saque.
+   // @abstraccion Partido
+   public void testTeamsReadyForKickoff() {
       pc(47062, 1, 7);
       B(7);
       pc(47064, 2, 14);
       IY(37729);
    }
 
-   public void $B7DC() {
+   // $B7DC: bucle: velocidad de la entidad menor que 16.
+   // @abstraccion Partido
+   public void testEntityStopped() {
       pc(47068, 2, 19);
       A(mem(IY() + ENTITY_SPEED, 47068));
       pc(47071, 1, 7);
@@ -29134,7 +29787,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 16);
    }
 
-   public void $B7E3() {
+   // $B7E3: bucle: ENTITY_Y 65 o mas.
+   // @abstraccion Partido
+   public void testEntityOnPitch() {
       pc(47075, 2, 19);
       A(mem(IY() + ENTITY_Y, 47075));
       pc(47078, 1, 7);
@@ -29142,7 +29797,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 65);
    }
 
-   public void $B7EA() {
+   // $B7EA: bucle: joystick de la entidad en 0.
+   // @abstraccion Partido
+   public void testEntityJoystickIdle() {
       pc(47082, 2, 19);
       A(mem(IY() + ENTITY_JOYSTICK, 47082));
       pc(47085, 1, 4);
@@ -29151,7 +29808,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $B7F4() {
+   // $B7F4: la camara tiene que haber llegado a CAMERA_TARGET_X.
+   // @abstraccion Partido
+   public void testCameraArrived() {
       pc(47092, 1, 16);
       HL(mem16(CAMERA_X, 47092));
       pc(47095, 2, 20);
@@ -29166,11 +29825,13 @@ public class Emlyn extends MiniZX {
       HL(alu("sbc16", var4, var3));
    }
 
-   public void $B800() {
+   // $B800: todo listo: borra el cartel de abajo y arranca el temporizador (startTimer); el saque se habilita 50 ticks despues.
+   // @abstraccion Partido
+   public void startKickoffCountdown() {
       pc(47104, 1, 17);
       push(47107);
       int var1 = SP();
-      $B809();
+      clearBanner();
       if(!returned(var1)) {
          pc(47107, 1, 17);
          push(47110);
@@ -29182,9 +29843,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B809() {
+   // $B809: borra el cartel de abajo: 31 espacios en BANNER_TEXT ($FF01) y los dibuja en $47A1 con drawText.
+   // @abstraccion Cartel
+   public void clearBanner() {
       pc(47113, 1, 10);
-      HL(65281);
+      HL(BANNER_TEXT);
       pc(47116, 1, 10);
       DE(65282);
       pc(47119, 1, 10);
@@ -29196,14 +29859,16 @@ public class Emlyn extends MiniZX {
       pc(47126, 1, 10);
       HL(18337);
       pc(47129, 1, 10);
-      DE(65281);
+      DE(BANNER_TEXT);
       pc(47132, 1, 7);
       B(31);
       pc(47134, 1, 10);
       drawText();
    }
 
-   public void $B821() {
+   // $B821: con el temporizador andando: espera 50 ticks (testTimerElapsed); a los 23 suena el silbato.
+   // @abstraccion Partido
+   public void waitKickoffCountdown() {
       pc(47137, 1, 7);
       A(50);
       pc(47139, 1, 17);
@@ -29215,7 +29880,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B82C() {
+   // $B82C: silbato del saque (SOUND_TRIGGERS + 0) y CLOCK_LAST_SECOND_TICK = TICKS: el reloj empieza a contar desde aca.
+   // @abstraccion Partido
+   public void blowKickoffWhistle() {
       pc(47148, 1, 13);
       int var1 = A();
       wMem(SOUND_TRIGGERS, var1, 47148);
@@ -29227,12 +29894,15 @@ public class Emlyn extends MiniZX {
       pc(47157, 1, 12);
    }
 
-   public void $B837() {
+   // $B837: saque del medio: ROSTER_FROZEN = 0, MATCH_STATE = 0xC0 (en juego) y un bucle sobre las 7 entidades que refresca su estado fisico, reparte el control humano y le da la pelota al numero 7 del equipo que saca.
+   // Evidencia: $B83E escribe 0xC0 6 veces en r4 (cuadros 8792, 12677, 15278, 17513, 35650, 45153).
+   // @abstraccion Partido
+   public void startPlay() {
       pc(47159, 1, 7);
       A(0);
       pc(47161, 1, 13);
       int var1 = A();
-      wMem(37574, var1, 47161);
+      wMem(ROSTER_FROZEN, var1, 47161);
       pc(47164, 1, 7);
       A(192);
       pc(47166, 1, 13);
@@ -29244,14 +29914,19 @@ public class Emlyn extends MiniZX {
       IY(37729);
    }
 
-   public void $B847() {
+   // $B847: bucle del saque: refreshEntityFitness y control segun OPTION_GAME_MODE con la tabla $B8BB (3 filas de 4): los numeros 8 y 9 del primer equipo y el 9 del segundo reciben su byte de ENTITY_CONTROL.
+   // Modo 0: 0, 0x80, 0xC1 (un humano contra la computadora); modo 1: 0, 0x80, 0x81 (dos humanos enfrentados); modo 2: 0x81, 0x80, 0x40 (dos humanos en el mismo equipo); modo 3: 0, 0xC0, 0xC1 (nadie: demostracion).
+   // INCIERTO: el bit 6 de ENTITY_CONTROL: por esta tabla seria "jugador activo que maneja la computadora" (pista para la fase 4h). En r4 el modo es 0.
+   // @abstraccion Partido
+   // @abstraccion IA
+   public void assignKickoffControl() {
       pc(47175, 1, 17);
       push(47178);
       int var1 = SP();
       refreshEntityFitness();
       if(!returned(var1)) {
          pc(47178, 1, 13);
-         A(mem(32734, 47178));
+         A(mem(OPTION_GAME_MODE, 47178));
          pc(47181, 1, 7);
          int var2 = A();
          A(alu("add", var2, 187));
@@ -29280,24 +29955,32 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B862() {
+   // $B862: control del numero 8 del primer equipo.
+   // @abstraccion Partido
+   public void loadControlOfFirstTeam8() {
       pc(47202, 2, 19);
       A(mem(IX() + 0, 47202));
       pc(47205, 1, 12);
    }
 
-   public void $B86B() {
+   // $B86B: control del numero 9 del primer equipo.
+   // @abstraccion Partido
+   public void loadControlOfFirstTeam9() {
       pc(47211, 2, 19);
       A(mem(IX() + 4, 47211));
       pc(47214, 1, 12);
    }
 
-   public void $B874() {
+   // $B874: control del numero 9 del segundo equipo.
+   // @abstraccion Partido
+   public void loadControlOfSecondTeam9() {
       pc(47220, 2, 19);
       A(mem(IX() + 8, 47220));
    }
 
-   public void $B877() {
+   // $B877: ENTITY_CONTROL = A.
+   // @abstraccion Partido
+   public void storeKickoffControl() {
       pc(47223, 2, 19);
       int var1 = IY() + ENTITY_CONTROL;
       int var2 = A();
@@ -29305,9 +29988,11 @@ public class Emlyn extends MiniZX {
       pc(47226, 1, 12);
    }
 
-   public void $B87C() {
+   // $B87C: el numero 7 del equipo de KICKOFF_SIDE es el que saca.
+   // @abstraccion Partido
+   public void testKickoffTaker() {
       pc(47228, 1, 13);
-      A(mem(37542, 47228));
+      A(mem(KICKOFF_SIDE, 47228));
       pc(47231, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 47231);
       int var2 = A();
@@ -29317,7 +30002,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 7);
    }
 
-   public void $B886() {
+   // $B886: LAST_TOUCH_IDENTITY y LAST_KICKER_IDENTITY = su identidad; BALL_OWNER = su entidad.
+   // Evidencia: $B891 escribe BALL_OWNER 6 veces en r4.
+   // @abstraccion Partido
+   public void giveBallToKickoffTaker() {
       pc(47238, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 47238));
       pc(47241, 1, 13);
@@ -29325,7 +30013,7 @@ public class Emlyn extends MiniZX {
       wMem(LAST_TOUCH_IDENTITY, var1, 47241);
       pc(47244, 1, 13);
       int var2 = A();
-      wMem(37549, var2, 47244);
+      wMem(LAST_KICKER_IDENTITY, var2, 47244);
       pc(47247, 1, 4);
       A(B());
       pc(47248, 1, 4);
@@ -29336,7 +30024,10 @@ public class Emlyn extends MiniZX {
       wMem(BALL_OWNER, var4, 47249);
    }
 
-   public void $B898() {
+   // $B898: despues del bucle: $92CD = 0xFF, COMPUTER_KICK_DIRECTION = 0x28 o 0x58 segun el lado, KICK_TYPE = KICK_POWER = 1 y PITCH_TOP_LIMIT = 63.
+   // INCIERTO: $92CD (lo leen rutinas de la IA).
+   // @abstraccion Partido
+   public void aimKickoffPass() {
       pc(47256, 1, 7);
       A(255);
       pc(47258, 1, 13);
@@ -29345,13 +30036,15 @@ public class Emlyn extends MiniZX {
       pc(47261, 1, 7);
       E(40);
       pc(47263, 1, 13);
-      A(mem(37542, 47263));
+      A(mem(KICKOFF_SIDE, 47263));
       pc(47266, 1, 4);
       int var2 = A();
       A(alu("rlca", var2));
    }
 
-   public void $B8A7() {
+   // $B8A7: guarda la direccion del saque y el resto.
+   // @abstraccion Partido
+   public void storeKickoffAim() {
       pc(47271, 1, 4);
       A(E());
       pc(47272, 1, 13);
@@ -29372,7 +30065,9 @@ public class Emlyn extends MiniZX {
       wMem(PITCH_TOP_LIMIT, var4, 47285);
    }
 
-   public void $B8CA() {
+   // $B8CA: fin del tiempo (MATCH_STATE 1): cuando la camara llego al centro ROSTER_FROZEN = 0xFF.
+   // @abstraccion Partido
+   public void testCameraArrivedAtHalfEnd() {
       pc(47306, 2, 20);
       DE(mem16(CAMERA_TARGET_X, 47306));
       pc(47310, 1, 4);
@@ -29385,16 +30080,18 @@ public class Emlyn extends MiniZX {
       HL(alu("sbc16", var4, var3));
    }
 
-   public void $B8D3() {
+   // $B8D3: ROSTER_FROZEN = 0xFF.
+   // @abstraccion Partido
+   public void freezeRosterAtHalfEnd() {
       pc(47315, 1, 7);
       A(255);
       pc(47317, 1, 13);
       int var1 = A();
-      wMem(37574, var1, 47317);
+      wMem(ROSTER_FROZEN, var1, 47317);
    }
 
    // $B8D8: lee Space directo (semifila 0x7F, bit 0). NZ = suelta.
-   // INCIERTO: el contexto. Lo que sigue revisa los 22 bytes de jugadores ($92AE) y despues intercambia $9253/$9254 e invierte el equipo del jugador 1 ($9283): parece el cambio de lado del entretiempo.
+   // Fase 4e: en el fin del tiempo (MATCH_STATE 1) Space saltea la espera a que los 22 salgan de la cancha; sigue swapSides.
    // Evidencia: el in(; 4 lecturas, cuadros 19637-19675.
    // @abstraccion Control
    public void testSpaceKeyBeforeSideSwap() {
@@ -29407,7 +30104,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 1));
    }
 
-   public void $B8E0() {
+   // $B8E0: sin Space: espera a que los 22 PLAYERS_ENTERED esten en 0 (todos se fueron de la cancha).
+   // @abstraccion Partido
+   public void waitTeamsLeftPitch() {
       pc(47328, 1, 10);
       HL(PLAYERS_ENTERED);
       pc(47331, 1, 7);
@@ -29416,7 +30115,10 @@ public class Emlyn extends MiniZX {
       B(22);
    }
 
-   public void $B8ED() {
+   // $B8ED: cambio de lado: intercambia los dos bytes de SCORE e invierte FIRST_TEAM_SIDE. Si quedo en 0x80 termino el primer tiempo y sigue en clearPlayersEntered (segundo tiempo).
+   // Evidencia: $B8FB escribe 0x80 en el cuadro 19675 de r4.
+   // @abstraccion Partido
+   public void swapSides() {
       pc(47341, 1, 16);
       HL(mem16(SCORE, 47341));
       pc(47344, 1, 4);
@@ -29441,27 +30143,34 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var4));
    }
 
-   public void $B901() {
+   // $B901: fin del segundo tiempo: si ya se jugo el alargue (EXTRA_TIME distinto de 0) termina el partido.
+   // INCIERTO: el alargue entero: no corrio en r4.
+   // @abstraccion Partido
+   public void testExtraTimePlayed() {
       pc(47361, 1, 13);
-      A(mem(37573, 47361));
+      A(mem(EXTRA_TIME, 47361));
       pc(47364, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $B907() {
+   // $B907: sin la opcion de alargue (OPTION_EXTRA_TIME = 0) termina el partido.
+   // @abstraccion Partido
+   public void testExtraTimeOption() {
       pc(47367, 1, 13);
-      A(mem(32743, 47367));
+      A(mem(OPTION_EXTRA_TIME, 47367));
       pc(47370, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $B911() {
+   // $B911: empate con alargue: la duracion nueva es (OPTION_HALF_LENGTH + 2) / 3.
+   // @abstraccion Partido
+   public void computeExtraTimeLength() {
       pc(47377, 1, 13);
-      A(mem(32737, 47377));
+      A(mem(OPTION_HALF_LENGTH, 47377));
       pc(47380, 1, 7);
       int var1 = A();
       A(alu("add", var1, 2));
@@ -29469,7 +30178,9 @@ public class Emlyn extends MiniZX {
       E(255);
    }
 
-   public void $B918() {
+   // $B918: bucle de la division por 3.
+   // @abstraccion Partido
+   public void divideByThree() {
       pc(47384, 1, 4);
       int var1 = E();
       E(alu("inc", var1));
@@ -29478,7 +30189,9 @@ public class Emlyn extends MiniZX {
       A(alu("sub", var2, 3));
    }
 
-   public void $B91D() {
+   // $B91D: HALF_MINUTES = EXTRA_TIME = esa duracion; sigue como un tiempo nuevo.
+   // @abstraccion Partido
+   public void startExtraTime() {
       pc(47389, 1, 4);
       A(E());
       pc(47390, 1, 13);
@@ -29486,19 +30199,25 @@ public class Emlyn extends MiniZX {
       wMem(HALF_MINUTES, var1, 47390);
       pc(47393, 1, 13);
       int var2 = A();
-      wMem(37573, var2, 47393);
+      wMem(EXTRA_TIME, var2, 47393);
       pc(47396, 1, 12);
    }
 
-   public void $B926() {
+   // $B926: fin del partido: segun el byte alto de la direccion de retorno vuelve al menu o empieza otro partido.
+   // INCIERTO: la comparacion con 0x78: el menu llama desde $6E0E, asi que siempre vuelve; el otro camino seria una llamada desde mas arriba de $7800 que no se encontro. No corrio en r4.
+   // @abstraccion Partido
+   public void endMatch() {
       pc(47398, 1, 13);
-      A(mem(37450, 47398));
+      A(mem(MENU_RETURN_ADDRESS + 1, 47398));
       pc(47401, 1, 7);
       int var1 = A();
       alu("cp", var1, 120);
    }
 
-   public void $B92D() {
+   // $B92D: DI, swapTeamBadges y otra vez matchMainLoop.
+   // INCIERTO: ver endMatch.
+   // @abstraccion Partido
+   public void restartMatchWithoutMenu() {
       pc(47405, 1, 4);
       di();
       pc(47406, 1, 17);
@@ -29506,7 +30225,9 @@ public class Emlyn extends MiniZX {
       pc(47409, 1, 10);
    }
 
-   public void $B934() {
+   // $B934: E = 0, BC = SCORE y leaveMatch: el menu recibe el resultado.
+   // @abstraccion Partido
+   public void returnFinalScore() {
       pc(47412, 1, 7);
       E(0);
       pc(47414, 2, 20);
@@ -29526,14 +30247,18 @@ public class Emlyn extends MiniZX {
       B(22);
    }
 
-   public void $B948() {
+   // $B948: bucle: accion, posicion y estado de las 7 entidades en 0.
+   // @abstraccion Partido
+   public void clearEntitiesForNewHalf() {
       pc(47432, 2, 14);
       IY(37729);
       pc(47436, 1, 7);
       B(7);
    }
 
-   public void $B94E() {
+   // $B94E: una entidad.
+   // @abstraccion Partido
+   public void clearEntityForNewHalf() {
       pc(47438, 2, 19);
       int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
@@ -29558,16 +30283,19 @@ public class Emlyn extends MiniZX {
       IY(dec16(IY()));
    }
 
-   public void $B961() {
+   // $B961: KICKOFF_SIDE = 0, MATCH_STATE = 0, ROSTER_FROZEN = 0 y CLOCK_MINUTES = 0; redibuja los nombres (drawTeamNames) porque los equipos cambiaron de lado.
+   // Evidencia: $B964 escribe MATCH_STATE 1 -> 0 y $B96A CLOCK_MINUTES = 0 en el cuadro 19675.
+   // @abstraccion Partido
+   public void resetStateForNewHalf() {
       pc(47457, 1, 13);
       int var1 = A();
-      wMem(37542, var1, 47457);
+      wMem(KICKOFF_SIDE, var1, 47457);
       pc(47460, 1, 13);
       int var2 = A();
       wMem(MATCH_STATE, var2, 47460);
       pc(47463, 1, 13);
       int var3 = A();
-      wMem(37574, var3, 47463);
+      wMem(ROSTER_FROZEN, var3, 47463);
       pc(47466, 1, 13);
       int var4 = A();
       wMem(CLOCK_MINUTES, var4, 47466);
@@ -29580,7 +30308,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B979() {
+   // $B979: en juego: con el temporizador andando y MATCH_STATE 0xC0 no se examina nada.
+   // @abstraccion Arbitro
+   public void testRestartStillWaiting() {
       pc(47481, 1, 13);
       A(mem(MATCH_STATE, 47481));
       pc(47484, 1, 7);
@@ -29588,7 +30318,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 193);
    }
 
-   public void $B983() {
+   // $B983: fin del tiempo: CLOCK_SECONDS tiene que ser 0.
+   // @abstraccion Arbitro
+   public void testHalfTimeSeconds() {
       pc(47491, 1, 13);
       A(mem(CLOCK_SECONDS, 47491));
       pc(47494, 1, 4);
@@ -29597,7 +30329,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $B989() {
+   // $B989: y CLOCK_MINUTES igual a HALF_MINUTES.
+   // @abstraccion Arbitro
+   public void testHalfTimeMinutes() {
       pc(47497, 1, 13);
       A(mem(CLOCK_MINUTES, 47497));
       pc(47500, 1, 4);
@@ -29610,8 +30344,11 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $B993() {
+   // $B993: todavia no termina: sigue en el examen de gol ($B9AE).
+   // @abstraccion Arbitro
+   public void gotoGoalCheck() {
       pc(47507, 1, 10);
+      // examen de gol: la pelota salio entre los palos y baja
       pc(47534, 1, 13);
       A(mem(BALL_OUT, 47534));
       pc(47537, 1, 4);
@@ -29620,12 +30357,15 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $B996() {
+   // $B996: fin del tiempo: MATCH_STATE = 1, silbato largo (SOUND_TRIGGERS + 1), resetEntitiesForRestart, pelota al centro y cartel borrado.
+   // Evidencia: $B99C en el cuadro 19625 de r4, con el reloj en 2:00.
+   // @abstraccion Arbitro
+   public void endHalf() {
       pc(47510, 1, 7);
       A(0);
       pc(47512, 1, 13);
       int var1 = A();
-      wMem(37572, var1, 47512);
+      wMem(TIMER_START, var1, 47512);
       pc(47515, 1, 4);
       int var2 = A();
       A(alu("inc", var2));
@@ -29648,7 +30388,7 @@ public class Emlyn extends MiniZX {
             pc(47528, 1, 17);
             push(47531);
             int var7 = SP();
-            $B809();
+            clearBanner();
             if(!returned(var7)) {
                ;
             }
@@ -29656,7 +30396,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B9B9() {
+   // $B9B9: gol: la pelota salio (BALL_OUT con bit 7, que no sea la falta 0x81) con altura menor que 30.
+   // @abstraccion Arbitro
+   public void testGoalHeight() {
       pc(47545, 1, 13);
       A(mem(BALL_OUT_HEIGHT, 47545));
       pc(47548, 1, 7);
@@ -29664,7 +30406,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 30);
    }
 
-   public void $B9C0() {
+   // $B9C0: gol: BALL_OUT_Y 94 o mas.
+   // @abstraccion Arbitro
+   public void testGoalMouthTop() {
       pc(47552, 1, 13);
       A(mem(BALL_OUT_Y, 47552));
       pc(47555, 1, 7);
@@ -29672,7 +30416,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 94);
    }
 
-   public void $B9CB() {
+   // $B9CB: gol: BALL_OUT_Y menor que 129 y MATCH_STATE con el nibble bajo en 0 (en juego).
+   // @abstraccion Arbitro
+   public void testGoalOnlyInPlay() {
       pc(47563, 1, 13);
       A(mem(MATCH_STATE, 47563));
       pc(47566, 1, 7);
@@ -29680,7 +30426,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 15));
    }
 
-   public void $B9D2() {
+   // $B9D2: gol: suma 1 a SCORE (el byte $9253 si la pelota salio por el fondo derecho, $9254 por el izquierdo), silbato, BALL_OUT pasa a 0x7F (atendida) y resetEntitiesForRestart.
+   // Evidencia: 4 goles en r4 ($BA1E, cuadros 11777, 14289, 16474 y 55103).
+   // @abstraccion Arbitro
+   // @abstraccion Marcador
+   public void scoreGoal() {
       pc(47570, 1, 10);
       HL(SCORE);
       pc(47573, 1, 13);
@@ -29691,7 +30441,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $B9DC() {
+   // $B9DC: INC del byte de SCORE elegido.
+   // @abstraccion Marcador
+   public void incrementScore() {
       pc(47580, 1, 11);
       int var1 = mem(HL(), 47580);
       int var2 = alu("inc", var1);
@@ -29715,7 +30467,7 @@ public class Emlyn extends MiniZX {
       resetEntitiesForRestart();
       if(!returned(var6)) {
          pc(47597, 1, 13);
-         A(mem(37549, 47597));
+         A(mem(LAST_KICKER_IDENTITY, 47597));
          pc(47600, 1, 4);
          E(A());
          pc(47601, 1, 13);
@@ -29733,26 +30485,32 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B9FB() {
+   // $B9FB: si el gol no fue en contra, busca entre las 7 entidades al que pateo ultimo (LAST_KICKER_IDENTITY).
+   // @abstraccion Arbitro
+   public void findScorerOnScreen() {
       pc(47611, 1, 7);
       B(7);
       pc(47613, 2, 14);
       IX(37729);
       pc(47617, 1, 13);
-      A(mem(37549, 47617));
+      A(mem(LAST_KICKER_IDENTITY, 47617));
       pc(47620, 1, 13);
       int var1 = A();
       wMem(LAST_TOUCH_IDENTITY, var1, 47620);
    }
 
-   public void $BA07() {
+   // $BA07: bucle: compara la identidad.
+   // @abstraccion Arbitro
+   public void testEntityIsScorer() {
       pc(47623, 2, 19);
       int var1 = mem(IX() + ENTITY_IDENTITY, 47623);
       int var2 = A();
       alu("cp", var2, var1);
    }
 
-   public void $BA10() {
+   // $BA10: gol sin goleador en pantalla (o en contra): arranca el temporizador y MATCH_STATE = 3.
+   // @abstraccion Arbitro
+   public void startGoalPause() {
       pc(47632, 1, 17);
       push(47635);
       int var1 = SP();
@@ -29764,17 +30522,22 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $BA17() {
+   // $BA17: goleador en pantalla: ROSTER_FROZEN = 0xFF y MATCH_STATE = 4 (el goleador festeja; endGoalCelebration lo pasa a 3).
+   // Evidencia: 4 -> 3 en $D193, cuadros 14689 y 16899.
+   // @abstraccion Arbitro
+   public void startGoalCelebration() {
       pc(47639, 1, 7);
       A(255);
       pc(47641, 1, 13);
       int var1 = A();
-      wMem(37574, var1, 47641);
+      wMem(ROSTER_FROZEN, var1, 47641);
       pc(47644, 1, 7);
       A(4);
    }
 
-   public void $BA1E() {
+   // $BA1E: MATCH_STATE = 3 o 4 y BALL_PLACED = 0.
+   // @abstraccion Arbitro
+   public void storeGoalState() {
       pc(47646, 1, 13);
       int var1 = A();
       wMem(MATCH_STATE, var1, 47646);
@@ -29782,11 +30545,13 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(47651, 1, 13);
       int var2 = A();
-      wMem(37585, var2, 47651);
+      wMem(BALL_PLACED, var2, 47651);
       pc(47654, 1, 10);
    }
 
-   public void $BA2B() {
+   // $BA2B: MATCH_STATE 3: sonido de publico (canal 2 = 125) y espera de 125 ticks.
+   // @abstraccion Arbitro
+   public void waitAfterGoal() {
       pc(47659, 1, 13);
       int var1 = A();
       wMem(SOUND_TRIGGERS + 2, var1, 47659);
@@ -29799,7 +30564,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $BA33() {
+   // $BA33: pelota al centro y MATCH_STATE = 2 (vuelta al medio); KICKOFF_SIDE = 0x80 si la camara esta en la mitad derecha: saca el equipo que recibio el gol.
+   // Evidencia: $BA38 escribe 2 en los cuadros 12062, 14801 y 17029.
+   // @abstraccion Arbitro
+   public void returnToCentreAfterGoal() {
       pc(47667, 1, 17);
       push(47670);
       int var1 = SP();
@@ -29819,14 +30587,16 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $BA43() {
+   // $BA43: guarda KICKOFF_SIDE.
+   // @abstraccion Arbitro
+   public void storeKickoffSide() {
       pc(47683, 1, 13);
       int var1 = A();
-      wMem(37542, var1, 47683);
+      wMem(KICKOFF_SIDE, var1, 47683);
    }
 
    // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
-   // INCIERTO: el caso de BALL_Y = 0 (MATCH_STATE 1 con $9283 y las opciones $7FE7 / $92C5).
+   // Fase 4e: BALL_Y = 0 es el fin del segundo tiempo sin alargue por jugar: la pelota se saca de la cancha.
    // Evidencia: 7 corridas, las de los saques del medio de r4.
    // @abstraccion Pelota
    public void resetBallToCentre() {
@@ -29887,7 +30657,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(47738, 1, 13);
-                  A(mem(32743, 47738));
+                  A(mem(OPTION_EXTRA_TIME, 47738));
                   pc(47741, 1, 4);
                   int var11 = A();
                   int var12 = A();
@@ -29899,7 +30669,7 @@ public class Emlyn extends MiniZX {
                   }
 
                   pc(47744, 1, 13);
-                  A(mem(37573, 47744));
+                  A(mem(EXTRA_TIME, 47744));
                   pc(47747, 1, 4);
                   int var13 = A();
                   int var14 = A();
@@ -30308,7 +31078,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(47963, 1, 13);
-      A(mem(32745, 47963));
+      A(mem(OPTION_INDIVIDUAL_SKILLS, 47963));
       pc(47966, 1, 4);
       int var8 = A();
       int var9 = A();
@@ -32666,39 +33436,47 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C265() {
+   // $C265: tarea del cartel, sin pausa: busca MATCH_STATE en BANNER_STATES (0xC5, 0xC6, 0xCB, 0xCC, 0xC8, 3, 4).
+   // Los 5 primeros tienen un texto de 12 letras en BANNER_MESSAGES: THROW-IN, CORNER, FREE-KICK, PENALTY, GOAL-KICK; 3 y 4 son el gol.
+   // @abstraccion Cartel
+   public void findBannerForState() {
       pc(49765, 1, 13);
       A(mem(MATCH_STATE, 49765));
       pc(49768, 1, 10);
-      HL(49681);
+      HL(BANNER_STATES);
       pc(49771, 1, 7);
       B(7);
    }
 
-   public void $C274() {
+   // $C274: sin cartel: BANNER_STATE = 0 y escribe abajo el nombre del jugador que maneja cada humano.
+   // @abstraccion Cartel
+   public void showControlledPlayerNames() {
       pc(49780, 1, 4);
       A(B());
       pc(49781, 1, 13);
       int var1 = A();
-      wMem(37588, var1, 49781);
+      wMem(BANNER_STATE, var1, 49781);
       pc(49784, 1, 17);
       push(49787);
       int var2 = SP();
-      $C283();
+      showControlledPlayerName();
       if(!returned(var2)) {
          pc(49787, 1, 7);
          A(1);
          pc(49789, 1, 17);
          push(49792);
          int var3 = SP();
-         $C283();
+         showControlledPlayerName();
          if(!returned(var3)) {
             pc(49792, 1, 10);
          }
       }
    }
 
-   public void $C283() {
+   // $C283: busca la entidad que maneja el humano A (ENTITY_CONTROL con bit 7 y bit 0 = A); si cambio respecto de SHOWN_PLAYER_IDENTITIES dibuja las 12 letras de su nombre (PLAYER_RECORDS) en $47A2 o $47B2.
+   // Evidencia: $C2AC escribe SHOWN_PLAYER_IDENTITIES.
+   // @abstraccion Cartel
+   public void showControlledPlayerName() {
       pc(49795, 1, 13);
       int var1 = A();
       wMem(37494, var1, 49795);
@@ -32729,7 +33507,7 @@ public class Emlyn extends MiniZX {
             if(flag(64, false)) {
                tstates(5);
                pc(49822, 1, 10);
-               HL(37464);
+               HL(SHOWN_PLAYER_IDENTITIES);
                pc(49825, 2, 8);
                int var7 = E();
                E(alu("srl", var7));
@@ -32774,7 +33552,7 @@ public class Emlyn extends MiniZX {
                pc(49844, 1, 17);
                push(49847);
                int var13 = SP();
-               $C317();
+               bannerHalfAddress();
                if(returned(var13)) {
                   return;
                }
@@ -32800,7 +33578,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C2BC() {
+   // $C2BC: indice menor que 5: cartel de reanudacion; 5 y 6: cartel de gol.
+   // @abstraccion Cartel
+   public void testRestartBanner() {
       pc(49852, 1, 4);
       int var1 = B();
       B(alu("dec", var1));
@@ -32811,7 +33591,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, 5);
    }
 
-   public void $C2C3() {
+   // $C2C3: arma el mensaje: una flecha "<" o ">" en la punta del lado que saca.
+   // @abstraccion Cartel
+   public void buildRestartBanner() {
       pc(49859, 1, 4);
       L(A());
       pc(49860, 1, 7);
@@ -32837,7 +33619,7 @@ public class Emlyn extends MiniZX {
       int var8 = HL();
       HL(alu("add16", var8, var7));
       pc(49868, 1, 10);
-      DE(49682);
+      DE(BANNER_MESSAGES);
       pc(49871, 1, 11);
       int var9 = DE();
       int var10 = HL();
@@ -32851,12 +33633,16 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var11));
    }
 
-   public void $C2D9() {
+   // $C2D9: flecha a la derecha.
+   // @abstraccion Cartel
+   public void selectArrowRight() {
       pc(49881, 1, 10);
       BC(15904);
    }
 
-   public void $C2DC() {
+   // $C2DC: escribe la flecha y el espacio en las dos puntas del texto.
+   // @abstraccion Cartel
+   public void storeBannerArrows() {
       pc(49884, 1, 7);
       int var1 = C();
       wMem(HL(), var1, 49884);
@@ -32897,22 +33683,26 @@ public class Emlyn extends MiniZX {
       int var11 = A();
       wMem(37495, var11, 49907);
       pc(49910, 1, 10);
-      DE(37464);
+      DE(SHOWN_PLAYER_IDENTITIES);
       pc(49913, 1, 4);
       int var12 = A();
       A(alu("rrca", var12));
    }
 
-   public void $C2FD() {
+   // $C2FD: BANNER_STATE distinto de 0 = ya se dibujo.
+   // @abstraccion Cartel
+   public void testBannerAlreadyDrawn() {
       pc(49917, 1, 13);
-      A(mem(37588, 49917));
+      A(mem(BANNER_STATE, 49917));
       pc(49920, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $C303() {
+   // $C303: dibuja el mensaje en la mitad del cartel del equipo que saca.
+   // @abstraccion Cartel
+   public void drawRestartBanner() {
       pc(49923, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
@@ -32922,7 +33712,7 @@ public class Emlyn extends MiniZX {
       pc(49925, 1, 17);
       push(49928);
       int var3 = SP();
-      $C317();
+      bannerHalfAddress();
       if(!returned(var3)) {
          pc(49928, 1, 10);
          DE(pop());
@@ -32938,19 +33728,23 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C30E() {
+   // $C30E: en la otra mitad sigue el nombre del jugador del otro humano.
+   // @abstraccion Cartel
+   public void showOtherSidePlayerName() {
       pc(49934, 1, 13);
       A(mem(37495, 49934));
       pc(49937, 1, 17);
       push(49940);
       int var1 = SP();
-      $C283();
+      showControlledPlayerName();
       if(!returned(var1)) {
          pc(49940, 1, 10);
       }
    }
 
-   public void $C317() {
+   // $C317: HL = $47A2 o $47B2: la mitad izquierda o derecha del cartel segun $9276 y FIRST_TEAM_SIDE.
+   // @abstraccion Cartel
+   public void bannerHalfAddress() {
       pc(49943, 1, 10);
       HL(FIRST_TEAM_SIDE);
       pc(49946, 1, 13);
@@ -32974,7 +33768,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C326() {
+   // $C326: en pausa: con MATCH_STATE menor que 5 no hay cartel.
+   // @abstraccion Cartel
+   public void testPausedBanner() {
       pc(49958, 1, 13);
       A(mem(MATCH_STATE, 49958));
       pc(49961, 1, 7);
@@ -32992,16 +33788,16 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(49968, 1, 13);
       int var1 = A();
-      wMem(37588, var1, 49968);
+      wMem(BANNER_STATE, var1, 49968);
       pc(49971, 1, 4);
       int var2 = A();
       A(alu("dec", var2));
       pc(49972, 1, 13);
       int var3 = A();
-      wMem(37464, var3, 49972);
+      wMem(SHOWN_PLAYER_IDENTITIES, var3, 49972);
       pc(49975, 1, 13);
       int var4 = A();
-      wMem(37465, var4, 49975);
+      wMem(SHOWN_PLAYER_IDENTITIES + 1, var4, 49975);
       pc(49978, 1, 7);
       E(0);
       pc(49980, 1, 7);
@@ -33013,9 +33809,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var5, 1));
    }
 
-   public void $C344() {
+   // $C344: "GAME PAUSED" a la izquierda y a la derecha, o "EXTRA TIME" a la derecha si se juega el alargue.
+   // @abstraccion Cartel
+   public void drawPausedBanner() {
       pc(49988, 1, 10);
-      DE(49742);
+      DE(BANNER_MESSAGES + 60);
       pc(49991, 1, 10);
       HL(18338);
       pc(49994, 1, 7);
@@ -33028,9 +33826,9 @@ public class Emlyn extends MiniZX {
          pc(49999, 1, 10);
          HL(18354);
          pc(50002, 1, 10);
-         DE(49742);
+         DE(BANNER_MESSAGES + 60);
          pc(50005, 1, 13);
-         A(mem(37573, 50005));
+         A(mem(EXTRA_TIME, 50005));
          pc(50008, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -33038,28 +33836,37 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C35B() {
+   // $C35B: texto "EXTRA TIME".
+   // @abstraccion Cartel
+   public void selectExtraTimeText() {
       pc(50011, 1, 10);
       DE(50078);
    }
 
-   public void $C362() {
+   // $C362: gol en contra: el texto sigue con " AN OWN GOAL".
+   // INCIERTO: no corrio en r4.
+   // @abstraccion Cartel
+   public void appendOwnGoalText() {
       pc(50018, 1, 10);
       BC(24);
       pc(50021, 2, 21);
       ldir(50021);
    }
 
-   public void $C367() {
+   // $C367: dibuja las 31 letras de BANNER_TEXT en $47A1.
+   // @abstraccion Cartel
+   public void drawGoalBanner() {
       pc(50023, 1, 10);
       HL(18337);
       pc(50026, 1, 10);
-      DE(65281);
+      DE(BANNER_TEXT);
       pc(50029, 1, 7);
       B(31);
    }
 
-   public void $C36F() {
+   // $C36F: drawText y vuelta al planificador.
+   // @abstraccion Cartel
+   public void drawBannerAndReturn() {
       pc(50031, 1, 17);
       push(50034);
       int var1 = SP();
@@ -33069,7 +33876,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C375() {
+   // $C375: pausa mas Space: "WRITTEN BY GRAHAM BLIGHE BSC".
+   // Evidencia: 9 corridas (cuadros 36253 a 36689).
+   // @abstraccion Cartel
+   public void drawAuthorCredit() {
       pc(50037, 1, 10);
       DE(49466);
       pc(50040, 1, 7);
@@ -33079,41 +33889,48 @@ public class Emlyn extends MiniZX {
       pc(50045, 1, 12);
    }
 
-   public void $C3AA() {
+   // $C3AA: gol: el cartel se arma una sola vez (bit 7 de BANNER_STATE).
+   // @abstraccion Cartel
+   public void testGoalBannerDrawn() {
       pc(50090, 1, 13);
-      A(mem(37588, 50090));
+      A(mem(BANNER_STATE, 50090));
       pc(50093, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
    }
 
-   public void $C3B1() {
+   // $C3B1: cartel de gol: copia el nombre del que pateo ultimo (LAST_KICKER_IDENTITY) a BANNER_TEXT y le agrega " SCORES".
+   // Evidencia: 3 corridas hasta el final ($C3F6, cuadros 11781 a 16491).
+   // @abstraccion Cartel
+   public void buildGoalBanner() {
       pc(50097, 1, 7);
       A(255);
       pc(50099, 1, 13);
       int var1 = A();
-      wMem(37588, var1, 50099);
+      wMem(BANNER_STATE, var1, 50099);
       pc(50102, 1, 13);
       int var2 = A();
-      wMem(37464, var2, 50102);
+      wMem(SHOWN_PLAYER_IDENTITIES, var2, 50102);
       pc(50105, 1, 13);
       int var3 = A();
-      wMem(37465, var3, 50105);
+      wMem(SHOWN_PLAYER_IDENTITIES + 1, var3, 50105);
       pc(50108, 1, 13);
-      A(mem(37549, 50108));
+      A(mem(LAST_KICKER_IDENTITY, 50108));
       pc(50111, 1, 17);
       push(50114);
       int var4 = SP();
       locatePlayerRecord();
       if(!returned(var4)) {
          pc(50114, 1, 10);
-         DE(65281);
+         DE(BANNER_TEXT);
          pc(50117, 1, 10);
          BC(255);
       }
    }
 
-   public void $C3C8() {
+   // $C3C8: bucle: copia las 12 letras y recuerda la ultima que no es espacio.
+   // @abstraccion Cartel
+   public void copyScorerNameChar() {
       pc(50120, 1, 7);
       A(mem(HL(), 50120));
       pc(50121, 1, 7);
@@ -33121,7 +33938,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 32);
    }
 
-   public void $C3CE() {
+   // $C3CE: guarda la letra.
+   // @abstraccion Cartel
+   public void storeScorerNameChar() {
       pc(50126, 1, 7);
       int var1 = A();
       wMem(DE(), var1, 50126);
@@ -33139,14 +33958,16 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 12);
    }
 
-   public void $C3D7() {
+   // $C3D7: agrega " SCORES" despues del nombre; despues decide si fue en contra.
+   // @abstraccion Cartel
+   public void appendScoresText() {
       pc(50135, 1, 4);
       int var1 = C();
       C(alu("inc", var1));
       pc(50136, 1, 7);
       B(0);
       pc(50138, 1, 10);
-      HL(65281);
+      HL(BANNER_TEXT);
       pc(50141, 1, 11);
       int var2 = BC();
       int var3 = HL();
@@ -33169,7 +33990,7 @@ public class Emlyn extends MiniZX {
       int var4 = A();
       alu("cp", var4, 1);
       pc(50157, 1, 13);
-      A(mem(37549, 50157));
+      A(mem(LAST_KICKER_IDENTITY, 50157));
       pc(50160, 1, 4);
       B(A());
       pc(50161, 1, 4);
@@ -33181,7 +34002,9 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var7, var6));
    }
 
-   public void $C3F6() {
+   // $C3F6: gol a favor: "!" y espacios hasta el final.
+   // @abstraccion Cartel
+   public void finishGoalBanner() {
       pc(50166, 1, 7);
       A(33);
       pc(50168, 1, 7);
@@ -33199,9 +34022,13 @@ public class Emlyn extends MiniZX {
       A(32);
    }
 
-   public void $C403() {
+   // $C403: PLAYER_GOALS[jugador]++: la cuenta de goles por jugador que el menu muestra despues.
+   // Evidencia: 3 corridas; $C418 suma en los cuadros 11781, 14306 y 16491 (el cuarto gol de r4, en el 55103, quedo sin anotar porque se abandono 7 cuadros despues).
+   // @abstraccion Cartel
+   // @abstraccion Plantel
+   public void creditGoalToPlayer() {
       pc(50179, 1, 13);
-      A(mem(37549, 50179));
+      A(mem(LAST_KICKER_IDENTITY, 50179));
       pc(50182, 1, 4);
       B(A());
       pc(50183, 1, 13);
@@ -33212,7 +34039,9 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var2, var1));
    }
 
-   public void $C410() {
+   // $C410: INC del byte de PLAYER_GOALS.
+   // @abstraccion Plantel
+   public void incrementPlayerGoals() {
       pc(50192, 1, 7);
       int var1 = A();
       A(alu("add", var1, 158));
@@ -33232,7 +34061,10 @@ public class Emlyn extends MiniZX {
       pc(50201, 1, 10);
    }
 
-   public void $C422() {
+   // $C422: tarea del jugador en turno, primer paso: en juego (MATCH_STATE 0xC0) y sin enfriamiento de toque corre la rutina del arquero ($BBBC).
+   // @abstraccion Arbitro
+   // @abstraccion IA
+   public void testKeeperWhileInPlay() {
       pc(50210, 1, 13);
       A(mem(MATCH_STATE, 50210));
       pc(50213, 1, 7);
@@ -33251,7 +34083,9 @@ public class Emlyn extends MiniZX {
 
    }
 
-   public void $C42A() {
+   // $C42A: ATTACKING_SIDE = lado del ultimo que toco la pelota.
+   // @abstraccion Arbitro
+   public void loadLastTouchSide() {
       pc(50218, 1, 13);
       A(mem(LAST_TOUCH_IDENTITY, 50218));
       pc(50221, 1, 7);
@@ -33268,7 +34102,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var4, var3));
    }
 
-   public void $C438() {
+   // $C438: el arbitro mira la pelota 1 de cada 8 ticks, salvo pedido ($929F) o pelota recien salida.
+   // @abstraccion Arbitro
+   public void testRefereeTick() {
       pc(50232, 1, 13);
       A(mem(TICKS, 50232));
       pc(50235, 1, 7);
@@ -33276,7 +34112,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 7));
    }
 
-   public void $C43F() {
+   // $C43F: con BALL_OUT sin bit 7 saltea al jugador en turno ($C673).
+   // @abstraccion Arbitro
+   public void testBallJustOut() {
       pc(50239, 1, 13);
       A(mem(BALL_OUT, 50239));
       pc(50242, 1, 4);
@@ -33284,7 +34122,9 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var1));
    }
 
-   public void $C446() {
+   // $C446: deja ENTITY_STATE solo a quien tiene el rol de la reanudacion en curso (MATCH_STATE & 15) o el estado 1; el resto vuelve a 0.
+   // @abstraccion Arbitro
+   public void clearStaleRestartRoles() {
       pc(50246, 1, 7);
       A(0);
       pc(50248, 1, 13);
@@ -33303,14 +34143,19 @@ public class Emlyn extends MiniZX {
       D(0);
    }
 
-   public void $C466() {
+   // $C466: en juego: borra $938E-$9394 (un byte por entidad).
+   // INCIERTO: ese arreglo (IY + 51): parece "ya llego a su destino".
+   // @abstraccion Arbitro
+   public void clearRunTargets() {
       pc(50278, 1, 7);
       B(7);
       pc(50280, 1, 10);
       HL(37780);
    }
 
-   public void $C46F() {
+   // $C46F: BALL_OUT: bit 7 = recien salio (decideRestart); 0x7F = salida atendida, se revisa otra vez despues de 10 pasadas (OUT_RECHECK_COUNTDOWN); 0 = adentro.
+   // @abstraccion Arbitro
+   public void testBallOutFlags() {
       pc(50287, 1, 13);
       A(mem(BALL_OUT, 50287));
       pc(50290, 1, 4);
@@ -33318,26 +34163,33 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var1));
    }
 
-   public void $C478() {
+   // $C478: OUT_RECHECK_COUNTDOWN--; al llegar a 0 vuelve a examinar la salida.
+   // @abstraccion Arbitro
+   public void countOutRecheck() {
       pc(50296, 1, 13);
-      A(mem(37594, 50296));
+      A(mem(OUT_RECHECK_COUNTDOWN, 50296));
       pc(50299, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(50300, 1, 13);
       int var2 = A();
-      wMem(37594, var2, 50300);
+      wMem(OUT_RECHECK_COUNTDOWN, var2, 50300);
    }
 
-   public void $C483() {
+   // $C483: pelota adentro: OUT_RECHECK_COUNTDOWN = 10.
+   // @abstraccion Arbitro
+   public void resetOutRecheck() {
       pc(50307, 1, 7);
       A(10);
       pc(50309, 1, 13);
       int var1 = A();
-      wMem(37594, var1, 50309);
+      wMem(OUT_RECHECK_COUNTDOWN, var1, 50309);
    }
 
-   public void $C48B() {
+   // $C48B: la pelota salio: elige la reanudacion por donde salio y quien la toco ultimo. BALL_OUT 0x81 = falta (awardFoul).
+   // BALL_OUT_Y fuera de 65 a 165 = lateral; entre los palos (94 a 128) y baja = gol, lo cobra refereeStep; por el fondo: corner si la toco ultimo el que defiende ese arco, saque de arco si fue el que ataca.
+   // @abstraccion Arbitro
+   public void decideRestart() {
       pc(50315, 1, 13);
       A(mem(BALL_OUT, 50315));
       pc(50318, 1, 7);
@@ -33345,7 +34197,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 129);
    }
 
-   public void $C493() {
+   // $C493: BALL_OUT_Y menor que 65 o desde 166: lateral.
+   // @abstraccion Arbitro
+   public void testOutOverTouchline() {
       pc(50323, 1, 13);
       A(mem(BALL_OUT_Y, 50323));
       pc(50326, 1, 7);
@@ -33353,7 +34207,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 65);
    }
 
-   public void $C4A8() {
+   // $C4A8: entre los palos: con altura menor que 30 es gol.
+   // @abstraccion Arbitro
+   public void testOutThroughGoalMouth() {
       pc(50344, 1, 13);
       A(mem(BALL_OUT_HEIGHT, 50344));
       pc(50347, 1, 7);
@@ -33361,16 +34217,20 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 30);
    }
 
-   public void $C4AF() {
+   // $C4AF: si OUT_RECHECK_COUNTDOWN no es 0 el gol es de refereeStep; si no, se trata como salida por el fondo.
+   // @abstraccion Arbitro
+   public void testGoalAlreadyCounted() {
       pc(50351, 1, 13);
-      A(mem(37594, 50351));
+      A(mem(OUT_RECHECK_COUNTDOWN, 50351));
       pc(50354, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $C4B6() {
+   // $C4B6: salida por el fondo: cruza el lado del ultimo toque con el fondo por donde salio (byte alto de BALL_OUT_X).
+   // @abstraccion Arbitro
+   public void testLastTouchSideAtGoalLine() {
       pc(50358, 1, 13);
       A(mem(LAST_TOUCH_IDENTITY, 50358));
       pc(50361, 1, 4);
@@ -33378,7 +34238,9 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var1));
    }
 
-   public void $C4BC() {
+   // $C4BC: ultimo toque del lado 0x80.
+   // @abstraccion Arbitro
+   public void testRightEndForSideB() {
       pc(50364, 1, 13);
       A(mem(BALL_OUT_X + 1, 50364));
       pc(50367, 1, 4);
@@ -33387,7 +34249,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $C4C4() {
+   // $C4C4: ultimo toque del lado 0.
+   // @abstraccion Arbitro
+   public void testRightEndForSideA() {
       pc(50372, 1, 13);
       A(mem(BALL_OUT_X + 1, 50372));
       pc(50375, 1, 4);
@@ -33396,7 +34260,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $C4CA() {
+   // $C4CA: saque de arco: arranca el temporizador y busca al arquero (numero 0) entre las 7 entidades; si no esta en pantalla prueba otra vez en la pasada siguiente.
+   // Confirma que el arquero es el numero 0 de cada equipo (identidad & 0x7F = 0).
+   // INCIERTO: no corrio en r4.
+   // @abstraccion Arbitro
+   public void awardGoalKick() {
       pc(50378, 1, 17);
       push(50381);
       int var1 = SP();
@@ -33409,7 +34277,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C4D3() {
+   // $C4D3: bucle: identidad & 0x7F = 0.
+   // @abstraccion Arbitro
+   public void findKeeperEntity() {
       pc(50387, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 50387));
       pc(50390, 1, 7);
@@ -33417,13 +34287,16 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 127));
    }
 
-   public void $C4E1() {
+   // $C4E1: ENTITY_STATE del arquero = 8, posicion de la pelota para el saque desde la tabla $CC7E (X y Y por lado y mitad) y MATCH_STATE = 0xC8.
+   // INCIERTO: no corrio en r4.
+   // @abstraccion Arbitro
+   public void placeGoalKick() {
       pc(50401, 2, 19);
       wMem(IY() + ENTITY_STATE, 8, 50401);
       pc(50405, 1, 17);
       push(50408);
       int var1 = SP();
-      $D3CD();
+      restartQuadrant();
       if(!returned(var1)) {
          pc(50408, 1, 10);
          HL(52350);
@@ -33462,7 +34335,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C501() {
+   // $C501: corner: elige la esquina por la mitad de arriba o de abajo (BALL_OUT_Y menor que 114) y por el fondo.
+   // Evidencia: 1 corrida (cuadro 52440).
+   // @abstraccion Arbitro
+   public void awardCorner() {
       pc(50433, 1, 13);
       A(mem(BALL_OUT_Y, 50433));
       pc(50436, 1, 7);
@@ -33470,7 +34346,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 114);
    }
 
-   public void $C508() {
+   // $C508: esquina de arriba: X baja 0x3D o 0x27, direccion de apuntado 0x40.
+   // @abstraccion Arbitro
+   public void selectTopCorner() {
       pc(50440, 1, 10);
       BC(15680);
       pc(50443, 1, 13);
@@ -33481,7 +34359,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $C515() {
+   // $C515: esquina de abajo: X baja 0x0B o 0x59, direccion de apuntado 0x10 o 0x70.
+   // @abstraccion Arbitro
+   public void selectBottomCorner() {
       pc(50453, 1, 10);
       BC(2832);
       pc(50456, 1, 13);
@@ -33492,12 +34372,16 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $C51E() {
+   // $C51E: esquina de abajo a la derecha.
+   // @abstraccion Arbitro
+   public void selectBottomRightCorner() {
       pc(50462, 1, 10);
       BC(22896);
    }
 
-   public void $C521() {
+   // $C521: BALL_OUT_X (byte bajo) = la esquina, CORNER_AIM_DIRECTION = la direccion, temporizador y MATCH_STATE = 0xC6.
+   // @abstraccion Arbitro
+   public void storeCornerSpot() {
       pc(50465, 1, 4);
       A(B());
       pc(50466, 1, 13);
@@ -33507,7 +34391,7 @@ public class Emlyn extends MiniZX {
       A(C());
       pc(50470, 1, 13);
       int var2 = A();
-      wMem(37533, var2, 50470);
+      wMem(CORNER_AIM_DIRECTION, var2, 50470);
       pc(50473, 1, 17);
       push(50476);
       int var3 = SP();
@@ -33519,7 +34403,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C532() {
+   // $C532: MATCH_STATE = 0xC5 (lateral) o 0xC6 (corner); BALL_OUT_Y pasa a la linea: 64 arriba o 167 abajo.
+   // Evidencia: $C532 escribe 0xC5 en el cuadro 50397 y 0xC6 en el 52440.
+   // @abstraccion Arbitro
+   public void storeRestartState() {
       pc(50482, 1, 13);
       int var1 = A();
       wMem(MATCH_STATE, var1, 50482);
@@ -33532,7 +34419,9 @@ public class Emlyn extends MiniZX {
       A(64);
    }
 
-   public void $C540() {
+   // $C540: guarda BALL_OUT_Y.
+   // @abstraccion Arbitro
+   public void storeRestartLineY() {
       pc(50496, 1, 13);
       int var1 = A();
       wMem(BALL_OUT_Y, var1, 50496);
@@ -33545,14 +34434,18 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C546() {
+   // $C546: elige quien saca: la primera entidad del equipo contrario al ultimo toque, que no sea el arquero ni la maneje un humano.
+   // @abstraccion Arbitro
+   public void findRestartTaker() {
       pc(50502, 2, 14);
       IY(37729);
       pc(50506, 1, 7);
       B(7);
    }
 
-   public void $C54C() {
+   // $C54C: bucle de findRestartTaker.
+   // @abstraccion Arbitro
+   public void testRestartTakerCandidate() {
       pc(50508, 1, 13);
       A(mem(ATTACKING_SIDE, 50508));
       pc(50511, 2, 19);
@@ -33561,7 +34454,9 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var2, var1));
    }
 
-   public void $C559() {
+   // $C559: ENTITY_CONTROL = 0.
+   // @abstraccion Arbitro
+   public void testCandidateNotHuman() {
       pc(50521, 2, 19);
       A(mem(IY() + ENTITY_CONTROL, 50521));
       pc(50524, 1, 4);
@@ -33570,7 +34465,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $C566() {
+   // $C566: ENTITY_STATE del elegido = MATCH_STATE & 15 (5 lateral, 6 corner, 11 tiro libre, 12 penal); BALL_PLACED = 0 y RESTART_KICK_READY = 0.
+   // @abstraccion Arbitro
+   public void assignRestartRole() {
       pc(50534, 1, 13);
       A(mem(MATCH_STATE, 50534));
       pc(50537, 1, 7);
@@ -33584,13 +34481,15 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(50544, 1, 13);
       int var4 = A();
-      wMem(37585, var4, 50544);
+      wMem(BALL_PLACED, var4, 50544);
       pc(50547, 1, 13);
       int var5 = A();
-      wMem(37584, var5, 50547);
+      wMem(RESTART_KICK_READY, var5, 50547);
    }
 
-   public void $C576() {
+   // $C576: LAST_TOUCH_IDENTITY ^= 0x90: desde aca "el ultimo toque" es del equipo que saca; silbato y pelota suelta y quieta.
+   // @abstraccion Arbitro
+   public void handBallToOtherTeam() {
       pc(50550, 1, 13);
       A(mem(LAST_TOUCH_IDENTITY, 50550));
       pc(50553, 1, 7);
@@ -33617,7 +34516,9 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var6));
    }
 
-   public void $C58E() {
+   // $C58E: BALL_OWNER = 0xFF, BALL_SPEED = 0.
+   // @abstraccion Arbitro
+   public void freeBallForRestart() {
       pc(50574, 1, 7);
       A(255);
       pc(50576, 1, 13);
@@ -33631,16 +34532,21 @@ public class Emlyn extends MiniZX {
       wMem(BALL_SPEED, var3, 50580);
    }
 
-   public void $C59A() {
+   // $C59A: falta (BALL_OUT 0x81): dentro del area del que la cometio es penal; si no, tiro libre.
+   // INCIERTO: no corrio en r4 (ver markFoulAtBall).
+   // @abstraccion Arbitro
+   public void awardFoul() {
       pc(50586, 1, 17);
       startTimer();
       pc(50589, 2, 14);
       IY(37730);
       pc(50593, 1, 17);
-      $D67E();
+      testInsidePenaltyArea();
    }
 
-   public void $C5A6() {
+   // $C5A6: el penal solo vale si la falta es del equipo que defiende ese fondo.
+   // @abstraccion Arbitro
+   public void testFoulByDefendingSide() {
       pc(50598, 1, 13);
       A(mem(BALL_OUT_X + 1, 50598));
       pc(50601, 1, 7);
@@ -33659,12 +34565,17 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var4, var3));
    }
 
-   public void $C5B4() {
+   // $C5B4: busca hacia atras una entidad del equipo favorecido con control humano o activo.
+   // INCIERTO: no corrio.
+   // @abstraccion Arbitro
+   public void findPenaltyTaker() {
       pc(50612, 2, 14);
       IY(37730);
    }
 
-   public void $C5B8() {
+   // $C5B8: bucle: equipo.
+   // @abstraccion Arbitro
+   public void testPenaltyTakerCandidate() {
       pc(50616, 2, 10);
       IY(dec16(IY()));
       pc(50618, 1, 13);
@@ -33675,7 +34586,9 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var2, var1));
    }
 
-   public void $C5C3() {
+   // $C5C3: bucle: ENTITY_CONTROL con bit 6 o 7.
+   // @abstraccion Arbitro
+   public void testPenaltyTakerControlled() {
       pc(50627, 2, 19);
       A(mem(IY() + ENTITY_CONTROL, 50627));
       pc(50630, 1, 7);
@@ -33683,7 +34596,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 192));
    }
 
-   public void $C5CA() {
+   // $C5CA: MATCH_STATE = 0xCC, BALL_OUT_Y = 111 y X = 528 o 84 (los puntos del penal).
+   // INCIERTO: no corrio en r4.
+   // @abstraccion Arbitro
+   public void awardPenalty() {
       pc(50634, 1, 7);
       A(204);
       pc(50636, 1, 13);
@@ -33703,19 +34619,26 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var3));
    }
 
-   public void $C5DD() {
+   // $C5DD: X = 84.
+   // @abstraccion Arbitro
+   public void selectLeftPenaltySpot() {
       pc(50653, 1, 10);
       HL(84);
    }
 
-   public void $C5E0() {
+   // $C5E0: guarda BALL_OUT_X.
+   // @abstraccion Arbitro
+   public void storePenaltySpot() {
       pc(50656, 1, 16);
       int var1 = HL();
       wMem16(BALL_OUT_X, var1, 50656);
       pc(50659, 1, 12);
    }
 
-   public void $C5E5() {
+   // $C5E5: MATCH_STATE = 0xCB; la Y de la falta se recorta a 69-162 y la X se corre si quedo detras de la linea de fondo.
+   // INCIERTO: no corrio en r4.
+   // @abstraccion Arbitro
+   public void awardFreeKick() {
       pc(50661, 1, 7);
       A(203);
       pc(50663, 1, 13);
@@ -33736,13 +34659,17 @@ public class Emlyn extends MiniZX {
       alu("cp", var4, var3);
    }
 
-   public void $C5F6() {
+   // $C5F6: Y minima 69.
+   // @abstraccion Arbitro
+   public void clampFreeKickTop() {
       pc(50678, 1, 13);
       int var1 = A();
       wMem(BALL_OUT_Y, var1, 50678);
    }
 
-   public void $C5F9() {
+   // $C5F9: Y maxima 162.
+   // @abstraccion Arbitro
+   public void testFreeKickBottom() {
       pc(50681, 1, 7);
       A(162);
       pc(50683, 1, 4);
@@ -33751,13 +34678,17 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $C5FE() {
+   // $C5FE: Y = 162.
+   // @abstraccion Arbitro
+   public void clampFreeKickBottom() {
       pc(50686, 1, 13);
       int var1 = A();
       wMem(BALL_OUT_Y, var1, 50686);
    }
 
-   public void $C601() {
+   // $C601: testBeyondSlantedLine con margen 4.
+   // @abstraccion Arbitro
+   public void adjustFreeKickX() {
       pc(50689, 1, 16);
       HL(mem16(BALL_OUT_X, 50689));
       pc(50692, 1, 16);
@@ -33766,16 +34697,21 @@ public class Emlyn extends MiniZX {
       pc(50695, 1, 7);
       A(4);
       pc(50697, 1, 17);
-      $CC8E();
+      testBeyondSlantedLine();
    }
 
-   public void $C60E() {
+   // $C60E: guarda la X corregida.
+   // @abstraccion Arbitro
+   public void storeFreeKickX() {
       pc(50702, 1, 16);
       int var1 = HL();
       wMem16(BALL_OUT_X, var1, 50702);
    }
 
-   public void $C614() {
+   // $C614: despues del arbitro: reparte roles alrededor de la pelota (estados 2, 3 y 4 para los mas cercanos de cada equipo, $929B = el elegido).
+   // INCIERTO: es IA (fase 4h): solo se leyo que escribe ENTITY_STATE 2, 3, 4 y que el codigo modifica tres operandos ($C65F, $C667, $C66F).
+   // @abstraccion IA
+   public void assignSupportRoles() {
       pc(50708, 2, 14);
       IX(37730);
       pc(50712, 1, 17);
@@ -33907,7 +34843,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C673() {
+   // $C673: jugador en turno: POSITION_B = la pelota y sigue con la entidad ROUND_ROBIN_ENTITY.
+   // @abstraccion IA
+   public void beginTurnEntity() {
       pc(50803, 2, 14);
       IX(37730);
       pc(50807, 1, 17);
@@ -33919,9 +34857,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $C67A() {
+   // $C67A: IY = entidad en turno; si la maneja un humano (ENTITY_CONTROL 0x80 justo) va por su rama.
+   // @abstraccion IA
+   public void loadTurnEntity() {
       pc(50810, 1, 13);
-      A(mem(37543, 50810));
+      A(mem(ROUND_ROBIN_ENTITY, 50810));
       pc(50813, 1, 17);
       push(50816);
       int var1 = SP();
@@ -33957,7 +34897,7 @@ public class Emlyn extends MiniZX {
 
    public void $C6AC() {
       pc(50860, 1, 13);
-      A(mem(37543, 50860));
+      A(mem(ROUND_ROBIN_ENTITY, 50860));
       pc(50863, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
@@ -33965,13 +34905,13 @@ public class Emlyn extends MiniZX {
 
    public void $C6B3() {
       pc(50867, 1, 13);
-      A(mem(37586, 50867));
+      A(mem(ROUND_ROBIN_LAPS, 50867));
       pc(50870, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
       pc(50871, 1, 13);
       int var2 = A();
-      wMem(37586, var2, 50871);
+      wMem(ROUND_ROBIN_LAPS, var2, 50871);
       pc(50874, 1, 7);
       A(6);
    }
@@ -33979,7 +34919,7 @@ public class Emlyn extends MiniZX {
    public void $C6BC() {
       pc(50876, 1, 13);
       int var1 = A();
-      wMem(37543, var1, 50876);
+      wMem(ROUND_ROBIN_ENTITY, var1, 50876);
       pc(50879, 1, 12);
    }
 
@@ -34065,7 +35005,7 @@ public class Emlyn extends MiniZX {
 
    public void $C6FB() {
       pc(50939, 1, 13);
-      A(mem(37543, 50939));
+      A(mem(ROUND_ROBIN_ENTITY, 50939));
       pc(50942, 1, 7);
       int var1 = A();
       A(alu("add", var1, 5));
@@ -34086,7 +35026,7 @@ public class Emlyn extends MiniZX {
       pc(50960, 1, 7);
       E(10);
       pc(50962, 1, 13);
-      A(mem(32734, 50962));
+      A(mem(OPTION_GAME_MODE, 50962));
       pc(50965, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -34094,7 +35034,7 @@ public class Emlyn extends MiniZX {
 
    public void $C719() {
       pc(50969, 1, 13);
-      A(mem(32740, 50969));
+      A(mem(OPTION_SKILL_LEVEL, 50969));
       pc(50972, 1, 4);
       E(A());
    }
@@ -34175,7 +35115,7 @@ public class Emlyn extends MiniZX {
       pc(51020, 2, 14);
       IX(pop());
       pc(51022, 1, 13);
-      A(mem(37586, 51022));
+      A(mem(ROUND_ROBIN_LAPS, 51022));
       pc(51025, 2, 19);
       int var3 = mem(IX() + 0, 51025);
       int var4 = A();
@@ -34188,7 +35128,7 @@ public class Emlyn extends MiniZX {
 
    public void $C75A() {
       pc(51034, 1, 13);
-      A(mem(37586, 51034));
+      A(mem(ROUND_ROBIN_LAPS, 51034));
       pc(51037, 2, 19);
       int var1 = IX() + 0;
       int var2 = A();
@@ -34311,7 +35251,7 @@ public class Emlyn extends MiniZX {
       pc(51163, 1, 17);
       copyEntityIYPosition();
       pc(51166, 1, 17);
-      $D67A();
+      testInsideSixYardBox();
       pc(51169, 1, 10);
    }
 
@@ -34480,7 +35420,7 @@ public class Emlyn extends MiniZX {
 
    public void $C87F() {
       pc(51327, 1, 17);
-      $D67A();
+      testInsideSixYardBox();
    }
 
    public void $C885() {
@@ -34498,7 +35438,7 @@ public class Emlyn extends MiniZX {
          pc(51342, 1, 17);
          push(51345);
          int var2 = SP();
-         $CC8E();
+         testBeyondSlantedLine();
          if(!returned(var2)) {
             ;
          }
@@ -34663,7 +35603,7 @@ public class Emlyn extends MiniZX {
       pc(51473, 1, 17);
       push(51476);
       int var1 = SP();
-      $D67E();
+      testInsidePenaltyArea();
       if(!returned(var1)) {
          ;
       }
@@ -34835,7 +35775,7 @@ public class Emlyn extends MiniZX {
                   pc(51594, 1, 16);
                   HL(mem16(POSITION_A, 51594));
                   pc(51597, 1, 17);
-                  $CCA2();
+                  compareWithPositionBX();
                   pc(51600, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
@@ -34853,7 +35793,7 @@ public class Emlyn extends MiniZX {
                pc(51609, 1, 17);
                push(51612);
                int var19 = SP();
-               $CC8E();
+               testBeyondSlantedLine();
                if(returned(var19)) {
                   return;
                }
@@ -35021,7 +35961,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $CA03() {
+   // $CA03: todavia no tiene la pelota: corre hacia la pelota (entidad 7).
+   // @abstraccion Reanudacion
+   public void runToBallForRestart() {
       pc(51715, 1, 7);
       A(7);
       pc(51717, 1, 17);
@@ -35033,7 +35975,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CA0B() {
+   // $CA0B: lateral (ENTITY_STATE 5), ya con la pelota: si todavia no la levanto tiene que llegar al punto de salida.
+   // @abstraccion Reanudacion
+   public void testThrowInStance() {
       pc(51723, 2, 19);
       A(mem(IY() + ENTITY_ACTION, 51723));
       pc(51726, 1, 4);
@@ -35042,17 +35986,23 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $CA11() {
+   // $CA11: testAtRestartSpot; si falta, sigue caminando.
+   // @abstraccion Reanudacion
+   public void walkToRestartSpot() {
       pc(51729, 1, 17);
       push(51732);
       int var1 = SP();
-      $D3E0();
+      testAtRestartSpot();
       if(!returned(var1)) {
          ;
       }
    }
 
-   public void $CA19() {
+   // $CA19: lateral: gira hacia adentro de la cancha (direccion 0x40 desde arriba, 0 desde abajo), elige a quien tirarle ($CDF9, $CAF0: direccion y potencia de la computadora) y cuando mira bien levanta la pelota (accion 1).
+   // Evidencia: 1 lateral en r4 (0xC5 en el cuadro 50397, sacado en el 51084).
+   // @abstraccion Reanudacion
+   // @abstraccion IA
+   public void aimThrowIn() {
       pc(51737, 1, 17);
       push(51740);
       int var1 = SP();
@@ -35083,7 +36033,7 @@ public class Emlyn extends MiniZX {
       pc(51755, 1, 17);
       push(51758);
       int var1 = SP();
-      $D3CD();
+      restartQuadrant();
       if(!returned(var1)) {
          pc(51758, 1, 4);
          int var2 = A();
@@ -35099,7 +36049,7 @@ public class Emlyn extends MiniZX {
             pc(51764, 1, 17);
             push(51767);
             int var5 = SP();
-            $CAD5();
+            testRestartKickReady();
             if(!returned(var5)) {
                pc(51767, 1, 13);
                A(mem(BALL_OUT_Y, 51767));
@@ -35113,7 +36063,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CA41() {
+   // $CA41: compara la direccion del jugador con la del saque.
+   // @abstraccion Reanudacion
+   public void testFacingRestartDirection() {
       pc(51777, 1, 13);
       int var1 = A();
       wMem(DIRECTION_TO_TARGET, var1, 51777);
@@ -35127,29 +36079,36 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, var2);
    }
 
-   public void $CA4B() {
+   // $CA4B: ENTITY_ACTION = 1 (pelota en alto) y espera RESTART_KICK_READY.
+   // @abstraccion Reanudacion
+   public void raiseBallForThrow() {
       pc(51787, 2, 19);
       wMem(IY() + ENTITY_ACTION, 1, 51787);
       pc(51791, 1, 13);
-      A(mem(37584, 51791));
+      A(mem(RESTART_KICK_READY, 51791));
       pc(51794, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $CA57() {
+   // $CA57: KICK_TYPE = A (0 lateral y tiro libre, 2 corner) y KICK_POWER = COMPUTER_KICK_POWER.
+   // @abstraccion Reanudacion
+   public void loadRestartKick() {
       pc(51799, 1, 13);
       int var1 = A();
       wMem(KICK_TYPE, var1, 51799);
       pc(51802, 1, 13);
-      A(mem(37583, 51802));
+      A(mem(COMPUTER_KICK_POWER, 51802));
       pc(51805, 1, 13);
       int var2 = A();
       wMem(KICK_POWER, var2, 51805);
    }
 
-   public void $CA60() {
+   // $CA60: la reanudacion se ejecuto: BALL_OUT pasa a 0x7F (o 0), MATCH_STATE = 0xC0, temporizador en 0, ENTITY_STATE = 0 y BALL_TOUCH_COOLDOWN = 5.
+   // Evidencia: $CA6A escribe 0xC0 4 veces en r4 (cuadros 18954, 36919, 51084, 54571), despues del arquero (0xCA), del lateral (0xC5) y del corner (0xC7).
+   // @abstraccion Reanudacion
+   public void resumePlay() {
       pc(51808, 1, 13);
       A(mem(BALL_OUT, 51808));
       pc(51811, 2, 8);
@@ -35170,7 +36129,7 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(51826, 1, 13);
       int var5 = A();
-      wMem(37572, var5, 51826);
+      wMem(TIMER_START, var5, 51826);
       pc(51829, 2, 19);
       int var6 = IY() + ENTITY_STATE;
       int var7 = A();
@@ -35183,7 +36142,9 @@ public class Emlyn extends MiniZX {
       pc(51837, 1, 10);
    }
 
-   public void $CA87() {
+   // $CA87: corner (ENTITY_STATE 6): sin la pelota corre a buscarla.
+   // @abstraccion Reanudacion
+   public void testCornerTakerOwnsBall() {
       pc(51847, 2, 15);
       push(IY());
       pc(51849, 1, 10);
@@ -35206,17 +36167,22 @@ public class Emlyn extends MiniZX {
       alu("cp", var6, var5);
    }
 
-   public void $CA97() {
+   // $CA97: con la pelota: tiene que llegar a la esquina.
+   // @abstraccion Reanudacion
+   public void testCornerTakerAtSpot() {
       pc(51863, 1, 17);
       push(51866);
       int var1 = SP();
-      $D3E0();
+      testAtRestartSpot();
       if(!returned(var1)) {
          ;
       }
    }
 
-   public void $CA9D() {
+   // $CA9D: en la esquina: MATCH_STATE = 0xC7 y ENTITY_STATE = 7; gira hacia CORNER_AIM_DIRECTION.
+   // Evidencia: $CA9F escribe 0xC7 en el cuadro 54338.
+   // @abstraccion Reanudacion
+   public void startCornerAim() {
       pc(51869, 1, 7);
       A(199);
       pc(51871, 1, 13);
@@ -35236,14 +36202,16 @@ public class Emlyn extends MiniZX {
       wMem(DIRECTION_TO_TARGET, var3, 51884);
    }
 
-   public void $CAB5() {
+   // $CAB5: ya apunta: espera RESTART_KICK_READY.
+   // @abstraccion Reanudacion
+   public void testCornerKickReady() {
       pc(51893, 1, 17);
       push(51896);
       int var1 = SP();
-      $CAD5();
+      testRestartKickReady();
       if(!returned(var1)) {
          pc(51896, 1, 13);
-         A(mem(37584, 51896));
+         A(mem(RESTART_KICK_READY, 51896));
          pc(51899, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -35251,7 +36219,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CABE() {
+   // $CABE: elige destino y potencia ($CDF9, $CAF0, $D422) y patea de globo (KICK_TYPE 2).
+   // @abstraccion Reanudacion
+   // @abstraccion IA
+   public void kickCorner() {
       pc(51902, 1, 17);
       push(51905);
       int var1 = SP();
@@ -35271,7 +36242,7 @@ public class Emlyn extends MiniZX {
       pc(51911, 1, 17);
       push(51914);
       int var1 = SP();
-      $D3CD();
+      restartQuadrant();
       if(!returned(var1)) {
          pc(51914, 1, 4);
          int var2 = A();
@@ -35291,9 +36262,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CAD5() {
+   // $CAD5: RESTART_KICK_READY: si es 0 lo decide: un humano del equipo que saca aprieta el disparo (testHumanFiresRestart) o, si no hay, pasa una espera al azar (testRandomDelayElapsed).
+   // @abstraccion Reanudacion
+   public void testRestartKickReady() {
       pc(51925, 1, 13);
-      A(mem(37584, 51925));
+      A(mem(RESTART_KICK_READY, 51925));
       pc(51928, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35305,14 +36278,14 @@ public class Emlyn extends MiniZX {
          pc(51930, 1, 17);
          push(51933);
          int var3 = SP();
-         $D6B8();
+         testHumanFiresRestart();
          if(!returned(var3)) {
             pc(51933, 1, 10);
             if(!flag(128, true)) {
                pc(51936, 1, 17);
                push(51939);
                int var7 = SP();
-               $D3AE();
+               testRandomDelayElapsed();
                if(returned(var7)) {
                   return;
                }
@@ -35336,7 +36309,7 @@ public class Emlyn extends MiniZX {
             A(1);
             pc(51947, 1, 13);
             int var4 = A();
-            wMem(37584, var4, 51947);
+            wMem(RESTART_KICK_READY, var4, 51947);
             pc(51950, 1, 4);
             int var5 = A();
             int var6 = A();
@@ -35346,7 +36319,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CAF0() {
+   // $CAF0: COMPUTER_KICK_DIRECTION y COMPUTER_KICK_POWER para el pase de la reanudacion.
+   // INCIERTO: como elige (fase 4h).
+   // @abstraccion Reanudacion
+   // @abstraccion IA
+   public void chooseRestartKick() {
       pc(51952, 2, 19);
       A(mem(IX() + ENTITY_SPEED, 51952));
       pc(51955, 2, 8);
@@ -35374,7 +36351,7 @@ public class Emlyn extends MiniZX {
             if(!returned(var6)) {
                pc(51969, 1, 13);
                int var7 = A();
-               wMem(37583, var7, 51969);
+               wMem(COMPUTER_KICK_POWER, var7, 51969);
                pc(51972, 1, 10);
             }
          }
@@ -35514,14 +36491,16 @@ public class Emlyn extends MiniZX {
 
                pc(52044, 1, 13);
                int var16 = A();
-               wMem(37583, var16, 52044);
+               wMem(COMPUTER_KICK_POWER, var16, 52044);
                pc(52047, 1, 10);
             }
          }
       }
    }
 
-   public void $CBFA() {
+   // $CBFA: ENTITY_STATE 8 (colocar la pelota): el arquero con una accion en curso sigue con su rutina normal.
+   // @abstraccion Reanudacion
+   public void testKeeperBusy() {
       pc(52218, 2, 19);
       A(mem(IY() + ENTITY_ACTION, 52218));
       pc(52221, 1, 4);
@@ -35530,16 +36509,20 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $CC03() {
+   // $CC03: con el temporizador andando espera 100 ticks antes de colocar la pelota.
+   // @abstraccion Reanudacion
+   public void testPlacementTimer() {
       pc(52227, 1, 13);
-      A(mem(37572, 52227));
+      A(mem(TIMER_START, 52227));
       pc(52230, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $CC09() {
+   // $CC09: testTimerElapsed con 100.
+   // @abstraccion Reanudacion
+   public void waitBeforePlacingBall() {
       pc(52233, 1, 7);
       A(100);
       pc(52235, 1, 17);
@@ -35551,7 +36534,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CC10() {
+   // $CC10: mientras tanto el jugador se queda donde esta.
+   // @abstraccion Reanudacion
+   public void holdPositionWhileWaiting() {
       pc(52240, 2, 15);
       push(IY());
       pc(52242, 2, 14);
@@ -35565,7 +36550,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CC1A() {
+   // $CC1A: pone la pelota en el punto anotado (BALL_Y, BALL_X = BALL_OUT_Y, BALL_OUT_X), quieta, y BALL_PLACED++.
+   // INCIERTO: no corrio en r4 (ni saque de arco ni tiro libre).
+   // @abstraccion Reanudacion
+   public void placeBallAtRestartSpot() {
       pc(52250, 1, 13);
       A(mem(BALL_OUT_Y, 52250));
       pc(52253, 1, 13);
@@ -35582,13 +36570,13 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       wMem(BALL_X_HIGH, var3, 52265);
       pc(52268, 1, 13);
-      A(mem(37585, 52268));
+      A(mem(BALL_PLACED, 52268));
       pc(52271, 1, 4);
       int var4 = A();
       A(alu("inc", var4));
       pc(52272, 1, 13);
       int var5 = A();
-      wMem(37585, var5, 52272);
+      wMem(BALL_PLACED, var5, 52272);
       pc(52275, 1, 7);
       A(0);
       pc(52277, 2, 19);
@@ -35605,7 +36593,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var9, 200);
    }
 
-   public void $CC43() {
+   // $CC43: saque de arco: CAMERA_LEAD = lado del que saca, BALL_OUT atendida, y el arquero va hasta la pelota.
+   // INCIERTO: no corrio.
+   // @abstraccion Reanudacion
+   public void startGoalKickRunUp() {
       pc(52291, 1, 13);
       A(mem(LAST_TOUCH_IDENTITY, 52291));
       pc(52294, 1, 13);
@@ -35622,7 +36613,7 @@ public class Emlyn extends MiniZX {
       pc(52305, 1, 17);
       push(52308);
       int var4 = SP();
-      $D3CD();
+      restartQuadrant();
       if(!returned(var4)) {
          pc(52308, 1, 10);
          HL(52362);
@@ -35638,14 +36629,17 @@ public class Emlyn extends MiniZX {
          pc(52316, 1, 17);
          push(52319);
          int var8 = SP();
-         $D3E0();
+         testAtRestartSpot();
          if(!returned(var8)) {
             ;
          }
       }
    }
 
-   public void $CC62() {
+   // $CC62: MATCH_STATE = 0xC9 y ENTITY_STATE = 9: el arquero patea; cuando la pelota se mueve, resumePlay.
+   // INCIERTO: el informe de octubre daba 0xC9 como tiro libre; por este codigo es el saque de arco ya en carrera. No corrio.
+   // @abstraccion Reanudacion
+   public void startGoalKick() {
       pc(52322, 1, 7);
       A(201);
       pc(52324, 1, 13);
@@ -35680,7 +36674,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $CC8E() {
+   // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
+   // INCIERTO: el sentido exacto del carry en cada fondo.
+   // @abstraccion Cancha
+   public void testBeyondSlantedLine() {
       pc(52366, 1, 4);
       E(A());
       pc(52367, 1, 7);
@@ -35718,7 +36715,7 @@ public class Emlyn extends MiniZX {
          pc(52412, 1, 17);
          push(52415);
          int var13 = SP();
-         $CCA2();
+         compareWithPositionBX();
          if(!returned(var13)) {
             pc(52415, 1, 4);
             int var14 = A();
@@ -35745,11 +36742,13 @@ public class Emlyn extends MiniZX {
          int var6 = DE();
          int var7 = HL();
          HL(alu("add16", var7, var6));
-         $CCA2();
+         compareWithPositionBX();
       }
    }
 
-   public void $CCA2() {
+   // $CCA2: CCF de HL - X de POSITION_B.
+   // @abstraccion Cancha
+   public void compareWithPositionBX() {
       pc(52386, 1, 11);
       push(HL());
       pc(52387, 2, 20);
@@ -35781,7 +36780,7 @@ public class Emlyn extends MiniZX {
       pc(52432, 1, 4);
       E(A());
       pc(52433, 1, 13);
-      A(mem(37543, 52433));
+      A(mem(ROUND_ROBIN_ENTITY, 52433));
       pc(52436, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -35815,7 +36814,7 @@ public class Emlyn extends MiniZX {
 
    public void $CCF6() {
       pc(52470, 1, 17);
-      $D67A();
+      testInsideSixYardBox();
       pc(52473, 1, 10);
    }
 
@@ -36592,7 +37591,7 @@ public class Emlyn extends MiniZX {
       if(!returned(var1)) {
          pc(53165, 1, 13);
          int var2 = A();
-         wMem(37583, var2, 53165);
+         wMem(COMPUTER_KICK_POWER, var2, 53165);
          pc(53168, 1, 10);
       }
    }
@@ -37159,10 +38158,13 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $D18E() {
+   // $D18E: el goleador termino su accion: ROSTER_FROZEN = 0 y MATCH_STATE = 3.
+   // Evidencia: $D193 en los cuadros 14689 y 16899.
+   // @abstraccion Arbitro
+   public void endGoalCelebration() {
       pc(53646, 1, 13);
       int var1 = A();
-      wMem(37574, var1, 53646);
+      wMem(ROSTER_FROZEN, var1, 53646);
       pc(53649, 1, 7);
       A(3);
       pc(53651, 1, 13);
@@ -37241,7 +38243,7 @@ public class Emlyn extends MiniZX {
    public void $D1D6() {
       pc(53718, 1, 13);
       int var1 = A();
-      wMem(37585, var1, 53718);
+      wMem(BALL_PLACED, var1, 53718);
    }
 
    public void $D1D9() {
@@ -37297,7 +38299,7 @@ public class Emlyn extends MiniZX {
          pc(53760, 1, 17);
          push(53763);
          int var3 = SP();
-         $CCA2();
+         compareWithPositionBX();
          if(!returned(var3)) {
             ;
          }
@@ -37316,7 +38318,7 @@ public class Emlyn extends MiniZX {
       pc(53780, 2, 19);
       wMem(IY() + ENTITY_ACTION_TIMER, 40, 53780);
       pc(53784, 1, 10);
-      HL(37585);
+      HL(BALL_PLACED);
       pc(53787, 1, 11);
       int var1 = mem(HL(), 53787);
       int var2 = alu("inc", var1);
@@ -37350,7 +38352,7 @@ public class Emlyn extends MiniZX {
 
    public void $D25B() {
       pc(53851, 1, 13);
-      A(mem(37572, 53851));
+      A(mem(TIMER_START, 53851));
       pc(53854, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -37437,7 +38439,7 @@ public class Emlyn extends MiniZX {
    public void $D29D() {
       pc(53917, 1, 13);
       int var1 = A();
-      wMem(37583, var1, 53917);
+      wMem(COMPUTER_KICK_POWER, var1, 53917);
    }
 
    public void $D2A0() {
@@ -37465,7 +38467,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(KICK_TYPE, var1, 53938);
       pc(53941, 1, 13);
-      A(mem(32734, 53941));
+      A(mem(OPTION_GAME_MODE, 53941));
       pc(53944, 1, 7);
       int var2 = A();
       alu("cp", var2, 3);
@@ -37475,7 +38477,7 @@ public class Emlyn extends MiniZX {
 
    public void $D2BE() {
       pc(53950, 1, 13);
-      A(mem(32740, 53950));
+      A(mem(OPTION_SKILL_LEVEL, 53950));
    }
 
    public void $D2C1() {
@@ -37485,7 +38487,7 @@ public class Emlyn extends MiniZX {
       pc(53954, 1, 4);
       E(A());
       pc(53955, 1, 13);
-      A(mem(37583, 53955));
+      A(mem(COMPUTER_KICK_POWER, 53955));
       pc(53958, 1, 4);
       int var2 = E();
       int var3 = A();
@@ -37525,7 +38527,7 @@ public class Emlyn extends MiniZX {
       pc(53982, 2, 19);
       wMem(IY() + ENTITY_JOYSTICK, 0, 53982);
       pc(53986, 1, 13);
-      A(mem(37583, 53986));
+      A(mem(COMPUTER_KICK_POWER, 53986));
    }
 
    public void $D2E5() {
@@ -37535,10 +38537,13 @@ public class Emlyn extends MiniZX {
       pc(53992, 1, 10);
    }
 
-   public void $D3AE() {
+   // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
+   // @abstraccion Reanudacion
+   // @abstraccion IA
+   public void testRandomDelayElapsed() {
       while(true) {
          pc(54190, 1, 13);
-         A(mem(37572, 54190));
+         A(mem(TIMER_START, 54190));
          pc(54193, 1, 4);
          int var1 = A();
          int var2 = A();
@@ -37593,7 +38598,9 @@ public class Emlyn extends MiniZX {
       testTimerElapsed();
    }
 
-   public void $D3CD() {
+   // $D3CD: DE = 0 a 3: bit 1 = lado del ultimo toque, bit 0 = mitad de abajo (BALL_OUT_Y 114 o mas). Indice de las tablas de reanudacion.
+   // @abstraccion Reanudacion
+   public void restartQuadrant() {
       pc(54221, 1, 13);
       A(mem(LAST_TOUCH_IDENTITY, 54221));
       pc(54224, 1, 4);
@@ -37624,7 +38631,9 @@ public class Emlyn extends MiniZX {
       pc(54239, 1, 10);
    }
 
-   public void $D3E0() {
+   // $D3E0: POSITION_B = punto de la reanudacion; Z = la entidad IY esta casi quieta y justo ahi.
+   // @abstraccion Reanudacion
+   public void testAtRestartSpot() {
       pc(54240, 1, 16);
       HL(mem16(BALL_OUT_X, 54240));
       pc(54243, 1, 16);
@@ -38174,7 +39183,7 @@ public class Emlyn extends MiniZX {
                      pc(54617, 1, 10);
                      wMem(HL(), 40, 54617);
                      pc(54619, 1, 13);
-                     A(mem(32734, 54619));
+                     A(mem(OPTION_GAME_MODE, 54619));
                      pc(54622, 1, 7);
                      int var21 = A();
                      alu("cp", var21, 3);
@@ -38461,7 +39470,7 @@ public class Emlyn extends MiniZX {
 
    public void $D60A() {
       pc(54794, 1, 13);
-      A(mem(32734, 54794));
+      A(mem(OPTION_GAME_MODE, 54794));
       pc(54797, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -38640,20 +39649,27 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $D67A() {
+   // $D67A: como testInsidePenaltyArea pero ademas prueba un area mas chica (Y 86 a 139, margen 89).
+   // INCIERTO: cual area es cada una.
+   // @abstraccion Arbitro
+   public void testInsideSixYardBox() {
       pc(54906, 1, 7);
       A(255);
       pc(54908, 1, 12);
-      $D680();
+      testInsideBox();
    }
 
-   public void $D67E() {
+   // $D67E: carry = la entidad IY esta dentro del area: Y entre 76 y 153 y X mas alla de la linea del area (testBeyondSlantedLine con margen 76).
+   // @abstraccion Arbitro
+   public void testInsidePenaltyArea() {
       pc(54910, 1, 7);
       A(0);
-      $D680();
+      testInsideBox();
    }
 
-   public void $D680() {
+   // $D680: cuerpo comun de las dos pruebas de area; $9276 = cual.
+   // @abstraccion Arbitro
+   public void testInsideBox() {
       pc(54912, 1, 13);
       int var1 = A();
       wMem(37494, var1, 54912);
@@ -38688,7 +39704,7 @@ public class Emlyn extends MiniZX {
                   pc(54935, 1, 17);
                   push(54938);
                   int var5 = SP();
-                  $CC8E();
+                  testBeyondSlantedLine();
                   if(returned(var5)) {
                      return;
                   }
@@ -38727,7 +39743,7 @@ public class Emlyn extends MiniZX {
                            pc(54957, 1, 7);
                            A(89);
                            pc(54959, 1, 17);
-                           $CC8E();
+                           testBeyondSlantedLine();
                            pc(54962, 1, 7);
                            if(!flag(1, true)) {
                               break label39;
@@ -38755,7 +39771,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $D6B8() {
+   // $D6B8: busca un humano del equipo que saca con el disparo apretado solo (sin direccion); Z = lo hay, y le borra el joystick.
+   // @abstraccion Reanudacion
+   public void testHumanFiresRestart() {
       pc(54968, 2, 14);
       IX(37729);
       pc(54972, 1, 7);
@@ -38991,7 +40009,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(LAST_TOUCH_IDENTITY, var1, 55193);
       pc(55196, 1, 17);
-      $D6B8();
+      testHumanFiresRestart();
       pc(55199, 1, 4);
       A(E());
       pc(55200, 1, 13);
@@ -39305,7 +40323,7 @@ public class Emlyn extends MiniZX {
             copyEntityIYPosition();
             if(!returned(var3)) {
                pc(55493, 1, 13);
-               A(mem(37543, 55493));
+               A(mem(ROUND_ROBIN_ENTITY, 55493));
                pc(55496, 1, 17);
                push(55499);
                int var4 = SP();
@@ -39792,7 +40810,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $DDFA() {
+   // $DDFA: pausa mas B con la opcion $7FEA: si nadie lleva la pelota no hace nada.
+   // INCIERTO: ver markFoulAtBall.
+   // @abstraccion Arbitro
+   public void testBallOwnedForFoul() {
       pc(56826, 1, 13);
       A(mem(BALL_OWNER, 56826));
       pc(56829, 1, 4);
@@ -39801,7 +40822,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $DE01() {
+   // $DE01: marca una falta contra el que lleva la pelota: anota la posicion de la pelota en BALL_OUT_X / BALL_OUT_Y, tira al poseedor (accion 14 por 20 ciclos), LAST_TOUCH_IDENTITY = su rival y BALL_OUT = BALL_OWNER = 0x81.
+   // BALL_OUT 0x81 es la marca que awardFoul convierte en tiro libre (0xCB) o penal (0xCC).
+   // INCIERTO: es el unico escritor de 0x81 que se encontro y solo se llega con pausa, B y la opcion $7FEA: parece una ayuda de prueba del autor. No corrio en r4.
+   // @abstraccion Arbitro
+   public void markFoulAtBall() {
       pc(56833, 1, 17);
       entityIndexToIY();
       pc(56836, 1, 13);
@@ -39844,7 +40869,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $DE37: pregunta por la tecla B (semifila 0x7F, bit 4) con testKeyRow; solo cuando el partido no esta en pausa.
-   // INCIERTO: la funcion de la tecla B en el partido (el informe de octubre solo dice que B, V y T no se pueden redefinir).
+   // Fase 4e: B solo se mira en pausa; con la pelota parada por una reanudacion sale al menu con E = 1 (testDeadBallForMenuExit), o marca una falta con la opcion $7FEA (markFoulAtBall). INCIERTO: no corrio con B apretada en r4.
    // Evidencia: A = 0x7F, E = 0x10; 14 corridas.
    // @abstraccion Control
    public void testBKey() {
@@ -39861,7 +40886,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $DE41() {
+   // $DE41: pausa mas B: con la opcion $7FEA distinta de 0 sigue en testBallOwnedForFoul.
+   // INCIERTO: la opcion $7FEA (en r4 vale 0; no corrio).
+   // @abstraccion Arbitro
+   public void testFoulOption() {
       pc(56897, 1, 13);
       A(mem(32746, 56897));
       pc(56900, 1, 4);
@@ -39870,7 +40898,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $DE47() {
+   // $DE47: pausa mas B sin esa opcion: con la pelota parada por una reanudacion (MATCH_STATE 0xC1 o mas) sale al menu con E = 1; si no, solo refresca el marcador.
+   // INCIERTO: que hace el menu con E = 1 (el codigo de $6E0E marca partido empezado y vuelve al menu: seria el cambio de equipo en medio del partido). No corrio en r4.
+   // @abstraccion Partido
+   public void testDeadBallForMenuExit() {
       pc(56903, 1, 13);
       A(mem(MATCH_STATE, 56903));
       pc(56906, 1, 7);
@@ -40656,7 +41687,7 @@ public class Emlyn extends MiniZX {
          pc(64823, 1, 17);
          push(64826);
          int var1 = SP();
-         $FE77();
+         printKeyAnswer();
          if(returned(var1)) {
             return;
          }
@@ -40758,7 +41789,7 @@ public class Emlyn extends MiniZX {
             pc(64844, 1, 17);
             push(64847);
             int var4 = SP();
-            $FE58();
+            waitKeyOneOfTwo();
             if(returned(var4)) {
                return;
             }
@@ -40766,7 +41797,7 @@ public class Emlyn extends MiniZX {
             pc(64847, 1, 17);
             push(64850);
             int var5 = SP();
-            $FE77();
+            printKeyAnswer();
             if(returned(var5)) {
                return;
             }
@@ -40854,7 +41885,7 @@ public class Emlyn extends MiniZX {
          pc(64932, 1, 17);
          push(64935);
          int var12 = SP();
-         $FE58();
+         waitKeyOneOfTwo();
          if(returned(var12)) {
             return;
          }
@@ -40924,7 +41955,7 @@ public class Emlyn extends MiniZX {
                            SP(56417);
                            pc(55664, 1, 10);
                            pc(23572, 1, 10);
-                           $5F84();
+                           menuStart();
                            if(unwinding()) {
                               return;
                            }
@@ -41010,12 +42041,15 @@ public class Emlyn extends MiniZX {
          pc(64820, 1, 17);
          push(64823);
          var20 = SP();
-         $FE58();
+         waitKeyOneOfTwo();
       } while(!returned(var20));
 
    }
 
-   public void $FE58() {
+   // $FE58: espera una tecla que sea E o D (waitKeyUppercase); la devuelve en A.
+   // Evidencia: las preguntas "(K/S)" y "(Y/N)" de la pantalla de teclas.
+   // @abstraccion Teclado
+   public void waitKeyOneOfTwo() {
       label32: {
          label31: {
             int var1;
@@ -41137,7 +42171,9 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $FE77() {
+   // $FE77: escribe la tecla elegida en $FE4C y la dibuja al final de la linea de la pregunta (columna 28).
+   // @abstraccion Teclado
+   public void printKeyAnswer() {
       pc(65143, 1, 10);
       DE(65100);
       pc(65146, 1, 7);
@@ -41183,7 +42219,7 @@ public class Emlyn extends MiniZX {
       pc(65174, 1, 10);
       DE(P1_CONTROL_TABLE);
       pc(65177, 1, 10);
-      HL(32108);
+      HL(CONTROL_NAMES);
       pc(65180, 1, 7);
       A(mem(65181, 65180));
       pc(65182, 1, 7);
@@ -41378,7 +42414,7 @@ public class Emlyn extends MiniZX {
                      pc(65283, 1, 17);
                      push(65286);
                      int var16 = SP();
-                     $FE77();
+                     printKeyAnswer();
                      if(returned(var16)) {
                         return;
                      }
@@ -41454,19 +42490,23 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $FE5B() {
+   // $FE5B: reentrada de waitKeyOneOfTwo en su comparacion (tramo generado por el traductor).
+   // @abstraccion Teclado
+   public void reenterWaitKeyOneOfTwo() {
       setNextAddress(65115);
-      $FE58();
+      waitKeyOneOfTwo();
    }
 
-   public void $FE65() {
+   // $FE65: reentrada de waitKeyUppercase (tramo generado por el traductor).
+   // @abstraccion Teclado
+   public void reenterWaitKeyUppercase() {
       setNextAddress(65125);
       waitKeyUppercase();
    }
 
    protected boolean runTranslated(int var1) {
       if(pagedCopy(var1) == 26125) {
-         $660D();
+         swapRegistersAndReturn();
          return true;
       } else {
          return false;
@@ -41475,7 +42515,7 @@ public class Emlyn extends MiniZX {
 
    protected void start(int var1) {
       if(pagedCopy(var1) == 65125) {
-         $FE65();
+         reenterWaitKeyUppercase();
       } else {
          goOnFrom(var1);
       }
@@ -41497,7 +42537,7 @@ public class Emlyn extends MiniZX {
       if(var2 == 64823) {
          defineControlsMenu();
       } else if(var2 == 65115) {
-         $FE5B();
+         reenterWaitKeyOneOfTwo();
       } else {
          goOnFrom(var1);
       }
@@ -41508,23 +42548,23 @@ public class Emlyn extends MiniZX {
       if(flag(1, true)) {
          tstates(5);
       } else {
-         $B717();
+         rollCrowdNoise();
          pc(46876, 1, 7);
          if(flag(64, true)) {
             tstates(5);
          } else {
-            $B71E();
+            chooseCrowdSound();
             pc(46883, 1, 7);
             if(flag(64, false)) {
                tstates(5);
-               $B72A();
+               triggerCrowdSound3();
             } else {
-               $B725();
+               triggerCrowdSound4();
             }
          }
       }
 
-      $B72D();
+      dispatchMatchState();
 
       label335: {
          while(true) {
@@ -41535,13 +42575,14 @@ public class Emlyn extends MiniZX {
             pc(46903, 1, 7);
             if(flag(64, false)) {
                tstates(5);
-               $B741();
+               loadMatchStateHandler();
                pc(46923, 1, 4);
                if(HL() != 47475) {
                   if(HL() == 47047) {
                      label315: {
+                        // MATCH_STATE 0 y 2: espera del saque del medio
                         pc(47047, 1, 13);
-                        A(mem(37572, 47047));
+                        A(mem(TIMER_START, 47047));
                         pc(47050, 1, 4);
                         int var33 = A();
                         int var34 = A();
@@ -41549,15 +42590,15 @@ public class Emlyn extends MiniZX {
                         pc(47051, 1, 7);
                         if(flag(64, true)) {
                            tstates(5);
-                           $B821();
+                           waitKickoffCountdown();
                            pc(47142, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
-                              $B837();
+                              startPlay();
 
                               while(true) {
                                  label291: {
-                                    $B847();
+                                    assignKickoffControl();
                                     pc(47200, 1, 7);
                                     if(flag(64, true)) {
                                        tstates(5);
@@ -41573,25 +42614,25 @@ public class Emlyn extends MiniZX {
                                           pc(47218, 1, 7);
                                           if(flag(64, true)) {
                                              tstates(5);
-                                             $B87C();
+                                             testKickoffTaker();
                                              pc(47236, 1, 7);
                                              if(flag(64, true)) {
                                                 tstates(5);
                                              } else {
-                                                $B886();
+                                                giveBallToKickoffTaker();
                                              }
                                              break label291;
                                           }
 
-                                          $B874();
+                                          loadControlOfSecondTeam9();
                                        } else {
-                                          $B86B();
+                                          loadControlOfFirstTeam9();
                                        }
                                     } else {
-                                       $B862();
+                                       loadControlOfFirstTeam8();
                                     }
 
-                                    $B877();
+                                    storeKickoffControl();
                                  }
 
                                  pc(47252, 2, 10);
@@ -41599,7 +42640,7 @@ public class Emlyn extends MiniZX {
                                  pc(47254, 1, 8);
                                  B(B() - 1 & 255);
                                  if(B() == 0) {
-                                    $B898();
+                                    aimKickoffPass();
                                     pc(47267, 1, 7);
                                     if(flag(1, true)) {
                                        tstates(5);
@@ -41608,7 +42649,7 @@ public class Emlyn extends MiniZX {
                                        E(88);
                                     }
 
-                                    $B8A7();
+                                    storeKickoffAim();
                                     break label315;
                                  }
 
@@ -41623,23 +42664,23 @@ public class Emlyn extends MiniZX {
                            if(flag(1, false)) {
                               tstates(5);
                            } else {
-                              $B82C();
+                              blowKickoffWhistle();
                            }
                         } else {
                            testSpaceKey();
                            pc(47060, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
-                              $B75E();
+                              skipTeamsEntry();
                               pc(46960, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
                               } else {
-                                 $B772();
+                                 selectKickoffLineupB();
                               }
 
                               while(true) {
-                                 $B775();
+                                 placeEntityForKickoff();
                                  pc(46972, 1, 7);
                                  if(flag(1, true)) {
                                     tstates(5);
@@ -41648,7 +42689,7 @@ public class Emlyn extends MiniZX {
                                     E(96);
                                  }
 
-                                 $B780();
+                                 resetPlacedEntity();
                                  pc(47015, 1, 8);
                                  B(B() - 1 & 255);
                                  if(B() == 0) {
@@ -41660,24 +42701,24 @@ public class Emlyn extends MiniZX {
                               }
                            }
 
-                           $B7D6();
+                           testTeamsReadyForKickoff();
 
                            while(true) {
-                              $B7DC();
+                              testEntityStopped();
                               pc(47073, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
                                  break;
                               }
 
-                              $B7E3();
+                              testEntityOnPitch();
                               pc(47080, 1, 7);
                               if(flag(1, false)) {
                                  tstates(5);
                                  break;
                               }
 
-                              $B7EA();
+                              testEntityJoystickIdle();
                               pc(47086, 1, 7);
                               if(flag(64, true)) {
                                  tstates(5);
@@ -41689,12 +42730,12 @@ public class Emlyn extends MiniZX {
                               pc(47090, 1, 8);
                               B(B() - 1 & 255);
                               if(B() == 0) {
-                                 $B7F4();
+                                 testCameraArrived();
                                  pc(47102, 1, 7);
                                  if(flag(64, true)) {
                                     tstates(5);
                                  } else {
-                                    $B800();
+                                    startKickoffCountdown();
                                  }
                                  break;
                               }
@@ -41720,14 +42761,15 @@ public class Emlyn extends MiniZX {
                                  return 1;
                               }
                            } else {
+                              // MATCH_STATE 3: espera despues del gol
                               pc(47657, 1, 7);
                               A(125);
-                              $BA2B();
+                              waitAfterGoal();
                               pc(47665, 1, 7);
                               if(flag(64, true)) {
                                  tstates(5);
                               } else {
-                                 $BA33();
+                                 returnToCentreAfterGoal();
                                  pc(47679, 1, 7);
                                  if(flag(64, false)) {
                                     tstates(5);
@@ -41736,7 +42778,7 @@ public class Emlyn extends MiniZX {
                                     A(128);
                                  }
 
-                                 $BA43();
+                                 storeKickoffSide();
                               }
 
                               pc(47686, 1, 10);
@@ -41744,14 +42786,15 @@ public class Emlyn extends MiniZX {
                            break;
                         }
 
+                        // MATCH_STATE 1: fin del tiempo, los equipos salen y se cambia de lado
                         pc(47303, 1, 16);
                         HL(mem16(CAMERA_X, 47303));
-                        $B8CA();
+                        testCameraArrivedAtHalfEnd();
                         pc(47313, 1, 7);
                         if(flag(64, true)) {
                            tstates(5);
                         } else {
-                           $B8D3();
+                           freezeRosterAtHalfEnd();
                         }
 
                         testSpaceKeyBeforeSideSwap();
@@ -41759,7 +42802,7 @@ public class Emlyn extends MiniZX {
                         if(flag(64, false)) {
                            tstates(5);
                         } else {
-                           $B8E0();
+                           waitTeamsLeftPitch();
 
                            while(true) {
                               pc(47335, 1, 7);
@@ -41784,19 +42827,19 @@ public class Emlyn extends MiniZX {
                            }
                         }
 
-                        $B8ED();
+                        swapSides();
                         pc(47359, 1, 7);
                         if(flag(1, false)) {
                            tstates(5);
                         } else {
-                           $B901();
+                           testExtraTimePlayed();
                            pc(47365, 1, 7);
                            if(flag(64, true)) {
                               tstates(5);
                               break label335;
                            }
 
-                           $B907();
+                           testExtraTimeOption();
                            pc(47371, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
@@ -41815,13 +42858,13 @@ public class Emlyn extends MiniZX {
                               break label335;
                            }
 
-                           $B911();
+                           computeExtraTimeLength();
 
                            while(true) {
-                              $B918();
+                              divideByThree();
                               pc(47387, 1, 7);
                               if(!flag(1, true)) {
-                                 $B91D();
+                                 startExtraTime();
                                  break;
                               }
 
@@ -41840,14 +42883,14 @@ public class Emlyn extends MiniZX {
                            pc(47430, 1, 8);
                            B(B() - 1 & 255);
                            if(B() == 0) {
-                              $B948();
+                              clearEntitiesForNewHalf();
 
                               while(true) {
-                                 $B94E();
+                                 clearEntityForNewHalf();
                                  pc(47455, 1, 8);
                                  B(B() - 1 & 255);
                                  if(B() == 0) {
-                                    $B961();
+                                    resetStateForNewHalf();
                                     return 2;
                                  }
 
@@ -41877,8 +42920,9 @@ public class Emlyn extends MiniZX {
                pc(46910, 1, 10);
             }
 
+            // MATCH_STATE 0xC0 y reanudaciones: fin del tiempo y gol
             pc(47475, 1, 13);
-            A(mem(37572, 47475));
+            A(mem(TIMER_START, 47475));
             pc(47478, 1, 4);
             int var29 = A();
             int var30 = A();
@@ -41887,7 +42931,7 @@ public class Emlyn extends MiniZX {
             if(flag(64, false)) {
                tstates(5);
             } else {
-               $B979();
+               testRestartStillWaiting();
                pc(47486, 1, 7);
                if(!flag(1, true)) {
                   pc(47488, 1, 10);
@@ -41898,21 +42942,21 @@ public class Emlyn extends MiniZX {
             }
 
             label235: {
-               $B983();
+               testHalfTimeSeconds();
                pc(47495, 1, 7);
                if(flag(64, true)) {
                   tstates(5);
                } else {
-                  $B989();
+                  testHalfTimeMinutes();
                   pc(47505, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
-                     $B996();
+                     endHalf();
                      break label235;
                   }
                }
 
-               $B993();
+               gotoGoalCheck();
                pc(47538, 1, 10);
                if(!flag(128, true)) {
                   pc(47541, 1, 7);
@@ -41922,12 +42966,12 @@ public class Emlyn extends MiniZX {
                   if(flag(64, false)) {
                      tstates(5);
                   } else {
-                     $B9B9();
+                     testGoalHeight();
                      pc(47550, 1, 7);
                      if(flag(1, true)) {
                         tstates(5);
                      } else {
-                        $B9C0();
+                        testGoalMouthTop();
                         pc(47557, 1, 7);
                         if(flag(1, false)) {
                            tstates(5);
@@ -41939,10 +42983,10 @@ public class Emlyn extends MiniZX {
                            if(flag(1, true)) {
                               tstates(5);
                            } else {
-                              $B9CB();
+                              testGoalOnlyInPlay();
                               pc(47568, 1, 7);
                               if(!flag(64, true)) {
-                                 $B9D2();
+                                 scoreGoal();
                                  pc(47577, 1, 7);
                                  if(flag(64, true)) {
                                     tstates(5);
@@ -41952,17 +42996,17 @@ public class Emlyn extends MiniZX {
                                  }
 
                                  label221: {
-                                    $B9DC();
+                                    incrementScore();
                                     pc(47608, 1, 10);
                                     if(!flag(128, false)) {
-                                       $B9FB();
+                                       findScorerOnScreen();
 
                                        while(true) {
-                                          $BA07();
+                                          testEntityIsScorer();
                                           pc(47626, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
-                                             $BA17();
+                                             startGoalCelebration();
                                              break label221;
                                           }
 
@@ -41978,10 +43022,10 @@ public class Emlyn extends MiniZX {
                                        }
                                     }
 
-                                    $BA10();
+                                    startGoalPause();
                                  }
 
-                                 $BA1E();
+                                 storeGoalState();
                                  break;
                               }
 
@@ -42000,11 +43044,11 @@ public class Emlyn extends MiniZX {
          return 2;
       }
 
-      $B926();
+      endMatch();
       pc(47403, 1, 7);
       if(flag(1, false)) {
          tstates(5);
-         $B934();
+         returnFinalScore();
          if(unwinding()) {
             var1[1] = var1[0];
             return 4;
@@ -42012,7 +43056,7 @@ public class Emlyn extends MiniZX {
             return 5;
          }
       } else {
-         $B92D();
+         restartMatchWithoutMenu();
          return 6;
       }
    }
@@ -42990,8 +44034,9 @@ public class Emlyn extends MiniZX {
    private int $93CB_4(int[] var1, Object[] var2) {
       label249: {
          label288: {
+            // tarea 5 (periodo 3): plantel; con ROSTER_FROZEN no hace nada
             pc(43964, 1, 13);
-            A(mem(37574, 43964));
+            A(mem(ROSTER_FROZEN, 43964));
             pc(43967, 1, 4);
             int var196 = A();
             int var197 = A();
@@ -43181,10 +44226,10 @@ public class Emlyn extends MiniZX {
                            tstates(5);
                         }
 
-                        $AC03();
+                        countTeamsOnScreen();
 
                         while(true) {
-                           $AC14();
+                           countEntityTeam();
                            pc(44064, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
@@ -43234,7 +44279,7 @@ public class Emlyn extends MiniZX {
                            B(B() - 1 & 255);
                            if(B() == 0) {
                               label189: {
-                                 $AC47();
+                                 chooseTeamToReinforce();
                                  pc(44116, 1, 7);
                                  if(flag(1, false)) {
                                     tstates(5);
@@ -43264,7 +44309,7 @@ public class Emlyn extends MiniZX {
                               }
 
                               while(true) {
-                                 $AC6C();
+                                 findEntityToReassign();
                                  pc(44145, 1, 7);
                                  if(flag(64, true)) {
                                     tstates(5);
@@ -43341,7 +44386,7 @@ public class Emlyn extends MiniZX {
             return 2;
          }
 
-         $AC96();
+         reassignToAttackingSide();
       }
 
       assignPlayerToEntity();
@@ -43390,7 +44435,7 @@ public class Emlyn extends MiniZX {
             A(alu("and", var82, var81));
             pc(50275, 1, 10);
             if(!flag(64, true)) {
-               $C466();
+               clearRunTargets();
 
                while(true) {
                   pc(50283, 1, 7);
@@ -43401,7 +44446,7 @@ public class Emlyn extends MiniZX {
                   pc(50285, 1, 8);
                   B(B() - 1 & 255);
                   if(B() == 0) {
-                     $C46F();
+                     testBallOutFlags();
                      pc(50291, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
@@ -43409,9 +44454,9 @@ public class Emlyn extends MiniZX {
                         label251: {
                            pc(50293, 1, 10);
                            if(flag(128, true)) {
-                              $C483();
+                              resetOutRecheck();
                            } else {
-                              $C478();
+                              countOutRecheck();
                               pc(50303, 1, 7);
                               if(flag(64, false)) {
                                  tstates(5);
@@ -43428,36 +44473,36 @@ public class Emlyn extends MiniZX {
 
                      label214: {
                         label268: {
-                           $C48B();
+                           decideRestart();
                            pc(50320, 1, 10);
                            if(flag(64, false)) {
-                              $C59A();
+                              awardFoul();
                               pc(50596, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
                               } else {
-                                 $C5A6();
+                                 testFoulByDefendingSide();
                                  pc(50609, 1, 10);
                                  if(!flag(128, true)) {
-                                    $C5B4();
+                                    findPenaltyTaker();
 
                                     while(true) {
                                        while(true) {
-                                          $C5B8();
+                                          testPenaltyTakerCandidate();
                                           pc(50624, 1, 10);
                                           if(!flag(128, true)) {
-                                             $C5C3();
+                                             testPenaltyTakerControlled();
                                              pc(50632, 1, 7);
                                              if(!flag(64, false)) {
-                                                $C5CA();
+                                                awardPenalty();
                                                 pc(50651, 1, 7);
                                                 if(flag(1, false)) {
                                                    tstates(5);
                                                 } else {
-                                                   $C5DD();
+                                                   selectLeftPenaltySpot();
                                                 }
 
-                                                $C5E0();
+                                                storePenaltySpot();
                                                 break label268;
                                              }
 
@@ -43468,34 +44513,34 @@ public class Emlyn extends MiniZX {
                                  }
                               }
 
-                              $C5E5();
+                              awardFreeKick();
                               pc(50676, 1, 7);
                               if(flag(1, false)) {
                                  tstates(5);
                               } else {
-                                 $C5F6();
+                                 clampFreeKickTop();
                               }
 
-                              $C5F9();
+                              testFreeKickBottom();
                               pc(50684, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
                               } else {
-                                 $C5FE();
+                                 clampFreeKickBottom();
                               }
 
-                              $C601();
+                              adjustFreeKickX();
                               pc(50700, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
                               } else {
-                                 $C60E();
+                                 storeFreeKickX();
                               }
 
                               pc(50705, 1, 10);
                            } else {
                               label209: {
-                                 $C493();
+                                 testOutOverTouchline();
                                  pc(50328, 1, 10);
                                  if(!flag(1, false)) {
                                     pc(50331, 1, 7);
@@ -43517,12 +44562,12 @@ public class Emlyn extends MiniZX {
                                           if(flag(1, true)) {
                                              tstates(5);
                                           } else {
-                                             $C4A8();
+                                             testOutThroughGoalMouth();
                                              pc(50349, 1, 7);
                                              if(flag(1, true)) {
                                                 tstates(5);
                                              } else {
-                                                $C4AF();
+                                                testGoalAlreadyCounted();
                                                 pc(50355, 1, 10);
                                                 if(flag(64, true)) {
                                                    break;
@@ -43532,18 +44577,18 @@ public class Emlyn extends MiniZX {
                                        }
 
                                        label247: {
-                                          $C4B6();
+                                          testLastTouchSideAtGoalLine();
                                           pc(50362, 1, 7);
                                           if(flag(1, true)) {
                                              tstates(5);
-                                             $C4C4();
+                                             testRightEndForSideA();
                                              pc(50376, 1, 7);
                                              if(flag(64, false)) {
                                                 tstates(5);
                                                 break label247;
                                              }
                                           } else {
-                                             $C4BC();
+                                             testRightEndForSideB();
                                              pc(50368, 1, 7);
                                              if(flag(64, true)) {
                                                 tstates(5);
@@ -43553,14 +44598,14 @@ public class Emlyn extends MiniZX {
                                              pc(50370, 1, 12);
                                           }
 
-                                          $C4CA();
+                                          awardGoalKick();
 
                                           while(true) {
-                                             $C4D3();
+                                             findKeeperEntity();
                                              pc(50392, 1, 7);
                                              if(flag(64, false)) {
                                                 tstates(5);
-                                                $C4E1();
+                                                placeGoalKick();
                                                 break label214;
                                              }
 
@@ -43577,19 +44622,19 @@ public class Emlyn extends MiniZX {
                                           }
                                        }
 
-                                       $C501();
+                                       awardCorner();
                                        pc(50438, 1, 7);
                                        if(flag(1, true)) {
                                           tstates(5);
-                                          $C515();
+                                          selectBottomCorner();
                                           pc(50460, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
                                           } else {
-                                             $C51E();
+                                             selectBottomRightCorner();
                                           }
                                        } else {
-                                          $C508();
+                                          selectTopCorner();
                                           pc(50447, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
@@ -43600,7 +44645,7 @@ public class Emlyn extends MiniZX {
                                           }
                                        }
 
-                                       $C521();
+                                       storeCornerSpot();
                                        break label209;
                                     }
                                  }
@@ -43609,7 +44654,7 @@ public class Emlyn extends MiniZX {
                                  A(197);
                               }
 
-                              $C532();
+                              storeRestartState();
                               pc(50492, 1, 7);
                               if(flag(1, false)) {
                                  tstates(5);
@@ -43618,13 +44663,13 @@ public class Emlyn extends MiniZX {
                                  A(167);
                               }
 
-                              $C540();
+                              storeRestartLineY();
                            }
 
-                           $C546();
+                           findRestartTaker();
 
                            while(true) {
-                              $C54C();
+                              testRestartTakerCandidate();
                               pc(50514, 1, 10);
                               if(!flag(128, true)) {
                                  pc(50517, 1, 7);
@@ -43634,7 +44679,7 @@ public class Emlyn extends MiniZX {
                                  if(flag(64, false)) {
                                     tstates(5);
                                  } else {
-                                    $C559();
+                                    testCandidateNotHuman();
                                     pc(50525, 1, 7);
                                     if(flag(64, false)) {
                                        tstates(5);
@@ -43656,15 +44701,15 @@ public class Emlyn extends MiniZX {
                            }
                         }
 
-                        $C566();
+                        assignRestartRole();
                      }
 
-                     $C576();
+                     handBallToOtherTeam();
                      pc(50572, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
                      } else {
-                        $C58E();
+                        freeBallForRestart();
                      }
 
                      pc(50583, 1, 10);
@@ -43675,7 +44720,7 @@ public class Emlyn extends MiniZX {
                }
             }
 
-            $C614();
+            assignSupportRoles();
             if(unwinding()) {
                var1[1] = var1[0];
                return 2;
@@ -44080,6 +45125,7 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_8(int[] var1, Object[] var2) {
+      // tarea 3 (periodo 12): cartel de abajo
       pc(49758, 1, 13);
       A(mem(PAUSE_STATE, 49758));
       pc(49761, 1, 4);
@@ -44088,7 +45134,7 @@ public class Emlyn extends MiniZX {
       A(alu("and", var209, var208));
       pc(49762, 1, 10);
       if(flag(64, true)) {
-         $C326();
+         testPausedBanner();
          pc(49963, 1, 10);
          if(flag(1, false)) {
             return 2;
@@ -44098,14 +45144,14 @@ public class Emlyn extends MiniZX {
          pc(49986, 1, 7);
          if(flag(64, false)) {
             tstates(5);
-            $C375();
+            drawAuthorCredit();
          } else {
-            $C344();
+            drawPausedBanner();
             pc(50009, 1, 7);
             if(flag(64, false)) {
                tstates(5);
             } else {
-               $C35B();
+               selectExtraTimeText();
             }
 
             pc(50014, 1, 7);
@@ -44113,7 +45159,7 @@ public class Emlyn extends MiniZX {
             pc(50016, 1, 12);
          }
       } else {
-         $C265();
+         findBannerForState();
 
          label100:
          while(true) {
@@ -44123,18 +45169,18 @@ public class Emlyn extends MiniZX {
             alu("cp", var211, var210);
             pc(49774, 1, 10);
             if(flag(64, false)) {
-               $C2BC();
+               testRestartBanner();
                pc(49856, 1, 10);
                if(!flag(1, true)) {
-                  $C2C3();
+                  buildRestartBanner();
                   pc(49879, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
                   } else {
-                     $C2D9();
+                     selectArrowRight();
                   }
 
-                  $C2DC();
+                  storeBannerArrows();
                   pc(49914, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
@@ -44143,28 +45189,28 @@ public class Emlyn extends MiniZX {
                      DE(inc16(DE()));
                   }
 
-                  $C2FD();
+                  testBannerAlreadyDrawn();
                   pc(49921, 1, 7);
                   if(flag(64, true)) {
                      tstates(5);
                   } else {
-                     $C303();
+                     drawRestartBanner();
                   }
 
-                  $C30E();
+                  showOtherSidePlayerName();
                   return 2;
                }
 
-               $C3AA();
+               testGoalBannerDrawn();
                pc(50094, 1, 10);
                if(flag(1, false)) {
                   return 2;
                }
 
-               $C3B1();
+               buildGoalBanner();
 
                while(true) {
-                  $C3C8();
+                  copyScorerNameChar();
                   pc(50123, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
@@ -44173,15 +45219,15 @@ public class Emlyn extends MiniZX {
                      C(B());
                   }
 
-                  $C3CE();
+                  storeScorerNameChar();
                   pc(50133, 1, 7);
                   if(!flag(1, false)) {
-                     $C3D7();
+                     appendScoresText();
                      pc(50163, 1, 10);
                      if(flag(128, false)) {
-                        $C362();
+                        appendOwnGoalText();
                      } else {
-                        $C3F6();
+                        finishGoalBanner();
 
                         while(true) {
                            pc(50175, 1, 6);
@@ -44192,7 +45238,7 @@ public class Emlyn extends MiniZX {
                            pc(50177, 1, 8);
                            B(B() - 1 & 255);
                            if(B() == 0) {
-                              $C403();
+                              creditGoalToPlayer();
                               pc(50187, 1, 10);
                               if(!flag(128, true)) {
                                  pc(50190, 1, 7);
@@ -44200,7 +45246,7 @@ public class Emlyn extends MiniZX {
                                  A(alu("add", var213, 139));
                               }
 
-                              $C410();
+                              incrementPlayerGoals();
                               break;
                            }
 
@@ -44208,7 +45254,7 @@ public class Emlyn extends MiniZX {
                         }
                      }
 
-                     $C367();
+                     drawGoalBanner();
                      break label100;
                   }
 
@@ -44221,7 +45267,7 @@ public class Emlyn extends MiniZX {
             pc(49778, 1, 8);
             B(B() - 1 & 255);
             if(B() == 0) {
-               $C274();
+               showControlledPlayerNames();
                return 2;
             }
 
@@ -44229,7 +45275,7 @@ public class Emlyn extends MiniZX {
          }
       }
 
-      $C36F();
+      drawBannerAndReturn();
       return 2;
    }
 
@@ -44512,7 +45558,7 @@ public class Emlyn extends MiniZX {
          if(flag(64, true)) {
             tstates(5);
          } else {
-            $D18E();
+            endGoalCelebration();
          }
       } else {
          label81: {
@@ -44837,6 +45883,7 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_14(int[] var1, Object[] var2) {
+      // tarea 0 (periodo 12): orden de dibujo por profundidad
       pc(43866, 1, 13);
       A(mem(DRAW_ORDER_READY, 43866));
       pc(43869, 1, 4);
@@ -45656,7 +46703,7 @@ public class Emlyn extends MiniZX {
       if(flag(64, true)) {
          tstates(5);
       } else {
-         $CA11();
+         walkToRestartSpot();
          pc(51732, 1, 7);
          if(!flag(64, false)) {
             pc(51734, 1, 10);
@@ -45666,11 +46713,11 @@ public class Emlyn extends MiniZX {
          tstates(5);
       }
 
-      $CA19();
+      aimThrowIn();
       pc(51752, 1, 17);
       push(51755);
       int var168 = SP();
-      $CAF0();
+      chooseRestartKick();
       if(unwinding()) {
          var1[1] = var168 + 2;
          return 3;
@@ -45686,12 +46733,12 @@ public class Emlyn extends MiniZX {
             A(0);
          }
 
-         $CA41();
+         testFacingRestartDirection();
          pc(51785, 1, 7);
          if(flag(64, true)) {
             tstates(5);
          } else {
-            $CA4B();
+            raiseBallForThrow();
             pc(51795, 1, 7);
             if(!flag(64, false)) {
                pc(51797, 1, 7);
@@ -45707,6 +46754,7 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_27(int[] var1, Object[] var2) {
+      // ENTITY_STATE 8: coloca la pelota (saque de arco)
       pc(52211, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 52211));
       pc(52214, 1, 7);
@@ -45716,7 +46764,7 @@ public class Emlyn extends MiniZX {
       if(flag(64, true)) {
          tstates(5);
       } else {
-         $CBFA();
+         testKeeperBusy();
          pc(52222, 1, 7);
          if(!flag(64, false)) {
             pc(52224, 1, 10);
@@ -45726,32 +46774,32 @@ public class Emlyn extends MiniZX {
          tstates(5);
       }
 
-      $CC03();
+      testPlacementTimer();
       pc(52231, 1, 7);
       if(flag(64, false)) {
          tstates(5);
       } else {
-         $CC09();
+         waitBeforePlacingBall();
          pc(52238, 1, 7);
          if(!flag(1, false)) {
-            $CC10();
+            holdPositionWhileWaiting();
             return 3;
          }
 
          tstates(5);
-         $CC1A();
+         placeBallAtRestartSpot();
          pc(52288, 1, 10);
          if(flag(64, true)) {
             return 4;
          }
       }
 
-      $CC43();
+      startGoalKickRunUp();
       pc(52319, 1, 10);
       if(flag(64, true)) {
          return 5;
       } else {
-         $CC62();
+         startGoalKick();
          return 0;
       }
    }
@@ -46011,10 +47059,10 @@ public class Emlyn extends MiniZX {
       if(flag(64, false)) {
          tstates(5);
       } else {
-         $9447();
+         selectEnergyDrain();
 
          while(true) {
-            $944D();
+            scanHalfLengthTable();
             pc(37969, 1, 7);
             if(!flag(1, false)) {
                break;
@@ -46024,12 +47072,12 @@ public class Emlyn extends MiniZX {
          }
       }
 
-      $9453();
+      storeEnergyDrain();
       pc(37981, 1, 7);
       if(flag(64, true)) {
          tstates(5);
       } else {
-         $945F();
+         resetMatchVariables();
 
          while(true) {
             pc(38034, 1, 7);
@@ -46040,7 +47088,7 @@ public class Emlyn extends MiniZX {
             pc(38036, 1, 8);
             B(B() - 1 & 255);
             if(B() == 0) {
-               $9496();
+               clearScore();
                break;
             }
 
@@ -46048,7 +47096,7 @@ public class Emlyn extends MiniZX {
          }
       }
 
-      $949C();
+      startMatchInterrupts();
       return 0;
    }
 
@@ -46101,6 +47149,7 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_35(int[] var1, Object[] var2) {
+      // tarea 4 (periodo 9): marcador, reloj y teclas de pausa
       pc(56880, 1, 13);
       A(mem(PAUSE_STATE, 56880));
       pc(56883, 1, 4);
@@ -46112,19 +47161,19 @@ public class Emlyn extends MiniZX {
          testBKey();
          pc(56894, 1, 10);
          if(flag(64, true)) {
-            $7D9E();
+            testInPlayForClockSkip();
             return 3;
          }
 
-         $DE41();
+         testFoulOption();
          pc(56901, 1, 7);
          if(flag(64, true)) {
             tstates(5);
-            $DDFA();
+            testBallOwnedForFoul();
             return 4;
          }
 
-         $DE47();
+         testDeadBallForMenuExit();
          pc(56908, 1, 10);
          if(!flag(1, false)) {
             pc(56911, 1, 7);
@@ -46203,22 +47252,22 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_37(int[] var1, Object[] var2) {
-      $94B3();
+      selectNextTask();
       pc(38084, 1, 7);
       if(flag(64, true)) {
          tstates(5);
       } else {
-         $94C6();
+         testTaskPeriodElapsed();
          pc(38096, 1, 7);
          if(flag(1, false)) {
             tstates(5);
             return 2;
          }
 
-         $94D2();
+         stampTaskRun();
       }
 
-      $94D6();
+      loadTaskAddress();
       pc(38110, 1, 4);
       if(HL() != 56880) {
          if(HL() != 44643) {
@@ -46536,25 +47585,26 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_46(int[] var1, Object[] var2) {
+      // ENTITY_STATE 6: va a sacar el corner
       pc(51840, 1, 13);
-      A(mem(37572, 51840));
+      A(mem(TIMER_START, 51840));
       pc(51843, 1, 4);
       int var94 = A();
       int var95 = A();
       A(alu("and", var95, var94));
       pc(51844, 1, 10);
       if(!flag(64, true)) {
-         $CA87();
+         testCornerTakerOwnsBall();
          pc(51860, 1, 10);
          if(flag(64, true)) {
             return 3;
          } else {
-            $CA97();
+            testCornerTakerAtSpot();
             pc(51866, 1, 10);
             if(flag(64, true)) {
                return 4;
             } else {
-               $CA9D();
+               startCornerAim();
                return 0;
             }
          }
@@ -46564,6 +47614,7 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_47(int[] var1, Object[] var2) {
+      // tarea 1 (periodo 3): toma y disputa de la pelota
       pc(44643, 1, 13);
       A(mem(BALL_TOUCH_COOLDOWN, 44643));
       pc(44646, 1, 4);
@@ -46704,7 +47755,7 @@ public class Emlyn extends MiniZX {
       if(flag(64, true)) {
          tstates(5);
       } else {
-         $7DFA();
+         testClockAtHalfEnd();
          pc(32254, 1, 7);
          if(flag(64, false)) {
             tstates(5);
@@ -46834,11 +47885,11 @@ public class Emlyn extends MiniZX {
          tstates(5);
          return 2;
       } else {
-         $CABE();
+         kickCorner();
          pc(51908, 1, 17);
          push(51911);
          int var122 = SP();
-         $CAF0();
+         chooseRestartKick();
          if(unwinding()) {
             var1[1] = var122 + 2;
             return 3;

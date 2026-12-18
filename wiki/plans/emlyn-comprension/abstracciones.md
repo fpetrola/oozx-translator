@@ -1,6 +1,6 @@
 # Abstracciones candidatas de Emlyn
 
-Del piloto de teclado y control (fase 3), de la tanda de pantalla y sonido (fase 4a/4b) y de la de pelota, jugadores y equipos (fase 4c/4d), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
+Del piloto de teclado y control (fase 3), de la tanda de pantalla y sonido (fase 4a/4b) de la de pelota, jugadores y equipos (fase 4c/4d) y de la de estado del partido y menús (fase 4e/4f), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
 
 Certeza: sin marca = lo muestra el código o el perfil de r4; **I** = incierto (en la fuente dice `INCIERTO` y qué falta); **pista** = viene del informe de octubre (`investigacion/reports/emlyn-hughes-ingenieria-inversa.md`) y este piloto no lo verificó.
 
@@ -172,7 +172,7 @@ Primitivas que usan el plantel, la toma de la pelota y la IA, sobre dos posicion
 
 ## Partido
 
-`matchInterruptHandler` $963E y `finishMatchInterrupt` $9A2C: la ISR del partido (8.937 corridas en 4.467 cuadros). Guarda registros y SP ($9251), cuenta ticks ($9280) si no hay pausa, alterna dos fases ($9281), y al final de cada cuadro lee pausa, controles y la tecla T. Zonas: `PAUSE_STATE`, `QUIT_REQUESTED`; el reloj ($92A3/$92A4), la duración ($9282) y el estado del partido ($92A0) aparecen en el camino pero no se nombraron (**pista**).
+`matchInterruptHandler` $963E y `finishMatchInterrupt` $9A2C: la ISR del partido (8.937 corridas en 4.467 cuadros). Guarda registros y SP ($9251), cuenta ticks ($9280) si no hay pausa, alterna dos fases ($9281), y al final de cada cuadro lee pausa, controles y la tecla T. Zonas: `PAUSE_STATE`, `QUIT_REQUESTED`; el estado del partido está en la sección de la fase 4e, más abajo.
 
 ## Sonido (fase 4b)
 
@@ -253,6 +253,120 @@ Constantes: `SCORE` $9253, `SCORE_SHOWN` $9255, `SCORE_TEXT` $C201, `CLOCK_MINUT
 
 El menú tiene su propio sistema de texto de 42 columnas (fuente de 6 píxeles): `printMenuChar` $5D24, `printMenuText` $5CF6, `drawMenuGlyph` $5DAD, `paintGlyphAttribute` $5CDD, `writeGlyphRow` $5DA3, `shiftGlyphBufferRight` $5D8D (y ×2, ×4), `xorMenuCursor` $5E60, `moveMenuCursor` $5E2F (**I**), `paintMenuAttributeRun` $5F4E, `clearMenuScreen` $5CC0, `setMenuAttribute` $5CD2, más las rutinas de la ROM `romClearLines` $0E44 y `romPixelAddress` $22B0. Constantes: `MENU_PRINT_POS` $5C1E, `MENU_ATTR` $5C20, `MENU_CURSOR_POS` $5C76, `MENU_FONT` $70C4, `MENU_CURSOR_IMAGE` $7494, `GLYPH_BUFFER` $DB56.
 
+## Estado del partido (fase 4e): Planificador, Partido, Árbitro, Reanudación, Cartel
+
+El partido es una subrutina del menú (`callMatchFromMenu` $93C3 por los vectores `newMatchVector` $7FF7 y `resumeMatchVector` $7FFA) y vuelve por `leaveMatch` con E = cómo terminó (0xFF se apretó T, 0 terminó, 1 pausa más B con la pelota parada) y BC = goles. Las cinco abstracciones de abajo salen de leer el Z80 desensamblado y de la línea de tiempo de `MATCH_STATE` en r4.
+
+### Planificador
+
+`matchMainLoop` $93CB es el método gigante: las 8 tareas terminan con `JP $94AA`, así que el decompilador las dejó todas dentro de un cuerpo (y sus piezas `$93CB_n`). Cada entrada de tarea tiene un comentario dentro del cuerpo.
+
+| Tarea | Dirección | Período (ticks) | Qué hace |
+|---|---|---|---|
+| 0 | $AB5A | 12 | orden de dibujo por profundidad |
+| 1 | $AE63 | 3 | toma y disputa de la pelota |
+| 2 | $B0E8 | 3 | a quién se manda a la pelota (IA) |
+| 3 | $C25E | 12 | cartel de abajo |
+| 4 | $DE30 | 9 | marcador, reloj y teclas de pausa |
+| 5 | $ABBC | 3 | plantel: entrada y reciclado de entidades |
+| 6 | $B3C4 | 0 (siempre) | jugador en turno: árbitro de la pelota afuera, roles y estado de cada jugador |
+| 7 | $BF2B | 6 | choques; al final, el paso del árbitro |
+
+Métodos: `testQuitRequested` $94AD, `selectNextTask` $94B3, `testTaskPeriodElapsed` $94C6, `stampTaskRun` $94D2, `loadTaskAddress` $94D6. Constantes: `CURRENT_TASK` $9295, `TASK_TIMING` $94DF, `TASK_ADDRESSES` $94EF. Con `PAUSE_STATE` distinto de 0 no se miran los períodos.
+
+### Partido: la máquina de `MATCH_STATE`
+
+`refereeStep` $B710 despacha por estado (tablas $B74C / $B752). Valores y transiciones, con el cuadro de r4 donde se vio cada una:
+
+| Valor | Qué es | Quién lo pone | Sale a |
+|---|---|---|---|
+| 0 | antes del saque del medio; los equipos entran | `resetMatchVariables`, `resetStateForNewHalf` (19675) | 0xC0 por `startPlay` |
+| 0xC0 | en juego | `startPlay` $B837 (8792, 12677, 15278, 17513, 35650, 45153), `resumePlay` $CA60 | 1, 3, 4, 0xC5, 0xC6, 0xC8, 0xCA, 0xCB, 0xCC |
+| 1 | fin del tiempo: salen y se cambia de lado | `endHalf` $B996 (19625, reloj en 2:00) | 0 por `swapSides` → `resetStateForNewHalf`, o fin del partido (`endMatch`, **I**) |
+| 4 | gol con el goleador en pantalla: festeja | `startGoalCelebration` $BA17 (14289, 16474) | 3 por `endGoalCelebration` $D18E |
+| 3 | gol: espera de 125 ticks | `startGoalPause` $BA10 (11777, 55103) | 2 por `returnToCentreAfterGoal` $BA33 |
+| 2 | vuelta al medio (igual que 0, con el reloj andando) | `returnToCentreAfterGoal` (12062, 14801, 17029) | 0xC0 |
+| 0xC5 | lateral | `storeRestartState` $C532 (50397) | 0xC0 (51084) |
+| 0xC6 → 0xC7 | córner; 0xC7 = el que saca ya apunta | $C532 (52440), `startCornerAim` $CA9D (54338) | 0xC0 (54571) |
+| 0xC8 → 0xC9 | saque de arco; 0xC9 = el arquero ya corre a patear | `placeGoalKick` $C4E1, `startGoalKick` $CC62 (**I**: no corrió) | 0xC0 |
+| 0xCA | el arquero tiene la pelota | $BC3A (18614, 36542) | 0xC0 (18954, 36919) |
+| 0xCB | tiro libre | `awardFreeKick` $C5E5 (**I**: no corrió) | 0xC0 |
+| 0xCC | penal | `awardPenalty` $C5CA (**I**: no corrió) | 0xC0 |
+
+Bit 7 = se puede disputar la pelota; bit 6 = la cámara sigue a la pelota; el nibble bajo es el `ENTITY_STATE` que recibe quien ejecuta la reanudación. El informe de octubre daba 0xC9 como tiro libre y 0xCB/0xCC como "penal, gol": no es así.
+
+- **Saque del medio** (`testTeamsReadyForKickoff` $B7D6 … `aimKickoffPass` $B898): espera a que las 7 entidades estén quietas, dentro de la cancha y sin joystick y a que la cámara llegue; 50 ticks después (silbato a los 23) pone 0xC0, reparte el control humano según `OPTION_GAME_MODE` (`assignKickoffControl`) y le da la pelota al número 7 del equipo de `KICKOFF_SIDE`. Space saltea la entrada de los equipos (`skipTeamsEntry` $B75E, 53 corridas).
+- **Fin del tiempo** (`endHalf`, `waitTeamsLeftPitch`, `swapSides` $B8ED): cuando los 22 salieron (o con Space) se intercambian los dos bytes de `SCORE` y se invierte `FIRST_TEAM_SIDE`. Al terminar el segundo tiempo: alargue de (duración + 2) / 3 si hay empate y la opción lo pide (`computeExtraTimeLength`, **I**), o `returnFinalScore` $B934 (**I**: en r4 los tres partidos se abandonaron con T).
+- **Gol** (`scoreGoal` $B9D2): la pelota salió entre los palos (Y 94 a 128) con altura menor que 30. Suma a `SCORE`, silbato, y busca al goleador (`LAST_KICKER_IDENTITY`) en pantalla. Saca del medio el equipo que lo recibió.
+- **Reloj**: corre con `MATCH_STATE` 2 o más y se detiene solo al llegar a `HALF_MINUTES`:00. Pausa más V lo adelanta al final del tiempo (`skipClockToEndOfHalf` $7DAD, **I**: no corrió).
+- **Pausa más B**: con la pelota parada sale al menú con E = 1 (`testDeadBallForMenuExit` $DE47, **I**); con la opción $7FEA, que el menú no escribe, marca una falta contra el que lleva la pelota (`markFoulAtBall` $DE01, **I**): es el único camino que se encontró hacia el tiro libre y el penal.
+
+Constantes: `MENU_RETURN_ADDRESS` $9249, `MENU_SAVED_SP` $924B, `KICKOFF_SIDE` $92A6, `TIMER_START` $92C4, `EXTRA_TIME` $92C5, `ROSTER_FROZEN` $92C6, `LAST_KICKER_IDENTITY` $92AD (**I**), `PLAYER_GOALS` $7F9E, `ENERGY_DRAIN_TABLE` $9510.
+
+### Árbitro: la pelota afuera
+
+`decideRestart` $C48B (dentro de la tarea del jugador en turno, 1 de cada 8 ticks o apenas sale la pelota):
+
+| Por dónde salió | Último toque | Reanudación |
+|---|---|---|
+| Y menor que 65 o desde 166 | cualquiera | lateral 0xC5 para el otro equipo (`storeRestartState`) |
+| fondo, fuera de los palos o alta | el que defiende ese arco | córner 0xC6 (`awardCorner` $C501, 1 corrida) |
+| fondo | el que ataca | saque de arco 0xC8 (`awardGoalKick` $C4CA, **I**) |
+| entre los palos y baja | — | gol (lo cobra `refereeStep`) |
+| `BALL_OUT` = 0x81 | — | falta: penal 0xCC dentro del área del infractor, si no tiro libre 0xCB (`awardFoul` $C59A, **I**) |
+
+`findRestartTaker` $C546 elige a la primera entidad del equipo que saca que no sea el arquero ni la maneje un humano; `handBallToOtherTeam` $C576 invierte `LAST_TOUCH_IDENTITY`, toca el silbato y suelta la pelota. **No hay fuera de juego**: lo que el informe de octubre leyó así ($AC03–$AC96) es `countTeamsOnScreen` / `chooseTeamToReinforce`, que decide de qué equipo es la próxima entidad que entra a pantalla. **El arquero es el número 0** de cada equipo (`findKeeperEntity` $C4D3) y el que saca del medio es el 7.
+
+Geometría del área: `testInsidePenaltyArea` $D67E, `testInsideSixYardBox` $D67A (**I**), `testBeyondSlantedLine` $CC8E (la línea de fondo es inclinada: la X depende de la Y). Constantes: `OUT_RECHECK_COUNTDOWN` $92DA, `TEAM_COUNTS` $92D6.
+
+### Reanudación: quién saca y cómo
+
+Las rutinas por `ENTITY_STATE` (tabla $C778) que ejecutan la reanudación: 5 lateral (`aimThrowIn` $CA19: gira hacia adentro y levanta la pelota), 6 y 7 córner (`startCornerAim`, `kickCorner` $CABE, de globo), 8 colocar la pelota tras 100 ticks (`placeBallAtRestartSpot` $CC1A, **I**), 9 saque de arco, 11 tiro libre. El que saca suelta la pelota cuando `RESTART_KICK_READY` $92D0 pasa a 1: un humano de su equipo aprieta el disparo solo (`testHumanFiresRestart` $D6B8) o pasa una espera al azar de 75 a 229 ticks (`testRandomDelayElapsed` $D3AE). `resumePlay` $CA60 vuelve a 0xC0 (4 veces en r4). Constantes: `CORNER_AIM_DIRECTION` $929D, `BALL_PLACED` $92D1 (**I**), `COMPUTER_KICK_POWER` $92CF.
+
+### Cartel
+
+La línea de abajo de la pantalla (tarea $C25E): el nombre del jugador que maneja cada humano (`showControlledPlayerName` $C283), el mensaje de la reanudación con una flecha hacia el lado que saca (`buildRestartBanner` $C2C3; textos THROW-IN, CORNER, FREE-KICK, PENALTY, GOAL-KICK en `BANNER_MESSAGES` $C212), "NOMBRE SCORES!" o "AN OWN GOAL" (`buildGoalBanner` $C3B1, que además suma el gol en `PLAYER_GOALS`: `creditGoalToPlayer` $C403), "GAME PAUSED" / "EXTRA TIME", y con pausa más Space el crédito del autor (`drawAuthorCredit` $C375). Constantes: `BANNER_STATE` $92D4, `BANNER_TEXT` $FF01, `BANNER_STATES` $C211, `SHOWN_PLAYER_IDENTITIES` $9258.
+
+## Menú (fase 4f): Menu, Opciones, Equipos, Competencia
+
+El menú es un programa aparte (IM 1, teclado de la ROM) manejado por datos. Lo que se entendió, de más a menos seguro:
+
+### Menu: páginas y cursor
+
+Un cursor que se mueve con los mismos controles del partido (`pollMenuCursor` $5F89, `testFireJustPressed` $5F79) sobre una barra de 4 pestañas (`runCurrentScreen` $5FEE) y, debajo, la página elegida (`enterMenuPage` $6031, `drawMenuPage` $608A, `menuPageLoop` $603C). Cada página es un descriptor (`MENU_PAGE_DESCRIPTORS` $5C96: cantidad de renglones, columnas y rótulos empaquetados) y una tabla de rutinas por renglón (`MENU_PAGE_HANDLERS` $5C9E). Los rótulos se leyeron desempaquetando los descriptores:
+
+| Página | Renglones → rutina |
+|---|---|
+| 0 OPTIONS | DURATION, 1 OR 2 VS C, EXTRA TIME, VIEW C VS C, HOME & AWAY, PRACTISE, SKILL LEVEL, EQUAL SKILL, BACKHEELS, KICK DIRECTIONS, AUTO GOALIE, AUTO RESELECT, PTS FOR WIN, SUBSTITUTES → `changeOption` $62A3 |
+| 1 COLOURS | PITCH COLOUR $62D7, PLAYER COLOUR $62DC |
+| 2 GAME | PLAY MATCH `playMatch` $6DDA · ARRANGE FRIENDLY `arrangeFriendly` $70EC · PICK TEAM $6844 · POSTPONE MATCH $711A · START CUP / LEAGUE / SEASON $6B33 · EDIT TEAM `editTeam` $683D · TEAM $62E1 · LOAD TEAM / SAVE TEAM / LOAD ALL / SAVE ALL $6A89 |
+| 3 DISPLAYS | SHOW TEAMS $6485 · SHOW PLAYERS $6407 (`showPlayersScreen`) · TEAM · SHOW FIXTURES $65A0 · SHOW RESULTS $65B3 · SHOW TABLE $652E · BY TEAM / BY WEEK $6134 · WEEK $629C |
+
+Las rutinas con solo dirección no están en la fuente (la traducción no las alcanzó) o no corrieron. Trucos de llamada que se repiten: parámetros en línea después del `CALL` (`inlineTableByte` $5D78, `printInlineText` $7218), `CALL $162C` = `JP (HL)` de la ROM y `CALL $03F4` = `JP (IX)` de la ROM (`drawListColumn` $645D, `forEachLineupPlayer` $6D62; el informe de octubre lo tomó por un tono). `setCurrentScreen` $63FE deja a su llamador como pantalla actual (`CURRENT_SCREEN` $5C2C).
+
+### MenuTexto: texto empaquetado
+
+Nombres y rótulos están guardados de a 3 letras en 2 bytes, con un alfabeto de 32 símbolos (espacio, apóstrofe, A–Z, 1, 2, &, y "!" como fin): `unpackText` $634E, `packTextFromBuffer` $638F, `alphabetChar` $631C, `charToAlphabetCode` $637C, `printPackedText` $63BC, `printPackedLabel` $63E2 (pone mayúscula inicial). `TEXT_BUFFER` $DB88.
+
+### Opciones
+
+`OPTION_VALUES` $7D4A guarda lo que se elige en OPTIONS y COLOURS; `prepareMatch` $6E5C copia 11 bytes a $7FDF–$7FE9 y los ajusta. Con nombre: `OPTION_GAME_MODE` $7FDE (0 un humano contra la computadora, 1 dos enfrentados, 2 dos en el mismo equipo, 3 demostración; **I** para 2 y 3), `OPTION_HALF_LENGTH` $7FE1, `OPTION_SKILL_LEVEL` $7FE4, `OPTION_PITCH_PAPER` / `OPTION_PITCH_INK` $7FE5 / $7FE6, `OPTION_EXTRA_TIME` $7FE7, `OPTION_INDIVIDUAL_SKILLS` $7FE9 (0 con EQUAL SKILL o en un amistoso: todos iguales y sin cansancio). Sin nombre: $7FE0 (KICK DIRECTIONS, 0 / 0x40 / 0x80), $7FE8 (BACKHEELS), $7FDF, $7FE2, $7FE3 (**I**). Métodos: `changeOption`, `adjustValueWithControls` $6115, `adjustValueWhileHeld` $62E7, `loadOptionDescriptor` $6246, `drawMenuItemValue` $616E, `durationIndexToDoubleMinutes` $6215.
+
+### Equipos
+
+| Zona | Formato |
+|---|---|
+| `TEAM_LIST` $7602 | 8 equipos × 16 bytes: nombre de 12 letras en 8 bytes + 8 bytes de la tabla de la liga (puntos, diferencia + 0x80, goles a favor, en contra, jugados × 16 + perdidos, empatados × 16 + ganados; **I**: no hubo liga en r4) |
+| `PLAYED_BY_NAMES` $7682 | 8 × 8 bytes: quién maneja cada equipo; "COMPUTER" = la computadora |
+| `SQUADS` $76CA | 8 × 0xD0 bytes: 16 nombres de 8 bytes y 5 columnas de 16 bytes: habilidades (`SQUAD_SKILLS`, 2 bits SPD, DEF, ATT), FIT, MAT, GLS (`SQUAD_FITNESS` y siguientes) y número en la formación (`SQUAD_LINEUP`: 1 a 11 juegan) |
+| `PLAYER_RECORDS` $7E80 | lo que el partido usa: 11 por equipo × 13 bytes, armado por `copyLineupToMatch` $6D1C en el orden de la formación |
+
+Corrige la fase 4d, que daba registros de 15 bytes para `TEAM_LIST`. EDIT TEAM: `showEditTeamScreen` $67B6, `editTeamLoop` $6859 (**I** en las ramas de habilidad y formación), `inputName` $693C (1 corrida), con copia para deshacer en `TEAM_LIST_BACKUP` $D962.
+
+### Competencia
+
+`playMatch` $6DDA → `prepareMatch` → `showLineupsScreen` $6F24 → `swapControlsScreen` $7174 → el partido → `handleMatchResult` $6E11. Un partido es un byte con los dos equipos (un nibble cada uno): `FRIENDLY_FIXTURE` $5C33 o el que apunta `CURRENT_FIXTURE` $7523 en la lista de la competencia, seguido de los dos goles. En r4 solo hubo amistosos abandonados, así que todo lo que pasa después de un partido terminado se leyó del código y quedó **I**: `storeResultInFixture` $6FB1, `updateLeagueTable` $7021, `addGoalsToSquads` $7006, `countMatchPlayed` $6FE5, `recoverSquadsFitness` $709C (FIT = FIT / 2 + 50). Cuando juegan dos equipos de la computadora y no se pidió verlo, el resultado sale de una simulación con azar ($6F69, sin método en la fuente).
+
 ## IA: cómo juega la computadora
 
 Lo que el piloto confirmó:
@@ -283,3 +397,14 @@ Pistas de la fase 4c/4d para la IA:
 14. **El que acaba de patear no puede volver a tomarla** mientras el bit 7 de $92CD esté puesto y `LAST_TOUCH_IDENTITY` sea él.
 15. **Usos del azar (registro R) vistos acá**: lado de la media vuelta ($A01F), número de jugador que entra a la zona ($AD21), disputa ($B0C5, $AF15), dirección de rebote ($BBA8).
 16. **Estados de jugador vistos desde la física**: menos de 5 = juego normal (no puede salir de la cancha y su entidad se puede reciclar); 9 = suelta larga; 10 = arquero con la pelota (la pelota no rueda, altura en las manos); 12 = el que patea con `MATCH_STATE` 0xCC.
+
+De la tanda de estado del partido y menús (fase 4e/4f):
+
+17. **El bit 6 de `ENTITY_CONTROL` parece ser "jugador activo de la computadora"** (**I**): la tabla $B8BB de `assignKickoffControl` da 0xC1 al número 9 del equipo rival en el modo de un humano, 0x40 en el de dos humanos juntos y 0xC0 / 0xC1 a los dos números 9 en la demostración. `loadTurnEntity` $C67A separa "humano justo" (`AND 0xC0; CP 0x80`) del resto.
+18. **La raíz de las decisiones por jugador es la tarea 6** ($B3C4, sin período): `ROUND_ROBIN_ENTITY` $92A7 recorre las entidades de 6 a 0 y salta por la tabla $C778 según `ENTITY_STATE` (13 rutinas: $D6E3, $CCC1, $C841, $C9C5, $C9C0, $C9F9, $CA80, $CAA6, $CBF3, $CC6C, $D244, $CB58, $D2EB). `ROUND_ROBIN_LAPS` $92D2 es su reloj: la tabla $FB1E da un período en vueltas por rol ($C744–$C75A).
+19. **Los roles alrededor de la pelota los reparte `assignSupportRoles` $C614** después de cada pasada del árbitro: estados 2, 3 y 4 para los más cercanos de cada equipo, con $929B = el elegido. El código modifica tres operandos propios ($C65F, $C667, $C66F).
+20. **El nivel entra por la tabla $FAFD** (3 bytes por nivel, `OPTION_SKILL_LEVEL`; el modo demostración usa el 10): $C71D copia dos de ellos a operandos de la IA ($D16D en la prueba de azar del remate, $D0C3) y el tercero a $FB2A.
+21. **El pase de las reanudaciones usa la misma decisión que el juego**: `chooseRestartKick` $CAF0 → $CB05 / $CB08 dejan `COMPUTER_KICK_DIRECTION` y `COMPUTER_KICK_POWER` (potencia por distancia con la tabla $CB50).
+22. **Azar con espera**: `testRandomDelayElapsed` $D3AE (75 a 229 ticks) decide cuándo saca la computadora.
+23. **El arquero** ($BBBC, sin nombre) corre desde `testKeeperWhileInPlay` $C422 solo con `MATCH_STATE` 0xC0 y sin enfriamiento de toque; es quien pone 0xCA.
+24. **`chooseTeamToReinforce` $AC47** (**I**) decide de qué equipo es la entidad que entra cerca de un arco: es lo más parecido a "marcar" que hay en el plantel.
