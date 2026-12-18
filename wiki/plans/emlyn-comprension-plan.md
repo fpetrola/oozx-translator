@@ -307,13 +307,49 @@ que no pasa V-tanda no se commitea: se deshace la edición que la rompió, no se
 - **Objetivo:** repetir el procedimiento del piloto, un subsistema por tanda, cada una con V-tanda y commit.
 - **Orden propuesto** (de evidencia más dura a más blanda; se ajusta en la parada 1):
   4a pantalla y dibujo de sprites · 4b sonido · 4c pelota · 4d jugadores y equipos · 4e estado del partido
-  (marcador, reloj, tiempos) · 4f menús y opciones · 4g el resto (interrupción, arranque, utilidades).
+  (marcador, reloj, tiempos) · 4f menús y opciones · 4g el resto (interrupción, arranque, utilidades) ·
+  4h la inteligencia del equipo de la computadora (sección propia abajo; va última a propósito).
 - **Rutinas compartidas:** se nombran una vez, en la primera tanda que las prueba; una tanda posterior puede
   corregir un nombre anterior si trae mejor evidencia, y lo dice en su reporte.
 - **Cada tanda actualiza el documento de abstracciones** con lo que encontró.
 - **Control de gasto:** después de 4b se compara el gasto real con la proyección del piloto; si se desvía más de
   lo acordado en la parada 1, se para.
 - **Riesgos:** el final de la lista tendrá poca evidencia y muchos números: es el resultado honesto, no un fallo.
+
+#### 4h — La inteligencia del equipo de la computadora
+
+Fernando espera que sea la parte más difícil de entender: cómo juega el equipo que maneja la computadora
+(decisiones, persecución de la pelota, pases y tiros). Es el riesgo principal del plan (R0).
+
+- **Por qué va última:** necesita que ya tengan nombre la entrada del jugador (piloto), la pelota (4c), los
+  jugadores y equipos (4d) y el estado del partido (4e). Con eso nombrado, lo que queda sin explicar entre "estado
+  del partido" y "movimiento de un jugador" es la IA.
+- **Por qué es difícil:** no tiene una señal dura como un puerto o la pantalla; es lógica de comparaciones sobre
+  posiciones, con tablas y probablemente azar; y lo que se ve en la grabación es una sola partida.
+- **Evidencia extra, antes de que el agente lea:**
+  1. **Quién mueve a los jugadores de la computadora.** Con las celdas de posición de 4d: escritores de los
+     registros del equipo rival contra escritores del equipo del usuario. Las rutinas que escriben solo al rival, o
+     que llegan al mismo código de movimiento sin pasar por la lectura de teclado, son la raíz. Se sigue el grafo
+     de llamadas hacia arriba desde ahí.
+  2. **El punto de bifurcación humano/computadora:** la rutina de movimiento recibe una "orden" (dirección,
+     disparo) que para el usuario sale del teclado (piloto). Encontrar quién produce esa misma orden para los
+     otros jugadores.
+  3. **Comparar cuadros.** Elegir en la grabación tramos donde el equipo de la computadora actúa de formas
+     distintas (persigue la pelota, tiene la pelota, pasa, tira al arco, saca, la pelota está lejos) y tramos
+     donde no actúa (menú, pelota parada). Del perfil por tramos: qué métodos corren en unos y no en otros, y qué
+     ramas. Con capturas de pantalla de esos cuadros si la fase 0 encontró cómo sacarlas.
+  4. **Valores de decisión:** para las celdas que esas rutinas leen antes de decidir, la serie de valores por
+     cuadro en esos tramos (posición de la pelota, del jugador, quién la tiene), con `memoryAt`/`watchWrite`.
+  5. **Azar:** ubicar el generador de números al azar (lectura de `R`, de `FRAMES` en 23672, o una semilla propia)
+     y quién lo consulta.
+- **Qué se escribe:** además de nombres y comentarios, una descripción en prosa de las reglas de decisión en el
+  documento de abstracciones (qué mira, qué compara, qué elige), cada regla con su certeza. Las ramas que la
+  grabación no ejecutó se describen solo por lectura de la fuente y quedan `INCIERTO`.
+- **Revisión más fuerte:** en la sesión principal se revisan todas las reglas confirmadas, no una muestra.
+- **Tope propio de gasto**, acordado en la parada 1; si se alcanza sin una raíz clara, se para y se le muestra a
+  Fernando lo que hay.
+- **Resultado honesto posible:** rutinas ubicadas y nombradas ("decide la orden del jugador de la computadora")
+  con reglas internas solo en parte entendidas.
 
 ### Fase 5 — Abstracciones candidatas y cierre (→ parada 2)
 
@@ -344,6 +380,7 @@ que no pasa V-tanda no se commitea: se deshace la edición que la rompió, no se
 
 | # | Riesgo | Qué se hace |
 |---|---|---|
+| R0 | **Principal:** la IA del equipo de la computadora no se llega a entender (sin señal dura, una sola partida grabada, ramas sin ejecutar) | Subsistema propio y último (4h), evidencia extra por comparación de cuadros y por escritores de los jugadores rivales, revisión completa, tope propio, y se declara lo que quede a medias |
 | R1 | Una edición cambia la lógica sin querer (un literal mal reemplazado, una línea borrada) | Comparación de bytecode en cada grupo de ediciones; lockstep en cada tanda; la fase 1 prueba que la comparación falla cuando debe |
 | R2 | Nombres verosímiles sin prueba | Evidencia citada en el comentario, marca `INCIERTO`, revisión por muestra, medida de nombres bajados |
 | R3 | El costo de Fable no escala | Se mide en el piloto; tope acordado en la parada 1; control después de 4b |
@@ -371,5 +408,5 @@ que no pasa V-tanda no se commitea: se deshace la edición que la rompió, no se
 
 | Parada | Después de | Qué decide Fernando |
 |---|---|---|
-| 1 | Fase 3 (piloto) | Escalar o no, orden de subsistemas, tope de gasto, formato de comentarios y etiquetas |
+| 1 | Fase 3 (piloto) | Escalar o no, orden de subsistemas, tope de gasto (general y el propio de 4h), formato de comentarios y etiquetas |
 | 2 | Fases 4 y 5 | Qué sigue (traslado con `lift`, otro juego, cierre) |

@@ -1,11 +1,10 @@
 # Estado: plan de comprensión de Emlyn
 
-- **Current Phase**: Plan reescrito, sin empezar
+- **Current Phase**: Plan aprobado para el piloto, sin empezar
 - **Plan Phases**: 0 de 6
 - **Last Action**: plan reescrito (2026-12-18, segunda versión) en `emlyn-comprension-plan.md`: sale el archivo de
   símbolos, entra la edición directa de una copia anotada por agentes Fable y el documento de abstracciones
-- **Next Action**: Fernando revisa el plan y responde las decisiones A–H; después, fases 0 a 3 seguidas hasta la
-  parada 1 (piloto)
+- **Next Action**: fases 0 a 3 seguidas hasta la parada 1 (piloto de teclado, aprobado por Fernando)
 - Línea de base declarada: la fuente del catálogo llega por lockstep al cuadro 71451 con 0 emuladas (la fase 0 la vuelve a medir).
 
 ## Tabla de estado
@@ -16,7 +15,7 @@
 | 1 | La copia anotable en su lugar y la verificación de tanda (javac, comparación de bytecode, lockstep) | ⏳ Pendiente |
 | 2 | Perfil de la grabación: la evidencia por método y por dirección | ⏳ Pendiente |
 | 3 | Piloto: teclado y un paso hacia lo que lo consume, con medición de cobertura y costo (→ parada 1) | ⏳ Pendiente |
-| 4 | Escalar por subsistema, 4a a 4g | ⏳ Pendiente |
+| 4 | Escalar por subsistema, 4a a 4g, y al final 4h: la IA del equipo de la computadora (riesgo principal, evidencia extra) | ⏳ Pendiente |
 | 5 | Documento de abstracciones candidatas consolidado y conteo final (→ parada 2) | ⏳ Pendiente |
 
 ## Decisiones tomadas
@@ -29,6 +28,8 @@
   transformación a objetos: se documentan las abstracciones candidatas para hacerla después con `lift`.
 - 2026-12-18 (plan): la anotación va en un archivo aparte del catálogo, para que una regeneración no la pise; un
   solo agente edita a la vez; además del lockstep, cada tanda compara el bytecode contra la línea de base.
+- 2026-12-18 (Fernando): aprobado avanzar con el piloto de teclado. La parte más difícil esperada es la IA del
+  equipo de la computadora: subsistema propio, tarde en la escala (4h), con evidencia extra; riesgo principal (R0).
 
 ## Decisiones abiertas (al revisar el plan)
 
