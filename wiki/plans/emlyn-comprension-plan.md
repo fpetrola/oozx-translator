@@ -167,7 +167,11 @@ Un nombre entra con un hecho que se pueda señalar. Fuentes, de más dura a más
    atributos, si leyó teclado, si movió el parlante, qué direcciones leyó y escribió por puntero.
 3. **Experimentos puntuales** con lo que ya hay: `watchWrite` (quién escribe una celda), `memoryAt`, `Listing`
    (el Z80 de una rutina dudosa), `Facts`.
-4. **`deducido.json`:** pista. Sirve para saber dónde mirar; no alcanza sola para marcar algo como confirmado.
+4. **Estudio previo desde el Z80** (pistas a confirmar con la grabación r4):
+   `investigacion/reports/emlyn-hughes-ingenieria-inversa.md` (2026-10-05, captura r3; mapa de memoria, control,
+   pelota, IA en §8, tabla de variables del partido en §13), y en `zx-lift` el `emlyn.skool`/`emlyn.ctl`
+   (140 rutinas con función), `doc/emlyn-modelo.json` y `doc/resultados/juegos/emlyn-hallazgos.md`.
+5. **`deducido.json`:** pista. Sirve para saber dónde mirar; no alcanza sola para marcar algo como confirmado.
 5. **Conocimiento del juego** ("hay dos equipos, una pelota, un marcador"): hipótesis para buscar. El nombre
    entra cuando la fuente o el perfil lo muestran (una celda que sube de a uno cuando hay gol en la grabación).
 
