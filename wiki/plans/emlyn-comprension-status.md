@@ -1,22 +1,27 @@
 # Estado: plan de comprensión de Emlyn
 
-- **Current Phase**: Plan aprobado para el piloto, sin empezar
-- **Plan Phases**: 0 de 6
-- **Last Action**: plan reescrito (2026-12-18, segunda versión) en `emlyn-comprension-plan.md`: sale el archivo de
-  símbolos, entra la edición directa de una copia anotada por agentes Fable y el documento de abstracciones
-- **Next Action**: fases 0 a 3 seguidas hasta la parada 1 (piloto de teclado, aprobado por Fernando)
-- Línea de base declarada: la fuente del catálogo llega por lockstep al cuadro 71451 con 0 emuladas (la fase 0 la vuelve a medir).
+- **Current Phase**: Fases 0 a 5 hechas; parada 2 (Fernando lee la fuente anotada y el documento de abstracciones)
+- **Plan Phases**: 6 de 6
+- **Last Action**: fase 4g (los 167 tramos que faltaban y `$0`) y fase 5 (documento de abstracciones consolidado, tablas generadas y cierre), 2026-12-18, sin commit
+- **Next Action**: Fernando decide qué sigue (traslado con `lift`, otro juego, cierre)
+- V-tanda final: `PASS | bytecode methods 1418 renamed 1353 constants 239 differing 0 | lockstep trace frame 71451 emulated 0`.
 
 ## Tabla de estado
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| 0 | Línea de base y reconocimiento, sin cambios en el repo (cerco sobre la copia, `deducido.json` contra la fuente, inventario estático) | ⏳ Pendiente |
-| 1 | La copia anotable en su lugar y la verificación de tanda (javac, comparación de bytecode, lockstep) | ⏳ Pendiente |
-| 2 | Perfil de la grabación: la evidencia por método y por dirección | ⏳ Pendiente |
-| 3 | Piloto: teclado y un paso hacia lo que lo consume, con medición de cobertura y costo (→ parada 1) | ⏳ Pendiente |
-| 4 | Escalar por subsistema, 4a a 4g, y al final 4h: la IA del equipo de la computadora (riesgo principal, evidencia extra) | ⏳ Pendiente |
-| 5 | Documento de abstracciones candidatas consolidado y conteo final (→ parada 2) | ⏳ Pendiente |
+| 0 | Línea de base y reconocimiento | ✅ Hecha (`emlyn-comprension/fase0.md`): la copia va en `translator/src/annotated/java` (decisión D2) |
+| 1 | La copia anotable y la verificación de tanda | ✅ Hecha (commit 9532ffb; `emlyn-vtanda.sh`) |
+| 2 | Perfil de la grabación | ✅ Hecha (`fase2.md`): 1.191 de 1.353 métodos corrieron en r4 |
+| 3 | Piloto: teclado y control | ✅ Hecho (commit 1255961): 41 métodos |
+| 4a/4b | Pantalla y sonido | ✅ Hecha (f0422ff, `fase4-pantalla-sonido.md`): 105 |
+| 4c/4d | Pelota, jugadores y plantel | ✅ Hecha (44e029e, `fase4-pelota-jugadores.md`): 216 |
+| 4e/4f | Estado del partido y menús | ✅ Hecha (601fd8f, `fase4-partido-menus.md`): 379 |
+| 4h | IA del equipo de la computadora | ✅ Hecha (bcc2fb9, `fase4-ia.md`): 444, reglas con certeza |
+| 4g | El resto | ✅ Hecha, sin commit (`cierre.md`): 168; quedan 0 métodos públicos con número |
+| 5 | Abstracciones consolidadas y conteo final | ✅ Hecha, sin commit: `abstracciones.md`, `abstracciones-tablas.md`, `cierre.md` |
+
+Resultado: 1.353 métodos públicos con nombre (1.158 confirmados, 195 inciertos), 239 constantes, todo etiquetado con `@abstraccion`.
 
 ## Decisiones tomadas
 
