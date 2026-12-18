@@ -1,6 +1,6 @@
 # Abstracciones candidatas de Emlyn
 
-Del piloto de teclado y control (fase 3) y de la tanda de pantalla y sonido (fase 4a/4b), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
+Del piloto de teclado y control (fase 3), de la tanda de pantalla y sonido (fase 4a/4b) y de la de pelota, jugadores y equipos (fase 4c/4d), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
 
 Certeza: sin marca = lo muestra el código o el perfil de r4; **I** = incierto (en la fuente dice `INCIERTO` y qué falta); **pista** = viene del informe de octubre (`investigacion/reports/emlyn-hughes-ingenieria-inversa.md`) y este piloto no lo verificó.
 
@@ -63,15 +63,112 @@ Siete entidades (0–6) y la pelota (7), como estructura de arreglos: IX o IY = 
 | +28 ($9377) | `ENTITY_HEIGHT` | altura del salto en píxeles |
 | +51 ($938E) | `ENTITY_FROZEN` | distinto de 0 = el indicador parpadea (**I**: "congelado") |
 | +65, +73, +82, +90 | `ENTITY_SPRITE_FRAME`, `ENTITY_SPRITE_ROWS`, `ENTITY_SPRITE_BUFFER_LOW/HIGH` | cuadro (bit 7 = espejo), alto y buffer pre-renderizado: ver Sprite |
-| +7, −82, −53, −37 | sin nombre todavía | **pista**: disparo retenido, dirección, velocidad, estado |
+| −98 / −90 | `ENTITY_Y_FRACTION`, `ENTITY_X_FRACTION` | fracciones de la posición (punto fijo) |
+| −82 ($9309) | `ENTITY_DIRECTION` | dirección: 0x00 arriba, 0x20 derecha, 0x40 abajo, 0x60 izquierda, de a 0x10. El informe de octubre la tenía invertida (decía 0x00 = sur). 55 accesos |
+| −53 ($9326) | `ENTITY_SPEED` | velocidad 0–127 (tope 80 con la pelota). 54 accesos |
+| −45 ($932E) | `ENTITY_SPEED_BANK` | banco de las tablas de paso: 0, 0x20, 0x40 según cansancio y habilidad |
+| −37 ($9336) | `ENTITY_STATE` | estado, 13 valores (**I** salvo 9, 10 y 12; fase 4h). 42 accesos |
+| −29 ($933E) | `ENTITY_ACTION` | acción: 0 correr, 1 pelota en las manos, 8 y 10–14 temporizadas (**I** el nombre de cada una). 59 accesos |
+| −22, −14 | `ENTITY_ANIMATION`, `ENTITY_TURN_COOLDOWN` | acumulador de la animación; espera entre dos pasos de giro |
+| +7 ($9362) | `ENTITY_FIRE_HELD` | joystick con disparo retenido: mientras no es 0 el jugador no gira |
+| +14 ($9369) | `ENTITY_QUICK_TURN` | giro rápido (**I**) |
+| +21, +58 | `ENTITY_TACKLE`, `ENTITY_ACCELERATION` | cualidades que salen de la energía (ver Plantel) |
+| +36, +44 | `ENTITY_JUMP_PHASE`, `ENTITY_ACTION_TIMER` | fase del salto (20 = en el suelo); temporizador de la acción |
 
-Métodos (todos tramos de la ISR del partido, `matchInterruptHandler` $963E, que recorre las entidades de la 6 a la 0): `testEntityIsHuman` $9E59, `controlToPlayerIndexTimes2` $9E60 (**I**), `testEntityFrozen` $9E66 (**I**), `copyHumanControlsToEntity` $9E6C, `testFireHeldCounter` $9E78 (**I**), `testEntityOwnsBall` $9E7F (**I**), `testOrderPending` $9E85, `testEntityFireButton` $9E8B, `setPendingOrderFromJoystick` $9E92 (**I**), `testEntityIsHumanOnly` $A196.
+Métodos de la entrada (piloto, tramos de la ISR `matchInterruptHandler` $963E, que recorre las entidades de la 6 a la 0): `testEntityIsHuman` $9E59, `controlToPlayerIndexTimes2` $9E60 (**I**), `testEntityFrozen` $9E66 (**I**), `copyHumanControlsToEntity` $9E6C, `testFireHeldCounter` $9E78 (**I**), `testEntityOwnsBall` $9E7F (**I**), `testOrderPending` $9E85, `testEntityFireButton` $9E8B, `setPendingOrderFromJoystick` $9E92 (**I**), `testEntityIsHumanOnly` $A196.
 
-Lo que sigue a esos tramos en la ISR (leído, sin nombrar): el joystick de la entidad se convierte en dirección con `JOYSTICK_TO_DIRECTION`, se compara con la dirección actual (−82) y la entidad gira de a 0x10 por paso; acelera con la tabla $A91D o frena con $A923 según (IX+58); el disparo retenido (+7) y la orden (0) disparan las acciones. Es el trabajo del subsistema "física del jugador".
+### Física del jugador (fase 4d): la misma para humano, computadora y pelota
 
-## Pelota
+Una vuelta por entidad en la mitad de física de la ISR (`beginPhysicsHalf` $9E2F, `beginEntityPhysicsLoop` $9E36 … `nextEntityInPhysicsLoop` $A15A). Lo único que entra es `ENTITY_JOYSTICK`.
 
-Solo lo que toca la entrada: `accumulateKickPower` $A28C (**I**): con el disparo apretado suma 3 por ciclo a la potencia ($9299, tope 28) y acumula los bits del control en el tipo de patada ($929A); al soltar, $A20E patea. $9296 sería el poseedor (**pista**).
+| Paso | Métodos | Regla |
+|---|---|---|
+| Temporizadores | `testTurnCooldown` $9E97, `testActionTimer` $9EA6, `testTimedAction` $9EAF | las acciones 8 y 10–14 bloquean el joystick hasta que su temporizador llega a 0 |
+| Disparo | `testFireHeld` $9ECA, `testFirePressed` $9F00, `storeFireHeld` $9EDE | con el disparo apretado el jugador no gira: las direcciones eligen el tipo de patada |
+| Giro | `joystickAngleFromFacing` $9F69, `turnTowardDirection` $A012, `applyTurnStep` $A034, `startTurnCooldown` $9FF8 | ángulo entre lo pedido y lo actual: 0 acelera; 45° gira un paso; 90° giro rápido (**I**, `testQuickTurn` $9F07) o un paso; 135° y 180° frenan y, parado, giran. Cada paso es de 45°, cuesta 16 de velocidad y tiene una espera que crece con el cansancio. La media vuelta exacta elige el lado con el registro R |
+| Velocidad | `accelerateEntity` $9F84, `brakeEntity` $9FB4, `testCoastingSpeed` $9F5F | tablas `ACCELERATION_BY_FITNESS` $A91D y `BRAKING_BY_FITNESS` $A923. Sin joystick y con velocidad 16 o más el jugador **sigue corriendo**: no frena solo |
+| Cuadro | `selectEntitySpriteFrame` $A682 | cuadro = dirección + paso de animación, o tablas por acción (**I** qué muestra cada acción) |
+| Movimiento | `moveEntity` $A04B, `moveEntityY` $A07B, `moveEntityX` $A0BF | paso por tabla (`Y_STEP_TABLE` $AA52, `X_STEP_TABLE` $A972), índice = banco + velocidad/16; la pelota usa la misma rutina con 16 direcciones. Es el único código que cambia posiciones |
+| Límites | `testTopLimit` $A09C, `testRightGoalLine` $A10C, `testLeftGoalLine` $A12B | Y entre `PITCH_TOP_LIMIT` y 168; líneas de fondo inclinadas X = (187 − Y)/2 y X = 518 + Y/2; del estado 5 en adelante se pueden cruzar |
+| Salto | `updateEntityJump` $A13F | `ENTITY_HEIGHT` sigue la curva `HEIGHT_STEPS` $AB31, la misma del pique de la pelota |
+
+Utilidades: `entityIndexToIY` $BACE, `entityIndexToIX` $BADC, `resetEntitiesForRestart` $BA95.
+
+Para pasar a objetos: `Jugador.avanzar(orden)` con campos posición, dirección, velocidad, acción; la pelota comparte `mover()` (una superclase `Movil`).
+
+## Pelota (fase 4c)
+
+La pelota es la entidad 7: comparte los arreglos de posición con los jugadores y se mueve con `moveEntity`. Todo lo demás vive en la mitad de física de la ISR, salvo la toma, que es una tarea del bucle principal.
+
+| Método | Dirección | Qué hace |
+|---|---|---|
+| `applyBallFriction` | $9E43 | suelta pierde 1 o 2 de velocidad por ciclo |
+| `carryBallWithOwner`, `placeBallAtOwner`, `carryBall` | $A1C0, $A250, $A802 | con poseedor: copia su dirección y velocidad (tope 80) y se ubica delante de él por tablas; en las manos según la acción |
+| `kickClassFromJoystick`, `accumulateKickPower`, `storeKickPower` | $A20B, $A28C, $A29E | disparo apretado: +3 de potencia por ciclo (tope 28) y se acumulan los bits adelante / atrás / izquierda / derecha, relativos a donde mira el jugador |
+| `releaseKick`, `kickSpeedFromPower`, `selectKickHeight`, `setKickLoft`, `releaseBallAsKicked` | $A2B9, $A2C5, $A2E2, $A347, $A351 | al soltar: velocidad = potencia × 4 + 48 + velocidad del jugador; adelante = rasante, atrás = globo, nada = media altura; la altura es la fase inicial del pique (`KICK_LOFT_BY_POWER` $A929) |
+| `testKickSideBits`, `kickDirectionFromFacing`, `loadComputerKickDirection` | $A35D, $A39F, $A3A6 | dirección de salida: la del jugador más un desvío por el costado apretado (humano) o `COMPUTER_KICK_DIRECTION` (computadora) |
+| `testBackHeelOption`, `backHeelSpeed` (**I**) | $A2F6, $A2FC | adelante y atrás juntos: taco, si la opción $7FE8 está activa. No corrió |
+| `releaseBallAtFullSpeed` (**I**) | $A1F4 | suelta a velocidad 255 con el arco más alto: saque largo del arquero |
+| `testBallInsidePitch`, `recordBallOut` | $A3CA, $A40D | fuera si Y sale de 65–165 o X pasa una línea de fondo inclinada; anota dónde salió para el árbitro |
+| `testCrossbarHeight`, `testGoalposts`, `reflectBallDirection`, `reflectBouncePhase`, `markPostRebound` | $A438, $A47E, $A45C, $A452, $A4B4 | arco: Y 97–126 y altura menor que 24 es adentro; palos en 92–96 y 127–131, travesaño en altura 24–29: rebotan |
+| `testBallInNet`, `clampBallYInsideNet`, `testNetRoof` | $A4BF, $A4CA, $A511 | después del gol la pelota queda encerrada en la red |
+| `advanceBallBounce`, `reboundFromGround`, `triggerBounceSound` | $A527, $A552, $A55E | pique: curva `HEIGHT_STEPS`; cada pique vuela la mitad que el anterior |
+| `advanceBallSpin`, `advanceBallRollFrame` | $A57D, $A962 | animación de rodar |
+| `testBallContactAllowed` … `giveBallToEntity`, `recordLastTouch` | $AE6C … $AF89, $AFB5 | tarea del bucle principal ($AE63): la primera entidad con la pelota al pie (`testBallAtFeet` $B04F, `testBallNearEntity` $B051) la toma; guarda quién la tocó último |
+| `resolveChallenge`, `drainBothChallengers` | $B09A, $B0AB | disputa con el poseedor: azar (registro R) más cansancio de cada uno; les cuesta energía a los dos |
+| `deflectBallOffPlayer` (**I**), `randomReboundDirection` | $AF3D, $BBA8 | rebote en un jugador |
+| `resetBallToCentre` | $BA49 | saque del medio |
+
+| Zona | Constante | Contenido |
+|---|---|---|
+| $9296 | `BALL_OWNER` | 0–6 entidad que la lleva; bit 7 suelta (0xFF nadie, 0xC0 recién pateada). En r4: 107 tomas, 74 patadas |
+| $9299, $929A | `KICK_POWER`, `KICK_TYPE` | carga de la patada |
+| $929E | `BALL_TOUCH_COOLDOWN` | ciclos sin toma después de una patada (5) o un toque (3) |
+| $92E8, $92F0, $92F8 | `BALL_Y`, `BALL_X_LOW`, `BALL_X_HIGH` | posición |
+| $9310, $932D | `BALL_DIRECTION`, `BALL_SPEED` | 16 direcciones; 0–255 |
+| $937E, $9386 | `BALL_HEIGHT`, `BALL_BOUNCE_PHASE` | altura 0–50; fase 0–39 (20 = arriba o reposo) |
+| $92A8–$92AC | `BALL_OUT`, `BALL_OUT_X`, `BALL_OUT_Y`, `BALL_OUT_HEIGHT` | 0 adentro, 0xFF salió, 0x7F atendida, 3 rebotó en un palo |
+| $92C8 | `LAST_TOUCH_IDENTITY` | último que la tocó |
+| $92D5, $925D, $934C | `POST_REBOUND_COOLDOWN`, `BALL_ROLL_FRAME`, `BALL_SPIN_ACCUMULATOR` | |
+
+Evidencia: escritores de cada celda en `addresses.tsv` y una corrida que registró cada cambio de valor con su cuadro (subclase `EmlynWatch`, ver fase4-pelota-jugadores.md): `BALL_OUT` pasó a 0xFF 10 veces, cada una seguida por gol, lateral o córner; un solo rebote en un palo (cuadro 47455). El canal 5 de sonido queda confirmado como el golpe de la pelota (patada, pique, palo, toque).
+
+Para pasar a objetos: `Pelota` con `patear(potencia, tipo, direccion)`, `picar()`, `salio()`; el poseedor es una referencia a `Jugador` o nada; las reglas del arco son de `Cancha`.
+
+## Plantel: 22 jugadores, 7 entidades (fase 4d)
+
+Las 7 entidades son una **ventana sobre los 22 jugadores**. Los que no se ven no existen: cuando una entidad queda fuera de la cámara se la reasigna a otro jugador que corresponda a la zona que se está viendo, ubicado en su posición de formación.
+
+| Método | Dirección | Qué hace |
+|---|---|---|
+| `beginRosterScan`, `testEntityRecyclable` | $ABC3, $ABC9 | tarea del bucle principal ($ABBC): busca una entidad sin humano, en estado libre y fuera de la cámara |
+| `testTeamsEntering`, `testEntryInterval`, `findPlayerNotEntered`, `sendPlayerOntoPitch` | $AC9C, $ACA2, $ACAE, $ACC6 | antes del saque inicial entra un jugador cada 30 ticks, caminando desde arriba |
+| `classifyCameraZone`, `testEntityBelongsToZone` | $ADF0, $ACE7 | 5 zonas por X de cámara; cada zona admite un rango de números (0–3, 4–7, 7–10, 8–10, 8–10): es la formación |
+| `pickPlayerNumberForZone`, `switchZoneToOtherTeam`, `testNumberAlreadyOnScreen` | $AD27, $AD40, $AD54 | elige al azar un número del rango que no esté en pantalla |
+| `assignPlayerToEntity`, `loadFormationPosition`, `placeEntityAtFormationPosition` | $AD6C, $B641, $ADC7 | identidad nueva, posición de `FORMATION_Y` / `FORMATION_X` corrida al borde de la ventana. 123 reasignaciones en r4 |
+| `testCameraNearGoalEnd` (**I**) | $ABE5 | cerca de un fondo balancea los equipos y trae al número 0; el informe lo leyó como fuera de juego |
+| `markAllPlayersEntered`, `clearPlayersEntered` | $B7A9, $B93D | entretiempo: los 22 salen, se invierten `SCORE` y `FIRST_TEAM_SIDE`, y vuelven a entrar |
+| `locatePlayerRecord` | $BB2A | registro del jugador: `PLAYER_RECORDS` + 13 × índice |
+| `refreshEntityFitness`, `nextFitnessStep` | $BAEA, $BB45 | energía → escalón de cansancio (umbrales 75, 50, 30, 15) más 2 bits de habilidad → `ENTITY_ACCELERATION`, `ENTITY_TACKLE`, `ENTITY_SPEED_BANK` |
+| `drainPlayerEnergy`, `drainAllPlayersEveryHalfMinute` | $BB79, $BF11 | la energía baja `ENERGY_DRAIN` por disputa y a todos cada 30 segundos de reloj |
+| `copySquadsToMatch` (**I**), `locateTeamListEntry` (**I**) | $6DBC, $6256 | el menú arma el plantel del partido (fase 4f) |
+
+| Zona | Constante | Contenido |
+|---|---|---|
+| $92AE–$92C3 | `PLAYERS_ENTERED` | 22 bytes (número × 2 + equipo): 0 fuera, 0xFF en la cancha |
+| $7E80 | `PLAYER_RECORDS` | 22 registros de 13 bytes: nombre de 12 y habilidad; el primero de cada equipo es el nombre del equipo |
+| $7FB4, $FFB4 | `PLAYER_ENERGY_HIGH`, `PLAYER_ENERGY_LOW` | energía de 16 bits por jugador (99 al empezar) |
+| $7D80, $7602 | `MATCH_TEAM_NAMES`, `TEAM_LIST` (**I**) | nombres del partido (15 caracteres) y lista de equipos del menú |
+| $FCC0, $FCCB | `FORMATION_Y`, `FORMATION_X` | posición de formación por número |
+| $AE4F, $AE59 | `ZONE_NUMBER_RANGES`, `CAMERA_ZONE_LIMITS` | formación por zona |
+| $9283 | `FIRST_TEAM_SIDE` (**I** el nombre) | qué bit de identidad tiene el primer equipo: el bit 7 de `ENTITY_IDENTITY` es el lado de la cancha y cambia en el entretiempo |
+| $9272, $9273 | `ATTACKING_SIDE` (**I**), `CAMERA_ZONE` | |
+
+Para pasar a objetos: `Equipo` (nombre, 11 `FichaJugador` con nombre, habilidad y energía) y `Plantel.entidadPara(zona)`; la ventana de 7 entidades es una optimización que un `lift` podría quitar simulando los 22.
+
+## Geometría (fase 4d)
+
+Primitivas que usan el plantel, la toma de la pelota y la IA, sobre dos posiciones de trabajo: `copyEntityIYPosition` $B2E0 → `POSITION_A`, `copyEntityIXPosition` $B2FE → `POSITION_B` (releen `TICKS` porque la ISR mueve las entidades mientras tanto), `positionDeltaAndQuadrant` $B31C (`DELTA_X`, `DELTA_Y`), `directionToTarget` $B35B (`DIRECTION_TO_TARGET`, una de 8), `approximateDistance` $B6C0 (`DISTANCE` = max(2·dx, 3·dy), `MIN_DISTANCE`), `testEntityOutsideCamera` $B69F, `testBallNearEntity` $B051. Temporizador general: `startTimer` $B6EF, `testTimerElapsed` $B6FA.
 
 ## Partido
 
@@ -105,7 +202,7 @@ Para pasar a objetos: `Sonido.disparar(canal)` es lo único que ve el resto del 
 
 ## Cámara (fase 4a)
 
-`CAMERA_X` $924D (16 bits, 0–492, 1 unidad = 2 píxeles) la mueve la mitad de física; de ahí salen `CAMERA_X_BYTE` $927E (X/4, columna de bytes) y `CAMERA_X_PHASE` $927F (X mod 4). Todo el dibujo de la cancha y de los sprites se calcula contra esos dos valores. No se nombró quién decide el movimiento (queda para pelota/partido).
+`CAMERA_X` $924D (16 bits, 0–492, 1 unidad = 2 píxeles) la mueve la mitad de física (fase 4c: `cameraBallOffset` $A59C decide el objetivo `CAMERA_TARGET_X` $924F y `moveCamera` $A63E se acerca de a 3 por ciclo; `CAMERA_LEAD` $92A1 mantiene la pelota en el tercio de atrás de la ventana, para ver hacia dónde va el juego, y cambia de sentido cuando la pelota se escapa por el otro lado; solo sigue a la pelota con el bit 6 de `MATCH_STATE`); de ahí salen `CAMERA_X_BYTE` $927E (X/4, columna de bytes) y `CAMERA_X_PHASE` $927F (X mod 4). Todo el dibujo de la cancha y de los sprites se calcula contra esos dos valores. 
 
 ## Cancha (fase 4a)
 
@@ -175,3 +272,14 @@ Pistas nuevas de la fase 4 para la IA:
 6. **El sonido marca decisiones.** `$D17E` (dentro del rango de la IA) dispara el canal 2 y guarda la identidad del jugador en $9274; corrió 294 veces solo entre los cuadros 14291 y 16899, y lee $92D1 (banderas del arquero según el informe). `$B725`/`$B72A` eligen con el registro R ($B717) si suena el canal 3 o el 4. Son puntos donde se puede fechar una decisión en la grabación.
 7. **`ENTITY_IDENTITY` contra $9283** es cómo el código sabe de qué equipo es una entidad (el pre-render lo usa para el color): la misma comparación debe separar "mi equipo" de "el rival" en la IA.
 8. **Las posiciones que mira la IA ya tienen nombre:** `ENTITY_X_LOW/HIGH`, `ENTITY_Y`, `CAMERA_X`; `$92E8` es la Y de la pelota y `$937E` su altura.
+
+Pistas de la fase 4c/4d para la IA:
+
+9. **La computadora patea con las mismas celdas que el humano.** Escribe `KICK_TYPE` ($D2B2: 0, 1 o 2), `KICK_POWER` ($D2E5, $B8B0) y la dirección de salida en `COMPUTER_KICK_DIRECTION` $92CE (escritores $B8A8, $CB0B, $CF7F, $D0D0); `releaseBallAsKicked` usa esa celda en vez de la dirección del jugador cuando el que patea no es humano. $92CF sería la potencia decidida (lectores $D2C3, $D2E2, $CA5A).
+10. **Tomar la pelota no es una decisión**: `testBallContactAllowed` da la pelota a cualquier entidad que la tenga al pie, humana o no. La IA solo tiene que llevar al jugador hasta ahí.
+11. **Sin joystick el jugador sigue corriendo** (`testCoastingSpeed`): la IA no necesita escribir el joystick en cada ciclo, solo cuando cambia de idea; para frenar tiene que pedir la dirección contraria o poner la velocidad en 0 (lo hace: punto 4).
+12. **`MATCH_STATE` no es como decía el informe**: en juego vale 0xC0 (no 2 ni 5); 3 y 4 son gol, 2 la vuelta al centro, 1 el fin del tiempo. En los saques (`MATCH_STATE & 0x0F` distinto de 0) solo puede tocar la pelota la entidad cuyo `ENTITY_STATE` es ese número (`testEntityMayTouchBall` $AE88): así se reserva la pelota para el que saca.
+13. **La formación está en `classifyCameraZone`** (rangos de números por zona) y en `FORMATION_Y` / `FORMATION_X`: es a dónde "vuelve" un jugador y qué jugadores hay cerca de la pelota. `testTeammateCandidate` sería $B24A (leído, sin nombrar): no humano, estado libre, con número, de mi equipo y no el que acaba de tocarla.
+14. **El que acaba de patear no puede volver a tomarla** mientras el bit 7 de $92CD esté puesto y `LAST_TOUCH_IDENTITY` sea él.
+15. **Usos del azar (registro R) vistos acá**: lado de la media vuelta ($A01F), número de jugador que entra a la zona ($AD21), disputa ($B0C5, $AF15), dirección de rebote ($BBA8).
+16. **Estados de jugador vistos desde la física**: menos de 5 = juego normal (no puede salir de la cancha y su entidad se puede reciclar); 9 = suelta larga; 10 = arquero con la pelota (la pelota no rueda, altura en las manos); 12 = el que patea con `MATCH_STATE` 0xCC.

@@ -145,6 +145,154 @@ public class Emlyn extends MiniZX {
    // Campo de entidad, desplazamiento 90: (arreglo en $93B5) byte alto del puntero al buffer pre-renderizado. @abstraccion Sprite (1 accesos)
    static final int ENTITY_SPRITE_BUFFER_HIGH = 90;
 
+   // ---- Constantes de la fase 4c/4d: pelota, jugadores y equipos ----
+   // $9296: poseedor de la pelota: 0 a 6 = entidad que la lleva; bit 7 = suelta (0xFF nadie, 0xC0 recien pateada). En r4: 107 tomas ($AF9B 99, saque $B891 6, arquero $BC35 2) y 74 patadas ($A353). @abstraccion Pelota (40 accesos)
+   static final int BALL_OWNER = 37526;
+   // $9299: potencia de la patada que se esta cargando: +3 por ciclo con el disparo apretado, tope 28; 0 = sin carga. @abstraccion Pelota (13 accesos)
+   static final int KICK_POWER = 37529;
+   // $929A: tipo de la patada en carga, bits acumulados de kickClassFromJoystick: bit 0 adelante, bit 1 atras, bit 2 izquierda, bit 3 derecha (relativos a donde mira el jugador). Tambien lo escribe la computadora ($D2B2: 0, 1 o 2). @abstraccion Pelota (13 accesos)
+   static final int KICK_TYPE = 37530;
+   // $929E: ciclos de fisica en que nadie puede tomar la pelota (5 tras una patada o una toma, 3 tras un toque); la ISR lo descuenta. @abstraccion Pelota (13 accesos)
+   static final int BALL_TOUCH_COOLDOWN = 37534;
+   // $92A0: estado del partido. Valores de r4: 0 antes del saque, 0xC0 en juego, 3 y 4 gol (pelota en la red), 2 vuelta al centro, 0xC5 lateral, 0xC6 / 0xC7 corner, 0xCA arquero con la pelota, 1 fin del tiempo. Bit 7 = se puede disputar la pelota; bit 6 = la camara sigue a la pelota. INCIERTO: 0xC8, 0xC9, 0xCB, 0xCC (no aparecieron; el informe de octubre daba 2 y 5 como juego y no es asi). Queda para la fase 4e. @abstraccion Partido (57 accesos)
+   static final int MATCH_STATE = 37536;
+   // $92A1: adelanto de la camara: 0 deja ver mas campo a la derecha de la pelota, 0x80 a la izquierda, 0xC0 recien reiniciada. @abstraccion Camara (6 accesos)
+   static final int CAMERA_LEAD = 37537;
+   // $92A2: valor de TICKS cuando entro el ultimo jugador a la cancha. @abstraccion Plantel (2 accesos)
+   static final int ENTRY_LAST_TICK = 37538;
+   // $92A8: pelota fuera de la cancha: 0 adentro, 0xFF salio (posicion anotada), 0x7F salida ya atendida por el arbitro, 3 reboto en un palo. @abstraccion Pelota (20 accesos)
+   static final int BALL_OUT = 37544;
+   // $92A9, $92AA: X de la pelota cuando salio. @abstraccion Pelota (21 accesos)
+   static final int BALL_OUT_X = 37545;
+   // $92AB: Y de la pelota cuando salio. @abstraccion Pelota (18 accesos)
+   static final int BALL_OUT_Y = 37547;
+   // $92AC: altura de la pelota cuando salio (contra el travesano: 24 a 29). @abstraccion Pelota (4 accesos)
+   static final int BALL_OUT_HEIGHT = 37548;
+   // $92AE-$92C3: 22 bytes, uno por jugador (indice = numero * 2 + equipo): 0 = fuera de la cancha (todavia no entro, o ya salio en el entretiempo), 0xFF = adentro. @abstraccion Plantel (5 accesos)
+   static final int PLAYERS_ENTERED = 37550;
+   // $92C8: identidad (equipo y numero) del ultimo jugador que toco la pelota. @abstraccion Pelota (37 accesos)
+   static final int LAST_TOUCH_IDENTITY = 37576;
+   // $92C9, $92CA: enfriamiento del cambio de jugador controlado, uno por humano; la ISR los descuenta. INCIERTO: quien los carga ($D559) es de la fase del cambio de jugador. @abstraccion Control (5 accesos)
+   static final int SWITCH_COOLDOWNS = 37577;
+   // $92CE: direccion con que sale la pelota cuando patea un jugador que no maneja un humano; la decide la computadora antes de soltar. INCIERTO: quien la calcula (fase 4h). @abstraccion IA (8 accesos)
+   static final int COMPUTER_KICK_DIRECTION = 37582;
+   // $92D5: ciclos sin examinar si la pelota salio, despues de un rebote en el arco. @abstraccion Pelota (4 accesos)
+   static final int POST_REBOUND_COOLDOWN = 37589;
+   // $92E8: Y de la pelota en pantalla (ENTITY_Y de la entidad 7). La cancha va de 65 a 165; el arco de 97 a 126. @abstraccion Pelota (10 accesos)
+   static final int BALL_Y = 37608;
+   // $92F0: byte bajo de la X de la pelota (ENTITY_X_LOW de la entidad 7). @abstraccion Pelota (14 accesos)
+   static final int BALL_X_LOW = 37616;
+   // $92F8: byte alto de la X de la pelota; 0 = mitad izquierda. @abstraccion Pelota (12 accesos)
+   static final int BALL_X_HIGH = 37624;
+   // $9310: direccion de la pelota, 16 valores (pasos de 8): 0x00 arriba, 0x20 derecha, 0x40 abajo, 0x60 izquierda. @abstraccion Pelota (25 accesos)
+   static final int BALL_DIRECTION = 37648;
+   // $932D: velocidad de la pelota, 0 a 255; suelta pierde 1 o 2 por ciclo. @abstraccion Pelota (28 accesos)
+   static final int BALL_SPEED = 37677;
+   // $934C: acumulador de la animacion de rodar. @abstraccion Pelota (2 accesos)
+   static final int BALL_SPIN_ACCUMULATOR = 37708;
+   // $937E: altura de la pelota sobre el suelo en pixeles (0 a 50 en r4). @abstraccion Pelota (16 accesos)
+   static final int BALL_HEIGHT = 37758;
+   // $9386: fase del pique, indice en HEIGHT_STEPS: 0 a 19 sube, 20 es el punto mas alto o el reposo, 21 a 39 baja. @abstraccion Pelota (18 accesos)
+   static final int BALL_BOUNCE_PHASE = 37766;
+   // $925D: cuadro de la animacion de rodar (0 a 2). @abstraccion Pelota (4 accesos)
+   static final int BALL_ROLL_FRAME = 37469;
+   // $9260: Y minima de las entidades: 0x3F desde el saque hasta el final de la jugada, 0 fuera del juego (los jugadores entran desde arriba). @abstraccion Cancha (4 accesos)
+   static final int PITCH_TOP_LIMIT = 37472;
+   // $924F: X a la que va la camara; CAMERA_X se acerca de a 3 por ciclo. @abstraccion Camara (8 accesos)
+   static final int CAMERA_TARGET_X = 37455;
+   // $925A: cuanto se descuenta de la energia de un jugador en cada evento (16 bits). INCIERTO: sale de la tabla $9510 segun una opcion del menu (pista del informe). @abstraccion Plantel (2 accesos)
+   static final int ENERGY_DRAIN = 37466;
+   // $9263-$9265: posicion de trabajo A (X de 16 bits, Y): la de la entidad IY. @abstraccion Geometria (25 accesos)
+   static final int POSITION_A = 37475;
+   // $9266-$9268: posicion de trabajo B: la de la entidad IX o un destino. @abstraccion Geometria (74 accesos)
+   static final int POSITION_B = 37478;
+   // $9261: distancia aproximada de A a B: max(2 * dx, 3 * dy). @abstraccion Geometria (16 accesos)
+   static final int DISTANCE = 37473;
+   // $926B: la menor DISTANCE vista en la busqueda en curso. @abstraccion Geometria (6 accesos)
+   static final int MIN_DISTANCE = 37483;
+   // $926D: |X de B - X de A|, 16 bits. @abstraccion Geometria (16 accesos)
+   static final int DELTA_X = 37485;
+   // $926F: |Y de B - Y de A|. @abstraccion Geometria (17 accesos)
+   static final int DELTA_Y = 37487;
+   // $9271: cuadrante y despues direccion (0x00 a 0x70) de A hacia B. @abstraccion Geometria (34 accesos)
+   static final int DIRECTION_TO_TARGET = 37489;
+   // $9272: bit 7 = equipo en estudio (el de la entidad o el de la mitad donde esta la camara). INCIERTO: el nombre; el informe lo llama equipo que ataca. @abstraccion Plantel (21 accesos)
+   static final int ATTACKING_SIDE = 37490;
+   // $9273: zona de la cancha (0 a 4) donde esta la camara, vista desde el equipo en estudio. @abstraccion Plantel (9 accesos)
+   static final int CAMERA_ZONE = 37491;
+   // $9283: bit de equipo (bit 7 de la identidad) que corresponde al primer equipo de PLAYER_RECORDS; cambia en el entretiempo (0 -> 0x80 en el cuadro 19675 de r4): el bit 7 de la identidad es el lado de la cancha, no el equipo. INCIERTO: el nombre. @abstraccion Plantel (17 accesos)
+   static final int FIRST_TEAM_SIDE = 37507;
+   // $7E80: plantel, 22 registros de 13 bytes (11 por equipo): 12 caracteres de nombre y un byte de habilidad (bits 2-3 aceleracion, 4-5 disputa, 6-7 velocidad; mas alto = peor). El registro 0 de cada equipo lleva el nombre del equipo. INCIERTO: los bits 0-1. @abstraccion Plantel (5 accesos)
+   static final int PLAYER_RECORDS = 32384;
+   // $7FB4: 22 bytes altos de la energia de cada jugador (99 al empezar; umbrales de cansancio 75, 50, 30, 15). @abstraccion Plantel (6 accesos)
+   static final int PLAYER_ENERGY_HIGH = 32692;
+   // $FFB4: 22 bytes bajos de la energia. @abstraccion Plantel (1 accesos)
+   static final int PLAYER_ENERGY_LOW = 65460;
+   // $7602: lista de equipos del menu, registros de 15 bytes con el nombre. INCIERTO: el resto del formato (el informe de octubre habla de 0xD0 bytes por equipo); fase 4f. @abstraccion Plantel (3 accesos)
+   static final int TEAM_LIST = 30210;
+   // $7D80: nombres de los dos equipos del partido, 15 caracteres cada uno (los copia el menu). @abstraccion Plantel (2 accesos)
+   static final int MATCH_TEAM_NAMES = 32128;
+   // $FCC0: 11 bytes, Y de formacion por numero de jugador. @abstraccion Plantel (2 accesos)
+   static final int FORMATION_Y = 64704;
+   // $FCCB: X de formacion, 11 palabras por equipo (22 bytes cada uno). @abstraccion Plantel (1 accesos)
+   static final int FORMATION_X = 64715;
+   // $FC00: 3 variantes de 8 bytes: desplazamiento en Y del punto de contacto con la pelota, por direccion del jugador. @abstraccion Pelota (1 accesos)
+   static final int REACH_Y_OFFSETS = 64512;
+   // $FC18: 8 bytes con signo: desplazamiento en X del punto de contacto, por direccion. @abstraccion Pelota (1 accesos)
+   static final int REACH_X_OFFSETS = 64536;
+   // $A91D: 6 bytes, aceleracion por escalon de cansancio (15, 12, 9, 6, 3, 3). @abstraccion Jugador (1 accesos)
+   static final int ACCELERATION_BY_FITNESS = 43293;
+   // $A923: 6 bytes, frenado por escalon (24, 18, 12, 9, 6, 3). @abstraccion Jugador (1 accesos)
+   static final int BRAKING_BY_FITNESS = 43299;
+   // $A929: 16 bytes, fase inicial del pique segun la potencia (18 la mas floja, 0 la mas fuerte). @abstraccion Pelota (1 accesos)
+   static final int KICK_LOFT_BY_POWER = 43305;
+   // $A22B: 9 bytes (1, 9, 8, 10, 2, 6, 4, 5, 0): bits adelante / atras / izquierda / derecha por direccion relativa. @abstraccion Pelota (1 accesos)
+   static final int KICK_CLASS_BY_RELATIVE_DIRECTION = 41515;
+   // $AA52: pasos en Y (palabras, punto fijo 8.8) por banco y velocidad. @abstraccion Jugador (1 accesos)
+   static final int Y_STEP_TABLE = 43602;
+   // $A972: pasos en X (palabras) con el mismo indice. @abstraccion Jugador (1 accesos)
+   static final int X_STEP_TABLE = 43378;
+   // $AB31: 40 pasos de altura con signo: la curva de salto de los jugadores (desde $AB32) y de pique de la pelota. @abstraccion Pelota (2 accesos)
+   static final int HEIGHT_STEPS = 43825;
+   // $A8C3: desplazamiento en X de la pelota respecto de su poseedor, por direccion o accion. @abstraccion Pelota (1 accesos)
+   static final int BALL_CARRY_X_OFFSETS = 43203;
+   // $A8E8: lo mismo en Y. @abstraccion Pelota (1 accesos)
+   static final int BALL_CARRY_Y_OFFSETS = 43240;
+   // $AE4F: 5 pares (desde, hasta): numeros de jugador que corresponden a cada zona de la cancha. @abstraccion Plantel (2 accesos)
+   static final int ZONE_NUMBER_RANGES = 44623;
+   // $AE59: 5 palabras: limite derecho de cada zona en X de camara (109, 187, 305, 383, 4000). @abstraccion Plantel (1 accesos)
+   static final int CAMERA_ZONE_LIMITS = 44633;
+   // Campo de entidad, desplazamiento -98: (arreglo en $92F9) fraccion de la Y (punto fijo 8.8). @abstraccion Jugador (2 accesos)
+   static final int ENTITY_Y_FRACTION = -98;
+   // Campo de entidad, desplazamiento -90: (arreglo en $9301) fraccion de la X. @abstraccion Jugador (2 accesos)
+   static final int ENTITY_X_FRACTION = -90;
+   // Campo de entidad, desplazamiento -82: (arreglo en $9309) direccion en que mira y avanza: 0x00 arriba, 0x10 arriba-derecha, 0x20 derecha, 0x30 abajo-derecha, 0x40 abajo, 0x50 abajo-izquierda, 0x60 izquierda, 0x70 arriba-izquierda. $9310 es la de la pelota. @abstraccion Jugador (55 accesos)
+   static final int ENTITY_DIRECTION = -82;
+   // Campo de entidad, desplazamiento -53: (arreglo en $9326) velocidad, 0 a 127 (tope 80 con la pelota). $932D es la de la pelota. @abstraccion Jugador (54 accesos)
+   static final int ENTITY_SPEED = -53;
+   // Campo de entidad, desplazamiento -45: (arreglo en $932E) banco de las tablas de paso segun cansancio y habilidad: 0, 0x20 o 0x40 (mas alto = mas lento). @abstraccion Jugador (3 accesos)
+   static final int ENTITY_SPEED_BANK = -45;
+   // Campo de entidad, desplazamiento -37: (arreglo en $9336) estado del jugador, 13 valores; bit 7 = marcado. Vistos aca: 9 suelta larga, 10 arquero con la pelota, 12 el que patea con MATCH_STATE 0xCC; menos de 5 = en juego normal. INCIERTO: el resto (fase 4h). @abstraccion Jugador (42 accesos)
+   static final int ENTITY_STATE = -37;
+   // Campo de entidad, desplazamiento -29: (arreglo en $933E) accion en curso: 0 correr, 1 pelota en alto con las manos, 2 a 7 cuadros fijos, 8 y 10 a 14 temporizadas (no obedecen al joystick), 9 saque largo, 13 caido. INCIERTO: el nombre de cada una. @abstraccion Jugador (59 accesos)
+   static final int ENTITY_ACTION = -29;
+   // Campo de entidad, desplazamiento -22: (arreglo en $9345) acumulador de la animacion de correr. @abstraccion Jugador (2 accesos)
+   static final int ENTITY_ANIMATION = -22;
+   // Campo de entidad, desplazamiento -14: (arreglo en $934D) espera antes del proximo paso de giro; baja 3 por ciclo. @abstraccion Jugador (5 accesos)
+   static final int ENTITY_TURN_COOLDOWN = -14;
+   // Campo de entidad, desplazamiento 7: (arreglo en $9362) joystick con disparo retenido: mientras no es 0 el jugador no gira. @abstraccion Jugador (10 accesos)
+   static final int ENTITY_FIRE_HELD = 7;
+   // Campo de entidad, desplazamiento 14: (arreglo en $9369) giro rapido: bit 7 activo, bits 4-6 direccion pedida, bits 0-3 cuenta. INCIERTO. @abstraccion Jugador (16 accesos)
+   static final int ENTITY_QUICK_TURN = 14;
+   // Campo de entidad, desplazamiento 21: (arreglo en $9370) cualidad para la disputa (0 a 80, mas alto = peor); sale de refreshEntityFitness. @abstraccion Jugador (2 accesos)
+   static final int ENTITY_TACKLE = 21;
+   // Campo de entidad, desplazamiento 36: (arreglo en $937F) fase del salto, indice en HEIGHT_STEPS + 1; 20 = en el suelo. $9386 es la del pique de la pelota. @abstraccion Jugador (7 accesos)
+   static final int ENTITY_JUMP_PHASE = 36;
+   // Campo de entidad, desplazamiento 44: (arreglo en $9387) temporizador de la accion; la ISR lo descuenta. @abstraccion Jugador (32 accesos)
+   static final int ENTITY_ACTION_TIMER = 44;
+   // Campo de entidad, desplazamiento 58: (arreglo en $9395) escalon de aceleracion * 16 (0 fresco a 80 agotado); indice de ACCELERATION_BY_FITNESS y BRAKING_BY_FITNESS. @abstraccion Jugador (6 accesos)
+   static final int ENTITY_ACCELERATION = 58;
+
    public String getProgramBytes() {
       return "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";
    }
@@ -4188,7 +4336,7 @@ public class Emlyn extends MiniZX {
                      pc(25071, 1, 17);
                      push(25074);
                      int var20 = SP();
-                     $6256();
+                     locateTeamListEntry();
                      if(returned(var20)) {
                         return;
                      }
@@ -4357,7 +4505,10 @@ public class Emlyn extends MiniZX {
       pc(25173, 1, 10);
    }
 
-   public void $6256() {
+   // $6256: menu: HL = TEAM_LIST, registros de 15 bytes, equipo elegido en $5C2F; sigue en $650F.
+   // INCIERTO: queda para la fase 4f (menus).
+   // @abstraccion Plantel
+   public void locateTeamListEntry() {
       pc(25174, 1, 13);
       A(mem(23599, 25174));
       $6259();
@@ -4365,7 +4516,7 @@ public class Emlyn extends MiniZX {
 
    public void $6259() {
       pc(25177, 1, 10);
-      HL(30210);
+      HL(TEAM_LIST);
       pc(25180, 1, 10);
       BC(15);
       pc(25183, 1, 10);
@@ -5175,7 +5326,7 @@ public class Emlyn extends MiniZX {
                pc(25629, 1, 17);
                push(25632);
                int var4 = SP();
-               $6256();
+               locateTeamListEntry();
                if(!returned(var4)) {
                   pc(25632, 1, 17);
                   push(25635);
@@ -5289,7 +5440,7 @@ public class Emlyn extends MiniZX {
       pc(25672, 1, 10);
       DE(1280);
       pc(25675, 1, 10);
-      HL(30210);
+      HL(TEAM_LIST);
       pc(25678, 2, 14);
       IX(25664);
       pc(25682, 1, 10);
@@ -6097,7 +6248,7 @@ public class Emlyn extends MiniZX {
 
    public void $682C() {
       pc(26668, 1, 10);
-      HL(30210);
+      HL(TEAM_LIST);
       pc(26671, 1, 10);
       DE(55650);
       $6832();
@@ -6372,7 +6523,7 @@ public class Emlyn extends MiniZX {
                                              pc(26853, 1, 17);
                                              push(26856);
                                              int var98 = SP();
-                                             $6256();
+                                             locateTeamListEntry();
                                              if(returned(var98)) {
                                                 return;
                                              }
@@ -7903,15 +8054,18 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $6DBC() {
+   // $6DBC: menu, al armar el partido: prepara PLAYER_RECORDS y PLAYER_ENERGY_HIGH de los dos equipos elegidos (registros desde $7E80 y $7F0F, energia desde $7FB4 y $7FBF) con la rutina $6DCF.
+   // INCIERTO: el formato de origen; solo se leyo el arranque. Queda para la fase 4f (menus).
+   // @abstraccion Plantel
+   public void copySquadsToMatch() {
       pc(28092, 1, 4);
       A(C());
       pc(28093, 1, 11);
       push(BC());
       pc(28094, 1, 10);
-      HL(32384);
+      HL(PLAYER_RECORDS);
       pc(28097, 1, 10);
-      DE(32692);
+      DE(PLAYER_ENERGY_HIGH);
       pc(28100, 1, 17);
       push(28103);
       int var1 = SP();
@@ -7923,9 +8077,9 @@ public class Emlyn extends MiniZX {
             pc(28104, 1, 4);
             A(B());
             pc(28105, 1, 10);
-            HL(32527);
+            HL(PLAYER_RECORDS + 143);
             pc(28108, 1, 10);
-            DE(32703);
+            DE(PLAYER_ENERGY_HIGH + 11);
             $6DCF();
             if(!unwinding()) {
                ;
@@ -8351,7 +8505,7 @@ public class Emlyn extends MiniZX {
                   $6EDD();
                   if(!returned(var13)) {
                      pc(28300, 1, 10);
-                     DE(32128);
+                     DE(MATCH_TEAM_NAMES);
                      pc(28303, 1, 11);
                      push(BC());
                      pc(28304, 1, 4);
@@ -8418,7 +8572,7 @@ public class Emlyn extends MiniZX {
                                     pc(28341, 1, 17);
                                     push(28344);
                                     int var23 = SP();
-                                    $6DBC();
+                                    copySquadsToMatch();
                                     if(!unwinding()) {
                                        if(!returned(var23)) {
                                           pc(28344, 1, 10);
@@ -8548,9 +8702,9 @@ public class Emlyn extends MiniZX {
                pc(28464, 1, 7);
                B(4);
                pc(28466, 1, 10);
-               HL(32384);
+               HL(PLAYER_RECORDS);
                pc(28469, 1, 10);
-               DE(32527);
+               DE(PLAYER_RECORDS + 143);
                pc(28472, 1, 11);
                push(DE());
                pc(28473, 1, 17);
@@ -8840,7 +8994,7 @@ public class Emlyn extends MiniZX {
 
    public void $6FF8() {
       pc(28664, 1, 10);
-      HL(32692);
+      HL(PLAYER_ENERGY_HIGH);
       pc(28667, 1, 7);
       A(99);
       pc(28669, 1, 7);
@@ -8848,7 +9002,7 @@ public class Emlyn extends MiniZX {
       wMem(HL(), var1, 28669);
       pc(28670, 1, 13);
       int var2 = A();
-      wMem(32703, var2, 28670);
+      wMem(PLAYER_ENERGY_HIGH + 11, var2, 28670);
       pc(28673, 1, 10);
       DE(27989);
       pc(28676, 1, 12);
@@ -9887,7 +10041,7 @@ public class Emlyn extends MiniZX {
 
    public void $7D9E() {
       pc(32158, 1, 13);
-      A(mem(37536, 32158));
+      A(mem(MATCH_STATE, 32158));
       pc(32161, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -9973,7 +10127,7 @@ public class Emlyn extends MiniZX {
 
    public void $7DD6() {
       pc(32214, 1, 13);
-      A(mem(37536, 32214));
+      A(mem(MATCH_STATE, 32214));
       pc(32217, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -10069,7 +10223,7 @@ public class Emlyn extends MiniZX {
       pc(32272, 1, 17);
       push(32275);
       int var3 = SP();
-      $BF11();
+      drainAllPlayersEveryHalfMinute();
       if(!returned(var3)) {
          ;
       }
@@ -11144,7 +11298,7 @@ public class Emlyn extends MiniZX {
                                                                                              pc(51653, 1, 17);
                                                                                              push(51656);
                                                                                              int var167 = SP();
-                                                                                             $B2E0();
+                                                                                             copyEntityIYPosition();
                                                                                              if(returned(var167)) {
                                                                                                 return;
                                                                                              }
@@ -11480,14 +11634,14 @@ public class Emlyn extends MiniZX {
                                                                                                                                           entry2 = 7;
                                                                                                                                           break label1320;
                                                                                                                                        default:
-                                                                                                                                          $AE7B();
+                                                                                                                                          testEntityIsBallOwner();
                                                                                                                                           pc(44675, 1, 7);
                                                                                                                                           if(!flag(64, true)) {
                                                                                                                                              break label1329;
                                                                                                                                           }
 
                                                                                                                                           tstates(5);
-                                                                                                                                          $AE88();
+                                                                                                                                          testEntityMayTouchBall();
                                                                                                                                           switch($93CB_7(shared, sharedReferences)) {
                                                                                                                                           case 0:
                                                                                                                                           default:
@@ -11652,7 +11806,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                     break;
                                                                                                                                  default:
                                                                                                                                     pc(48939, 1, 13);
-                                                                                                                                    A(mem(37536, 48939));
+                                                                                                                                    A(mem(MATCH_STATE, 48939));
                                                                                                                                     pc(48942, 1, 4);
                                                                                                                                     int var188 = A();
                                                                                                                                     A(alu("rlca", var188));
@@ -12200,7 +12354,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                  }
 
                                                                                                                                                                                  pc(51631, 2, 19);
-                                                                                                                                                                                 A(mem(IY() + -82, 51631));
+                                                                                                                                                                                 A(mem(IY() + ENTITY_DIRECTION, 51631));
                                                                                                                                                                                  $C9B2();
                                                                                                                                                                                  break label1213;
                                                                                                                                                                               }
@@ -12384,7 +12538,7 @@ public class Emlyn extends MiniZX {
                                                                                                                      break label1331;
                                                                                                                   }
 
-                                                                                                                  $AF79();
+                                                                                                                  ownerKeepsBall();
                                                                                                                   break label1940;
                                                                                                                }
 
@@ -12446,7 +12600,7 @@ public class Emlyn extends MiniZX {
                                                                                     var214 = 3;
                                                                                  }
 
-                                                                                 $B040();
+                                                                                 triggerTouchSound();
                                                                                  break label1851;
                                                                               }
 
@@ -12458,7 +12612,7 @@ public class Emlyn extends MiniZX {
                                                                            var214 = 3;
                                                                         }
 
-                                                                        $AF83();
+                                                                        testTouchCooldownBeforePossession();
                                                                         switch($93CB_57(shared, sharedReferences)) {
                                                                         case 0:
                                                                         default:
@@ -12473,7 +12627,7 @@ public class Emlyn extends MiniZX {
                                                                      }
                                                                   }
 
-                                                                  $AFEA();
+                                                                  nextEntityInContactScan();
                                                                   pc(45043, 1, 10);
                                                                } while(flag(128, true));
 
@@ -12506,7 +12660,7 @@ public class Emlyn extends MiniZX {
                                           break label1854;
                                        }
 
-                                       $AFB5();
+                                       recordLastTouch();
                                     }
 
                                     switch($93CB_49(shared, sharedReferences)) {
@@ -12585,7 +12739,7 @@ public class Emlyn extends MiniZX {
                               }
                            case 0:
                            default:
-                              $ADC7();
+                              placeEntityAtFormationPosition();
                            }
                         }
 
@@ -12796,7 +12950,7 @@ public class Emlyn extends MiniZX {
       D(mem(HL(), 37974));
       pc(37975, 2, 20);
       int var1 = DE();
-      wMem16(37466, var1, 37975);
+      wMem16(ENERGY_DRAIN, var1, 37975);
       pc(37979, 1, 10);
       AF(pop());
       pc(37980, 1, 4);
@@ -12809,7 +12963,7 @@ public class Emlyn extends MiniZX {
       pc(37983, 1, 10);
       HL(37468);
       pc(37986, 1, 10);
-      DE(37469);
+      DE(BALL_ROLL_FRAME);
       pc(37989, 1, 7);
       int var1 = A();
       wMem(HL(), var1, 37989);
@@ -12836,11 +12990,11 @@ public class Emlyn extends MiniZX {
       A(255);
       pc(38015, 1, 13);
       int var3 = A();
-      wMem(37526, var3, 38015);
+      wMem(BALL_OWNER, var3, 38015);
       pc(38018, 1, 17);
       push(38021);
       int var4 = SP();
-      $BA49();
+      resetBallToCentre();
       if(!returned(var4)) {
          pc(38021, 1, 13);
          A(mem(32737, 38021));
@@ -13015,7 +13169,7 @@ public class Emlyn extends MiniZX {
    // canal 0 $958A tono corto (21 semiperiodos, retardo 15); canal 1 $958F el mismo tono con trino (retardo 16 en los ticks impares entre 7 y 24); canal 2 $95AC rafaga de ruido de D/2+1 bits (se apaga sola);
    // canal 3 $95B3 tono (20 semiperiodos, retardo 16) cortado por soundRhythmGate; canal 4 $95BC 28 bits de ruido cortados por el mismo ritmo; canal 5 $95A3 un golpe grave (2 semiperiodos, retardo 200) cuando el contador vale 2.
    // Todo el sonido se genera dentro de la ISR con bucles de espera: no hay sonido fuera de la interrupcion.
-   // INCIERTO: a que evento del partido corresponde cada canal (ver SOUND_TRIGGERS).
+   // INCIERTO: a que evento del partido corresponde cada canal (ver SOUND_TRIGGERS). Fase 4c: el canal 5 es confirmado el golpe de la pelota: patada (lowKick, testBallAirborneAtKick), pique (triggerBounceSound), palo (markPostRebound), toque de un jugador (triggerTouchSound) y saque largo.
    // Evidencia: los 3 metodos que mueven el bit 4 del puerto 0xFE cuelgan de aca (toggleSpeaker 8271 cambios, outputNoiseBit 11743); lo llama finishMatchInterrupt si no hay pausa; tabla de saltos en $9572.
    // @abstraccion Sonido
    public void playSoundEffects() {
@@ -13534,15 +13688,16 @@ public class Emlyn extends MiniZX {
       $965C();
       pc(38500, 1, 10);
       if(flag(1, false)) {
-         $9E2F();
+         beginPhysicsHalf();
          pc(40499, 1, 10);
          if(!flag(64, true)) {
-            $9E36();
+            beginEntityPhysicsLoop();
+            // pelota con poseedor (BALL_OWNER positivo): el bucle empieza en la entidad 6; suelta: rozamiento y movimiento de la entidad 7
             pc(40512, 1, 10);
             if(flag(128, true)) {
-               $9E56();
+               skipOwnedBallEntity();
             } else {
-               $9E43();
+               applyBallFriction();
                pc(40524, 1, 7);
                if(flag(1, true)) {
                   tstates(5);
@@ -13551,7 +13706,7 @@ public class Emlyn extends MiniZX {
                   A(0);
                }
 
-               $9E50();
+               storeBallSpeed();
                entry = true;
             }
 
@@ -13601,7 +13756,7 @@ public class Emlyn extends MiniZX {
                      }
                   }
 
-                  $9E97();
+                  testTurnCooldown();
                   pc(40603, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
@@ -13617,21 +13772,21 @@ public class Emlyn extends MiniZX {
                         A(0);
                      }
 
-                     $9EA3();
+                     storeTurnCooldown();
                   }
 
-                  $9EA6();
+                  testActionTimer();
                   pc(40618, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
                   } else {
-                     $9EAC();
+                     decrementActionTimer();
                   }
 
                   label1526: {
                      label1525: {
                         label1574: {
-                           $9EAF();
+                           testTimedAction();
                            pc(40628, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
@@ -13654,25 +13809,25 @@ public class Emlyn extends MiniZX {
                                     }
                                  }
 
-                                 $9EBE();
+                                 testTimedActionFinished();
                                  pc(40642, 1, 7);
                                  if(flag(64, true)) {
                                     tstates(5);
                                     break label1574;
                                  }
 
-                                 $9EC4();
+                                 clearFinishedAction();
                               }
                            }
 
-                           $9ECA();
+                           testFireHeld();
                            pc(40654, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
-                              $9F00();
+                              testFirePressed();
                               pc(40709, 1, 7);
                               if(!flag(1, true)) {
-                                 $9F07();
+                                 testQuickTurn();
                                  pc(40715, 1, 10);
                                  if(!flag(128, true)) {
                                     label1499: {
@@ -13738,11 +13893,11 @@ public class Emlyn extends MiniZX {
                                        label1489: {
                                           label1578: {
                                              label1487: {
-                                                $9F58();
+                                                testJoystickIdle();
                                                 pc(40797, 1, 7);
                                                 if(flag(64, true)) {
                                                    tstates(5);
-                                                   $9F69();
+                                                   joystickAngleFromFacing();
                                                    pc(40819, 1, 7);
                                                    if(flag(1, true)) {
                                                       tstates(5);
@@ -13768,7 +13923,7 @@ public class Emlyn extends MiniZX {
                                                    C(A());
                                                    pc(40834, 1, 7);
                                                    if(!flag(64, true)) {
-                                                      $9F84();
+                                                      accelerateEntity();
                                                       pc(40854, 1, 10);
                                                       if(!flag(128, true)) {
                                                          pc(40857, 1, 7);
@@ -13779,12 +13934,13 @@ public class Emlyn extends MiniZX {
                                                    }
 
                                                    tstates(5);
+                                                   // angulo de 45 grados: gira un paso si no hay espera
                                                    pc(40861, 1, 7);
                                                    int var63 = A();
                                                    alu("cp", var63, 16);
                                                    pc(40863, 1, 7);
                                                    if(!flag(64, true)) {
-                                                      $9FA1();
+                                                      testTurnCooldownForStep();
                                                       pc(40869, 1, 7);
                                                       if(!flag(64, false)) {
                                                          pc(40871, 1, 10);
@@ -13796,13 +13952,14 @@ public class Emlyn extends MiniZX {
                                                    }
 
                                                    tstates(5);
+                                                   // angulo de 90 grados: giro rapido o un paso; 135 y 180: frena y despues gira
                                                    pc(40874, 1, 7);
                                                    int var64 = A();
                                                    alu("cp", var64, 32);
                                                    pc(40876, 1, 7);
                                                    if(flag(64, false)) {
                                                       tstates(5);
-                                                      $9FD0();
+                                                      testSpeedForQuickTurn();
                                                       pc(40917, 1, 7);
                                                       if(flag(1, false)) {
                                                          tstates(5);
@@ -13810,7 +13967,7 @@ public class Emlyn extends MiniZX {
                                                          $9FD7();
                                                          pc(40927, 1, 7);
                                                          if(!flag(1, true)) {
-                                                            $9FE1();
+                                                            startQuickTurn();
                                                             break label1526;
                                                          }
 
@@ -13819,14 +13976,14 @@ public class Emlyn extends MiniZX {
                                                       break label1487;
                                                    }
 
-                                                   $9FAE();
+                                                   testMovingBeforeReverse();
                                                    pc(40882, 1, 7);
                                                    if(flag(64, false)) {
                                                       tstates(5);
                                                       break label1487;
                                                    }
                                                 } else {
-                                                   $9F5F();
+                                                   testCoastingSpeed();
                                                    pc(40804, 1, 7);
                                                    if(!flag(1, false)) {
                                                       pc(40806, 1, 10);
@@ -13836,7 +13993,7 @@ public class Emlyn extends MiniZX {
                                                    tstates(5);
                                                 }
 
-                                                $9FB4();
+                                                brakeEntity();
                                                 pc(40902, 1, 7);
                                                 if(flag(1, true)) {
                                                    tstates(5);
@@ -13847,24 +14004,24 @@ public class Emlyn extends MiniZX {
                                                 break label1578;
                                              }
 
-                                             $9FF1();
+                                             testTurnCooldownExpired();
                                              pc(40949, 1, 10);
                                              if(flag(64, true)) {
                                                 break label1526;
                                              }
 
-                                             $9FF8();
+                                             startTurnCooldown();
                                              break label1489;
                                           }
 
-                                          $9FCA();
+                                          storeEntitySpeed();
                                           break label1526;
                                        }
 
-                                       $A004();
+                                       loadRequestedDirection();
                                     }
 
-                                    $A012();
+                                    turnTowardDirection();
                                     pc(40982, 1, 7);
                                     if(flag(1, true)) {
                                        tstates(5);
@@ -13879,13 +14036,14 @@ public class Emlyn extends MiniZX {
 
                                     label1457: {
                                        label1456: {
+                                          // media vuelta exacta: el lado del giro sale del registro R
                                           pc(40986, 1, 7);
                                           int var59 = A();
                                           alu("cp", var59, 64);
                                           pc(40988, 1, 7);
                                           if(flag(64, true)) {
                                              tstates(5);
-                                             $A026();
+                                             chooseTurnSide();
                                              pc(41004, 1, 7);
                                              if(!flag(1, true)) {
                                                 break label1456;
@@ -13893,7 +14051,7 @@ public class Emlyn extends MiniZX {
 
                                              tstates(5);
                                           } else {
-                                             $A01E();
+                                             chooseRandomTurnSide();
                                              pc(40994, 1, 7);
                                              if(!flag(1, false)) {
                                                 pc(40996, 1, 12);
@@ -13913,7 +14071,7 @@ public class Emlyn extends MiniZX {
                                        pc(41008, 1, 12);
                                     }
 
-                                    $A034();
+                                    applyTurnStep();
                                     pc(41025, 1, 7);
                                     if(flag(1, true)) {
                                        tstates(5);
@@ -13922,7 +14080,7 @@ public class Emlyn extends MiniZX {
                                        A(0);
                                     }
 
-                                    $A045();
+                                    storeSpeedAfterTurn();
                                  }
                                  break label1526;
                               }
@@ -13931,7 +14089,7 @@ public class Emlyn extends MiniZX {
                               break label1525;
                            }
 
-                           $9ED0();
+                           testJoystickWhileFireHeld();
                            pc(40660, 1, 7);
                            if(flag(64, false)) {
                               tstates(5);
@@ -13946,12 +14104,12 @@ public class Emlyn extends MiniZX {
                               }
 
                               tstates(5);
-                              $9EE4();
+                              testSameDirectionAsFireHeld();
                               pc(40684, 1, 7);
                               if(flag(64, true)) {
                                  tstates(5);
                               } else {
-                                 $9EEE();
+                                 testJoystickMatchesFacing();
                                  pc(40699, 1, 7);
                                  if(!flag(64, false)) {
                                     break label1574;
@@ -13970,29 +14128,29 @@ public class Emlyn extends MiniZX {
                         break label1526;
                      }
 
-                     $9EDE();
+                     storeFireHeld();
                   }
 
-                  $A048();
+                  updateEntitySpriteFrame();
                }
 
-               $A04B();
+               moveEntity();
                pc(41045, 1, 7);
                if(flag(64, true)) {
                   tstates(5);
                } else {
-                  $A057();
+                  ballStepBank();
                }
 
-               $A05D();
+               stepTableIndex();
                pc(41077, 1, 7);
                if(flag(64, true)) {
                   tstates(5);
                } else {
-                  $A077();
+                  mirrorBallStepIndex();
                }
 
-               $A07B();
+               moveEntityY();
                pc(41104, 1, 7);
                if(flag(64, false)) {
                   tstates(5);
@@ -14007,12 +14165,12 @@ public class Emlyn extends MiniZX {
                      pc(41110, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
-                        $A0AD();
+                        addYStep();
                         pc(41137, 1, 7);
                         if(flag(1, false)) {
                            tstates(5);
                         } else {
-                           $A0B3();
+                           stopAtBottomLimit();
                         }
                      } else {
                         label1538: {
@@ -14024,7 +14182,7 @@ public class Emlyn extends MiniZX {
                            if(flag(1, false)) {
                               tstates(5);
                            } else {
-                              $A09C();
+                              testTopLimit();
                               pc(41122, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
@@ -14032,15 +14190,15 @@ public class Emlyn extends MiniZX {
                               }
                            }
 
-                           $A0A4();
+                           stopAtTopLimit();
                         }
                      }
 
-                     $A0B9();
+                     storeEntityY();
                   }
                }
 
-               $A0BF();
+               moveEntityX();
                pc(41171, 1, 7);
                if(flag(64, false)) {
                   tstates(5);
@@ -14053,28 +14211,28 @@ public class Emlyn extends MiniZX {
                      pc(41180, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
-                        $A0EA();
+                        addXStep();
                      } else {
-                        $A0DE();
+                        subtractXStep();
                         pc(41186, 1, 7);
                         if(flag(1, true)) {
                            tstates(5);
                         } else {
-                           $A0E4();
+                           clampXAtZero();
                         }
                      }
 
-                     $A0ED();
+                     storeEntityX();
                   }
                }
 
-               $A0F6();
+               testEntityIsBall();
                pc(41209, 1, 7);
                if(flag(64, false)) {
                   tstates(5);
                } else {
                   label1581: {
-                     $A0FB();
+                     testStateKeepsPlayerOnPitch();
                      pc(41215, 1, 10);
                      if(!flag(128, false)) {
                         pc(41218, 1, 7);
@@ -14091,54 +14249,54 @@ public class Emlyn extends MiniZX {
                      pc(41226, 1, 7);
                      if(flag(64, false)) {
                         tstates(5);
-                        $A12B();
+                        testLeftGoalLine();
                         pc(41269, 1, 7);
                         if(flag(1, false)) {
                            tstates(5);
                            break label1581;
                         }
 
-                        $A137();
+                        clampToLeftGoalLine();
                      } else {
-                        $A10C();
+                        testRightGoalLine();
                         pc(41249, 1, 7);
                         if(flag(1, true)) {
                            tstates(5);
                            break label1581;
                         }
 
-                        $A123();
+                        clampToRightGoalLine();
                      }
 
-                     $A13B();
+                     stopEntity();
                   }
 
-                  $A13F();
+                  updateEntityJump();
                   pc(41295, 1, 10);
                   if(!flag(128, true)) {
-                     $A152();
+                     landEntity();
                   }
 
-                  $A157();
+                  storeEntityHeight();
                }
 
-               $A15A();
+               nextEntityInPhysicsLoop();
                pc(41309, 1, 10);
                if(!flag(128, true)) {
-                  $A160();
+                  testTeam1SwitchCooldown();
                   pc(41316, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
                   } else {
-                     $A166();
+                     decrementTeam1SwitchCooldown();
                   }
 
-                  $A16A();
+                  testTeam2SwitchCooldown();
                   pc(41326, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
                   } else {
-                     $A170();
+                     decrementTeam2SwitchCooldown();
                   }
 
                   label1657: {
@@ -14146,10 +14304,11 @@ public class Emlyn extends MiniZX {
                         label1441: {
                            label1440: {
                               label1584: {
-                                 $A174();
+                                 testBallOwned();
+                                 // pelota llevada (carryBallWithOwner) o suelta
                                  pc(41336, 1, 10);
                                  if(flag(128, true)) {
-                                    $A1C0();
+                                    carryBallWithOwner();
                                     pc(41429, 1, 7);
                                     if(flag(1, false)) {
                                        tstates(5);
@@ -14158,7 +14317,7 @@ public class Emlyn extends MiniZX {
                                        A(80);
                                     }
 
-                                    $A1D9();
+                                    storeOwnerAndBallSpeed();
                                     pc(41444, 1, 7);
                                     if(flag(64, false)) {
                                        tstates(5);
@@ -14180,7 +14339,7 @@ public class Emlyn extends MiniZX {
                                     }
 
                                     label1426: {
-                                       $A234();
+                                       testBallReachable();
                                        pc(41528, 1, 7);
                                        if(flag(64, false)) {
                                           tstates(5);
@@ -14193,7 +14352,7 @@ public class Emlyn extends MiniZX {
                                              alu("cp", var46, 40);
                                              pc(41540, 1, 7);
                                              if(!flag(1, false)) {
-                                                $A246();
+                                                dropBallOutOfReach();
                                                 break label1442;
                                              }
 
@@ -14208,19 +14367,20 @@ public class Emlyn extends MiniZX {
                                        A(0);
                                     }
 
-                                    $A250();
+                                    placeBallAtOwner();
                                     pc(41559, 1, 7);
                                     if(!flag(1, false)) {
-                                       $A259();
+                                       clearKickPower();
                                        break label1442;
                                     }
 
                                     tstates(5);
-                                    $A261();
+                                    testOwnerFire();
+                                    // disparo soltado: patea si habia carga; apretado: acumula potencia y tipo
                                     pc(41574, 1, 7);
                                     if(flag(64, false)) {
                                        tstates(5);
-                                       $A2A4();
+                                       testKickCharged();
                                        pc(41640, 1, 7);
                                        if(flag(64, false)) {
                                           tstates(5);
@@ -14240,7 +14400,7 @@ public class Emlyn extends MiniZX {
                                           }
                                        }
 
-                                       $A2B9();
+                                       releaseKick();
                                        pc(41665, 1, 7);
                                        if(flag(1, false)) {
                                           tstates(5);
@@ -14249,7 +14409,7 @@ public class Emlyn extends MiniZX {
                                           A(28);
                                        }
 
-                                       $A2C5();
+                                       kickSpeedFromPower();
                                        pc(41677, 1, 7);
                                        if(flag(1, true)) {
                                           tstates(5);
@@ -14258,7 +14418,7 @@ public class Emlyn extends MiniZX {
                                           A(255);
                                        }
 
-                                       $A2D1();
+                                       storeKickSpeed();
                                        pc(41693, 1, 7);
                                        if(flag(64, true)) {
                                           tstates(5);
@@ -14267,7 +14427,8 @@ public class Emlyn extends MiniZX {
                                        }
 
                                        label1388: {
-                                          $A2E2();
+                                          selectKickHeight();
+                                          // KICK_TYPE & 3: 1 rasante, 3 taco, 0 media altura, 2 globo
                                           pc(41705, 1, 7);
                                           if(flag(64, true)) {
                                              tstates(5);
@@ -14277,7 +14438,7 @@ public class Emlyn extends MiniZX {
                                              pc(41716, 1, 7);
                                              if(flag(64, true)) {
                                                 tstates(5);
-                                                $A327();
+                                                testBallAirborneAtKick();
                                                 pc(41775, 1, 7);
                                                 if(flag(1, true)) {
                                                    tstates(5);
@@ -14285,7 +14446,7 @@ public class Emlyn extends MiniZX {
                                                    $A331();
                                                 }
 
-                                                $A337();
+                                                kickLoftIndex();
                                                 pc(41787, 1, 7);
                                                 if(flag(64, false)) {
                                                    tstates(5);
@@ -14305,19 +14466,19 @@ public class Emlyn extends MiniZX {
                                                    $A343();
                                                 }
 
-                                                $A347();
+                                                setKickLoft();
                                                 break label1388;
                                              }
 
-                                             $A2F6();
+                                             testBackHeelOption();
                                              pc(41722, 1, 7);
                                              if(!flag(64, false)) {
-                                                $A2FC();
+                                                backHeelSpeed();
                                                 pc(41742, 1, 7);
                                                 if(flag(1, true)) {
                                                    tstates(5);
                                                 } else {
-                                                   $A310();
+                                                   reverseBallForBackHeel();
                                                 }
                                                 break label1388;
                                              }
@@ -14325,16 +14486,16 @@ public class Emlyn extends MiniZX {
                                              tstates(5);
                                           }
 
-                                          $A2EB();
+                                          lowKick();
                                        }
 
-                                       $A351();
+                                       releaseBallAsKicked();
                                        pc(41819, 1, 7);
                                        if(flag(64, true)) {
                                           tstates(5);
-                                          $A3A6();
+                                          loadComputerKickDirection();
                                        } else {
-                                          $A35D();
+                                          testKickSideBits();
                                           pc(41826, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
@@ -14403,22 +14564,22 @@ public class Emlyn extends MiniZX {
                                              }
                                           }
 
-                                          $A39F();
+                                          kickDirectionFromFacing();
                                        }
 
-                                       $A3A9();
+                                       storeBallDirection();
                                        break label1442;
                                     }
 
-                                    $A268();
+                                    testKickChargeStart();
                                     pc(41580, 1, 7);
                                     if(flag(64, true)) {
                                        tstates(5);
                                     } else {
-                                       $A26E();
+                                       clearKickType();
                                     }
 
-                                    $A271();
+                                    testActionAllowsCharge();
                                     pc(41591, 1, 7);
                                     if(flag(1, false)) {
                                        tstates(5);
@@ -14433,9 +14594,9 @@ public class Emlyn extends MiniZX {
                                        }
                                     }
 
-                                    $A27D();
+                                    classifyKickDirection();
                                  } else {
-                                    $A17B();
+                                    testPenaltyState();
                                     pc(41344, 1, 7);
                                     if(flag(64, true)) {
                                        tstates(5);
@@ -14449,7 +14610,7 @@ public class Emlyn extends MiniZX {
                                        break label1440;
                                     }
 
-                                    $A189();
+                                    findEntityInState12();
 
                                     while(true) {
                                        $A18F();
@@ -14486,7 +14647,7 @@ public class Emlyn extends MiniZX {
                                              break label1440;
                                           }
 
-                                          $A1B7();
+                                          chargeKickFromHumanControls();
                                           break;
                                        }
 
@@ -14501,7 +14662,7 @@ public class Emlyn extends MiniZX {
                                  if(flag(64, false)) {
                                     tstates(5);
                                  } else {
-                                    $A284();
+                                    clearKickForwardBit();
                                  }
 
                                  accumulateKickPower();
@@ -14513,7 +14674,7 @@ public class Emlyn extends MiniZX {
                                     A(28);
                                  }
 
-                                 $A29E();
+                                 storeKickPower();
                               }
 
                               pc(41633, 1, 10);
@@ -14524,30 +14685,30 @@ public class Emlyn extends MiniZX {
                            break label1442;
                         }
 
-                        $A1F4();
+                        releaseBallAtFullSpeed();
                         break label1657;
                      }
 
-                     $A3AC();
+                     testBallTouchCooldown();
                      pc(41904, 1, 7);
                      if(flag(64, false)) {
                         tstates(5);
                      } else {
-                        $A3B2();
+                        decrementBallTouchCooldown();
                      }
 
-                     $A3B6();
+                     testBallOutPending();
                      pc(41914, 1, 10);
                      if(!flag(128, false)) {
-                        $A3BD();
+                        testPostReboundCooldown();
                         pc(41921, 1, 7);
                         if(!flag(64, false)) {
-                           $A3C3();
+                           decrementPostReboundCooldown();
                         } else {
                            label1637: {
                               label1592: {
                                  tstates(5);
-                                 $A3CA();
+                                 testBallInsidePitch();
                                  pc(41936, 1, 7);
                                  if(flag(1, false)) {
                                     tstates(5);
@@ -14560,18 +14721,18 @@ public class Emlyn extends MiniZX {
                                        tstates(5);
                                     } else {
                                        label1358: {
-                                          $A3D6();
+                                          loadBallX();
                                           pc(41950, 1, 7);
                                           if(flag(64, true)) {
                                              tstates(5);
-                                             $A3EA();
+                                             testBallBeyondRightGoalLine();
                                              pc(41977, 1, 7);
                                              if(flag(1, false)) {
                                                 tstates(5);
                                                 break label1358;
                                              }
                                           } else {
-                                             $A3E0();
+                                             testBallBeyondLeftGoalLine();
                                              pc(41958, 1, 7);
                                              if(flag(1, true)) {
                                                 tstates(5);
@@ -14581,22 +14742,22 @@ public class Emlyn extends MiniZX {
                                              pc(41960, 1, 12);
                                           }
 
-                                          $A3FB();
+                                          markBallInPlay();
                                           break label1592;
                                        }
                                     }
                                  }
 
-                                 $A403();
+                                 testBallOutRecorded();
                                  pc(41992, 1, 7);
                                  if(flag(64, false)) {
                                     tstates(5);
-                                    $A40D();
+                                    recordBallOut();
                                     pc(42029, 1, 7);
                                     if(flag(1, false)) {
                                        tstates(5);
                                     } else {
-                                       $A42F();
+                                       testBallInGoalMouthBand();
                                        pc(42034, 1, 7);
                                        if(flag(1, false)) {
                                           tstates(5);
@@ -14606,7 +14767,8 @@ public class Emlyn extends MiniZX {
                                           alu("cp", var35, 132);
                                           pc(42038, 1, 7);
                                           if(!flag(1, true)) {
-                                             $A438();
+                                             testCrossbarHeight();
+                                             // altura 30 o mas: pasa por arriba del travesano
                                              pc(42045, 1, 7);
                                              if(!flag(1, true)) {
                                                 label1337: {
@@ -14656,7 +14818,7 @@ public class Emlyn extends MiniZX {
                                                                   label1331: {
                                                                      label1659: {
                                                                         tstates(5);
-                                                                        $A47E();
+                                                                        testGoalposts();
                                                                         pc(42113, 1, 7);
                                                                         if(flag(1, false)) {
                                                                            tstates(5);
@@ -14706,7 +14868,7 @@ public class Emlyn extends MiniZX {
                                                                                  }
                                                                               }
 
-                                                                              $A497();
+                                                                              deflectOffPostOuterSide();
                                                                               pc(42142, 1, 7);
                                                                               if(flag(64, true)) {
                                                                                  tstates(5);
@@ -14716,7 +14878,7 @@ public class Emlyn extends MiniZX {
                                                                            }
                                                                         }
 
-                                                                        $A4A4();
+                                                                        deflectOffPostInnerSide();
                                                                         pc(42155, 1, 7);
                                                                         if(!flag(64, true)) {
                                                                            break label1331;
@@ -14739,10 +14901,10 @@ public class Emlyn extends MiniZX {
                                                                }
                                                             }
 
-                                                            $A45C();
+                                                            reflectBallDirection();
                                                          }
 
-                                                         $A467();
+                                                         slowBallAfterRebound();
                                                          pc(42092, 1, 7);
                                                          if(flag(1, true)) {
                                                             tstates(5);
@@ -14751,18 +14913,18 @@ public class Emlyn extends MiniZX {
                                                             A(0);
                                                          }
 
-                                                         $A470();
+                                                         storeBallSpeedAfterRebound();
                                                          break label1337;
                                                       }
 
-                                                      $A452();
+                                                      reflectBouncePhase();
                                                       break label1337;
                                                    }
 
-                                                   $A4AF();
+                                                   storeDeflectedDirection();
                                                 }
 
-                                                $A4B4();
+                                                markPostRebound();
                                                 break label1637;
                                              }
 
@@ -14785,7 +14947,7 @@ public class Emlyn extends MiniZX {
                         }
                      }
 
-                     $A4BF();
+                     testBallInNet();
                      pc(42179, 1, 10);
                      if(!flag(128, false)) {
                         pc(42182, 1, 7);
@@ -14795,7 +14957,7 @@ public class Emlyn extends MiniZX {
                         if(flag(1, false)) {
                            tstates(5);
                         } else {
-                           $A4CA();
+                           clampBallYInsideNet();
                            pc(42191, 1, 7);
                            if(flag(1, true)) {
                               tstates(5);
@@ -14815,11 +14977,11 @@ public class Emlyn extends MiniZX {
                               pc(42195, 1, 12);
                            }
 
-                           $A4DB();
+                           storeBallYInsideNet();
                            pc(42216, 1, 7);
                            if(flag(64, true)) {
                               tstates(5);
-                              $A4F7();
+                              clampBallAtRightNet();
                               pc(42247, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
@@ -14827,7 +14989,7 @@ public class Emlyn extends MiniZX {
                                  $A509();
                               }
                            } else {
-                              $A4EA();
+                              clampBallAtLeftNet();
                               pc(42224, 1, 7);
                               if(flag(1, false)) {
                                  tstates(5);
@@ -14836,7 +14998,7 @@ public class Emlyn extends MiniZX {
                               }
                            }
 
-                           $A511();
+                           testNetRoof();
                            pc(42262, 1, 7);
                            if(flag(1, false)) {
                               tstates(5);
@@ -14853,7 +15015,7 @@ public class Emlyn extends MiniZX {
                      }
                   }
 
-                  $A527();
+                  advanceBallBounce();
                   pc(42285, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
@@ -14862,35 +15024,35 @@ public class Emlyn extends MiniZX {
                      A(39);
                   }
 
-                  $A531();
+                  applyBounceHeightStep();
                   pc(42304, 1, 10);
                   if(!flag(128, true)) {
                      pc(42307, 1, 7);
                      A(0);
                   }
 
-                  $A545();
+                  storeBallHeight();
                   pc(42313, 1, 7);
                   if(flag(64, true)) {
                      tstates(5);
                   } else {
-                     $A54B();
+                     testBallLanded();
                      pc(42320, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
                      } else {
-                        $A552();
+                        reboundFromGround();
                         pc(42332, 1, 7);
                         if(flag(64, false)) {
                            tstates(5);
                         } else {
-                           $A55E();
+                           triggerBounceSound();
                         }
                      }
                   }
 
                   label1600: {
-                     $A561();
+                     testBallRolls();
                      pc(42342, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
@@ -14916,16 +15078,17 @@ public class Emlyn extends MiniZX {
                         }
                      }
 
-                     $A57D();
+                     advanceBallSpin();
                   }
 
-                  $A594();
+                  testCameraFollowsBall();
+                  // sin el bit 6 de MATCH_STATE la camara solo termina de llegar a su objetivo
                   pc(42393, 1, 10);
                   if(!flag(128, true)) {
                      label1280: {
                         label1601: {
                            label1660: {
-                              $A59C();
+                              cameraBallOffset();
                               pc(42416, 1, 10);
                               if(!flag(128, false)) {
                                  label1661: {
@@ -14967,7 +15130,7 @@ public class Emlyn extends MiniZX {
                                              alu("cp", var19, 35);
                                              pc(42435, 1, 7);
                                              if(!flag(1, true)) {
-                                                $A5C5();
+                                                leadCameraLeft();
                                                 break label1660;
                                              }
 
@@ -14992,20 +15155,20 @@ public class Emlyn extends MiniZX {
                                              break label1601;
                                           }
 
-                                          $A5D9();
+                                          leadCameraRight();
                                           break label1660;
                                        }
                                     }
 
-                                    $A5EC();
+                                    cameraTargetBallAt49();
                                     break label1660;
                                  }
                               }
 
-                              $A5F3();
+                              cameraTargetBallAt62();
                            }
 
-                           $A5F8();
+                           storeCameraTarget();
                            pc(42498, 1, 7);
                            if(flag(1, false)) {
                               tstates(5);
@@ -15017,11 +15180,11 @@ public class Emlyn extends MiniZX {
                            break label1280;
                         }
 
-                        $A612();
+                        holdCamera();
                      }
                   }
 
-                  $A618();
+                  cameraStepTowardTarget();
                   pc(42533, 1, 7);
                   if(flag(1, false)) {
                      label1246: {
@@ -15071,18 +15234,18 @@ public class Emlyn extends MiniZX {
                      }
                   }
 
-                  $A63E();
+                  moveCamera();
                   pc(42568, 1, 10);
                   if(flag(128, true)) {
-                     $A653();
+                     testCameraRightEnd();
                      pc(42585, 1, 7);
                      if(flag(1, false)) {
                         tstates(5);
                      } else {
-                        $A65B();
+                        clampCameraAtRightEnd();
                      }
                   } else {
-                     $A64B();
+                     clampCameraAtLeftEnd();
                   }
                   break;
                }
@@ -18241,7 +18404,7 @@ public class Emlyn extends MiniZX {
             pc(39721, 1, 6);
             SP(HL());
             pc(39722, 1, 13);
-            A(mem(37507, 39722));
+            A(mem(FIRST_TEAM_SIDE, 39722));
             pc(39725, 2, 19);
             int var1 = mem(IY() + ENTITY_IDENTITY, 39725);
             int var2 = A();
@@ -20383,7 +20546,7 @@ public class Emlyn extends MiniZX {
       pc(40106, 1, 4);
       E(A());
       pc(40107, 1, 13);
-      A(mem(37469, 40107));
+      A(mem(BALL_ROLL_FRAME, 40107));
       pc(40110, 1, 4);
       D(A());
       pc(40111, 1, 4);
@@ -20422,7 +20585,7 @@ public class Emlyn extends MiniZX {
       pc(40125, 1, 6);
       SP(HL());
       pc(40126, 1, 13);
-      A(mem(37608, 40126));
+      A(mem(BALL_Y, 40126));
       pc(40129, 1, 7);
       int var18 = A();
       A(alu("add", var18, 22));
@@ -20485,7 +20648,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Sprite
    public void ballScreenY() {
       pc(40163, 1, 13);
-      A(mem(37758, 40163));
+      A(mem(BALL_HEIGHT, 40163));
       pc(40166, 1, 4);
       int var1 = A();
       A(alu("cpl", var1));
@@ -20495,7 +20658,7 @@ public class Emlyn extends MiniZX {
       pc(40169, 1, 4);
       B(A());
       pc(40170, 1, 13);
-      A(mem(37608, 40170));
+      A(mem(BALL_Y, 40170));
       pc(40173, 1, 4);
       int var3 = B();
       int var4 = A();
@@ -20758,7 +20921,12 @@ public class Emlyn extends MiniZX {
       pc(40444, 1, 10);
    }
 
-   public void $9E2F() {
+   // $9E2F: mitad de fisica de la ISR del partido: con pausa (PAUSE_STATE distinto de 0) no hay fisica y se salta a publicar el orden de dibujo.
+   // Orden de la mitad de fisica: 1) bucle de entidades de la 7 (pelota, solo si esta suelta) a la 0: entrada, giro, aceleracion, cuadro de sprite, movimiento, limites, salto; 2) enfriamientos del cambio de jugador;
+   // 3) pelota: llevada por el poseedor (carga y suelta de la patada) o suelta (fuera, palos, red, pique); 4) giro de la pelota; 5) camara; 6) orden de dibujo y pre-render.
+   // Evidencia: 4467 corridas en r4 (una por cuadro de partido).
+   // @abstraccion Partido
+   public void beginPhysicsHalf() {
       pc(40495, 1, 13);
       A(mem(PAUSE_STATE, 40495));
       pc(40498, 1, 4);
@@ -20767,40 +20935,49 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $9E36() {
+   // $9E36: arranca el bucle de fisica: IX = ENTITIES + 7 (la pelota), B = 7; el signo de BALL_OWNER decide si la pelota se mueve sola (bit 7 = suelta) o se saltea (alguien la lleva).
+   // @abstraccion Jugador
+   public void beginEntityPhysicsLoop() {
       pc(40502, 2, 14);
       IX(37730);
       pc(40506, 1, 7);
       B(7);
       pc(40508, 1, 13);
-      A(mem(37526, 40508));
+      A(mem(BALL_OWNER, 40508));
       pc(40511, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9E43() {
+   // $9E43: rozamiento de la pelota suelta: BALL_SPEED baja 1 o 2 por ciclo (1 mas el bit 0 de TICKS), con piso en 0. Despues la pelota se mueve con el mismo moveEntity de los jugadores.
+   // Evidencia: $9E50 escribe BALL_SPEED; 240 valores distintos en r4.
+   // @abstraccion Pelota
+   public void applyBallFriction() {
       pc(40515, 1, 13);
       A(mem(TICKS, 40515));
       pc(40518, 1, 4);
       int var1 = A();
       A(alu("rra", var1));
       pc(40519, 1, 13);
-      A(mem(37677, 40519));
+      A(mem(BALL_SPEED, 40519));
       pc(40522, 1, 7);
       int var2 = A();
       A(alu("sbc", var2, 1));
    }
 
-   public void $9E50() {
+   // $9E50: guarda BALL_SPEED despues del rozamiento.
+   // @abstraccion Pelota
+   public void storeBallSpeed() {
       pc(40528, 1, 13);
       int var1 = A();
-      wMem(37677, var1, 40528);
+      wMem(BALL_SPEED, var1, 40528);
       pc(40531, 1, 10);
    }
 
-   public void $9E56() {
+   // $9E56: la pelota tiene poseedor: no se mueve sola; pasa a la entidad 6 (IX--, B--).
+   // @abstraccion Jugador
+   public void skipOwnedBallEntity() {
       pc(40534, 2, 10);
       IX(dec16(IX()));
       pc(40536, 1, 4);
@@ -20872,7 +21049,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Jugador
    public void testFireHeldCounter() {
       pc(40568, 2, 19);
-      A(mem(IX() + 7, 40568));
+      A(mem(IX() + ENTITY_FIRE_HELD, 40568));
       pc(40571, 1, 7);
       int var1 = A();
       alu("cp", var1, 16);
@@ -20883,7 +21060,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Jugador
    public void testEntityOwnsBall() {
       pc(40575, 1, 13);
-      A(mem(37526, 40575));
+      A(mem(BALL_OWNER, 40575));
       pc(40578, 1, 4);
       int var1 = B();
       int var2 = A();
@@ -20923,77 +21100,97 @@ public class Emlyn extends MiniZX {
       wMem(var2, var3, 40596);
    }
 
-   public void $9E97() {
+   // $9E97: tramo de la fisica: lee ENTITY_TURN_COOLDOWN; si no es 0 se le resta 3 por ciclo (piso 0).
+   // @abstraccion Jugador
+   public void testTurnCooldown() {
       pc(40599, 2, 19);
-      A(mem(IX() + -14, 40599));
+      A(mem(IX() + ENTITY_TURN_COOLDOWN, 40599));
       pc(40602, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9EA3() {
+   // $9EA3: guarda ENTITY_TURN_COOLDOWN.
+   // @abstraccion Jugador
+   public void storeTurnCooldown() {
       pc(40611, 2, 19);
-      int var1 = IX() + -14;
+      int var1 = IX() + ENTITY_TURN_COOLDOWN;
       int var2 = A();
       wMem(var1, var2, 40611);
    }
 
-   public void $9EA6() {
+   // $9EA6: tramo de la fisica: lee ENTITY_ACTION_TIMER; si no es 0 baja 1 por ciclo.
+   // @abstraccion Jugador
+   public void testActionTimer() {
       pc(40614, 2, 19);
-      A(mem(IX() + 44, 40614));
+      A(mem(IX() + ENTITY_ACTION_TIMER, 40614));
       pc(40617, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9EAC() {
+   // $9EAC: ENTITY_ACTION_TIMER--.
+   // @abstraccion Jugador
+   public void decrementActionTimer() {
       pc(40620, 2, 23);
-      int var1 = IX() + 44;
+      int var1 = IX() + ENTITY_ACTION_TIMER;
       int var2 = mem(var1, 40620);
       int var3 = alu("dec", var2);
       wMem(var1, var3, 40620);
    }
 
-   public void $9EAF() {
+   // $9EAF: tramo de la fisica: las acciones 8 y 10 en adelante (salvo la 13) son temporizadas: mientras ENTITY_ACTION_TIMER no llega a 0 la entidad no obedece al joystick; al llegar a 0 la accion y ENTITY_FIRE_HELD vuelven a 0.
+   // INCIERTO: el significado de cada numero de accion (ver ENTITY_ACTION).
+   // @abstraccion Jugador
+   public void testTimedAction() {
       pc(40623, 2, 19);
-      A(mem(IX() + -29, 40623));
+      A(mem(IX() + ENTITY_ACTION, 40623));
       pc(40626, 1, 7);
       int var1 = A();
       alu("cp", var1, 13);
    }
 
-   public void $9EBE() {
+   // $9EBE: Z = el temporizador de la accion temporizada llego a 0.
+   // @abstraccion Jugador
+   public void testTimedActionFinished() {
       pc(40638, 2, 19);
-      A(mem(IX() + 44, 40638));
+      A(mem(IX() + ENTITY_ACTION_TIMER, 40638));
       pc(40641, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9EC4() {
+   // $9EC4: fin de la accion temporizada: ENTITY_ACTION = 0 y ENTITY_FIRE_HELD = 0.
+   // @abstraccion Jugador
+   public void clearFinishedAction() {
       pc(40644, 2, 19);
-      int var1 = IX() + -29;
+      int var1 = IX() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 40644);
       pc(40647, 2, 19);
-      int var3 = IX() + 7;
+      int var3 = IX() + ENTITY_FIRE_HELD;
       int var4 = A();
       wMem(var3, var4, 40647);
    }
 
-   public void $9ECA() {
+   // $9ECA: tramo de la fisica: lee ENTITY_FIRE_HELD. Con el disparo apretado el jugador no gira ni acelera: las direcciones eligen el tipo de patada (accumulateKickPower).
+   // Mientras esta retenido: joystick en 0 lo borra; con disparo se vuelve a guardar; una direccion sola lo borra si es otra que la guardada o si coincide con la direccion del jugador.
+   // @abstraccion Jugador
+   public void testFireHeld() {
       pc(40650, 2, 19);
-      A(mem(IX() + 7, 40650));
+      A(mem(IX() + ENTITY_FIRE_HELD, 40650));
       pc(40653, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9ED0() {
+   // $9ED0: con ENTITY_FIRE_HELD distinto de 0: lee el joystick de la entidad.
+   // @abstraccion Jugador
+   public void testJoystickWhileFireHeld() {
       pc(40656, 2, 19);
       A(mem(IX() + ENTITY_JOYSTICK, 40656));
       pc(40659, 1, 4);
@@ -21002,17 +21199,21 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $9EDE() {
+   // $9EDE: ENTITY_FIRE_HELD = A (el byte de joystick con disparo, o 0).
+   // @abstraccion Jugador
+   public void storeFireHeld() {
       pc(40670, 2, 19);
-      int var1 = IX() + 7;
+      int var1 = IX() + ENTITY_FIRE_HELD;
       int var2 = A();
       wMem(var1, var2, 40670);
       pc(40673, 1, 10);
    }
 
-   public void $9EE4() {
+   // $9EE4: compara las direcciones guardadas en ENTITY_FIRE_HELD con el joystick actual (sin disparo).
+   // @abstraccion Jugador
+   public void testSameDirectionAsFireHeld() {
       pc(40676, 2, 19);
-      A(mem(IX() + 7, 40676));
+      A(mem(IX() + ENTITY_FIRE_HELD, 40676));
       pc(40679, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -21022,7 +21223,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, var2);
    }
 
-   public void $9EEE() {
+   // $9EEE: Z = la direccion del joystick (JOYSTICK_TO_DIRECTION) es la direccion actual de la entidad.
+   // @abstraccion Jugador
+   public void testJoystickMatchesFacing() {
       pc(40686, 2, 19);
       E(mem(IX() + ENTITY_JOYSTICK, 40686));
       pc(40689, 1, 7);
@@ -21036,12 +21239,14 @@ public class Emlyn extends MiniZX {
       pc(40695, 1, 7);
       A(mem(HL(), 40695));
       pc(40696, 2, 19);
-      int var3 = mem(IX() + -82, 40696);
+      int var3 = mem(IX() + ENTITY_DIRECTION, 40696);
       int var4 = A();
       alu("cp", var4, var3);
    }
 
-   public void $9F00() {
+   // $9F00: sin disparo retenido: si el joystick trae el disparo (16 o mas) se guarda en ENTITY_FIRE_HELD y este ciclo no hay giro.
+   // @abstraccion Jugador
+   public void testFirePressed() {
       pc(40704, 2, 19);
       A(mem(IX() + ENTITY_JOYSTICK, 40704));
       pc(40707, 1, 7);
@@ -21049,9 +21254,12 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 16);
    }
 
-   public void $9F07() {
+   // $9F07: lee ENTITY_QUICK_TURN (giro rapido en curso, bit 7 = activo).
+   // INCIERTO: el giro rapido completo ($9F0E-$9F55, $9FD0-$9FEE): con velocidad 32 o mas y un pedido de giro de 90 grados se guarda la direccion pedida y una cuenta; al soltar el joystick el jugador gira de golpe cuando la animacion llega a cierto paso. No se verifico en pantalla.
+   // @abstraccion Jugador
+   public void testQuickTurn() {
       pc(40711, 2, 19);
-      A(mem(IX() + 14, 40711));
+      A(mem(IX() + ENTITY_QUICK_TURN, 40711));
       pc(40714, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -21068,7 +21276,7 @@ public class Emlyn extends MiniZX {
 
    public void $9F17() {
       pc(40727, 2, 19);
-      A(mem(IX() + -53, 40727));
+      A(mem(IX() + ENTITY_SPEED, 40727));
       pc(40730, 1, 7);
       int var1 = A();
       alu("cp", var1, 16);
@@ -21088,12 +21296,12 @@ public class Emlyn extends MiniZX {
 
    public void $9F26() {
       pc(40742, 2, 19);
-      A(mem(IX() + 14, 40742));
+      A(mem(IX() + ENTITY_QUICK_TURN, 40742));
       pc(40745, 1, 7);
       int var1 = A();
       A(alu("and", var1, 112));
       pc(40747, 2, 19);
-      int var2 = IX() + -82;
+      int var2 = IX() + ENTITY_DIRECTION;
       int var3 = A();
       wMem(var2, var3, 40747);
    }
@@ -21102,7 +21310,7 @@ public class Emlyn extends MiniZX {
       pc(40750, 1, 7);
       A(0);
       pc(40752, 2, 19);
-      int var1 = IX() + 14;
+      int var1 = IX() + ENTITY_QUICK_TURN;
       int var2 = A();
       wMem(var1, var2, 40752);
    }
@@ -21134,14 +21342,14 @@ public class Emlyn extends MiniZX {
 
    public void $9F4C() {
       pc(40780, 2, 19);
-      int var1 = mem(IX() + -82, 40780);
+      int var1 = mem(IX() + ENTITY_DIRECTION, 40780);
       int var2 = A();
       A(alu("or", var2, var1));
       pc(40783, 1, 7);
       int var3 = A();
       A(alu("or", var3, 128));
       pc(40785, 2, 19);
-      int var4 = IX() + 14;
+      int var4 = IX() + ENTITY_QUICK_TURN;
       int var5 = A();
       wMem(var4, var5, 40785);
       pc(40788, 1, 4);
@@ -21149,7 +21357,9 @@ public class Emlyn extends MiniZX {
       pc(40789, 1, 10);
    }
 
-   public void $9F58() {
+   // $9F58: lee los bits del joystick de la entidad: 0 = sin pedido.
+   // @abstraccion Jugador
+   public void testJoystickIdle() {
       pc(40792, 2, 19);
       A(mem(IX() + ENTITY_JOYSTICK, 40792));
       pc(40795, 1, 4);
@@ -21160,15 +21370,21 @@ public class Emlyn extends MiniZX {
       E(A());
    }
 
-   public void $9F5F() {
+   // $9F5F: sin pedido de joystick: con velocidad 16 o mas el jugador SIGUE corriendo igual (no frena solo); por debajo de 16 frena hasta parar.
+   // Evidencia: CP 16; JR C a brakeEntity; si no, salta al cuadro de sprite sin tocar la velocidad.
+   // @abstraccion Jugador
+   public void testCoastingSpeed() {
       pc(40799, 2, 19);
-      A(mem(IX() + -53, 40799));
+      A(mem(IX() + ENTITY_SPEED, 40799));
       pc(40802, 1, 7);
       int var1 = A();
       alu("cp", var1, 16);
    }
 
-   public void $9F69() {
+   // $9F69: angulo entre la direccion pedida (JOYSTICK_TO_DIRECTION[joystick]) y ENTITY_DIRECTION, plegado a 0, 16, 32, 48 o 64 (0 a 180 grados).
+   // Segun el angulo: 0 acelera (accelerateEntity); 16 (45 grados) gira un paso si ENTITY_TURN_COOLDOWN es 0; 32 (90 grados) intenta el giro rapido o gira un paso; 48 y 64 frenan (brakeEntity) y, ya parado, giran.
+   // @abstraccion Jugador
+   public void joystickAngleFromFacing() {
       pc(40809, 1, 7);
       D(0);
       pc(40811, 1, 10);
@@ -21180,7 +21396,7 @@ public class Emlyn extends MiniZX {
       pc(40815, 1, 7);
       A(mem(HL(), 40815));
       pc(40816, 2, 19);
-      int var3 = mem(IX() + -82, 40816);
+      int var3 = mem(IX() + ENTITY_DIRECTION, 40816);
       int var4 = A();
       A(alu("sub", var4, var3));
    }
@@ -21206,9 +21422,12 @@ public class Emlyn extends MiniZX {
       A(alu("inc", var2));
    }
 
-   public void $9F84() {
+   // $9F84: acelera: ENTITY_SPEED += ACCELERATION_BY_FITNESS[ENTITY_ACCELERATION / 16], tope 127.
+   // Evidencia: tabla $A91D = 15, 12, 9, 6, 3, 3: un jugador cansado acelera menos.
+   // @abstraccion Jugador
+   public void accelerateEntity() {
       pc(40836, 2, 19);
-      A(mem(IX() + 58, 40836));
+      A(mem(IX() + ENTITY_ACCELERATION, 40836));
       pc(40839, 1, 4);
       int var1 = A();
       A(alu("rrca", var1));
@@ -21226,7 +21445,7 @@ public class Emlyn extends MiniZX {
       pc(40844, 1, 7);
       D(0);
       pc(40846, 1, 10);
-      HL(43293);
+      HL(ACCELERATION_BY_FITNESS);
       pc(40849, 1, 11);
       int var5 = DE();
       int var6 = HL();
@@ -21234,32 +21453,39 @@ public class Emlyn extends MiniZX {
       pc(40850, 1, 7);
       A(mem(HL(), 40850));
       pc(40851, 2, 19);
-      int var7 = mem(IX() + -53, 40851);
+      int var7 = mem(IX() + ENTITY_SPEED, 40851);
       int var8 = A();
       A(alu("add", var8, var7));
    }
 
-   public void $9FA1() {
+   // $9FA1: pedido a 45 grados: Z = ENTITY_TURN_COOLDOWN en 0, se puede girar un paso.
+   // @abstraccion Jugador
+   public void testTurnCooldownForStep() {
       pc(40865, 2, 19);
-      A(mem(IX() + -14, 40865));
+      A(mem(IX() + ENTITY_TURN_COOLDOWN, 40865));
       pc(40868, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9FAE() {
+   // $9FAE: pedido a 135 o 180 grados: si todavia se mueve frena; parado, gira.
+   // @abstraccion Jugador
+   public void testMovingBeforeReverse() {
       pc(40878, 2, 19);
-      A(mem(IX() + -53, 40878));
+      A(mem(IX() + ENTITY_SPEED, 40878));
       pc(40881, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9FB4() {
+   // $9FB4: frena: ENTITY_SPEED -= BRAKING_BY_FITNESS[ENTITY_ACCELERATION / 16], piso 0.
+   // Evidencia: tabla $A923 = 24, 18, 12, 9, 6, 3.
+   // @abstraccion Jugador
+   public void brakeEntity() {
       pc(40884, 2, 19);
-      A(mem(IX() + 58, 40884));
+      A(mem(IX() + ENTITY_ACCELERATION, 40884));
       pc(40887, 1, 4);
       int var1 = A();
       A(alu("rrca", var1));
@@ -21277,30 +21503,35 @@ public class Emlyn extends MiniZX {
       pc(40892, 1, 7);
       D(0);
       pc(40894, 1, 10);
-      HL(43299);
+      HL(BRAKING_BY_FITNESS);
       pc(40897, 1, 11);
       int var5 = DE();
       int var6 = HL();
       HL(alu("add16", var6, var5));
       pc(40898, 2, 19);
-      A(mem(IX() + -53, 40898));
+      A(mem(IX() + ENTITY_SPEED, 40898));
       pc(40901, 1, 7);
       int var7 = mem(HL(), 40901);
       int var8 = A();
       A(alu("sub", var8, var7));
    }
 
-   public void $9FCA() {
+   // $9FCA: guarda ENTITY_SPEED.
+   // @abstraccion Jugador
+   public void storeEntitySpeed() {
       pc(40906, 2, 19);
-      int var1 = IX() + -53;
+      int var1 = IX() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 40906);
       pc(40909, 1, 10);
    }
 
-   public void $9FD0() {
+   // $9FD0: pedido a 90 grados: con velocidad 32 o mas prueba el giro rapido.
+   // INCIERTO: ver testQuickTurn.
+   // @abstraccion Jugador
+   public void testSpeedForQuickTurn() {
       pc(40912, 2, 19);
-      A(mem(IX() + -53, 40912));
+      A(mem(IX() + ENTITY_SPEED, 40912));
       pc(40915, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -21308,7 +21539,7 @@ public class Emlyn extends MiniZX {
 
    public void $9FD7() {
       pc(40919, 2, 19);
-      A(mem(IX() + 14, 40919));
+      A(mem(IX() + ENTITY_QUICK_TURN, 40919));
       pc(40922, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -21320,7 +21551,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 3);
    }
 
-   public void $9FE1() {
+   // $9FE1: guarda en ENTITY_QUICK_TURN la direccion pedida y la cuenta de pasos.
+   // INCIERTO: ver testQuickTurn.
+   // @abstraccion Jugador
+   public void startQuickTurn() {
       pc(40929, 2, 19);
       E(mem(IX() + ENTITY_JOYSTICK, 40929));
       pc(40932, 1, 10);
@@ -21336,24 +21570,28 @@ public class Emlyn extends MiniZX {
       int var4 = A();
       A(alu("or", var4, var3));
       pc(40939, 2, 19);
-      int var5 = IX() + 14;
+      int var5 = IX() + ENTITY_QUICK_TURN;
       int var6 = A();
       wMem(var5, var6, 40939);
       pc(40942, 1, 10);
    }
 
-   public void $9FF1() {
+   // $9FF1: NZ = todavia no puede girar (ENTITY_TURN_COOLDOWN distinto de 0).
+   // @abstraccion Jugador
+   public void testTurnCooldownExpired() {
       pc(40945, 2, 19);
-      A(mem(IX() + -14, 40945));
+      A(mem(IX() + ENTITY_TURN_COOLDOWN, 40945));
       pc(40948, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $9FF8() {
+   // $9FF8: ENTITY_TURN_COOLDOWN = ENTITY_ACCELERATION / 16 + 4: un jugador cansado tarda mas entre dos pasos de giro.
+   // @abstraccion Jugador
+   public void startTurnCooldown() {
       pc(40952, 2, 19);
-      A(mem(IX() + 58, 40952));
+      A(mem(IX() + ENTITY_ACCELERATION, 40952));
       pc(40955, 1, 4);
       int var1 = A();
       A(alu("rrca", var1));
@@ -21370,14 +21608,16 @@ public class Emlyn extends MiniZX {
       int var5 = A();
       A(alu("add", var5, 4));
       pc(40961, 2, 19);
-      int var6 = IX() + -14;
+      int var6 = IX() + ENTITY_TURN_COOLDOWN;
       int var7 = A();
       wMem(var6, var7, 40961);
    }
 
-   public void $A004() {
+   // $A004: borra ENTITY_QUICK_TURN y deja en A la direccion pedida por el joystick (JOYSTICK_TO_DIRECTION).
+   // @abstraccion Jugador
+   public void loadRequestedDirection() {
       pc(40964, 2, 19);
-      wMem(IX() + 14, 0, 40964);
+      wMem(IX() + ENTITY_QUICK_TURN, 0, 40964);
       pc(40968, 2, 19);
       E(mem(IX() + ENTITY_JOYSTICK, 40968));
       pc(40971, 1, 7);
@@ -21392,16 +21632,22 @@ public class Emlyn extends MiniZX {
       A(mem(HL(), 40977));
    }
 
-   public void $A012() {
+   // $A012: gira un paso hacia la direccion A: calcula la diferencia con ENTITY_DIRECTION; si es media vuelta exacta (64) el lado sale del azar (bit 0 del registro R), si no del signo.
+   // El paso es de 16 (45 grados) y cuesta 16 de velocidad (applyTurnStep).
+   // Evidencia: LD A,R en $A01F.
+   // @abstraccion Jugador
+   public void turnTowardDirection() {
       pc(40978, 2, 19);
-      int var1 = mem(IX() + -82, 40978);
+      int var1 = mem(IX() + ENTITY_DIRECTION, 40978);
       int var2 = A();
       A(alu("sub", var2, var1));
       pc(40981, 1, 11);
       push(AF());
    }
 
-   public void $A01E() {
+   // $A01E: media vuelta: el sentido del giro sale del bit 0 del registro R.
+   // @abstraccion Jugador
+   public void chooseRandomTurnSide() {
       pc(40990, 1, 10);
       AF(pop());
       pc(40991, 2, 9);
@@ -21411,7 +21657,9 @@ public class Emlyn extends MiniZX {
       A(alu("rra", var1));
    }
 
-   public void $A026() {
+   // $A026: el sentido del giro sale del signo de la diferencia de direcciones.
+   // @abstraccion Jugador
+   public void chooseTurnSide() {
       pc(40998, 1, 4);
       int var1 = A();
       A(alu("rla", var1));
@@ -21431,45 +21679,58 @@ public class Emlyn extends MiniZX {
       A(alu("rra", var5));
    }
 
-   public void $A034() {
+   // $A034: ENTITY_DIRECTION = (direccion + A) & 0x70 con A = +16 o -16; ENTITY_SPEED -= 16 (piso 0).
+   // @abstraccion Jugador
+   public void applyTurnStep() {
       pc(41012, 2, 19);
-      int var1 = mem(IX() + -82, 41012);
+      int var1 = mem(IX() + ENTITY_DIRECTION, 41012);
       int var2 = A();
       A(alu("add", var2, var1));
       pc(41015, 1, 7);
       int var3 = A();
       A(alu("and", var3, 112));
       pc(41017, 2, 19);
-      int var4 = IX() + -82;
+      int var4 = IX() + ENTITY_DIRECTION;
       int var5 = A();
       wMem(var4, var5, 41017);
       pc(41020, 2, 19);
-      A(mem(IX() + -53, 41020));
+      A(mem(IX() + ENTITY_SPEED, 41020));
       pc(41023, 1, 7);
       int var6 = A();
       A(alu("sub", var6, 16));
    }
 
-   public void $A045() {
+   // $A045: guarda ENTITY_SPEED despues del paso de giro.
+   // @abstraccion Jugador
+   public void storeSpeedAfterTurn() {
       pc(41029, 2, 19);
-      int var1 = IX() + -53;
+      int var1 = IX() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 41029);
    }
 
-   public void $A048() {
+   // $A048: llama a selectEntitySpriteFrame para la entidad IX y sigue en moveEntity.
+   // @abstraccion Jugador
+   public void updateEntitySpriteFrame() {
       pc(41032, 1, 17);
       push(41035);
       int var1 = SP();
-      $A682();
+      selectEntitySpriteFrame();
       if(!returned(var1)) {
          ;
       }
    }
 
-   public void $A04B() {
+   // $A04B: mueve la entidad IX (jugador o pelota) un paso segun ENTITY_DIRECTION y ENTITY_SPEED. Aca calcula el indice de las tablas de paso.
+   // Indice = banco + (velocidad / 16) * 2. Jugadores: banco = bit 4 de la direccion (recto o diagonal) mas ENTITY_SPEED_BANK (cansancio). Pelota (B = 7): 16 direcciones, banco = 0x60 + (direccion & 0x18) * 4, espejado en los cuadrantes impares.
+   // Con ese indice Y avanza Y_STEP_TABLE[indice] y X avanza X_STEP_TABLE[indice], en punto fijo (fraccion en ENTITY_Y_FRACTION y ENTITY_X_FRACTION). Direcciones: 0x00 arriba (Y baja), 0x20 derecha (X sube), 0x40 abajo, 0x60 izquierda.
+   // Humano, computadora y pelota pasan por aca: es la unica rutina que cambia posiciones en el partido.
+   // Evidencia: escritores de BALL_Y ($A0B9) y de BALL_X ($A0ED, $A0F0); el informe de octubre tenia arriba y abajo invertidos (decia 0x00 = sur).
+   // @abstraccion Jugador
+   // @abstraccion Pelota
+   public void moveEntity() {
       pc(41035, 2, 19);
-      A(mem(IX() + -82, 41035));
+      A(mem(IX() + ENTITY_DIRECTION, 41035));
       pc(41038, 1, 7);
       int var1 = A();
       A(alu("and", var1, 24));
@@ -21485,7 +21746,9 @@ public class Emlyn extends MiniZX {
       A(E());
    }
 
-   public void $A057() {
+   // $A057: la entidad es la pelota: banco de tabla = (direccion & 0x18) * 4 + 0x60.
+   // @abstraccion Pelota
+   public void ballStepBank() {
       pc(41047, 2, 8);
       int var1 = A();
       A(alu("sla", var1));
@@ -21497,11 +21760,13 @@ public class Emlyn extends MiniZX {
       A(alu("add", var3, 96));
    }
 
-   public void $A05D() {
+   // $A05D: indice de paso = banco | (ENTITY_SPEED / 8 & 0x1E) | ENTITY_SPEED_BANK.
+   // @abstraccion Jugador
+   public void stepTableIndex() {
       pc(41053, 1, 4);
       E(A());
       pc(41054, 2, 19);
-      A(mem(IX() + -53, 41054));
+      A(mem(IX() + ENTITY_SPEED, 41054));
       pc(41057, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
@@ -21519,13 +21784,13 @@ public class Emlyn extends MiniZX {
       int var6 = A();
       A(alu("or", var6, var5));
       pc(41066, 2, 19);
-      int var7 = mem(IX() + -45, 41066);
+      int var7 = mem(IX() + ENTITY_SPEED_BANK, 41066);
       int var8 = A();
       A(alu("or", var8, var7));
       pc(41069, 1, 4);
       E(A());
       pc(41070, 2, 19);
-      A(mem(IX() + -82, 41070));
+      A(mem(IX() + ENTITY_DIRECTION, 41070));
       pc(41073, 1, 7);
       int var9 = A();
       A(alu("and", var9, 40));
@@ -21534,7 +21799,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var10, 40);
    }
 
-   public void $A077() {
+   // $A077: pelota en un cuadrante impar: cambia de banco (XOR 0x40) para espejar las direcciones intermedias.
+   // @abstraccion Pelota
+   public void mirrorBallStepIndex() {
       pc(41079, 1, 4);
       A(E());
       pc(41080, 1, 7);
@@ -21544,11 +21811,14 @@ public class Emlyn extends MiniZX {
       E(A());
    }
 
-   public void $A07B() {
+   // $A07B: lee el paso en Y (Y_STEP_TABLE) y lo aplica a ENTITY_Y con su fraccion: suma si la direccion va hacia abajo (0x30 a 0x50), resta si va hacia arriba, nada en 0x20 y 0x60.
+   // Limites: abajo 168 (al tocarlo la velocidad pasa a 0); arriba PITCH_TOP_LIMIT.
+   // @abstraccion Jugador
+   public void moveEntityY() {
       pc(41083, 1, 7);
       D(0);
       pc(41085, 1, 10);
-      HL(43602);
+      HL(Y_STEP_TABLE);
       pc(41088, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -21564,17 +21834,19 @@ public class Emlyn extends MiniZX {
       pc(41093, 2, 19);
       H(mem(IX() + ENTITY_Y, 41093));
       pc(41096, 2, 19);
-      L(mem(IX() + -98, 41096));
+      L(mem(IX() + ENTITY_Y_FRACTION, 41096));
       pc(41099, 2, 19);
-      A(mem(IX() + -82, 41099));
+      A(mem(IX() + ENTITY_DIRECTION, 41099));
       pc(41102, 1, 7);
       int var3 = A();
       A(alu("sub", var3, 32));
    }
 
-   public void $A09C() {
+   // $A09C: compara la Y nueva con PITCH_TOP_LIMIT.
+   // @abstraccion Jugador
+   public void testTopLimit() {
       pc(41116, 1, 13);
-      A(mem(37472, 41116));
+      A(mem(PITCH_TOP_LIMIT, 41116));
       pc(41119, 1, 4);
       E(A());
       pc(41120, 1, 4);
@@ -21585,15 +21857,19 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $A0A4() {
+   // $A0A4: Y = PITCH_TOP_LIMIT y velocidad 0.
+   // @abstraccion Jugador
+   public void stopAtTopLimit() {
       pc(41124, 1, 13);
-      A(mem(37472, 41124));
+      A(mem(PITCH_TOP_LIMIT, 41124));
       pc(41127, 2, 19);
-      wMem(IX() + -53, 0, 41127);
+      wMem(IX() + ENTITY_SPEED, 0, 41127);
       pc(41131, 1, 12);
    }
 
-   public void $A0AD() {
+   // $A0AD: Y += paso; carry si queda por arriba de 168.
+   // @abstraccion Jugador
+   public void addYStep() {
       pc(41133, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -21605,31 +21881,37 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 169);
    }
 
-   public void $A0B3() {
+   // $A0B3: Y = 168 y velocidad 0.
+   // @abstraccion Jugador
+   public void stopAtBottomLimit() {
       pc(41139, 2, 19);
-      wMem(IX() + -53, 0, 41139);
+      wMem(IX() + ENTITY_SPEED, 0, 41139);
       pc(41143, 1, 7);
       A(168);
    }
 
-   public void $A0B9() {
+   // $A0B9: guarda ENTITY_Y y ENTITY_Y_FRACTION.
+   // @abstraccion Jugador
+   public void storeEntityY() {
       pc(41145, 2, 19);
       int var1 = IX() + ENTITY_Y;
       int var2 = A();
       wMem(var1, var2, 41145);
       pc(41148, 2, 19);
-      int var3 = IX() + -98;
+      int var3 = IX() + ENTITY_Y_FRACTION;
       int var4 = L();
       wMem(var3, var4, 41148);
    }
 
-   public void $A0BF() {
+   // $A0BF: lee el paso en X (X_STEP_TABLE) y lo aplica a la X de 16 bits con su fraccion: suma si la direccion va a la derecha (menor que 0x40), resta si va a la izquierda, nada en 0x00 y 0x40.
+   // @abstraccion Jugador
+   public void moveEntityX() {
       pc(41151, 1, 4);
       E(C());
       pc(41152, 1, 7);
       D(0);
       pc(41154, 1, 10);
-      HL(43378);
+      HL(X_STEP_TABLE);
       pc(41157, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -21641,11 +21923,11 @@ public class Emlyn extends MiniZX {
       pc(41160, 1, 7);
       D(mem(HL(), 41160));
       pc(41161, 2, 19);
-      L(mem(IX() + -90, 41161));
+      L(mem(IX() + ENTITY_X_FRACTION, 41161));
       pc(41164, 2, 19);
       H(mem(IX() + ENTITY_X_LOW, 41164));
       pc(41167, 2, 19);
-      A(mem(IX() + -82, 41167));
+      A(mem(IX() + ENTITY_DIRECTION, 41167));
       pc(41170, 1, 4);
       int var3 = A();
       int var4 = A();
@@ -21660,7 +21942,9 @@ public class Emlyn extends MiniZX {
       A(mem(IX() + ENTITY_X_HIGH, 41175));
    }
 
-   public void $A0DE() {
+   // $A0DE: X -= paso.
+   // @abstraccion Jugador
+   public void subtractXStep() {
       pc(41182, 2, 15);
       int var1 = DE();
       int var2 = HL();
@@ -21670,7 +21954,9 @@ public class Emlyn extends MiniZX {
       A(alu("sbc", var3, 0));
    }
 
-   public void $A0E4() {
+   // $A0E4: X = 0 si paso por debajo.
+   // @abstraccion Jugador
+   public void clampXAtZero() {
       pc(41188, 1, 7);
       A(0);
       pc(41190, 1, 4);
@@ -21680,7 +21966,9 @@ public class Emlyn extends MiniZX {
       pc(41192, 1, 12);
    }
 
-   public void $A0EA() {
+   // $A0EA: X += paso.
+   // @abstraccion Jugador
+   public void addXStep() {
       pc(41194, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -21690,9 +21978,11 @@ public class Emlyn extends MiniZX {
       A(alu("adc", var3, 0));
    }
 
-   public void $A0ED() {
+   // $A0ED: guarda ENTITY_X_FRACTION, ENTITY_X_LOW y ENTITY_X_HIGH.
+   // @abstraccion Jugador
+   public void storeEntityX() {
       pc(41197, 2, 19);
-      int var1 = IX() + -90;
+      int var1 = IX() + ENTITY_X_FRACTION;
       int var2 = L();
       wMem(var1, var2, 41197);
       pc(41200, 2, 19);
@@ -21705,7 +21995,9 @@ public class Emlyn extends MiniZX {
       wMem(var5, var6, 41203);
    }
 
-   public void $A0F6() {
+   // $A0F6: Z = la entidad es la pelota (B = 7): no tiene limites de cancha ni salto propios.
+   // @abstraccion Jugador
+   public void testEntityIsBall() {
       pc(41206, 1, 7);
       A(7);
       pc(41208, 1, 4);
@@ -21714,9 +22006,12 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $A0FB() {
+   // $A0FB: los jugadores en los estados 0 a 4 o con el bit 7 no pueden cruzar las lineas de fondo; del estado 5 en adelante si (saques).
+   // INCIERTO: el significado de cada estado (ENTITY_STATE).
+   // @abstraccion Jugador
+   public void testStateKeepsPlayerOnPitch() {
       pc(41211, 2, 19);
-      A(mem(IX() + -37, 41211));
+      A(mem(IX() + ENTITY_STATE, 41211));
       pc(41214, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -21732,7 +22027,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $A10C() {
+   // $A10C: mitad derecha (X alto distinto de 0): la linea de fondo es la recta inclinada X = 518 + Y / 2.
+   // @abstraccion Jugador
+   // @abstraccion Cancha
+   public void testRightGoalLine() {
       pc(41228, 1, 10);
       HL(518);
       pc(41231, 2, 19);
@@ -21760,7 +22058,9 @@ public class Emlyn extends MiniZX {
       HL(pop());
    }
 
-   public void $A123() {
+   // $A123: X = 518 + Y / 2.
+   // @abstraccion Jugador
+   public void clampToRightGoalLine() {
       pc(41251, 2, 19);
       int var1 = IX() + ENTITY_X_LOW;
       int var2 = L();
@@ -21772,7 +22072,10 @@ public class Emlyn extends MiniZX {
       pc(41257, 1, 12);
    }
 
-   public void $A12B() {
+   // $A12B: mitad izquierda: la linea de fondo es la recta X = (187 - Y) / 2.
+   // @abstraccion Jugador
+   // @abstraccion Cancha
+   public void testLeftGoalLine() {
       pc(41259, 1, 7);
       A(187);
       pc(41261, 2, 19);
@@ -21788,7 +22091,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var5, var4);
    }
 
-   public void $A137() {
+   // $A137: X = (187 - Y) / 2 + 1.
+   // @abstraccion Jugador
+   public void clampToLeftGoalLine() {
       pc(41271, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
@@ -21798,23 +22103,28 @@ public class Emlyn extends MiniZX {
       wMem(var2, var3, 41272);
    }
 
-   public void $A13B() {
+   // $A13B: ENTITY_SPEED = 0 (choco con la linea de fondo).
+   // @abstraccion Jugador
+   public void stopEntity() {
       pc(41275, 2, 19);
-      wMem(IX() + -53, 0, 41275);
+      wMem(IX() + ENTITY_SPEED, 0, 41275);
    }
 
-   public void $A13F() {
+   // $A13F: salto del jugador: ENTITY_HEIGHT += HEIGHT_STEPS[ENTITY_JUMP_PHASE + 1] y la fase avanza; si la altura queda negativa aterriza.
+   // La misma curva sirve para el pique de la pelota (advanceBallBounce). La fase 20 es el reposo.
+   // @abstraccion Jugador
+   public void updateEntityJump() {
       pc(41279, 1, 7);
       D(0);
       pc(41281, 2, 19);
-      E(mem(IX() + 36, 41281));
+      E(mem(IX() + ENTITY_JUMP_PHASE, 41281));
       pc(41284, 2, 23);
-      int var1 = IX() + 36;
+      int var1 = IX() + ENTITY_JUMP_PHASE;
       int var2 = mem(var1, 41284);
       int var3 = alu("inc", var2);
       wMem(var1, var3, 41284);
       pc(41287, 1, 10);
-      HL(43826);
+      HL(HEIGHT_STEPS + 1);
       pc(41290, 1, 11);
       int var4 = DE();
       int var5 = HL();
@@ -21827,21 +22137,27 @@ public class Emlyn extends MiniZX {
       A(alu("add", var7, var6));
    }
 
-   public void $A152() {
+   // $A152: aterriza: altura 0 y ENTITY_JUMP_PHASE = 20.
+   // @abstraccion Jugador
+   public void landEntity() {
       pc(41298, 1, 4);
       A(D());
       pc(41299, 2, 19);
-      wMem(IX() + 36, 20, 41299);
+      wMem(IX() + ENTITY_JUMP_PHASE, 20, 41299);
    }
 
-   public void $A157() {
+   // $A157: guarda ENTITY_HEIGHT.
+   // @abstraccion Jugador
+   public void storeEntityHeight() {
       pc(41303, 2, 19);
       int var1 = IX() + ENTITY_HEIGHT;
       int var2 = A();
       wMem(var1, var2, 41303);
    }
 
-   public void $A15A() {
+   // $A15A: fin del cuerpo del bucle de fisica: IX--, B--; sigue mientras B no sea negativo.
+   // @abstraccion Jugador
+   public void nextEntityInPhysicsLoop() {
       pc(41306, 2, 10);
       IX(dec16(IX()));
       pc(41308, 1, 4);
@@ -21849,54 +22165,67 @@ public class Emlyn extends MiniZX {
       B(alu("dec", var1));
    }
 
-   public void $A160() {
+   // $A160: lee el enfriamiento del cambio de jugador del equipo 1 (SWITCH_COOLDOWNS).
+   // @abstraccion Control
+   public void testTeam1SwitchCooldown() {
       pc(41312, 1, 13);
-      A(mem(37577, 41312));
+      A(mem(SWITCH_COOLDOWNS, 41312));
       pc(41315, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A166() {
+   // $A166: SWITCH_COOLDOWNS--.
+   // @abstraccion Control
+   public void decrementTeam1SwitchCooldown() {
       pc(41318, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(41319, 1, 13);
       int var2 = A();
-      wMem(37577, var2, 41319);
+      wMem(SWITCH_COOLDOWNS, var2, 41319);
    }
 
-   public void $A16A() {
+   // $A16A: lee el enfriamiento del cambio de jugador del equipo 2 (SWITCH_COOLDOWNS + 1).
+   // @abstraccion Control
+   public void testTeam2SwitchCooldown() {
       pc(41322, 1, 13);
-      A(mem(37578, 41322));
+      A(mem(SWITCH_COOLDOWNS + 1, 41322));
       pc(41325, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A170() {
+   // $A170: (SWITCH_COOLDOWNS + 1)--.
+   // @abstraccion Control
+   public void decrementTeam2SwitchCooldown() {
       pc(41328, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(41329, 1, 13);
       int var2 = A();
-      wMem(37578, var2, 41329);
+      wMem(SWITCH_COOLDOWNS + 1, var2, 41329);
    }
 
-   public void $A174() {
+   // $A174: fisica de la pelota: el signo de BALL_OWNER separa pelota llevada (0 a 6 = entidad que la tiene) de pelota suelta (bit 7).
+   // @abstraccion Pelota
+   public void testBallOwned() {
       pc(41332, 1, 13);
-      A(mem(37526, 41332));
+      A(mem(BALL_OWNER, 41332));
       pc(41335, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A17B() {
+   // $A17B: pelota suelta: mira si MATCH_STATE es 0xCC.
+   // INCIERTO: que 0xCC sea el penal y que este tramo ($A17B-$A1BA) sea la carga de la patada del penal por un humano antes de tocar la pelota: busca la entidad en estado 12, y si la maneja un humano acumula potencia con sus controles. No corrio en r4.
+   // @abstraccion Pelota
+   public void testPenaltyState() {
       pc(41339, 1, 13);
-      A(mem(37536, 41339));
+      A(mem(MATCH_STATE, 41339));
       pc(41342, 1, 7);
       int var1 = A();
       alu("cp", var1, 204);
@@ -21910,7 +22239,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 2);
    }
 
-   public void $A189() {
+   // $A189: busca desde la entidad 6 hacia abajo la que tiene ENTITY_STATE = 12.
+   // INCIERTO: ver testPenaltyState.
+   public void findEntityInState12() {
       pc(41353, 2, 14);
       IX(37730);
       pc(41357, 1, 7);
@@ -21921,7 +22252,7 @@ public class Emlyn extends MiniZX {
       pc(41359, 2, 10);
       IX(dec16(IX()));
       pc(41361, 2, 19);
-      int var1 = mem(IX() + -37, 41361);
+      int var1 = mem(IX() + ENTITY_STATE, 41361);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -21953,7 +22284,7 @@ public class Emlyn extends MiniZX {
 
    public void $A1A9() {
       pc(41385, 1, 13);
-      A(mem(37529, 41385));
+      A(mem(KICK_POWER, 41385));
       pc(41388, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -21963,7 +22294,7 @@ public class Emlyn extends MiniZX {
    public void $A1AF() {
       pc(41391, 1, 13);
       int var1 = A();
-      wMem(37530, var1, 41391);
+      wMem(KICK_TYPE, var1, 41391);
    }
 
    // $A1B2: tramo de la fisica de la pelota: compara los controles del humano (HL) con 16. Carry = disparo suelto: se patea ($A20E); si sigue apretado se acumula potencia ($A28C).
@@ -21976,13 +22307,20 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 16);
    }
 
-   public void $A1B7() {
+   // $A1B7: clasifica los bits de control del humano (kickClassFromControlBits) y sigue en la acumulacion de potencia.
+   // INCIERTO: ver testPenaltyState.
+   // @abstraccion Pelota
+   public void chargeKickFromHumanControls() {
       pc(41399, 1, 17);
-      $A20E();
+      kickClassFromControlBits();
       pc(41402, 1, 10);
    }
 
-   public void $A1C0() {
+   // $A1C0: pelota llevada: IX = entidad poseedora; BALL_DIRECTION = su direccion; su velocidad se limita a 80 y BALL_SPEED la copia.
+   // Sigue: suelta larga si corresponde (releaseBallAtFullSpeed), si no ubica la pelota junto al jugador (placeBallAtOwner) y atiende el disparo: apretado carga la patada, soltado patea (releaseKick).
+   // Evidencia: 80 = 0x50, el tope de velocidad con pelota del informe de octubre.
+   // @abstraccion Pelota
+   public void carryBallWithOwner() {
       pc(41408, 1, 4);
       E(A());
       pc(41409, 1, 7);
@@ -21998,27 +22336,29 @@ public class Emlyn extends MiniZX {
       pc(41416, 2, 14);
       IX(pop());
       pc(41418, 2, 19);
-      A(mem(IX() + -82, 41418));
+      A(mem(IX() + ENTITY_DIRECTION, 41418));
       pc(41421, 1, 13);
       int var3 = A();
-      wMem(37648, var3, 41421);
+      wMem(BALL_DIRECTION, var3, 41421);
       pc(41424, 2, 19);
-      A(mem(IX() + -53, 41424));
+      A(mem(IX() + ENTITY_SPEED, 41424));
       pc(41427, 1, 7);
       int var4 = A();
       alu("cp", var4, 80);
    }
 
-   public void $A1D9() {
+   // $A1D9: guarda la velocidad limitada en el poseedor y en BALL_SPEED; mira si el poseedor esta en el estado 9.
+   // @abstraccion Pelota
+   public void storeOwnerAndBallSpeed() {
       pc(41433, 2, 19);
-      int var1 = IX() + -53;
+      int var1 = IX() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 41433);
       pc(41436, 1, 13);
       int var3 = A();
-      wMem(37677, var3, 41436);
+      wMem(BALL_SPEED, var3, 41436);
       pc(41439, 2, 19);
-      A(mem(IX() + -37, 41439));
+      A(mem(IX() + ENTITY_STATE, 41439));
       pc(41442, 1, 7);
       int var4 = A();
       alu("cp", var4, 9);
@@ -22026,7 +22366,7 @@ public class Emlyn extends MiniZX {
 
    public void $A1E6() {
       pc(41446, 2, 19);
-      A(mem(IX() + -29, 41446));
+      A(mem(IX() + ENTITY_ACTION, 41446));
       pc(41449, 1, 7);
       int var1 = A();
       alu("cp", var1, 9);
@@ -22034,45 +22374,53 @@ public class Emlyn extends MiniZX {
 
    public void $A1ED() {
       pc(41453, 2, 19);
-      A(mem(IX() + 44, 41453));
+      A(mem(IX() + ENTITY_ACTION_TIMER, 41453));
       pc(41456, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
    }
 
-   public void $A1F4() {
+   // $A1F4: suelta la pelota a toda velocidad y con el arco mas alto: BALL_BOUNCE_PHASE = 0, BALL_OWNER = 0xFF, BALL_SPEED = 255, BALL_TOUCH_COOLDOWN = 5 y sonido del canal 5.
+   // INCIERTO: que sea el saque largo del arquero (poseedor en estado 9, o accion 9 con el temporizador en 3). Corrio 2 veces en r4.
+   // @abstraccion Pelota
+   public void releaseBallAtFullSpeed() {
       pc(41460, 1, 7);
       A(0);
       pc(41462, 1, 13);
       int var1 = A();
-      wMem(37766, var1, 41462);
+      wMem(BALL_BOUNCE_PHASE, var1, 41462);
       pc(41465, 1, 4);
       int var2 = A();
       A(alu("dec", var2));
       pc(41466, 1, 13);
       int var3 = A();
-      wMem(37526, var3, 41466);
+      wMem(BALL_OWNER, var3, 41466);
       pc(41469, 1, 13);
       int var4 = A();
-      wMem(37677, var4, 41469);
+      wMem(BALL_SPEED, var4, 41469);
       pc(41472, 1, 7);
       A(5);
       pc(41474, 1, 13);
       int var5 = A();
-      wMem(37534, var5, 41474);
+      wMem(BALL_TOUCH_COOLDOWN, var5, 41474);
       pc(41477, 1, 13);
       int var6 = A();
       wMem(SOUND_TRIGGERS + 5, var6, 41477);
       pc(41480, 1, 10);
    }
 
-   public void $A20B() {
+   // $A20B: clasifica la direccion del joystick de la entidad contra la direccion en que mira: A = KICK_CLASS_BY_RELATIVE_DIRECTION[(pedida - actual) / 16], o el indice 8 sin direccion.
+   // Bits del resultado: bit 0 hacia adelante, bit 1 hacia atras, bit 2 a su izquierda, bit 3 a su derecha (las diagonales combinan dos). HL queda apuntando al byte de la tabla.
+   // @abstraccion Pelota
+   public void kickClassFromJoystick() {
       pc(41483, 2, 19);
       A(mem(IX() + ENTITY_JOYSTICK, 41483));
-      $A20E();
+      kickClassFromControlBits();
    }
 
-   public void $A20E() {
+   // $A20E: entrada de kickClassFromJoystick con los bits de control ya en A.
+   // @abstraccion Pelota
+   public void kickClassFromControlBits() {
       pc(41486, 1, 10);
       DE(8);
       pc(41489, 1, 7);
@@ -22093,7 +22441,7 @@ public class Emlyn extends MiniZX {
          pc(41498, 1, 7);
          A(mem(HL(), 41498));
          pc(41499, 2, 19);
-         int var4 = mem(IX() + -82, 41499);
+         int var4 = mem(IX() + ENTITY_DIRECTION, 41499);
          int var5 = A();
          A(alu("sub", var5, var4));
          pc(41502, 1, 7);
@@ -22116,7 +22464,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(41509, 1, 10);
-      HL(41515);
+      HL(KICK_CLASS_BY_RELATIVE_DIRECTION);
       pc(41512, 1, 11);
       int var11 = DE();
       int var12 = HL();
@@ -22126,9 +22474,12 @@ public class Emlyn extends MiniZX {
       pc(41514, 1, 10);
    }
 
-   public void $A234() {
+   // $A234: con poseedor: si la accion es 1 la pelota va en la mano; si no compara BALL_HEIGHT con la altura del jugador.
+   // Mas de 40 por encima del jugador: se pierde la posesion (dropBallOutOfReach).
+   // @abstraccion Pelota
+   public void testBallReachable() {
       pc(41524, 2, 19);
-      A(mem(IX() + -29, 41524));
+      A(mem(IX() + ENTITY_ACTION, 41524));
       pc(41527, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
@@ -22136,29 +22487,33 @@ public class Emlyn extends MiniZX {
 
    public void $A23A() {
       pc(41530, 1, 13);
-      A(mem(37758, 41530));
+      A(mem(BALL_HEIGHT, 41530));
       pc(41533, 2, 19);
       int var1 = mem(IX() + ENTITY_HEIGHT, 41533);
       int var2 = A();
       A(alu("sub", var2, var1));
    }
 
-   public void $A246() {
+   // $A246: BALL_OWNER = 0xFF: la pelota quedo demasiado alta para el poseedor.
+   // @abstraccion Pelota
+   public void dropBallOutOfReach() {
       pc(41542, 1, 7);
       A(255);
       pc(41544, 1, 13);
       int var1 = A();
-      wMem(37526, var1, 41544);
+      wMem(BALL_OWNER, var1, 41544);
       pc(41547, 1, 10);
    }
 
-   public void $A250() {
+   // $A250: ubica la pelota junto al poseedor (carryBall) con A = diferencia de altura; con 12 o mas no se puede patear.
+   // @abstraccion Pelota
+   public void placeBallAtOwner() {
       pc(41552, 1, 11);
       push(AF());
       pc(41553, 1, 17);
       push(41556);
       int var1 = SP();
-      $A802();
+      carryBall();
       if(!returned(var1)) {
          pc(41556, 1, 10);
          AF(pop());
@@ -22168,16 +22523,20 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $A259() {
+   // $A259: KICK_POWER = 0 (pelota fuera del alcance del pie).
+   // @abstraccion Pelota
+   public void clearKickPower() {
       pc(41561, 1, 7);
       A(0);
       pc(41563, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 41563);
+      wMem(KICK_POWER, var1, 41563);
       pc(41566, 1, 10);
    }
 
-   public void $A261() {
+   // $A261: bit 4 del joystick del poseedor: apretado carga la patada, soltado la dispara si hay carga.
+   // @abstraccion Pelota
+   public void testOwnerFire() {
       pc(41569, 2, 19);
       A(mem(IX() + ENTITY_JOYSTICK, 41569));
       pc(41572, 1, 7);
@@ -22185,50 +22544,60 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 16));
    }
 
-   public void $A268() {
+   // $A268: al empezar la carga (KICK_POWER en 0) borra KICK_TYPE.
+   // @abstraccion Pelota
+   public void testKickChargeStart() {
       pc(41576, 1, 13);
-      A(mem(37529, 41576));
+      A(mem(KICK_POWER, 41576));
       pc(41579, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A26E() {
+   // $A26E: KICK_TYPE = 0.
+   // @abstraccion Pelota
+   public void clearKickType() {
       pc(41582, 1, 13);
       int var1 = A();
-      wMem(37530, var1, 41582);
+      wMem(KICK_TYPE, var1, 41582);
    }
 
-   public void $A271() {
+   // $A271: las acciones 8 a 12 no cargan patada.
+   // @abstraccion Pelota
+   public void testActionAllowsCharge() {
       pc(41585, 1, 4);
       E(A());
       pc(41586, 2, 19);
-      A(mem(IX() + -29, 41586));
+      A(mem(IX() + ENTITY_ACTION, 41586));
       pc(41589, 1, 7);
       int var1 = A();
       alu("cp", var1, 8);
    }
 
-   public void $A27D() {
+   // $A27D: llama a kickClassFromJoystick para sumar la direccion apretada al tipo de patada.
+   // @abstraccion Pelota
+   public void classifyKickDirection() {
       pc(41597, 1, 17);
       push(41600);
       int var1 = SP();
-      $A20B();
+      kickClassFromJoystick();
       if(!returned(var1)) {
          ;
       }
    }
 
-   public void $A284() {
+   // $A284: con direccion hacia atras borra el bit de adelante de KICK_TYPE.
+   // @abstraccion Pelota
+   public void clearKickForwardBit() {
       pc(41604, 1, 13);
-      A(mem(37530, 41604));
+      A(mem(KICK_TYPE, 41604));
       pc(41607, 1, 7);
       int var1 = A();
       A(alu("and", var1, 14));
       pc(41609, 1, 13);
       int var2 = A();
-      wMem(37530, var2, 41609);
+      wMem(KICK_TYPE, var2, 41609);
    }
 
    // $A28C: tramo de la fisica de la pelota: mientras el disparo sigue apretado suma los bits del control al tipo de patada ($929A) y 3 a la potencia ($9299), con tope 28.
@@ -22236,16 +22605,16 @@ public class Emlyn extends MiniZX {
    // @abstraccion Pelota
    public void accumulateKickPower() {
       pc(41612, 1, 13);
-      A(mem(37530, 41612));
+      A(mem(KICK_TYPE, 41612));
       pc(41615, 1, 7);
       int var1 = mem(HL(), 41615);
       int var2 = A();
       A(alu("or", var2, var1));
       pc(41616, 1, 13);
       int var3 = A();
-      wMem(37530, var3, 41616);
+      wMem(KICK_TYPE, var3, 41616);
       pc(41619, 1, 13);
-      A(mem(37529, 41619));
+      A(mem(KICK_POWER, 41619));
       pc(41622, 1, 7);
       int var4 = A();
       A(alu("add", var4, 3));
@@ -22254,15 +22623,19 @@ public class Emlyn extends MiniZX {
       alu("cp", var5, 29);
    }
 
-   public void $A29E() {
+   // $A29E: guarda KICK_POWER (tope 28).
+   // @abstraccion Pelota
+   public void storeKickPower() {
       pc(41630, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 41630);
+      wMem(KICK_POWER, var1, 41630);
    }
 
-   public void $A2A4() {
+   // $A2A4: disparo suelto: hay patada si KICK_POWER no es 0.
+   // @abstraccion Pelota
+   public void testKickCharged() {
       pc(41636, 1, 13);
-      A(mem(37529, 41636));
+      A(mem(KICK_POWER, 41636));
       pc(41639, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -22273,7 +22646,7 @@ public class Emlyn extends MiniZX {
       pc(41642, 1, 4);
       E(A());
       pc(41643, 1, 13);
-      A(mem(37536, 41643));
+      A(mem(MATCH_STATE, 41643));
       pc(41646, 1, 7);
       int var1 = A();
       alu("cp", var1, 204);
@@ -22287,12 +22660,16 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 4);
    }
 
-   public void $A2B9() {
+   // $A2B9: patea: KICK_POWER vuelve a 0 y la potencia (tope 28) pasa a velocidad.
+   // BALL_SPEED = potencia * 4 + 48 + velocidad del jugador (tope 255); BALL_TOUCH_COOLDOWN = 5. El tipo sale de KICK_TYPE: adelante = rasante; atras = globo; sin direccion = media altura; adelante y atras = taco (si la opcion $7FE8 esta activa).
+   // La altura se da eligiendo la fase inicial del pique (setKickLoft). Evidencia: $A353 escribe BALL_OWNER = 0xC0 74 veces en r4 (74 patadas).
+   // @abstraccion Pelota
+   public void releaseKick() {
       pc(41657, 1, 7);
       A(0);
       pc(41659, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 41659);
+      wMem(KICK_POWER, var1, 41659);
       pc(41662, 1, 4);
       A(E());
       pc(41663, 1, 7);
@@ -22300,7 +22677,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, 29);
    }
 
-   public void $A2C5() {
+   // $A2C5: A = potencia * 4 + 48 + ENTITY_SPEED.
+   // @abstraccion Pelota
+   public void kickSpeedFromPower() {
       pc(41669, 1, 4);
       E(A());
       pc(41670, 1, 4);
@@ -22313,22 +22692,24 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       A(alu("add", var3, 48));
       pc(41674, 2, 19);
-      int var4 = mem(IX() + -53, 41674);
+      int var4 = mem(IX() + ENTITY_SPEED, 41674);
       int var5 = A();
       A(alu("add", var5, var4));
    }
 
-   public void $A2D1() {
+   // $A2D1: guarda BALL_SPEED y BALL_TOUCH_COOLDOWN = 5; la accion 1 (pelota en la mano) pasa a 0.
+   // @abstraccion Pelota
+   public void storeKickSpeed() {
       pc(41681, 1, 13);
       int var1 = A();
-      wMem(37677, var1, 41681);
+      wMem(BALL_SPEED, var1, 41681);
       pc(41684, 1, 7);
       A(5);
       pc(41686, 1, 13);
       int var2 = A();
-      wMem(37534, var2, 41686);
+      wMem(BALL_TOUCH_COOLDOWN, var2, 41686);
       pc(41689, 2, 19);
-      A(mem(IX() + -29, 41689));
+      A(mem(IX() + ENTITY_ACTION, 41689));
       pc(41692, 1, 4);
       int var3 = A();
       A(alu("dec", var3));
@@ -22336,14 +22717,16 @@ public class Emlyn extends MiniZX {
 
    public void $A2DF() {
       pc(41695, 2, 19);
-      int var1 = IX() + -29;
+      int var1 = IX() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 41695);
    }
 
-   public void $A2E2() {
+   // $A2E2: bits 0 y 1 de KICK_TYPE: 1 = solo adelante.
+   // @abstraccion Pelota
+   public void selectKickHeight() {
       pc(41698, 1, 13);
-      A(mem(37530, 41698));
+      A(mem(KICK_TYPE, 41698));
       pc(41701, 1, 7);
       int var1 = A();
       A(alu("and", var1, 3));
@@ -22352,7 +22735,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, 1);
    }
 
-   public void $A2EB() {
+   // $A2EB: patada rasante: no cambia la fase del pique; dispara el sonido del canal 5.
+   // @abstraccion Pelota
+   public void lowKick() {
       pc(41707, 1, 7);
       A(1);
       pc(41709, 1, 13);
@@ -22361,7 +22746,10 @@ public class Emlyn extends MiniZX {
       pc(41712, 1, 12);
    }
 
-   public void $A2F6() {
+   // $A2F6: adelante y atras a la vez: lee la opcion $7FE8.
+   // INCIERTO: que sea un taco: la pelota sale con velocidad del jugador menos (potencia * 4 + 64) y, si da negativa, hacia atras. No corrio en r4.
+   // @abstraccion Pelota
+   public void testBackHeelOption() {
       pc(41718, 1, 13);
       A(mem(32744, 41718));
       pc(41721, 1, 4);
@@ -22370,7 +22758,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   public void $A2FC() {
+   // $A2FC: velocidad del taco: ENTITY_SPEED - (potencia * 4 + 64).
+   // INCIERTO: ver testBackHeelOption.
+   // @abstraccion Pelota
+   public void backHeelSpeed() {
       pc(41724, 1, 4);
       A(E());
       pc(41725, 2, 8);
@@ -22388,17 +22779,20 @@ public class Emlyn extends MiniZX {
       pc(41734, 1, 4);
       C(A());
       pc(41735, 2, 19);
-      A(mem(IX() + -53, 41735));
+      A(mem(IX() + ENTITY_SPEED, 41735));
       pc(41738, 1, 4);
       int var5 = C();
       int var6 = A();
       A(alu("sub", var6, var5));
       pc(41739, 1, 13);
       int var7 = A();
-      wMem(37677, var7, 41739);
+      wMem(BALL_SPEED, var7, 41739);
    }
 
-   public void $A310() {
+   // $A310: velocidad negativa: la niega, invierte BALL_DIRECTION (XOR 0x40) y los bits de costado de KICK_TYPE.
+   // INCIERTO: ver testBackHeelOption.
+   // @abstraccion Pelota
+   public void reverseBallForBackHeel() {
       pc(41744, 1, 4);
       int var1 = A();
       A(alu("cpl", var1));
@@ -22407,31 +22801,33 @@ public class Emlyn extends MiniZX {
       A(alu("inc", var2));
       pc(41746, 1, 13);
       int var3 = A();
-      wMem(37677, var3, 41746);
+      wMem(BALL_SPEED, var3, 41746);
       pc(41749, 1, 13);
-      A(mem(37648, 41749));
+      A(mem(BALL_DIRECTION, 41749));
       pc(41752, 1, 7);
       int var4 = A();
       A(alu("xor", var4, 64));
       pc(41754, 1, 13);
       int var5 = A();
-      wMem(37648, var5, 41754);
+      wMem(BALL_DIRECTION, var5, 41754);
       pc(41757, 1, 13);
-      A(mem(37530, 41757));
+      A(mem(KICK_TYPE, 41757));
       pc(41760, 1, 7);
       int var6 = A();
       A(alu("xor", var6, 12));
       pc(41762, 1, 13);
       int var7 = A();
-      wMem(37530, var7, 41762);
+      wMem(KICK_TYPE, var7, 41762);
       pc(41765, 1, 12);
    }
 
-   public void $A327() {
+   // $A327: patada con altura: si la pelota esta a menos de 12 es una patada (sonido); si esta mas alta cuenta como cabezazo o volea (tipo 4).
+   // @abstraccion Pelota
+   public void testBallAirborneAtKick() {
       pc(41767, 1, 4);
       D(A());
       pc(41768, 1, 13);
-      A(mem(37758, 41768));
+      A(mem(BALL_HEIGHT, 41768));
       pc(41771, 1, 7);
       int var1 = A();
       alu("cp", var1, 12);
@@ -22449,7 +22845,9 @@ public class Emlyn extends MiniZX {
       A(D());
    }
 
-   public void $A337() {
+   // $A337: indice del arco: potencia / 2 para el globo, / 8 para la media altura, / 16 para la pelota alta.
+   // @abstraccion Pelota
+   public void kickLoftIndex() {
       pc(41783, 2, 8);
       int var1 = E();
       E(alu("srl", var1));
@@ -22467,11 +22865,14 @@ public class Emlyn extends MiniZX {
       E(alu("srl", var2));
    }
 
-   public void $A347() {
+   // $A347: BALL_BOUNCE_PHASE = KICK_LOFT_BY_POWER[indice]: cuanto mas baja la fase inicial, mas alto el arco.
+   // Evidencia: tabla $A929 = 18, 15, 13, 10, 9, 8, ... 0.
+   // @abstraccion Pelota
+   public void setKickLoft() {
       pc(41799, 1, 7);
       D(0);
       pc(41801, 1, 10);
-      HL(43305);
+      HL(KICK_LOFT_BY_POWER);
       pc(41804, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -22480,15 +22881,17 @@ public class Emlyn extends MiniZX {
       A(mem(HL(), 41805));
       pc(41806, 1, 13);
       int var3 = A();
-      wMem(37766, var3, 41806);
+      wMem(BALL_BOUNCE_PHASE, var3, 41806);
    }
 
-   public void $A351() {
+   // $A351: BALL_OWNER = 0xC0: suelta y recien pateada. Si el que patea no es un humano la direccion sale de COMPUTER_KICK_DIRECTION.
+   // @abstraccion Pelota
+   public void releaseBallAsKicked() {
       pc(41809, 1, 7);
       A(192);
       pc(41811, 1, 13);
       int var1 = A();
-      wMem(37526, var1, 41811);
+      wMem(BALL_OWNER, var1, 41811);
       pc(41814, 2, 19);
       int var2 = mem(IX() + ENTITY_CONTROL, 41814);
       int var3 = A();
@@ -22498,9 +22901,13 @@ public class Emlyn extends MiniZX {
       alu("cp", var4, 128);
    }
 
-   public void $A35D() {
+   // $A35D: humano: bits 2 y 3 de KICK_TYPE (costados). Con uno solo de los dos la pelota sale desviada.
+   // Segun la opcion $7FE0: positivo y jugador no congelado = desvio fijo de 16 (22,5 grados * 2); si no, 24 si se sigue apretando el mismo costado y 8 si no. La direccion final tiene 16 valores (& 0x78).
+   // INCIERTO: el nombre de la opcion $7FE0 en el menu.
+   // @abstraccion Pelota
+   public void testKickSideBits() {
       pc(41821, 1, 13);
-      A(mem(37530, 41821));
+      A(mem(KICK_TYPE, 41821));
       pc(41824, 1, 7);
       int var1 = A();
       A(alu("and", var1, 12));
@@ -22540,7 +22947,7 @@ public class Emlyn extends MiniZX {
       pc(41859, 1, 11);
       push(DE());
       pc(41860, 1, 17);
-      $A20B();
+      kickClassFromJoystick();
       pc(41863, 1, 10);
       DE(pop());
       pc(41864, 1, 7);
@@ -22571,9 +22978,11 @@ public class Emlyn extends MiniZX {
       A(24);
    }
 
-   public void $A39F() {
+   // $A39F: BALL_DIRECTION = (direccion del jugador + desvio) & 0x78.
+   // @abstraccion Pelota
+   public void kickDirectionFromFacing() {
       pc(41887, 2, 19);
-      int var1 = mem(IX() + -82, 41887);
+      int var1 = mem(IX() + ENTITY_DIRECTION, 41887);
       int var2 = A();
       A(alu("add", var2, var1));
       pc(41890, 1, 7);
@@ -22582,66 +22991,85 @@ public class Emlyn extends MiniZX {
       pc(41892, 1, 12);
    }
 
-   public void $A3A6() {
+   // $A3A6: A = COMPUTER_KICK_DIRECTION.
+   // @abstraccion Pelota
+   // @abstraccion IA
+   public void loadComputerKickDirection() {
       pc(41894, 1, 13);
-      A(mem(37582, 41894));
+      A(mem(COMPUTER_KICK_DIRECTION, 41894));
    }
 
-   public void $A3A9() {
+   // $A3A9: guarda BALL_DIRECTION.
+   // @abstraccion Pelota
+   public void storeBallDirection() {
       pc(41897, 1, 13);
       int var1 = A();
-      wMem(37648, var1, 41897);
+      wMem(BALL_DIRECTION, var1, 41897);
    }
 
-   public void $A3AC() {
+   // $A3AC: lee BALL_TOUCH_COOLDOWN (ciclos en que nadie puede tomar la pelota despues de una patada o un toque).
+   // @abstraccion Pelota
+   public void testBallTouchCooldown() {
       pc(41900, 1, 13);
-      A(mem(37534, 41900));
+      A(mem(BALL_TOUCH_COOLDOWN, 41900));
       pc(41903, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A3B2() {
+   // $A3B2: BALL_TOUCH_COOLDOWN--.
+   // @abstraccion Pelota
+   public void decrementBallTouchCooldown() {
       pc(41906, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(41907, 1, 13);
       int var2 = A();
-      wMem(37534, var2, 41907);
+      wMem(BALL_TOUCH_COOLDOWN, var2, 41907);
    }
 
-   public void $A3B6() {
+   // $A3B6: bit 7 de BALL_OUT: la pelota ya esta marcada como fuera y no se vuelve a examinar.
+   // @abstraccion Pelota
+   public void testBallOutPending() {
       pc(41910, 1, 13);
-      A(mem(37544, 41910));
+      A(mem(BALL_OUT, 41910));
       pc(41913, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A3BD() {
+   // $A3BD: despues de un rebote en un palo se saltea el examen de fuera durante POST_REBOUND_COOLDOWN ciclos.
+   // @abstraccion Pelota
+   public void testPostReboundCooldown() {
       pc(41917, 1, 13);
-      A(mem(37589, 41917));
+      A(mem(POST_REBOUND_COOLDOWN, 41917));
       pc(41920, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A3C3() {
+   // $A3C3: POST_REBOUND_COOLDOWN--.
+   // @abstraccion Pelota
+   public void decrementPostReboundCooldown() {
       pc(41923, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(41924, 1, 13);
       int var2 = A();
-      wMem(37589, var2, 41924);
+      wMem(POST_REBOUND_COOLDOWN, var2, 41924);
       pc(41927, 1, 10);
    }
 
-   public void $A3CA() {
+   // $A3CA: la pelota esta en la cancha si BALL_Y esta entre 65 y 165 y su X entre las dos lineas de fondo inclinadas.
+   // Fuera: recordBallOut. Evidencia: BALL_OUT pasa de 0 a 0xFF en $A425 10 veces en r4, cada una seguida por un cambio de MATCH_STATE (gol, lateral 0xC5, corner 0xC6).
+   // @abstraccion Pelota
+   // @abstraccion Cancha
+   public void testBallInsidePitch() {
       pc(41930, 1, 13);
-      A(mem(37608, 41930));
+      A(mem(BALL_Y, 41930));
       pc(41933, 1, 4);
       C(A());
       pc(41934, 1, 7);
@@ -22649,20 +23077,24 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 65);
    }
 
-   public void $A3D6() {
+   // $A3D6: L = BALL_X_LOW; Z = mitad izquierda (BALL_X_HIGH en 0).
+   // @abstraccion Pelota
+   public void loadBallX() {
       pc(41942, 1, 13);
-      A(mem(37616, 41942));
+      A(mem(BALL_X_LOW, 41942));
       pc(41945, 1, 4);
       L(A());
       pc(41946, 1, 13);
-      A(mem(37624, 41946));
+      A(mem(BALL_X_HIGH, 41946));
       pc(41949, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A3E0() {
+   // $A3E0: mitad izquierda: fuera si X <= (189 - Y) / 2.
+   // @abstraccion Pelota
+   public void testBallBeyondLeftGoalLine() {
       pc(41952, 1, 7);
       A(189);
       pc(41954, 1, 4);
@@ -22678,7 +23110,9 @@ public class Emlyn extends MiniZX {
       alu("cp", var5, var4);
    }
 
-   public void $A3EA() {
+   // $A3EA: mitad derecha: fuera si X > 518 + Y / 2.
+   // @abstraccion Pelota
+   public void testBallBeyondRightGoalLine() {
       pc(41962, 1, 4);
       H(A());
       pc(41963, 1, 4);
@@ -22706,56 +23140,65 @@ public class Emlyn extends MiniZX {
       HL(alu("sbc16", var5, var4));
    }
 
-   public void $A3FB() {
+   // $A3FB: BALL_OUT = 0.
+   // @abstraccion Pelota
+   public void markBallInPlay() {
       pc(41979, 1, 7);
       A(0);
       pc(41981, 1, 13);
       int var1 = A();
-      wMem(37544, var1, 41981);
+      wMem(BALL_OUT, var1, 41981);
    }
 
-   public void $A403() {
+   // $A403: bit 6 de BALL_OUT: la salida ya fue anotada.
+   // @abstraccion Pelota
+   public void testBallOutRecorded() {
       pc(41987, 1, 13);
-      A(mem(37544, 41987));
+      A(mem(BALL_OUT, 41987));
       pc(41990, 1, 7);
       int var1 = A();
       A(alu("and", var1, 64));
    }
 
-   public void $A40D() {
+   // $A40D: anota donde salio la pelota: BALL_OUT_Y, BALL_OUT_X, BALL_OUT_HEIGHT y BALL_OUT = 0xFF. Despues, si va a mas de 16 de velocidad y sale por la zona del arco (Y entre 92 y 131), examina palos y travesano.
+   // El arbitro (bucle principal) lee estas celdas para decidir gol, corner, saque de arco o lateral.
+   // @abstraccion Pelota
+   public void recordBallOut() {
       pc(41997, 1, 4);
       A(C());
       pc(41998, 1, 13);
       int var1 = A();
-      wMem(37547, var1, 41998);
+      wMem(BALL_OUT_Y, var1, 41998);
       pc(42001, 1, 13);
-      A(mem(37616, 42001));
+      A(mem(BALL_X_LOW, 42001));
       pc(42004, 1, 13);
       int var2 = A();
-      wMem(37545, var2, 42004);
+      wMem(BALL_OUT_X, var2, 42004);
       pc(42007, 1, 13);
-      A(mem(37624, 42007));
+      A(mem(BALL_X_HIGH, 42007));
       pc(42010, 1, 13);
       int var3 = A();
-      wMem(37546, var3, 42010);
+      wMem(BALL_OUT_X + 1, var3, 42010);
       pc(42013, 1, 13);
-      A(mem(37758, 42013));
+      A(mem(BALL_HEIGHT, 42013));
       pc(42016, 1, 13);
       int var4 = A();
-      wMem(37548, var4, 42016);
+      wMem(BALL_OUT_HEIGHT, var4, 42016);
       pc(42019, 1, 7);
       A(255);
       pc(42021, 1, 13);
       int var5 = A();
-      wMem(37544, var5, 42021);
+      wMem(BALL_OUT, var5, 42021);
       pc(42024, 1, 13);
-      A(mem(37677, 42024));
+      A(mem(BALL_SPEED, 42024));
       pc(42027, 1, 7);
       int var6 = A();
       alu("cp", var6, 16);
    }
 
-   public void $A42F() {
+   // $A42F: Y de salida entre 92 y 131: la franja del arco con sus palos.
+   // @abstraccion Pelota
+   public void testBallInGoalMouthBand() {
       pc(42031, 1, 4);
       A(C());
       pc(42032, 1, 7);
@@ -22763,9 +23206,11 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 92);
    }
 
-   public void $A438() {
+   // $A438: altura de salida: 30 o mas pasa por arriba del travesano; 24 a 29 pega en el travesano; menos de 24 mira los palos.
+   // @abstraccion Pelota
+   public void testCrossbarHeight() {
       pc(42040, 1, 13);
-      A(mem(37548, 42040));
+      A(mem(BALL_OUT_HEIGHT, 42040));
       pc(42043, 1, 7);
       int var1 = A();
       alu("cp", var1, 30);
@@ -22773,13 +23218,15 @@ public class Emlyn extends MiniZX {
 
    public void $A44B() {
       pc(42059, 1, 13);
-      A(mem(37766, 42059));
+      A(mem(BALL_BOUNCE_PHASE, 42059));
       pc(42062, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
    }
 
-   public void $A452() {
+   // $A452: rebote vertical: BALL_BOUNCE_PHASE = 40 - fase (lo que subia baja y al reves).
+   // @abstraccion Pelota
+   public void reflectBouncePhase() {
       pc(42066, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 20));
@@ -22791,13 +23238,15 @@ public class Emlyn extends MiniZX {
       A(alu("add", var3, 21));
       pc(42071, 1, 13);
       int var4 = A();
-      wMem(37766, var4, 42071);
+      wMem(BALL_BOUNCE_PHASE, var4, 42071);
       pc(42074, 1, 12);
    }
 
-   public void $A45C() {
+   // $A45C: rebote de frente: BALL_DIRECTION = (0x80 - direccion) & 0x70 (espejo en X).
+   // @abstraccion Pelota
+   public void reflectBallDirection() {
       pc(42076, 1, 13);
-      A(mem(37648, 42076));
+      A(mem(BALL_DIRECTION, 42076));
       pc(42079, 1, 4);
       int var1 = A();
       A(alu("cpl", var1));
@@ -22809,33 +23258,40 @@ public class Emlyn extends MiniZX {
       A(alu("and", var3, 112));
       pc(42084, 1, 13);
       int var4 = A();
-      wMem(37648, var4, 42084);
+      wMem(BALL_DIRECTION, var4, 42084);
    }
 
-   public void $A467() {
+   // $A467: BALL_SPEED -= 16 (piso 0).
+   // @abstraccion Pelota
+   public void slowBallAfterRebound() {
       pc(42087, 1, 13);
-      A(mem(37677, 42087));
+      A(mem(BALL_SPEED, 42087));
       pc(42090, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 16));
    }
 
-   public void $A470() {
+   // $A470: guarda BALL_SPEED.
+   // @abstraccion Pelota
+   public void storeBallSpeedAfterRebound() {
       pc(42096, 1, 13);
       int var1 = A();
-      wMem(37677, var1, 42096);
+      wMem(BALL_SPEED, var1, 42096);
       pc(42099, 1, 12);
    }
 
    public void $A475() {
       pc(42101, 1, 13);
-      A(mem(37766, 42101));
+      A(mem(BALL_BOUNCE_PHASE, 42101));
       pc(42104, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
    }
 
-   public void $A47E() {
+   // $A47E: por debajo del travesano: Y 92 y 127 = canto de un palo (desvia 22 grados), 93-95 y 128-130 = palo de frente (rebota), 96 y 131 = canto interno; 97 a 126 = adentro del arco, no rebota.
+   // Evidencia: el unico rebote de r4 es el del cuadro 47455 (BALL_OUT 0xFF -> 3 en $A4B6).
+   // @abstraccion Pelota
+   public void testGoalposts() {
       pc(42110, 1, 4);
       A(C());
       pc(42111, 1, 7);
@@ -22843,80 +23299,95 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 93);
    }
 
-   public void $A497() {
+   // $A497: desvio de un paso de direccion, sentido segun la mitad de la cancha.
+   // @abstraccion Pelota
+   public void deflectOffPostOuterSide() {
       pc(42135, 1, 13);
-      A(mem(37624, 42135));
+      A(mem(BALL_X_HIGH, 42135));
       pc(42138, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
       pc(42139, 1, 13);
-      A(mem(37648, 42139));
+      A(mem(BALL_DIRECTION, 42139));
    }
 
-   public void $A4A4() {
+   // $A4A4: desvio de un paso de direccion en el otro sentido.
+   // @abstraccion Pelota
+   public void deflectOffPostInnerSide() {
       pc(42148, 1, 13);
-      A(mem(37624, 42148));
+      A(mem(BALL_X_HIGH, 42148));
       pc(42151, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
       pc(42152, 1, 13);
-      A(mem(37648, 42152));
+      A(mem(BALL_DIRECTION, 42152));
    }
 
-   public void $A4AF() {
+   // $A4AF: guarda BALL_DIRECTION & 0x70.
+   // @abstraccion Pelota
+   public void storeDeflectedDirection() {
       pc(42159, 1, 7);
       int var1 = A();
       A(alu("and", var1, 112));
       pc(42161, 1, 13);
       int var2 = A();
-      wMem(37648, var2, 42161);
+      wMem(BALL_DIRECTION, var2, 42161);
    }
 
-   public void $A4B4() {
+   // $A4B4: rebote en el arco: BALL_OUT = 3, POST_REBOUND_COOLDOWN = 3 y sonido del canal 5.
+   // @abstraccion Pelota
+   public void markPostRebound() {
       pc(42164, 1, 7);
       A(3);
       pc(42166, 1, 13);
       int var1 = A();
-      wMem(37544, var1, 42166);
+      wMem(BALL_OUT, var1, 42166);
       pc(42169, 1, 13);
       int var2 = A();
-      wMem(37589, var2, 42169);
+      wMem(POST_REBOUND_COOLDOWN, var2, 42169);
       pc(42172, 1, 13);
       int var3 = A();
       wMem(SOUND_TRIGGERS + 5, var3, 42172);
    }
 
-   public void $A4BF() {
+   // $A4BF: con MATCH_STATE 3 o mas y sin el bit 7 (gol marcado) la pelota queda encerrada en la red.
+   // Evidencia: MATCH_STATE vale 3 o 4 entre el gol y el saque (cuadros 11777, 14289, 16474, 55103 de r4).
+   // @abstraccion Pelota
+   public void testBallInNet() {
       pc(42175, 1, 13);
-      A(mem(37536, 42175));
+      A(mem(MATCH_STATE, 42175));
       pc(42178, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $A4CA() {
+   // $A4CA: BALL_Y entre 97 y 126.
+   // @abstraccion Pelota
+   public void clampBallYInsideNet() {
       pc(42186, 1, 13);
-      A(mem(37608, 42186));
+      A(mem(BALL_Y, 42186));
       pc(42189, 1, 7);
       int var1 = A();
       alu("cp", var1, 97);
    }
 
-   public void $A4DB() {
+   // $A4DB: guarda BALL_Y y carga la X para limitarla al fondo de la red.
+   // @abstraccion Pelota
+   public void storeBallYInsideNet() {
       pc(42203, 1, 13);
       int var1 = A();
-      wMem(37608, var1, 42203);
+      wMem(BALL_Y, var1, 42203);
       pc(42206, 1, 4);
       C(A());
       pc(42207, 1, 13);
-      A(mem(37616, 42207));
+      A(mem(BALL_X_LOW, 42207));
       pc(42210, 1, 4);
       L(A());
       pc(42211, 1, 13);
-      A(mem(37624, 42211));
+      A(mem(BALL_X_HIGH, 42211));
       pc(42214, 1, 4);
       H(A());
       pc(42215, 1, 4);
@@ -22925,7 +23396,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var3, var2));
    }
 
-   public void $A4EA() {
+   // $A4EA: red izquierda: X no menor que (168 - Y) / 2.
+   // @abstraccion Pelota
+   public void clampBallAtLeftNet() {
       pc(42218, 1, 7);
       A(168);
       pc(42220, 1, 4);
@@ -22944,11 +23417,13 @@ public class Emlyn extends MiniZX {
    public void $A4F2() {
       pc(42226, 1, 13);
       int var1 = A();
-      wMem(37616, var1, 42226);
+      wMem(BALL_X_LOW, var1, 42226);
       pc(42229, 1, 12);
    }
 
-   public void $A4F7() {
+   // $A4F7: red derecha: X no mayor que 528 + Y / 2.
+   // @abstraccion Pelota
+   public void clampBallAtRightNet() {
       pc(42231, 1, 4);
       A(C());
       pc(42232, 2, 8);
@@ -22983,17 +23458,19 @@ public class Emlyn extends MiniZX {
       A(L());
       pc(42250, 1, 13);
       int var1 = A();
-      wMem(37616, var1, 42250);
+      wMem(BALL_X_LOW, var1, 42250);
       pc(42253, 1, 4);
       A(H());
       pc(42254, 1, 13);
       int var2 = A();
-      wMem(37624, var2, 42254);
+      wMem(BALL_X_HIGH, var2, 42254);
    }
 
-   public void $A511() {
+   // $A511: con altura 24 o mas y la pelota subiendo, rebota en el techo de la red.
+   // @abstraccion Pelota
+   public void testNetRoof() {
       pc(42257, 1, 13);
-      A(mem(37758, 42257));
+      A(mem(BALL_HEIGHT, 42257));
       pc(42260, 1, 7);
       int var1 = A();
       alu("cp", var1, 24);
@@ -23001,7 +23478,7 @@ public class Emlyn extends MiniZX {
 
    public void $A518() {
       pc(42264, 1, 13);
-      A(mem(37766, 42264));
+      A(mem(BALL_BOUNCE_PHASE, 42264));
       pc(42267, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
@@ -23019,12 +23496,16 @@ public class Emlyn extends MiniZX {
       A(alu("add", var3, 21));
       pc(42276, 1, 13);
       int var4 = A();
-      wMem(37766, var4, 42276);
+      wMem(BALL_BOUNCE_PHASE, var4, 42276);
    }
 
-   public void $A527() {
+   // $A527: pique de la pelota: BALL_BOUNCE_PHASE avanza (tope 39) y BALL_HEIGHT += HEIGHT_STEPS[fase], piso 0.
+   // La tabla sube 5,5,4,4,4,3... hasta la fase 20 y despues baja. Al tocar el suelo bajando (reboundFromGround) la fase vuelve a 20 - (fase - 20) / 2: cada pique tiene la mitad de vuelo.
+   // Evidencia: $A531 escribe la fase 8042 veces (40 valores) y $A545 la altura (51 valores, 0 a 50).
+   // @abstraccion Pelota
+   public void advanceBallBounce() {
       pc(42279, 1, 13);
-      A(mem(37766, 42279));
+      A(mem(BALL_BOUNCE_PHASE, 42279));
       pc(42282, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
@@ -23033,12 +23514,14 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, 40);
    }
 
-   public void $A531() {
+   // $A531: guarda la fase y suma a BALL_HEIGHT el paso de HEIGHT_STEPS.
+   // @abstraccion Pelota
+   public void applyBounceHeightStep() {
       pc(42289, 1, 13);
       int var1 = A();
-      wMem(37766, var1, 42289);
+      wMem(BALL_BOUNCE_PHASE, var1, 42289);
       pc(42292, 1, 10);
-      HL(43825);
+      HL(HEIGHT_STEPS);
       pc(42295, 1, 4);
       E(A());
       pc(42296, 1, 7);
@@ -23048,7 +23531,7 @@ public class Emlyn extends MiniZX {
       int var3 = HL();
       HL(alu("add16", var3, var2));
       pc(42299, 1, 13);
-      A(mem(37758, 42299));
+      A(mem(BALL_HEIGHT, 42299));
       pc(42302, 1, 7);
       int var4 = mem(HL(), 42302);
       int var5 = A();
@@ -23059,25 +23542,31 @@ public class Emlyn extends MiniZX {
       A(alu("and", var7, var6));
    }
 
-   public void $A545() {
+   // $A545: guarda BALL_HEIGHT; Z = en el suelo.
+   // @abstraccion Pelota
+   public void storeBallHeight() {
       pc(42309, 1, 13);
       int var1 = A();
-      wMem(37758, var1, 42309);
+      wMem(BALL_HEIGHT, var1, 42309);
       pc(42312, 1, 4);
       int var2 = A();
       int var3 = A();
       A(alu("and", var3, var2));
    }
 
-   public void $A54B() {
+   // $A54B: en el suelo: si la fase paso de 20 venia bajando.
+   // @abstraccion Pelota
+   public void testBallLanded() {
       pc(42315, 1, 13);
-      A(mem(37766, 42315));
+      A(mem(BALL_BOUNCE_PHASE, 42315));
       pc(42318, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 20));
    }
 
-   public void $A552() {
+   // $A552: nueva fase = 20 - (fase - 20) / 2; si no es 20 hay otro pique.
+   // @abstraccion Pelota
+   public void reboundFromGround() {
       pc(42322, 2, 8);
       int var1 = A();
       A(alu("sra", var1));
@@ -23089,21 +23578,26 @@ public class Emlyn extends MiniZX {
       A(alu("add", var3, 21));
       pc(42327, 1, 13);
       int var4 = A();
-      wMem(37766, var4, 42327);
+      wMem(BALL_BOUNCE_PHASE, var4, 42327);
       pc(42330, 1, 7);
       int var5 = A();
       alu("cp", var5, 20);
    }
 
-   public void $A55E() {
+   // $A55E: sonido del canal 5 (el pique).
+   // @abstraccion Pelota
+   // @abstraccion Sonido
+   public void triggerBounceSound() {
       pc(42334, 1, 13);
       int var1 = A();
       wMem(SOUND_TRIGGERS + 5, var1, 42334);
    }
 
-   public void $A561() {
+   // $A561: la pelota no gira con MATCH_STATE 3 o 4, ni en manos del arquero (poseedor en estado 10).
+   // @abstraccion Pelota
+   public void testBallRolls() {
       pc(42337, 1, 13);
-      A(mem(37536, 42337));
+      A(mem(MATCH_STATE, 42337));
       pc(42340, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -23111,7 +23605,7 @@ public class Emlyn extends MiniZX {
 
    public void $A56C() {
       pc(42348, 1, 13);
-      A(mem(37526, 42348));
+      A(mem(BALL_OWNER, 42348));
       pc(42351, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -23122,19 +23616,21 @@ public class Emlyn extends MiniZX {
       pc(42355, 1, 17);
       push(42358);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(42358, 2, 19);
-         A(mem(IX() + -37, 42358));
+         A(mem(IX() + ENTITY_STATE, 42358));
          pc(42361, 1, 7);
          int var2 = A();
          alu("cp", var2, 10);
       }
    }
 
-   public void $A57D() {
+   // $A57D: animacion de rodar: suma a BALL_SPIN_ACCUMULATOR la velocidad (hasta tres acarreos por ciclo); cada acarreo avanza BALL_ROLL_FRAME.
+   // @abstraccion Pelota
+   public void advanceBallSpin() {
       pc(42365, 1, 13);
-      A(mem(37677, 42365));
+      A(mem(BALL_SPEED, 42365));
       pc(42368, 1, 4);
       E(A());
       pc(42369, 1, 4);
@@ -23145,7 +23641,7 @@ public class Emlyn extends MiniZX {
          tstates(7);
          push(42373);
          int var9 = SP();
-         $A962();
+         advanceBallRollFrame();
          if(returned(var9)) {
             return;
          }
@@ -23160,7 +23656,7 @@ public class Emlyn extends MiniZX {
          tstates(7);
          push(42377);
          int var8 = SP();
-         $A962();
+         advanceBallRollFrame();
          if(returned(var8)) {
             return;
          }
@@ -23169,20 +23665,20 @@ public class Emlyn extends MiniZX {
       pc(42377, 1, 4);
       E(A());
       pc(42378, 1, 13);
-      A(mem(37708, 42378));
+      A(mem(BALL_SPIN_ACCUMULATOR, 42378));
       pc(42381, 1, 4);
       int var4 = E();
       int var5 = A();
       A(alu("add", var5, var4));
       pc(42382, 1, 13);
       int var6 = A();
-      wMem(37708, var6, 42382);
+      wMem(BALL_SPIN_ACCUMULATOR, var6, 42382);
       pc(42385, 1, 10);
       if(flag(1, false)) {
          tstates(7);
          push(42388);
          int var7 = SP();
-         $A962();
+         advanceBallRollFrame();
          if(returned(var7)) {
             return;
          }
@@ -23190,9 +23686,11 @@ public class Emlyn extends MiniZX {
 
    }
 
-   public void $A594() {
+   // $A594: camara: el objetivo solo se recalcula con el bit 6 de MATCH_STATE (0xC0 a 0xCC: juego y saques).
+   // @abstraccion Camara
+   public void testCameraFollowsBall() {
       pc(42388, 1, 13);
-      A(mem(37536, 42388));
+      A(mem(MATCH_STATE, 42388));
       pc(42391, 1, 4);
       int var1 = A();
       A(alu("rla", var1));
@@ -23202,17 +23700,21 @@ public class Emlyn extends MiniZX {
       A(alu("and", var3, var2));
    }
 
-   public void $A59C() {
+   // $A59C: HL = X de la pelota - CAMERA_X (la ventana mide 112 unidades); C = CAMERA_LEAD.
+   // CAMERA_LEAD = 0 mantiene la pelota entre 35 y 48 (se ve mas campo a la derecha); 0x80 la mantiene entre 63 y 76 (mas campo a la izquierda); 0xC0 (recien reiniciada) entre 35 y 76. Cuando la pelota se escapa por el otro lado, el adelanto cambia de sentido.
+   // Evidencia: CAMERA_LEAD alterna 0 / 0x80 en $A5C7 y $A5DB 30 veces en r4.
+   // @abstraccion Camara
+   public void cameraBallOffset() {
       pc(42396, 1, 13);
-      A(mem(37537, 42396));
+      A(mem(CAMERA_LEAD, 42396));
       pc(42399, 1, 4);
       C(A());
       pc(42400, 1, 13);
-      A(mem(37616, 42400));
+      A(mem(BALL_X_LOW, 42400));
       pc(42403, 1, 4);
       L(A());
       pc(42404, 1, 13);
-      A(mem(37624, 42404));
+      A(mem(BALL_X_HIGH, 42404));
       pc(42407, 1, 4);
       H(A());
       pc(42408, 2, 20);
@@ -23237,57 +23739,67 @@ public class Emlyn extends MiniZX {
       A(L());
    }
 
-   public void $A5C5() {
+   // $A5C5: CAMERA_LEAD = 0x80 y objetivo = X de la pelota - 35.
+   // @abstraccion Camara
+   public void leadCameraLeft() {
       pc(42437, 1, 7);
       A(128);
       pc(42439, 1, 13);
       int var1 = A();
-      wMem(37537, var1, 42439);
+      wMem(CAMERA_LEAD, var1, 42439);
       pc(42442, 1, 13);
-      A(mem(37616, 42442));
+      A(mem(BALL_X_LOW, 42442));
       pc(42445, 1, 7);
       int var2 = A();
       A(alu("sub", var2, 35));
       pc(42447, 1, 12);
    }
 
-   public void $A5D9() {
+   // $A5D9: CAMERA_LEAD = 0 y objetivo = X de la pelota - 77.
+   // @abstraccion Camara
+   public void leadCameraRight() {
       pc(42457, 1, 7);
       A(0);
       pc(42459, 1, 13);
       int var1 = A();
-      wMem(37537, var1, 42459);
+      wMem(CAMERA_LEAD, var1, 42459);
       pc(42462, 1, 13);
-      A(mem(37616, 42462));
+      A(mem(BALL_X_LOW, 42462));
       pc(42465, 1, 7);
       int var2 = A();
       A(alu("sub", var2, 77));
       pc(42467, 1, 12);
    }
 
-   public void $A5EC() {
+   // $A5EC: objetivo = X de la pelota - 49.
+   // @abstraccion Camara
+   public void cameraTargetBallAt49() {
       pc(42476, 1, 13);
-      A(mem(37616, 42476));
+      A(mem(BALL_X_LOW, 42476));
       pc(42479, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 49));
       pc(42481, 1, 12);
    }
 
-   public void $A5F3() {
+   // $A5F3: objetivo = X de la pelota - 62.
+   // @abstraccion Camara
+   public void cameraTargetBallAt62() {
       pc(42483, 1, 13);
-      A(mem(37616, 42483));
+      A(mem(BALL_X_LOW, 42483));
       pc(42486, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 62));
    }
 
-   public void $A5F8() {
+   // $A5F8: guarda CAMERA_TARGET_X (0 si da negativo).
+   // @abstraccion Camara
+   public void storeCameraTarget() {
       pc(42488, 1, 13);
       int var1 = A();
-      wMem(37455, var1, 42488);
+      wMem(CAMERA_TARGET_X, var1, 42488);
       pc(42491, 1, 13);
-      A(mem(37624, 42491));
+      A(mem(BALL_X_HIGH, 42491));
       pc(42494, 1, 7);
       int var2 = A();
       A(alu("sbc", var2, 0));
@@ -23301,27 +23813,31 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(42502, 1, 13);
       int var1 = A();
-      wMem(37455, var1, 42502);
+      wMem(CAMERA_TARGET_X, var1, 42502);
    }
 
    public void $A609() {
       pc(42505, 1, 13);
       int var1 = A();
-      wMem(37456, var1, 42505);
+      wMem(CAMERA_TARGET_X + 1, var1, 42505);
       pc(42508, 1, 12);
    }
 
-   public void $A612() {
+   // $A612: la pelota esta dentro de la franja: objetivo = CAMERA_X.
+   // @abstraccion Camara
+   public void holdCamera() {
       pc(42514, 1, 16);
       HL(mem16(CAMERA_X, 42514));
       pc(42517, 1, 16);
       int var1 = HL();
-      wMem16(37455, var1, 42517);
+      wMem16(CAMERA_TARGET_X, var1, 42517);
    }
 
-   public void $A618() {
+   // $A618: diferencia entre CAMERA_TARGET_X y CAMERA_X, limitada a 3 unidades por ciclo en cada sentido.
+   // @abstraccion Camara
+   public void cameraStepTowardTarget() {
       pc(42520, 1, 16);
-      HL(mem16(37455, 42520));
+      HL(mem16(CAMERA_TARGET_X, 42520));
       pc(42523, 2, 20);
       DE(mem16(CAMERA_X, 42523));
       pc(42527, 1, 4);
@@ -23354,7 +23870,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 253);
    }
 
-   public void $A63E() {
+   // $A63E: CAMERA_X += paso; despues se limita a 0..492.
+   // Evidencia: unico escritor de CAMERA_X fuera de los reinicios.
+   // @abstraccion Camara
+   public void moveCamera() {
       pc(42558, 1, 16);
       HL(mem16(CAMERA_X, 42558));
       pc(42561, 1, 4);
@@ -23374,7 +23893,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var5, var4));
    }
 
-   public void $A64B() {
+   // $A64B: CAMERA_X = 0.
+   // @abstraccion Camara
+   public void clampCameraAtLeftEnd() {
       pc(42571, 1, 10);
       HL(0);
       pc(42574, 1, 16);
@@ -23383,7 +23904,9 @@ public class Emlyn extends MiniZX {
       pc(42577, 1, 12);
    }
 
-   public void $A653() {
+   // $A653: compara CAMERA_X con 492.
+   // @abstraccion Camara
+   public void testCameraRightEnd() {
       pc(42579, 1, 10);
       DE(492);
       pc(42582, 1, 4);
@@ -23395,7 +23918,9 @@ public class Emlyn extends MiniZX {
       HL(alu("sbc16", var3, var2));
    }
 
-   public void $A65B() {
+   // $A65B: CAMERA_X = 492.
+   // @abstraccion Camara
+   public void clampCameraAtRightEnd() {
       pc(42587, 2, 20);
       int var1 = DE();
       wMem16(CAMERA_X, var1, 42587);
@@ -23519,11 +24044,18 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $A682() {
+   // $A682: elige ENTITY_SPRITE_FRAME de la entidad IX segun ENTITY_ACTION, la direccion y la animacion.
+   // Accion 0 (correr): nibble bajo = paso de animacion (0 parado con velocidad menor que 16; 1 a 5 en ciclo, avanza con el acarreo de ENTITY_ANIMATION += velocidad * 1,5); bits 4-6 = direccion; las direcciones 0x50 a 0x70 usan la imagen espejada de 0x30 a 0x10 (bit 7).
+   // Accion 1: cuadros 6 o 0x16 (brazos arriba, saque de banda). Acciones 2 a 7: tabla $A705 por accion y direccion. Accion 8: tabla $A6CE por temporizador. Accion 9: tabla $A74B por temporizador, con el bit de equipo. Acciones 10 en adelante: frenan 6 por ciclo y usan los cuadros 12 a 14.
+   // INCIERTO: que representa cada accion en pantalla (patada, barrida, cabezazo, estirada): no hay captura de pantalla.
+   // Evidencia: 31269 corridas (7 por ciclo de fisica).
+   // @abstraccion Jugador
+   // @abstraccion Sprite
+   public void selectEntitySpriteFrame() {
       pc(42626, 1, 7);
       D(0);
       pc(42628, 2, 19);
-      A(mem(IX() + -29, 42628));
+      A(mem(IX() + ENTITY_ACTION, 42628));
       pc(42631, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -23536,7 +24068,7 @@ public class Emlyn extends MiniZX {
          pc(42637, 1, 10);
          if(flag(64, false)) {
             pc(53797, 2, 19);
-            A(mem(IX() + 44, 53797));
+            A(mem(IX() + ENTITY_ACTION_TIMER, 53797));
             pc(53800, 1, 4);
             int var26 = A();
             int var27 = A();
@@ -23585,7 +24117,7 @@ public class Emlyn extends MiniZX {
             }
 
             pc(53803, 2, 19);
-            int var28 = IX() + -29;
+            int var28 = IX() + ENTITY_ACTION;
             int var29 = A();
             wMem(var28, var29, 53803);
             pc(53806, 1, 10);
@@ -23598,7 +24130,7 @@ public class Emlyn extends MiniZX {
          pc(42642, 1, 7);
          if(!flag(64, true)) {
             pc(42644, 2, 19);
-            A(mem(IX() + -82, 42644));
+            A(mem(IX() + ENTITY_DIRECTION, 42644));
             pc(42647, 1, 4);
             int var37 = A();
             int var38 = A();
@@ -23642,7 +24174,7 @@ public class Emlyn extends MiniZX {
                if(flag(64, false)) {
                   tstates(5);
                   pc(42805, 2, 19);
-                  A(mem(IX() + 44, 42805));
+                  A(mem(IX() + ENTITY_ACTION_TIMER, 42805));
                   pc(42808, 1, 4);
                   E(A());
                   pc(42809, 2, 8);
@@ -23697,7 +24229,7 @@ public class Emlyn extends MiniZX {
                   pc(42738, 1, 4);
                   E(A());
                   pc(42739, 2, 19);
-                  A(mem(IX() + -82, 42739));
+                  A(mem(IX() + ENTITY_DIRECTION, 42739));
                   pc(42742, 1, 4);
                   int var82 = A();
                   A(alu("rrca", var82));
@@ -23733,7 +24265,7 @@ public class Emlyn extends MiniZX {
                }
 
                pc(42927, 2, 19);
-               A(mem(IX() + -53, 42927));
+               A(mem(IX() + ENTITY_SPEED, 42927));
                pc(42930, 1, 7);
                int var58 = A();
                A(alu("sub", var58, 6));
@@ -23746,13 +24278,13 @@ public class Emlyn extends MiniZX {
                }
 
                pc(42936, 2, 19);
-               int var59 = IX() + -53;
+               int var59 = IX() + ENTITY_SPEED;
                int var60 = A();
                wMem(var59, var60, 42936);
                pc(42939, 1, 7);
                E(12);
                pc(42941, 2, 19);
-               A(mem(IX() + 44, 42941));
+               A(mem(IX() + ENTITY_ACTION_TIMER, 42941));
                pc(42944, 1, 7);
                int var61 = A();
                alu("cp", var61, 3);
@@ -23776,7 +24308,7 @@ public class Emlyn extends MiniZX {
                   }
 
                   pc(42954, 2, 19);
-                  A(mem(IX() + -29, 42954));
+                  A(mem(IX() + ENTITY_ACTION, 42954));
                   pc(42957, 1, 7);
                   int var65 = A();
                   alu("cp", var65, 14);
@@ -23784,7 +24316,7 @@ public class Emlyn extends MiniZX {
                   if(flag(64, false)) {
                      tstates(5);
                      pc(42970, 2, 19);
-                     A(mem(IX() + -82, 42970));
+                     A(mem(IX() + ENTITY_DIRECTION, 42970));
                      pc(42973, 1, 4);
                      int var70 = A();
                      A(alu("rrca", var70));
@@ -23803,7 +24335,7 @@ public class Emlyn extends MiniZX {
                      int var74 = HL();
                      HL(alu("add16", var74, var73));
                      pc(42981, 2, 19);
-                     A(mem(IX() + 44, 42981));
+                     A(mem(IX() + ENTITY_ACTION_TIMER, 42981));
                      pc(42984, 1, 7);
                      int var75 = A();
                      alu("cp", var75, 19);
@@ -23846,7 +24378,7 @@ public class Emlyn extends MiniZX {
                }
             } else {
                pc(42669, 2, 19);
-               A(mem(IX() + 44, 42669));
+               A(mem(IX() + ENTITY_ACTION_TIMER, 42669));
                pc(42672, 2, 8);
                int var43 = A();
                A(alu("srl", var43));
@@ -23870,7 +24402,7 @@ public class Emlyn extends MiniZX {
                   int var48 = E();
                   E(alu("dec", var48));
                   pc(42685, 2, 19);
-                  A(mem(IX() + -82, 42685));
+                  A(mem(IX() + ENTITY_DIRECTION, 42685));
                   pc(42688, 1, 4);
                   int var49 = A();
                   A(alu("rrca", var49));
@@ -23910,7 +24442,7 @@ public class Emlyn extends MiniZX {
          pc(42868, 1, 4);
          E(A());
          pc(42869, 2, 19);
-         A(mem(IX() + -53, 42869));
+         A(mem(IX() + ENTITY_SPEED, 42869));
          pc(42872, 1, 7);
          int var4 = A();
          alu("cp", var4, 16);
@@ -23930,11 +24462,11 @@ public class Emlyn extends MiniZX {
             int var18 = A();
             A(alu("add", var18, var17));
             pc(42886, 2, 19);
-            int var19 = mem(IX() + -22, 42886);
+            int var19 = mem(IX() + ENTITY_ANIMATION, 42886);
             int var20 = A();
             A(alu("add", var20, var19));
             pc(42889, 2, 19);
-            int var21 = IX() + -22;
+            int var21 = IX() + ENTITY_ANIMATION;
             int var22 = A();
             wMem(var21, var22, 42889);
             pc(42892, 1, 7);
@@ -23966,7 +24498,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(42902, 2, 19);
-      A(mem(IX() + 14, 42902));
+      A(mem(IX() + ENTITY_QUICK_TURN, 42902));
       pc(42905, 1, 4);
       int var5 = A();
       int var6 = A();
@@ -23979,7 +24511,7 @@ public class Emlyn extends MiniZX {
          pc(42911, 1, 12);
       } else {
          pc(42913, 2, 19);
-         A(mem(IX() + -82, 42913));
+         A(mem(IX() + ENTITY_DIRECTION, 42913));
       }
 
       pc(42916, 1, 7);
@@ -24008,11 +24540,15 @@ public class Emlyn extends MiniZX {
       pc(42926, 1, 10);
    }
 
-   public void $A802() {
+   // $A802: ubica la pelota junto a su poseedor IX: BALL_X = X del jugador + BALL_CARRY_X_OFFSETS[i], BALL_Y = Y + BALL_CARRY_Y_OFFSETS[i], con i = direccion / 16 (pelota al pie, adelante) u otro indice segun la accion.
+   // Tambien la altura: accion 1 o 3 = 22 sobre el jugador (arriba de la cabeza); accion 2, arquero con la pelota (estado 10) y accion 9 = 11 (en las manos); acciones 4 y 5 = 17; en esos casos BALL_BOUNCE_PHASE = 20.
+   // Evidencia: escritores de BALL_Y ($A86D) y BALL_X ($A85D, $A861); 4409 corridas.
+   // @abstraccion Pelota
+   public void carryBall() {
       pc(43010, 1, 7);
       D(0);
       pc(43012, 2, 19);
-      A(mem(IX() + -82, 43012));
+      A(mem(IX() + ENTITY_DIRECTION, 43012));
       pc(43015, 1, 4);
       int var1 = A();
       A(alu("rrca", var1));
@@ -24028,7 +24564,7 @@ public class Emlyn extends MiniZX {
       pc(43019, 1, 4);
       E(A());
       pc(43020, 2, 19);
-      A(mem(IX() + -29, 43020));
+      A(mem(IX() + ENTITY_ACTION, 43020));
       pc(43023, 1, 4);
       int var5 = A();
       int var6 = A();
@@ -24150,7 +24686,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(43082, 1, 10);
-      HL(43203);
+      HL(BALL_CARRY_X_OFFSETS);
       pc(43085, 1, 11);
       int var12 = DE();
       int var13 = HL();
@@ -24185,16 +24721,16 @@ public class Emlyn extends MiniZX {
             A(L());
             pc(43101, 1, 13);
             int var18 = A();
-            wMem(37616, var18, 43101);
+            wMem(BALL_X_LOW, var18, 43101);
             pc(43104, 1, 4);
             A(H());
             pc(43105, 1, 13);
             int var19 = A();
-            wMem(37624, var19, 43105);
+            wMem(BALL_X_HIGH, var19, 43105);
             pc(43108, 1, 10);
             DE(pop());
             pc(43109, 1, 10);
-            HL(43240);
+            HL(BALL_CARRY_Y_OFFSETS);
             pc(43112, 1, 11);
             int var20 = DE();
             int var21 = HL();
@@ -24207,9 +24743,9 @@ public class Emlyn extends MiniZX {
             A(alu("add", var23, var22));
             pc(43117, 1, 13);
             int var24 = A();
-            wMem(37608, var24, 43117);
+            wMem(BALL_Y, var24, 43117);
             pc(43120, 2, 19);
-            A(mem(IX() + -29, 43120));
+            A(mem(IX() + ENTITY_ACTION, 43120));
             pc(43123, 1, 4);
             int var25 = A();
             int var26 = A();
@@ -24285,7 +24821,7 @@ public class Emlyn extends MiniZX {
                   }
 
                   pc(43165, 2, 19);
-                  A(mem(IX() + 44, 43165));
+                  A(mem(IX() + ENTITY_ACTION_TIMER, 43165));
                   pc(43168, 1, 7);
                   int var38 = A();
                   alu("cp", var38, 10);
@@ -24297,7 +24833,7 @@ public class Emlyn extends MiniZX {
                }
             } else {
                pc(43126, 2, 19);
-               A(mem(IX() + -37, 43126));
+               A(mem(IX() + ENTITY_STATE, 43126));
                pc(43129, 1, 7);
                int var27 = A();
                alu("cp", var27, 10);
@@ -24327,12 +24863,12 @@ public class Emlyn extends MiniZX {
       A(alu("add", var29, var28));
       pc(43186, 1, 13);
       int var30 = A();
-      wMem(37758, var30, 43186);
+      wMem(BALL_HEIGHT, var30, 43186);
       pc(43189, 1, 7);
       A(20);
       pc(43191, 1, 13);
       int var31 = A();
-      wMem(37766, var31, 43191);
+      wMem(BALL_BOUNCE_PHASE, var31, 43191);
       pc(43194, 1, 10);
    }
 
@@ -24441,11 +24977,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $A962() {
+   // $A962: BALL_ROLL_FRAME = (cuadro + 1) mod 3. Conserva A.
+   // @abstraccion Pelota
+   public void advanceBallRollFrame() {
       pc(43362, 1, 4);
       D(A());
       pc(43363, 1, 13);
-      A(mem(37469, 43363));
+      A(mem(BALL_ROLL_FRAME, 43363));
       pc(43366, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
@@ -24462,7 +25000,7 @@ public class Emlyn extends MiniZX {
 
       pc(43373, 1, 13);
       int var3 = A();
-      wMem(37469, var3, 43373);
+      wMem(BALL_ROLL_FRAME, var3, 43373);
       pc(43376, 1, 4);
       A(D());
       pc(43377, 1, 10);
@@ -24509,7 +25047,7 @@ public class Emlyn extends MiniZX {
       A(7);
       pc(43914, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 43914);
+      wMem(DIRECTION_TO_TARGET, var1, 43914);
    }
 
    public void $AB8D() {
@@ -24562,13 +25100,13 @@ public class Emlyn extends MiniZX {
       pc(43947, 1, 6);
       DE(dec16(DE()));
       pc(43948, 1, 13);
-      A(mem(37489, 43948));
+      A(mem(DIRECTION_TO_TARGET, 43948));
       pc(43951, 1, 4);
       int var7 = A();
       A(alu("dec", var7));
       pc(43952, 1, 13);
       int var8 = A();
-      wMem(37489, var8, 43952);
+      wMem(DIRECTION_TO_TARGET, var8, 43952);
    }
 
    public void $ABB6() {
@@ -24578,14 +25116,20 @@ public class Emlyn extends MiniZX {
       pc(43961, 1, 10);
    }
 
-   public void $ABC3() {
+   // $ABC3: tarea del plantel (entrada $ABBC del planificador, periodo 3): recorre las 7 entidades buscando una que se pueda reciclar.
+   // Las 7 entidades son una ventana sobre los 22 jugadores: la que queda fuera de la camara, no es de un humano y esta en un estado libre se reasigna a otro jugador que corresponda a la zona que se esta viendo.
+   // Evidencia: 4003 corridas; ENTITY_IDENTITY cambia 13 a 38 veces por entidad en r4.
+   // @abstraccion Plantel
+   public void beginRosterScan() {
       pc(43971, 2, 14);
       IY(37729);
       pc(43975, 1, 7);
       B(7);
    }
 
-   public void $ABC9() {
+   // $ABC9: reciclable = sin control humano (ENTITY_CONTROL & 0xC0 = 0), estado menor que 5 o con bit 7, y fuera de la camara.
+   // @abstraccion Plantel
+   public void testEntityRecyclable() {
       pc(43977, 2, 19);
       A(mem(IY() + ENTITY_CONTROL, 43977));
       pc(43980, 1, 7);
@@ -24595,7 +25139,7 @@ public class Emlyn extends MiniZX {
 
    public void $ABD0() {
       pc(43984, 2, 19);
-      A(mem(IY() + -37, 43984));
+      A(mem(IY() + ENTITY_STATE, 43984));
       pc(43987, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -24606,13 +25150,16 @@ public class Emlyn extends MiniZX {
       pc(43995, 1, 17);
       push(43998);
       int var1 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var1)) {
          ;
       }
    }
 
-   public void $ABE5() {
+   // $ABE5: ATTACKING_SIDE = mitad de la cancha donde esta la camara; solo con la camara cerca de un fondo (X menor que 40 o desde 462) sigue al balance de equipos.
+   // INCIERTO: el balance ($AC03-$AC96): cuenta entidades por equipo y cuantas estan fuera de camara ($92D6-$92D9) y pide una entidad mas del equipo que falta con el numero 0. El informe lo leyo como fuera de juego; no se verifico.
+   // @abstraccion Plantel
+   public void testCameraNearGoalEnd() {
       pc(44005, 1, 16);
       HL(mem16(CAMERA_X, 44005));
       pc(44008, 1, 4);
@@ -24631,7 +25178,7 @@ public class Emlyn extends MiniZX {
       A(alu("and", var4, 128));
       pc(44015, 1, 13);
       int var5 = A();
-      wMem(37490, var5, 44015);
+      wMem(ATTACKING_SIDE, var5, 44015);
       pc(44018, 1, 10);
       DE(40);
       pc(44021, 2, 15);
@@ -24668,7 +25215,7 @@ public class Emlyn extends MiniZX {
       pc(44052, 2, 14);
       IX(37590);
       pc(44056, 1, 13);
-      A(mem(37490, 44056));
+      A(mem(ATTACKING_SIDE, 44056));
       pc(44059, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 44059);
       int var2 = A();
@@ -24685,7 +25232,7 @@ public class Emlyn extends MiniZX {
       int var3 = alu("inc", var2);
       wMem(var1, var3, 44070);
       pc(44073, 2, 19);
-      A(mem(IY() + -37, 44073));
+      A(mem(IY() + ENTITY_STATE, 44073));
       pc(44076, 1, 4);
       int var4 = A();
       int var5 = A();
@@ -24696,7 +25243,7 @@ public class Emlyn extends MiniZX {
       pc(44084, 1, 17);
       push(44087);
       int var1 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var1)) {
          ;
       }
@@ -24775,7 +25322,7 @@ public class Emlyn extends MiniZX {
 
    public void $AC73() {
       pc(44147, 1, 13);
-      A(mem(37490, 44147));
+      A(mem(ATTACKING_SIDE, 44147));
       pc(44150, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 44150);
       int var2 = A();
@@ -24784,27 +25331,31 @@ public class Emlyn extends MiniZX {
 
    public void $AC8A() {
       pc(44170, 1, 17);
-      $B69F();
+      testEntityOutsideCamera();
    }
 
    public void $AC96() {
       pc(44182, 1, 13);
-      A(mem(37490, 44182));
+      A(mem(ATTACKING_SIDE, 44182));
       pc(44185, 1, 10);
    }
 
-   public void $AC9C() {
+   // $AC9C: hay una entidad reciclable: con MATCH_STATE 0 (antes del saque inicial) los jugadores entran a la cancha de a uno.
+   // @abstraccion Plantel
+   public void testTeamsEntering() {
       pc(44188, 1, 13);
-      A(mem(37536, 44188));
+      A(mem(MATCH_STATE, 44188));
       pc(44191, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $ACA2() {
+   // $ACA2: entra un jugador cada 30 ticks (ENTRY_LAST_TICK).
+   // @abstraccion Plantel
+   public void testEntryInterval() {
       pc(44194, 1, 13);
-      A(mem(37538, 44194));
+      A(mem(ENTRY_LAST_TICK, 44194));
       pc(44197, 1, 4);
       E(A());
       pc(44198, 1, 13);
@@ -24818,16 +25369,18 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 30);
    }
 
-   public void $ACAE() {
+   // $ACAE: busca en PLAYERS_ENTERED el primero de los 22 que todavia vale 0.
+   // @abstraccion Plantel
+   public void findPlayerNotEntered() {
       pc(44206, 1, 13);
       A(mem(TICKS, 44206));
       pc(44209, 1, 13);
       int var1 = A();
-      wMem(37538, var1, 44209);
+      wMem(ENTRY_LAST_TICK, var1, 44209);
       pc(44212, 1, 7);
       C(0);
       pc(44214, 1, 10);
-      HL(37550);
+      HL(PLAYERS_ENTERED);
    }
 
    public void $ACBD() {
@@ -24843,7 +25396,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, 22);
    }
 
-   public void $ACC6() {
+   // $ACC6: lo marca (0xFF) y le da la entidad: identidad = indice / 2 con el equipo en el bit 7 (indice = numero * 2 + equipo), X = 306, Y = 25 (arriba de la cancha), direccion 0x40 y joystick abajo, velocidad 112: entra caminando.
+   // Evidencia: 14 corridas en r4 y PLAYERS_ENTERED + n pasa de 0 a 0xFF de a uno; el informe de octubre tenia los valores al reves.
+   // @abstraccion Plantel
+   public void sendPlayerOntoPitch() {
       pc(44230, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
@@ -24860,7 +25416,7 @@ public class Emlyn extends MiniZX {
       int var5 = A();
       wMem(var4, var5, 44234);
       pc(44237, 2, 19);
-      wMem(IY() + -82, 64, 44237);
+      wMem(IY() + ENTITY_DIRECTION, 64, 44237);
       pc(44241, 2, 19);
       wMem(IY() + ENTITY_X_LOW, 50, 44241);
       pc(44245, 2, 19);
@@ -24870,15 +25426,17 @@ public class Emlyn extends MiniZX {
       pc(44253, 2, 19);
       wMem(IY() + ENTITY_Y, 25, 44253);
       pc(44257, 2, 19);
-      wMem(IY() + -53, 112, 44257);
+      wMem(IY() + ENTITY_SPEED, 112, 44257);
       pc(44261, 1, 12);
    }
 
-   public void $ACE7() {
+   // $ACE7: en juego: llama a classifyCameraZone; si el jugador de la entidad no corresponde a la zona visible se le busca reemplazo.
+   // @abstraccion Plantel
+   public void testEntityBelongsToZone() {
       pc(44263, 1, 17);
       push(44266);
       int var1 = SP();
-      $ADF0();
+      classifyCameraZone();
       if(!returned(var1)) {
          ;
       }
@@ -24886,7 +25444,7 @@ public class Emlyn extends MiniZX {
 
    public void $ACEC() {
       pc(44268, 1, 13);
-      A(mem(37536, 44268));
+      A(mem(MATCH_STATE, 44268));
       pc(44271, 1, 4);
       int var1 = A();
       A(alu("rla", var1));
@@ -24905,7 +25463,7 @@ public class Emlyn extends MiniZX {
 
    public void $ACFE() {
       pc(44286, 1, 13);
-      A(mem(37491, 44286));
+      A(mem(CAMERA_ZONE, 44286));
       pc(44289, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -24913,7 +25471,7 @@ public class Emlyn extends MiniZX {
 
    public void $AD05() {
       pc(44293, 1, 13);
-      A(mem(37490, 44293));
+      A(mem(ATTACKING_SIDE, 44293));
       pc(44296, 1, 7);
       int var1 = A();
       A(alu("or", var1, 7));
@@ -24946,13 +25504,15 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 3));
    }
 
-   public void $AD27() {
+   // $AD27: elige un numero de jugador del rango de la zona (ZONE_NUMBER_RANGES), empezando por uno al azar (R & 3).
+   // @abstraccion Plantel
+   public void pickPlayerNumberForZone() {
       pc(44327, 1, 10);
-      HL(44623);
+      HL(ZONE_NUMBER_RANGES);
       pc(44330, 1, 7);
       D(0);
       pc(44332, 1, 13);
-      A(mem(37491, 44332));
+      A(mem(CAMERA_ZONE, 44332));
       pc(44335, 1, 4);
       E(A());
       pc(44336, 1, 11);
@@ -24994,17 +25554,19 @@ public class Emlyn extends MiniZX {
       alu("cp", var4, var3);
    }
 
-   public void $AD40() {
+   // $AD40: no quedan numeros libres de ese equipo: prueba con el otro equipo y la zona espejada (4 - zona).
+   // @abstraccion Plantel
+   public void switchZoneToOtherTeam() {
       pc(44352, 1, 13);
-      A(mem(37490, 44352));
+      A(mem(ATTACKING_SIDE, 44352));
       pc(44355, 1, 7);
       int var1 = A();
       A(alu("xor", var1, 128));
       pc(44357, 1, 13);
       int var2 = A();
-      wMem(37490, var2, 44357);
+      wMem(ATTACKING_SIDE, var2, 44357);
       pc(44360, 1, 13);
-      A(mem(37491, 44360));
+      A(mem(CAMERA_ZONE, 44360));
       pc(44363, 1, 4);
       int var3 = A();
       A(alu("cpl", var3));
@@ -25013,20 +25575,22 @@ public class Emlyn extends MiniZX {
       A(alu("add", var4, 5));
       pc(44366, 1, 13);
       int var5 = A();
-      wMem(37491, var5, 44366);
+      wMem(CAMERA_ZONE, var5, 44366);
       pc(44369, 1, 4);
       E(A());
       pc(44370, 1, 12);
    }
 
-   public void $AD54() {
+   // $AD54: descarta el numero si alguna de las 7 entidades ya tiene esa identidad.
+   // @abstraccion Plantel
+   public void testNumberAlreadyOnScreen() {
       pc(44372, 1, 13);
       int var1 = A();
       wMem(37492, var1, 44372);
       pc(44375, 1, 4);
       D(A());
       pc(44376, 1, 13);
-      A(mem(37490, 44376));
+      A(mem(ATTACKING_SIDE, 44376));
       pc(44379, 1, 4);
       int var2 = D();
       int var3 = A();
@@ -25052,7 +25616,9 @@ public class Emlyn extends MiniZX {
       E(alu("dec", var1));
    }
 
-   public void $AD6C() {
+   // $AD6C: ENTITY_IDENTITY = A y carga su posicion de formacion (loadFormationPosition). Si cae dentro de la ventana de la camara se la corre al borde, para que el jugador aparezca desde afuera.
+   // @abstraccion Plantel
+   public void assignPlayerToEntity() {
       pc(44396, 2, 19);
       int var1 = IY() + ENTITY_IDENTITY;
       int var2 = A();
@@ -25060,10 +25626,10 @@ public class Emlyn extends MiniZX {
       pc(44399, 1, 17);
       push(44402);
       int var3 = SP();
-      $B641();
+      loadFormationPosition();
       if(!returned(var3)) {
          pc(44402, 1, 16);
-         HL(mem16(37478, 44402));
+         HL(mem16(POSITION_B, 44402));
          pc(44405, 2, 20);
          BC(mem16(CAMERA_X, 44405));
          pc(44409, 1, 4);
@@ -25103,7 +25669,7 @@ public class Emlyn extends MiniZX {
 
    public void $AD8F() {
       pc(44431, 1, 13);
-      A(mem(37480, 44431));
+      A(mem(POSITION_B + 2, 44431));
       pc(44434, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
@@ -25130,13 +25696,13 @@ public class Emlyn extends MiniZX {
       HL(mem16(CAMERA_X, 44449));
       pc(44452, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 44452);
+      wMem16(POSITION_B, var1, 44452);
       pc(44455, 1, 12);
    }
 
    public void $ADA9() {
       pc(44457, 1, 13);
-      A(mem(37480, 44457));
+      A(mem(POSITION_B + 2, 44457));
       pc(44460, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
@@ -25169,24 +25735,27 @@ public class Emlyn extends MiniZX {
       HL(alu("add16", var2, var1));
       pc(44484, 1, 16);
       int var3 = HL();
-      wMem16(37478, var3, 44484);
+      wMem16(POSITION_B, var3, 44484);
    }
 
-   public void $ADC7() {
+   // $ADC7: copia POSITION_B a la entidad, la deja quieta (joystick, velocidad, temporizador y accion en 0) y recalcula su cansancio (refreshEntityFitness).
+   // Evidencia: 123 corridas: 123 reasignaciones en r4.
+   // @abstraccion Plantel
+   public void placeEntityAtFormationPosition() {
       pc(44487, 1, 13);
-      A(mem(37478, 44487));
+      A(mem(POSITION_B, 44487));
       pc(44490, 2, 19);
       int var1 = IY() + ENTITY_X_LOW;
       int var2 = A();
       wMem(var1, var2, 44490);
       pc(44493, 1, 13);
-      A(mem(37479, 44493));
+      A(mem(POSITION_B + 1, 44493));
       pc(44496, 2, 19);
       int var3 = IY() + ENTITY_X_HIGH;
       int var4 = A();
       wMem(var3, var4, 44496);
       pc(44499, 1, 13);
-      A(mem(37480, 44499));
+      A(mem(POSITION_B + 2, 44499));
       pc(44502, 2, 19);
       int var5 = IY() + ENTITY_Y;
       int var6 = A();
@@ -25201,27 +25770,32 @@ public class Emlyn extends MiniZX {
       int var9 = A();
       wMem(var8, var9, 44510);
       pc(44513, 2, 19);
-      int var10 = IY() + -53;
+      int var10 = IY() + ENTITY_SPEED;
       int var11 = A();
       wMem(var10, var11, 44513);
       pc(44516, 2, 19);
-      int var12 = IY() + 44;
+      int var12 = IY() + ENTITY_ACTION_TIMER;
       int var13 = A();
       wMem(var12, var13, 44516);
       pc(44519, 2, 19);
-      int var14 = IY() + -29;
+      int var14 = IY() + ENTITY_ACTION;
       int var15 = A();
       wMem(var14, var15, 44519);
       pc(44522, 1, 17);
       push(44525);
       int var16 = SP();
-      $BAEA();
+      refreshEntityFitness();
       if(!returned(var16)) {
          pc(44525, 1, 10);
       }
    }
 
-   public void $ADF0() {
+   // $ADF0: CAMERA_ZONE = zona de la cancha donde esta la camara (0 a 4 por CAMERA_ZONE_LIMITS: 109, 187, 305, 383), espejada para el equipo del bit 7; ATTACKING_SIDE = equipo de la entidad IY. Z = el numero del jugador esta en el rango de la zona.
+   // Rangos (ZONE_NUMBER_RANGES): zona 0 numeros 0-3, zona 1 4-7, zona 2 7-10, zonas 3 y 4 8-10: es la formacion (defensa, medio, ataque) por numero de camiseta.
+   // Evidencia: 37720 corridas.
+   // @abstraccion Plantel
+   // @abstraccion IA
+   public void classifyCameraZone() {
       pc(44528, 1, 11);
       push(HL());
       pc(44529, 1, 11);
@@ -25235,7 +25809,7 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       A(alu("and", var2, var1));
       pc(44534, 1, 10);
-      HL(44633);
+      HL(CAMERA_ZONE_LIMITS);
 
       while(true) {
          pc(44537, 1, 4);
@@ -25280,7 +25854,7 @@ public class Emlyn extends MiniZX {
             A(alu("and", var8, 128));
             pc(44564, 1, 13);
             int var9 = A();
-            wMem(37490, var9, 44564);
+            wMem(ATTACKING_SIDE, var9, 44564);
             pc(44567, 1, 4);
             A(E());
             pc(44568, 1, 10);
@@ -25299,9 +25873,9 @@ public class Emlyn extends MiniZX {
                   E(A());
                   pc(44575, 1, 13);
                   int var10 = A();
-                  wMem(37491, var10, 44575);
+                  wMem(CAMERA_ZONE, var10, 44575);
                   pc(44578, 1, 13);
-                  A(mem(37536, 44578));
+                  A(mem(MATCH_STATE, 44578));
                   pc(44581, 1, 7);
                   int var11 = A();
                   alu("cp", var11, 2);
@@ -25330,7 +25904,7 @@ public class Emlyn extends MiniZX {
                   pc(44598, 1, 7);
                   D(0);
                   pc(44600, 1, 10);
-                  HL(44623);
+                  HL(ZONE_NUMBER_RANGES);
                   pc(44603, 1, 11);
                   int var15 = DE();
                   int var16 = HL();
@@ -25387,15 +25961,21 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $AE6C() {
+   // $AE6C: tarea de contacto con la pelota (entrada $AE63 del planificador, periodo 3): solo corre con BALL_TOUCH_COOLDOWN en 0 y con el bit 7 de MATCH_STATE.
+   // Recorre las entidades 6 a 0 (menos el poseedor) y, para la primera que tiene la pelota al alcance, decide: tomarla (giveBallToEntity), disputarla con el poseedor (resolveChallenge), cabecearla o que rebote en el jugador.
+   // Evidencia: 3991 corridas; $AF9B es el unico escritor de BALL_OWNER con un numero de entidad en juego (99 de las 107 tomas de r4).
+   // @abstraccion Pelota
+   public void testBallContactAllowed() {
       pc(44652, 1, 13);
-      A(mem(37536, 44652));
+      A(mem(MATCH_STATE, 44652));
       pc(44655, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
    }
 
-   public void $AE72() {
+   // $AE72: IX = entidad 6, contador en $9274.
+   // @abstraccion Pelota
+   public void beginBallContactScan() {
       pc(44658, 1, 7);
       A(6);
       pc(44660, 1, 13);
@@ -25405,9 +25985,11 @@ public class Emlyn extends MiniZX {
       IX(37729);
    }
 
-   public void $AE7B() {
+   // $AE7B: el poseedor no se examina.
+   // @abstraccion Pelota
+   public void testEntityIsBallOwner() {
       pc(44667, 1, 13);
-      A(mem(37526, 44667));
+      A(mem(BALL_OWNER, 44667));
       pc(44670, 1, 4);
       B(A());
       pc(44671, 1, 13);
@@ -25418,7 +26000,10 @@ public class Emlyn extends MiniZX {
       alu("cp", var2, var1);
    }
 
-   public void $AE88() {
+   // $AE88: descarta al que acaba de soltarla (LAST_TOUCH_IDENTITY con el bit 7 de $92CD), a los que no estan en el estado que pide el saque en curso y a las entidades vacias.
+   // INCIERTO: el detalle de los estados de saque (MATCH_STATE & 0x0F contra ENTITY_STATE).
+   // @abstraccion Pelota
+   public void testEntityMayTouchBall() {
       pc(44680, 1, 13);
       A(mem(37581, 44680));
       pc(44683, 1, 4);
@@ -25428,7 +26013,7 @@ public class Emlyn extends MiniZX {
 
    public void $AE8E() {
       pc(44686, 1, 13);
-      A(mem(37576, 44686));
+      A(mem(LAST_TOUCH_IDENTITY, 44686));
       pc(44689, 2, 19);
       int var1 = mem(IX() + ENTITY_IDENTITY, 44689);
       int var2 = A();
@@ -25437,7 +26022,7 @@ public class Emlyn extends MiniZX {
 
    public void $AE96() {
       pc(44694, 1, 13);
-      A(mem(37536, 44694));
+      A(mem(MATCH_STATE, 44694));
       pc(44697, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -25445,7 +26030,7 @@ public class Emlyn extends MiniZX {
 
    public void $AE9D() {
       pc(44701, 2, 19);
-      int var1 = mem(IX() + -37, 44701);
+      int var1 = mem(IX() + ENTITY_STATE, 44701);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -25466,9 +26051,11 @@ public class Emlyn extends MiniZX {
       A(alu("and", var1, 127));
    }
 
-   public void $AEBC() {
+   // $AEBC: la pelota tiene que estar a menos de 27 por encima de la altura del jugador; la diferencia queda en $9276.
+   // @abstraccion Pelota
+   public void testBallHeightInReach() {
       pc(44732, 1, 13);
-      A(mem(37758, 44732));
+      A(mem(BALL_HEIGHT, 44732));
       pc(44735, 2, 19);
       int var1 = mem(IX() + ENTITY_HEIGHT, 44735);
       int var2 = A();
@@ -25478,12 +26065,15 @@ public class Emlyn extends MiniZX {
       alu("cp", var3, 27);
    }
 
-   public void $AEC6() {
+   // $AEC6: acciones 11 y 12 (en el aire): camino del cabezazo; el resto va al control con el pie.
+   // INCIERTO: que 11 y 12 sean cabezazo y estirada.
+   // @abstraccion Pelota
+   public void testEntityIsHeading() {
       pc(44742, 1, 13);
       int var1 = A();
       wMem(37494, var1, 44742);
       pc(44745, 2, 19);
-      A(mem(IX() + -29, 44745));
+      A(mem(IX() + ENTITY_ACTION, 44745));
       pc(44748, 1, 7);
       int var2 = A();
       alu("cp", var2, 12);
@@ -25491,7 +26081,7 @@ public class Emlyn extends MiniZX {
 
    public void $AED7() {
       pc(44759, 2, 19);
-      A(mem(IX() + 44, 44759));
+      A(mem(IX() + ENTITY_ACTION_TIMER, 44759));
       pc(44762, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -25507,7 +26097,7 @@ public class Emlyn extends MiniZX {
 
    public void $AEE7() {
       pc(44775, 2, 19);
-      A(mem(IX() + -29, 44775));
+      A(mem(IX() + ENTITY_ACTION, 44775));
       pc(44778, 1, 7);
       int var1 = A();
       alu("cp", var1, 12);
@@ -25540,9 +26130,9 @@ public class Emlyn extends MiniZX {
 
    public void $AF0D() {
       pc(44813, 1, 13);
-      A(mem(37648, 44813));
+      A(mem(BALL_DIRECTION, 44813));
       pc(44816, 2, 19);
-      int var1 = mem(IX() + -82, 44816);
+      int var1 = mem(IX() + ENTITY_DIRECTION, 44816);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -25560,7 +26150,7 @@ public class Emlyn extends MiniZX {
       A(255);
       pc(44829, 1, 13);
       int var1 = A();
-      wMem(37526, var1, 44829);
+      wMem(BALL_OWNER, var1, 44829);
       pc(44832, 1, 10);
    }
 
@@ -25572,15 +26162,18 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 23);
    }
 
-   public void $AF3D() {
+   // $AF3D: la pelota rebota en el jugador con direccion al azar hacia atras (randomReboundDirection), queda suelta y suena el canal 5.
+   // INCIERTO: que sea el cabezazo o la atajada que no controla la pelota (2 corridas en r4).
+   // @abstraccion Pelota
+   public void deflectBallOffPlayer() {
       pc(44861, 1, 17);
       push(44864);
       int var1 = SP();
-      $BBA8();
+      randomReboundDirection();
       if(!returned(var1)) {
          pc(44864, 1, 13);
          int var2 = A();
-         wMem(37648, var2, 44864);
+         wMem(BALL_DIRECTION, var2, 44864);
          pc(44867, 1, 7);
          A(255);
          pc(44869, 1, 13);
@@ -25588,21 +26181,21 @@ public class Emlyn extends MiniZX {
          wMem(SOUND_TRIGGERS + 5, var3, 44869);
          pc(44872, 1, 13);
          int var4 = A();
-         wMem(37526, var4, 44872);
+         wMem(BALL_OWNER, var4, 44872);
          pc(44875, 1, 10);
       }
    }
 
    public void $AF4E() {
       pc(44878, 2, 19);
-      A(mem(IX() + -53, 44878));
+      A(mem(IX() + ENTITY_SPEED, 44878));
       pc(44881, 1, 7);
       int var1 = A();
       A(alu("add", var1, 32));
       pc(44883, 1, 4);
       C(A());
       pc(44884, 1, 13);
-      A(mem(37677, 44884));
+      A(mem(BALL_SPEED, 44884));
       pc(44887, 1, 4);
       int var2 = C();
       int var3 = A();
@@ -25614,19 +26207,21 @@ public class Emlyn extends MiniZX {
       A(C());
       pc(44891, 1, 13);
       int var1 = A();
-      wMem(37677, var1, 44891);
+      wMem(BALL_SPEED, var1, 44891);
    }
 
    public void $AF5E() {
       pc(44894, 2, 19);
-      A(mem(IX() + -82, 44894));
+      A(mem(IX() + ENTITY_DIRECTION, 44894));
       pc(44897, 1, 13);
       int var1 = A();
-      wMem(37648, var1, 44897);
+      wMem(BALL_DIRECTION, var1, 44897);
       pc(44900, 1, 10);
    }
 
-   public void $AF6C() {
+   // $AF6C: con la pelota al pie: por debajo de 23 de altura se la puede tomar; mas alta rebota en el cuerpo ($AFF9).
+   // @abstraccion Pelota
+   public void testBallLowEnoughToControl() {
       pc(44908, 1, 13);
       A(mem(37494, 44908));
       pc(44911, 1, 7);
@@ -25634,28 +26229,36 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 23);
    }
 
-   public void $AF79() {
+   // $AF79: el poseedor (IY) gano la disputa: IX = IY y se le vuelve a dar la pelota (renueva el enfriamiento).
+   // @abstraccion Pelota
+   public void ownerKeepsBall() {
       pc(44921, 2, 15);
       push(IY());
       pc(44923, 2, 14);
       IX(pop());
    }
 
-   public void $AF83() {
+   // $AF83: vuelve a mirar BALL_TOUCH_COOLDOWN antes de dar la pelota; E = enfriamiento nuevo (5 normal, 3 tras una disputa sin poseedor).
+   // @abstraccion Pelota
+   public void testTouchCooldownBeforePossession() {
       pc(44931, 1, 13);
-      A(mem(37534, 44931));
+      A(mem(BALL_TOUCH_COOLDOWN, 44931));
       pc(44934, 1, 4);
       int var1 = A();
       int var2 = A();
       A(alu("and", var2, var1));
    }
 
-   public void $AF89() {
+   // $AF89: posesion: BALL_OWNER = numero de la entidad IX (IX - ENTITIES) y BALL_TOUCH_COOLDOWN = E.
+   // Si cambia el poseedor se borran KICK_POWER, el objetivo de pase ($929C), el joystick del nuevo poseedor y $92CD.
+   // Evidencia: $AF9B escribe BALL_OWNER con los valores 0 a 6.
+   // @abstraccion Pelota
+   public void giveBallToEntity() {
       pc(44937, 1, 4);
       A(E());
       pc(44938, 1, 13);
       int var1 = A();
-      wMem(37534, var1, 44938);
+      wMem(BALL_TOUCH_COOLDOWN, var1, 44938);
       pc(44941, 2, 15);
       push(IX());
       pc(44943, 1, 10);
@@ -25671,7 +26274,7 @@ public class Emlyn extends MiniZX {
       int var5 = HL();
       HL(alu("sbc16", var5, var4));
       pc(44950, 1, 13);
-      A(mem(37526, 44950));
+      A(mem(BALL_OWNER, 44950));
       pc(44953, 1, 4);
       int var6 = L();
       int var7 = A();
@@ -25680,12 +26283,14 @@ public class Emlyn extends MiniZX {
       A(L());
       pc(44955, 1, 13);
       int var8 = A();
-      wMem(37526, var8, 44955);
+      wMem(BALL_OWNER, var8, 44955);
    }
 
-   public void $AFA0() {
+   // $AFA0: KICK_POWER = 0 salvo con MATCH_STATE 0xCC.
+   // @abstraccion Pelota
+   public void resetKickForNewOwner() {
       pc(44960, 1, 13);
-      A(mem(37536, 44960));
+      A(mem(MATCH_STATE, 44960));
       pc(44963, 1, 7);
       int var1 = A();
       alu("cp", var1, 204);
@@ -25696,10 +26301,12 @@ public class Emlyn extends MiniZX {
    public void $AFA9() {
       pc(44969, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 44969);
+      wMem(KICK_POWER, var1, 44969);
    }
 
-   public void $AFAC() {
+   // $AFAC: borra $929C, el joystick de la entidad y $92CD.
+   // @abstraccion Pelota
+   public void clearNewOwnerInput() {
       pc(44972, 1, 13);
       int var1 = A();
       wMem(37532, var1, 44972);
@@ -25712,16 +26319,19 @@ public class Emlyn extends MiniZX {
       wMem(37581, var4, 44978);
    }
 
-   public void $AFB5() {
+   // $AFB5: LAST_TOUCH_IDENTITY = identidad del que toco la pelota (el arbitro la usa para corner o saque de arco).
+   // Evidencia: 81 cambios en r4, 17 valores.
+   // @abstraccion Pelota
+   public void recordLastTouch() {
       pc(44981, 2, 19);
       A(mem(IX() + ENTITY_IDENTITY, 44981));
       pc(44984, 1, 13);
       int var1 = A();
-      wMem(37576, var1, 44984);
+      wMem(LAST_TOUCH_IDENTITY, var1, 44984);
       pc(44987, 1, 4);
       E(A());
       pc(44988, 1, 13);
-      A(mem(37544, 44988));
+      A(mem(BALL_OUT, 44988));
       pc(44991, 1, 4);
       int var2 = A();
       A(alu("rlca", var2));
@@ -25758,7 +26368,7 @@ public class Emlyn extends MiniZX {
       int var4 = HL();
       HL(alu("sbc16", var4, var3));
       pc(45015, 1, 13);
-      A(mem(37526, 45015));
+      A(mem(BALL_OWNER, 45015));
       pc(45018, 1, 4);
       int var5 = L();
       int var6 = A();
@@ -25767,7 +26377,7 @@ public class Emlyn extends MiniZX {
 
    public void $AFDD() {
       pc(45021, 2, 19);
-      A(mem(IX() + -29, 45021));
+      A(mem(IX() + ENTITY_ACTION, 45021));
       pc(45024, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -25782,7 +26392,9 @@ public class Emlyn extends MiniZX {
       wMem(37549, var1, 45028);
    }
 
-   public void $AFEA() {
+   // $AFEA: entidad anterior; al terminar vuelve al planificador.
+   // @abstraccion Pelota
+   public void nextEntityInContactScan() {
       pc(45034, 2, 10);
       IX(dec16(IX()));
       pc(45036, 1, 13);
@@ -25797,12 +26409,12 @@ public class Emlyn extends MiniZX {
 
    public void $AFF9() {
       pc(45049, 1, 13);
-      A(mem(37648, 45049));
+      A(mem(BALL_DIRECTION, 45049));
       pc(45052, 1, 7);
       int var1 = A();
       A(alu("xor", var1, 64));
       pc(45054, 2, 19);
-      int var2 = mem(IX() + -82, 45054);
+      int var2 = mem(IX() + ENTITY_DIRECTION, 45054);
       int var3 = A();
       A(alu("sub", var3, var2));
    }
@@ -25833,23 +26445,23 @@ public class Emlyn extends MiniZX {
 
    public void $B01A() {
       pc(45082, 1, 13);
-      A(mem(37677, 45082));
+      A(mem(BALL_SPEED, 45082));
       pc(45085, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
       pc(45087, 1, 13);
       int var2 = A();
-      wMem(37677, var2, 45087);
+      wMem(BALL_SPEED, var2, 45087);
       pc(45090, 1, 17);
-      $BBA8();
+      randomReboundDirection();
    }
 
    public void $B025() {
       pc(45093, 1, 13);
       int var1 = A();
-      wMem(37648, var1, 45093);
+      wMem(BALL_DIRECTION, var1, 45093);
       pc(45096, 1, 13);
-      A(mem(37677, 45096));
+      A(mem(BALL_SPEED, 45096));
       pc(45099, 1, 7);
       int var2 = A();
       alu("cp", var2, 32);
@@ -25860,7 +26472,7 @@ public class Emlyn extends MiniZX {
       A(32);
       pc(45105, 1, 13);
       int var1 = A();
-      wMem(37677, var1, 45105);
+      wMem(BALL_SPEED, var1, 45105);
    }
 
    public void $B034() {
@@ -25876,10 +26488,13 @@ public class Emlyn extends MiniZX {
       A(13);
       pc(45117, 1, 13);
       int var1 = A();
-      wMem(37766, var1, 45117);
+      wMem(BALL_BOUNCE_PHASE, var1, 45117);
    }
 
-   public void $B040() {
+   // $B040: toque: sonido del canal 5 y BALL_TOUCH_COOLDOWN = 3.
+   // @abstraccion Pelota
+   // @abstraccion Sonido
+   public void triggerTouchSound() {
       pc(45120, 1, 7);
       A(3);
       pc(45122, 1, 13);
@@ -25887,30 +26502,40 @@ public class Emlyn extends MiniZX {
       wMem(SOUND_TRIGGERS + 5, var1, 45122);
       pc(45125, 1, 13);
       int var2 = A();
-      wMem(37534, var2, 45125);
+      wMem(BALL_TOUCH_COOLDOWN, var2, 45125);
       pc(45128, 1, 10);
    }
 
-   public void $B04B() {
+   // $B04B: testBallNearEntity con la variante 8 de las tablas (alcance mas largo, para el cabezazo).
+   // INCIERTO: el uso de cada variante.
+   // @abstraccion Pelota
+   public void testBallInLongReach() {
       pc(45131, 1, 7);
       A(8);
       pc(45133, 1, 12);
-      $B051();
+      testBallNearEntity();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $B04F() {
+   // $B04F: testBallNearEntity con la variante 0: la pelota esta al pie del jugador IX.
+   // Evidencia: 13730 corridas.
+   // @abstraccion Pelota
+   public void testBallAtFeet() {
       pc(45135, 1, 7);
       A(0);
-      $B051();
+      testBallNearEntity();
       if(!unwinding()) {
          ;
       }
    }
 
-   public void $B051() {
+   // $B051: carry = la pelota esta junto a la entidad IX: su Y a menos de 6 del punto (Y del jugador + REACH_Y_OFFSETS[variante + direccion / 16]) y su X a menos de 4 de (X + REACH_X_OFFSETS[direccion / 16]).
+   // El punto de contacto esta delante del jugador segun hacia donde mira. La variante (A = 0, 8 o 16) se escribe en el operando de $B065 (codigo automodificado de un byte).
+   // @abstraccion Pelota
+   // @abstraccion Geometria
+   public void testBallNearEntity() {
       pc(45137, 1, 13);
       int var1 = A();
       wMem(45158, var1, 45137);
@@ -25919,15 +26544,15 @@ public class Emlyn extends MiniZX {
       pc(45144, 1, 17);
       push(45147);
       int var2 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var2)) {
          pc(45147, 1, 17);
          push(45150);
          int var3 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var3)) {
             pc(45150, 2, 19);
-            A(mem(IX() + -82, 45150));
+            A(mem(IX() + ENTITY_DIRECTION, 45150));
             pc(45153, 1, 4);
             int var4 = A();
             A(alu("rrca", var4));
@@ -25949,17 +26574,17 @@ public class Emlyn extends MiniZX {
             pc(45160, 1, 7);
             D(0);
             pc(45162, 1, 10);
-            HL(64512);
+            HL(REACH_Y_OFFSETS);
             pc(45165, 1, 11);
             int var10 = DE();
             int var11 = HL();
             HL(alu("add16", var11, var10));
             pc(45166, 1, 13);
-            A(mem(37477, 45166));
+            A(mem(POSITION_A + 2, 45166));
             pc(45169, 1, 4);
             C(A());
             pc(45170, 1, 13);
-            A(mem(37480, 45170));
+            A(mem(POSITION_B + 2, 45170));
             pc(45173, 1, 7);
             int var12 = mem(HL(), 45173);
             int var13 = A();
@@ -25976,7 +26601,7 @@ public class Emlyn extends MiniZX {
                tstates(5);
             } else {
                pc(45179, 1, 10);
-               HL(64536);
+               HL(REACH_X_OFFSETS);
                pc(45182, 1, 11);
                int var17 = DE();
                int var18 = HL();
@@ -25998,7 +26623,7 @@ public class Emlyn extends MiniZX {
                }
 
                pc(45189, 1, 16);
-               HL(mem16(37478, 45189));
+               HL(mem16(POSITION_B, 45189));
                pc(45192, 1, 11);
                int var21 = DE();
                int var22 = HL();
@@ -26008,7 +26633,7 @@ public class Emlyn extends MiniZX {
                int var24 = A();
                A(alu("and", var24, var23));
                pc(45194, 2, 20);
-               DE(mem16(37475, 45194));
+               DE(mem16(POSITION_A, 45194));
                pc(45198, 2, 15);
                int var25 = DE();
                int var26 = HL();
@@ -26042,23 +26667,28 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B09A() {
+   // $B09A: disputa entre la entidad IX y el poseedor (IY): carry = gana IX. Sin poseedor sale por el camino de toma con enfriamiento 3.
+   // Les descuenta energia a los dos (drainPlayerEnergy). Si alguno esta casi parado (velocidad menor que 16) gana el otro; si no compara (R & 15) * 8 + ENTITY_ACCELERATION del poseedor contra (R & 0xF0) / 2 + ENTITY_TACKLE del que entra: azar mas cansancio.
+   // Evidencia: 110 corridas, 47 con poseedor; LD A,R en $B0C5.
+   // @abstraccion Pelota
+   // @abstraccion Jugador
+   public void resolveChallenge() {
       pc(45210, 1, 13);
-      A(mem(37526, 45210));
+      A(mem(BALL_OWNER, 45210));
       pc(45213, 1, 17);
       push(45216);
       int var1 = SP();
-      $BACE();
+      entityIndexToIY();
       if(!returned(var1)) {
          pc(45216, 1, 13);
-         A(mem(37526, 45216));
+         A(mem(BALL_OWNER, 45216));
          pc(45219, 1, 4);
          int var2 = A();
          int var3 = A();
          A(alu("and", var3, var2));
          pc(45220, 1, 10);
          if(flag(128, true)) {
-            $B0AB();
+            drainBothChallengers();
             if(!unwinding()) {
                ;
             }
@@ -26069,24 +26699,26 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B0AB() {
+   // $B0AB: descuenta energia al poseedor y al que entra, y mira si el poseedor esta casi parado.
+   // @abstraccion Jugador
+   public void drainBothChallengers() {
       pc(45227, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 45227));
       pc(45230, 1, 17);
       push(45233);
       int var1 = SP();
-      $BB79();
+      drainPlayerEnergy();
       if(!returned(var1)) {
          pc(45233, 2, 19);
          A(mem(IX() + ENTITY_IDENTITY, 45233));
          pc(45236, 1, 17);
          push(45239);
          int var2 = SP();
-         $BB79();
+         drainPlayerEnergy();
          if(!returned(var2)) {
             label25: {
                pc(45239, 2, 19);
-               A(mem(IY() + -53, 45239));
+               A(mem(IY() + ENTITY_SPEED, 45239));
                pc(45242, 1, 7);
                int var3 = A();
                alu("cp", var3, 16);
@@ -26095,7 +26727,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(45246, 2, 19);
-                  A(mem(IX() + -53, 45246));
+                  A(mem(IX() + ENTITY_SPEED, 45246));
                   pc(45249, 1, 7);
                   int var4 = A();
                   alu("cp", var4, 16);
@@ -26123,7 +26755,7 @@ public class Emlyn extends MiniZX {
                   int var9 = A();
                   A(alu("sla", var9));
                   pc(45264, 2, 19);
-                  int var10 = mem(IY() + 58, 45264);
+                  int var10 = mem(IY() + ENTITY_ACCELERATION, 45264);
                   int var11 = A();
                   A(alu("add", var11, var10));
                   pc(45267, 1, 4);
@@ -26142,7 +26774,7 @@ public class Emlyn extends MiniZX {
                   int var14 = A();
                   A(alu("srl", var14));
                   pc(45278, 2, 19);
-                  int var15 = mem(IX() + 21, 45278);
+                  int var15 = mem(IX() + ENTITY_TACKLE, 45278);
                   int var16 = A();
                   A(alu("add", var16, var15));
                   pc(45281, 1, 4);
@@ -26209,7 +26841,7 @@ public class Emlyn extends MiniZX {
       pc(45318, 1, 17);
       push(45321);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(45321, 2, 19);
          A(mem(IY() + 0, 45321));
@@ -26246,7 +26878,7 @@ public class Emlyn extends MiniZX {
 
    public void $B121() {
       pc(45345, 1, 13);
-      A(mem(37526, 45345));
+      A(mem(BALL_OWNER, 45345));
       pc(45348, 1, 4);
       E(A());
       pc(45349, 2, 8);
@@ -26258,7 +26890,7 @@ public class Emlyn extends MiniZX {
       pc(45353, 1, 17);
       push(45356);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(45356, 2, 15);
          push(IX());
@@ -26279,7 +26911,7 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(45367, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 45367);
+      wMem(KICK_POWER, var1, 45367);
       pc(45370, 2, 14);
       IY(37729);
       pc(45374, 1, 7);
@@ -26305,7 +26937,7 @@ public class Emlyn extends MiniZX {
 
    public void $B158() {
       pc(45400, 1, 13);
-      A(mem(37526, 45400));
+      A(mem(BALL_OWNER, 45400));
       pc(45403, 1, 4);
       B(A());
       pc(45404, 1, 13);
@@ -26359,17 +26991,17 @@ public class Emlyn extends MiniZX {
       pc(45439, 1, 17);
       push(45442);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(45442, 1, 17);
          push(45445);
          int var2 = SP();
-         $B31C();
+         positionDeltaAndQuadrant();
          if(!returned(var2)) {
             pc(45445, 1, 17);
             push(45448);
             int var3 = SP();
-            $B6C0();
+            approximateDistance();
             if(!returned(var3)) {
                pc(45448, 1, 13);
                A(mem(37474, 45448));
@@ -26384,7 +27016,7 @@ public class Emlyn extends MiniZX {
 
    public void $B18E() {
       pc(45454, 1, 13);
-      A(mem(37473, 45454));
+      A(mem(DISTANCE, 45454));
       pc(45457, 1, 7);
       int var1 = A();
       alu("cp", var1, 40);
@@ -26392,7 +27024,7 @@ public class Emlyn extends MiniZX {
 
    public void $B195() {
       pc(45461, 2, 19);
-      A(mem(IY() + -29, 45461));
+      A(mem(IY() + ENTITY_ACTION, 45461));
       pc(45464, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -26413,7 +27045,7 @@ public class Emlyn extends MiniZX {
       pc(45473, 1, 4);
       E(A());
       pc(45474, 1, 13);
-      A(mem(37526, 45474));
+      A(mem(BALL_OWNER, 45474));
       pc(45477, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -26425,7 +27057,7 @@ public class Emlyn extends MiniZX {
       pc(45484, 1, 7);
       A(13);
       pc(45486, 2, 19);
-      int var1 = IY() + 36;
+      int var1 = IY() + ENTITY_JUMP_PHASE;
       int var2 = A();
       wMem(var1, var2, 45486);
       pc(45489, 1, 7);
@@ -26437,7 +27069,7 @@ public class Emlyn extends MiniZX {
 
    public void $B1B7() {
       pc(45495, 2, 19);
-      A(mem(IY() + -53, 45495));
+      A(mem(IY() + ENTITY_SPEED, 45495));
       pc(45498, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -26445,7 +27077,7 @@ public class Emlyn extends MiniZX {
 
    public void $B1C4() {
       pc(45508, 1, 13);
-      A(mem(37576, 45508));
+      A(mem(LAST_TOUCH_IDENTITY, 45508));
       pc(45511, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 45511);
       int var2 = A();
@@ -26454,11 +27086,11 @@ public class Emlyn extends MiniZX {
 
    public void $B1CE() {
       pc(45518, 2, 19);
-      int var1 = IY() + 44;
+      int var1 = IY() + ENTITY_ACTION_TIMER;
       int var2 = A();
       wMem(var1, var2, 45518);
       pc(45521, 2, 19);
-      int var3 = IY() + -29;
+      int var3 = IY() + ENTITY_ACTION;
       int var4 = E();
       wMem(var3, var4, 45521);
    }
@@ -26501,7 +27133,7 @@ public class Emlyn extends MiniZX {
       pc(45551, 1, 17);
       push(45554);
       int var2 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var2)) {
          pc(45554, 1, 17);
          push(45557);
@@ -26524,7 +27156,7 @@ public class Emlyn extends MiniZX {
       pc(45572, 1, 17);
       push(45575);
       int var2 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var2)) {
          pc(45575, 2, 20);
          IY(mem16(37494, 45575));
@@ -26535,24 +27167,24 @@ public class Emlyn extends MiniZX {
       pc(45581, 1, 17);
       push(45584);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(45584, 1, 17);
          push(45587);
          int var2 = SP();
-         $B2E0();
+         copyEntityIYPosition();
          if(!returned(var2)) {
             pc(45587, 1, 17);
             push(45590);
             int var3 = SP();
-            $B35B();
+            directionToTarget();
             if(!returned(var3)) {
                pc(45590, 1, 13);
                A(mem(37493, 45590));
                pc(45593, 1, 4);
                E(A());
                pc(45594, 1, 13);
-               A(mem(37489, 45594));
+               A(mem(DIRECTION_TO_TARGET, 45594));
                pc(45597, 1, 4);
                int var4 = E();
                int var5 = A();
@@ -26588,7 +27220,7 @@ public class Emlyn extends MiniZX {
       pc(45629, 1, 17);
       push(45632);
       int var1 = SP();
-      $B6C0();
+      approximateDistance();
       if(!returned(var1)) {
          ;
       }
@@ -26609,7 +27241,7 @@ public class Emlyn extends MiniZX {
    public void $B24A() {
       label29: {
          pc(45642, 2, 19);
-         A(mem(IX() + -37, 45642));
+         A(mem(IX() + ENTITY_STATE, 45642));
          pc(45645, 1, 4);
          int var1 = A();
          int var2 = A();
@@ -26637,7 +27269,7 @@ public class Emlyn extends MiniZX {
          } else {
             label24: {
                pc(45660, 1, 13);
-               A(mem(37576, 45660));
+               A(mem(LAST_TOUCH_IDENTITY, 45660));
                pc(45663, 2, 19);
                int var4 = mem(IX() + ENTITY_IDENTITY, 45663);
                int var5 = A();
@@ -26708,7 +27340,7 @@ public class Emlyn extends MiniZX {
       pc(45700, 1, 17);
       push(45703);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          ;
       }
@@ -26749,7 +27381,7 @@ public class Emlyn extends MiniZX {
       pc(45732, 1, 17);
       push(45735);
       int var1 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var1)) {
          ;
       }
@@ -26795,7 +27427,7 @@ public class Emlyn extends MiniZX {
       pc(45763, 1, 17);
       push(45766);
       int var2 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var2)) {
          pc(45766, 2, 20);
          IY(mem16(37494, 45766));
@@ -26806,12 +27438,12 @@ public class Emlyn extends MiniZX {
       pc(45772, 1, 17);
       push(45775);
       int var1 = SP();
-      $B31C();
+      positionDeltaAndQuadrant();
       if(!returned(var1)) {
          pc(45775, 1, 17);
          push(45778);
          int var2 = SP();
-         $B6C0();
+         approximateDistance();
          if(!returned(var2)) {
             ;
          }
@@ -26829,7 +27461,10 @@ public class Emlyn extends MiniZX {
       wMem(37481, var2, 45782);
    }
 
-   public void $B2E0() {
+   // $B2E0: POSITION_A = posicion de la entidad IY (X de 16 bits, Y). Relee TICKS y repite si la ISR corrio en el medio (lectura sin bloqueo).
+   // Evidencia: 99184 corridas.
+   // @abstraccion Geometria
+   public void copyEntityIYPosition() {
       pc(45792, 1, 11);
       push(HL());
       pc(45793, 1, 11);
@@ -26848,12 +27483,12 @@ public class Emlyn extends MiniZX {
          D(mem(IY() + ENTITY_X_HIGH, 45802));
          pc(45805, 2, 20);
          int var1 = DE();
-         wMem16(37475, var1, 45805);
+         wMem16(POSITION_A, var1, 45805);
          pc(45809, 2, 19);
          A(mem(IY() + ENTITY_Y, 45809));
          pc(45812, 1, 13);
          int var2 = A();
-         wMem(37477, var2, 45812);
+         wMem(POSITION_A + 2, var2, 45812);
          pc(45815, 1, 10);
          AF(pop());
          pc(45816, 1, 7);
@@ -26874,7 +27509,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B2FE() {
+   // $B2FE: POSITION_B = posicion de la entidad IX, con la misma relectura de TICKS.
+   // Evidencia: 78288 corridas.
+   // @abstraccion Geometria
+   public void copyEntityIXPosition() {
       pc(45822, 1, 11);
       push(HL());
       pc(45823, 1, 11);
@@ -26893,12 +27531,12 @@ public class Emlyn extends MiniZX {
          D(mem(IX() + ENTITY_X_HIGH, 45832));
          pc(45835, 2, 20);
          int var1 = DE();
-         wMem16(37478, var1, 45835);
+         wMem16(POSITION_B, var1, 45835);
          pc(45839, 2, 19);
          A(mem(IX() + ENTITY_Y, 45839));
          pc(45842, 1, 13);
          int var2 = A();
-         wMem(37480, var2, 45842);
+         wMem(POSITION_B + 2, var2, 45842);
          pc(45845, 1, 10);
          AF(pop());
          pc(45846, 1, 7);
@@ -26919,20 +27557,22 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B31C() {
+   // $B31C: de POSITION_A a POSITION_B: DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha, 1 abajo-derecha, 2 abajo-izquierda, 3 arriba-izquierda).
+   // @abstraccion Geometria
+   public void positionDeltaAndQuadrant() {
       pc(45852, 1, 7);
       A(1);
       pc(45854, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 45854);
+      wMem(DIRECTION_TO_TARGET, var1, 45854);
       pc(45857, 1, 11);
       push(HL());
       pc(45858, 1, 11);
       push(DE());
       pc(45859, 1, 13);
-      A(mem(37480, 45859));
+      A(mem(POSITION_B + 2, 45859));
       pc(45862, 1, 10);
-      HL(37477);
+      HL(POSITION_A + 2);
       pc(45865, 1, 7);
       int var2 = mem(HL(), 45865);
       int var3 = A();
@@ -26948,7 +27588,7 @@ public class Emlyn extends MiniZX {
          int var5 = A();
          A(alu("inc", var5));
          pc(45870, 1, 10);
-         HL(37489);
+         HL(DIRECTION_TO_TARGET);
          pc(45873, 1, 11);
          int var6 = mem(HL(), 45873);
          int var7 = alu("dec", var6);
@@ -26957,11 +27597,11 @@ public class Emlyn extends MiniZX {
 
       pc(45874, 1, 13);
       int var8 = A();
-      wMem(37487, var8, 45874);
+      wMem(DELTA_Y, var8, 45874);
       pc(45877, 1, 16);
-      HL(mem16(37478, 45877));
+      HL(mem16(POSITION_B, 45877));
       pc(45880, 2, 20);
-      DE(mem16(37475, 45880));
+      DE(mem16(POSITION_A, 45880));
       pc(45884, 1, 4);
       int var9 = A();
       int var10 = A();
@@ -26977,7 +27617,7 @@ public class Emlyn extends MiniZX {
          tstates(5);
          pc(45908, 1, 16);
          int var20 = HL();
-         wMem16(37485, var20, 45908);
+         wMem16(DELTA_X, var20, 45908);
          pc(45911, 1, 10);
          HL(pop());
       } else {
@@ -26995,15 +27635,15 @@ public class Emlyn extends MiniZX {
          HL(alu("sbc16", var16, var15));
          pc(45895, 1, 16);
          int var17 = HL();
-         wMem16(37485, var17, 45895);
+         wMem16(DELTA_X, var17, 45895);
          pc(45898, 1, 13);
-         A(mem(37489, 45898));
+         A(mem(DIRECTION_TO_TARGET, 45898));
          pc(45901, 1, 7);
          int var18 = A();
          A(alu("xor", var18, 3));
          pc(45903, 1, 13);
          int var19 = A();
-         wMem(37489, var19, 45903);
+         wMem(DIRECTION_TO_TARGET, var19, 45903);
          pc(45906, 1, 12);
       }
 
@@ -27014,11 +27654,15 @@ public class Emlyn extends MiniZX {
       pc(45914, 1, 10);
    }
 
-   public void $B35B() {
+   // $B35B: DIRECTION_TO_TARGET = una de las 8 direcciones (0x00 a 0x70) de POSITION_A a POSITION_B: refina el cuadrante comparando 3 * dx con dy y 3 * dy con dx (o 4 veces, segun el bit 4 de $9275), tabla $B3B8.
+   // Es la base de todo movimiento de la computadora: la direccion pasa despues por directionToJoystickBits.
+   // @abstraccion Geometria
+   // @abstraccion IA
+   public void directionToTarget() {
       pc(45915, 1, 17);
       push(45918);
       int var1 = SP();
-      $B31C();
+      positionDeltaAndQuadrant();
       if(!returned(var1)) {
          label36: {
             label35: {
@@ -27028,9 +27672,9 @@ public class Emlyn extends MiniZX {
                   pc(45919, 1, 11);
                   push(DE());
                   pc(45920, 1, 16);
-                  HL(mem16(37485, 45920));
+                  HL(mem16(DELTA_X, 45920));
                   pc(45923, 2, 20);
-                  DE(mem16(37487, 45923));
+                  DE(mem16(DELTA_Y, 45923));
                   pc(45927, 1, 13);
                   A(mem(37493, 45927));
                   pc(45930, 1, 7);
@@ -27040,7 +27684,7 @@ public class Emlyn extends MiniZX {
                   if(flag(64, false)) {
                      tstates(5);
                      pc(45952, 2, 20);
-                     DE(mem16(37485, 45952));
+                     DE(mem16(DELTA_X, 45952));
                      pc(45956, 1, 11);
                      int var20 = HL();
                      int var21 = HL();
@@ -27050,7 +27694,7 @@ public class Emlyn extends MiniZX {
                      int var23 = HL();
                      HL(alu("add16", var23, var22));
                      pc(45958, 2, 20);
-                     DE(mem16(37487, 45958));
+                     DE(mem16(DELTA_Y, 45958));
                      pc(45962, 2, 15);
                      int var24 = DE();
                      int var25 = HL();
@@ -27062,7 +27706,7 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(45966, 1, 16);
-                     HL(mem16(37487, 45966));
+                     HL(mem16(DELTA_Y, 45966));
                      pc(45969, 1, 4);
                      exHLDE();
                      pc(45970, 1, 11);
@@ -27074,7 +27718,7 @@ public class Emlyn extends MiniZX {
                      int var29 = HL();
                      HL(alu("add16", var29, var28));
                      pc(45972, 2, 20);
-                     DE(mem16(37485, 45972));
+                     DE(mem16(DELTA_X, 45972));
                      pc(45976, 2, 15);
                      int var30 = DE();
                      int var31 = HL();
@@ -27104,7 +27748,7 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(45940, 1, 16);
-                     HL(mem16(37485, 45940));
+                     HL(mem16(DELTA_X, 45940));
                      pc(45943, 1, 4);
                      exHLDE();
                      pc(45944, 1, 11);
@@ -27147,7 +27791,7 @@ public class Emlyn extends MiniZX {
          pc(45990, 1, 7);
          D(0);
          pc(45992, 1, 13);
-         A(mem(37489, 45992));
+         A(mem(DIRECTION_TO_TARGET, 45992));
          pc(45995, 1, 4);
          int var15 = E();
          int var16 = A();
@@ -27164,7 +27808,7 @@ public class Emlyn extends MiniZX {
          A(mem(HL(), 46001));
          pc(46002, 1, 13);
          int var19 = A();
-         wMem(37489, var19, 46002);
+         wMem(DIRECTION_TO_TARGET, var19, 46002);
          pc(46005, 1, 10);
          DE(pop());
          pc(46006, 1, 10);
@@ -27177,7 +27821,7 @@ public class Emlyn extends MiniZX {
       pc(46023, 1, 17);
       push(46026);
       int var1 = SP();
-      $BACE();
+      entityIndexToIY();
       if(!returned(var1)) {
          pc(46026, 2, 19);
          A(mem(IY() + ENTITY_Y, 46026));
@@ -27191,7 +27835,7 @@ public class Emlyn extends MiniZX {
       pc(46033, 1, 7);
       A(0);
       pc(46035, 2, 19);
-      int var1 = IY() + -53;
+      int var1 = IY() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 46035);
       pc(46038, 2, 19);
@@ -27199,7 +27843,7 @@ public class Emlyn extends MiniZX {
       int var4 = A();
       wMem(var3, var4, 46038);
       pc(46041, 1, 13);
-      A(mem(37536, 46041));
+      A(mem(MATCH_STATE, 46041));
       pc(46044, 1, 4);
       int var5 = A();
       A(alu("dec", var5));
@@ -27216,7 +27860,7 @@ public class Emlyn extends MiniZX {
       pc(46052, 1, 7);
       B(0);
       pc(46054, 1, 10);
-      HL(37550);
+      HL(PLAYERS_ENTERED);
       pc(46057, 1, 11);
       int var2 = BC();
       int var3 = HL();
@@ -27277,7 +27921,7 @@ public class Emlyn extends MiniZX {
       pc(46107, 1, 4);
       E(A());
       pc(46108, 1, 10);
-      HL(64704);
+      HL(FORMATION_Y);
       pc(46111, 1, 11);
       int var6 = DE();
       int var7 = HL();
@@ -27313,7 +27957,7 @@ public class Emlyn extends MiniZX {
 
    public void $B43E() {
       pc(46142, 1, 13);
-      A(mem(37536, 46142));
+      A(mem(MATCH_STATE, 46142));
       pc(46145, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27330,7 +27974,7 @@ public class Emlyn extends MiniZX {
 
    public void $B44B() {
       pc(46155, 2, 19);
-      A(mem(IY() + 7, 46155));
+      A(mem(IY() + ENTITY_FIRE_HELD, 46155));
       pc(46158, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27339,7 +27983,7 @@ public class Emlyn extends MiniZX {
 
    public void $B451() {
       pc(46161, 2, 19);
-      A(mem(IY() + -29, 46161));
+      A(mem(IY() + ENTITY_ACTION, 46161));
       pc(46164, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27348,7 +27992,7 @@ public class Emlyn extends MiniZX {
 
    public void $B45B() {
       pc(46171, 1, 13);
-      A(mem(37536, 46171));
+      A(mem(MATCH_STATE, 46171));
       pc(46174, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27358,7 +28002,7 @@ public class Emlyn extends MiniZX {
    public void $B462() {
       pc(46178, 1, 10);
       pc(50204, 1, 13);
-      A(mem(37534, 50204));
+      A(mem(BALL_TOUCH_COOLDOWN, 50204));
       pc(50207, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27397,14 +28041,14 @@ public class Emlyn extends MiniZX {
       HL(306);
       pc(46206, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 46206);
+      wMem16(POSITION_B, var1, 46206);
       pc(46209, 1, 17);
       push(46212);
       int var2 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var2)) {
          pc(46212, 1, 16);
-         HL(mem16(37475, 46212));
+         HL(mem16(POSITION_A, 46212));
          pc(46215, 1, 10);
          DE(300);
          pc(46218, 1, 4);
@@ -27430,7 +28074,7 @@ public class Emlyn extends MiniZX {
    public void $B49C() {
       pc(46236, 1, 13);
       int var1 = A();
-      wMem(37480, var1, 46236);
+      wMem(POSITION_B + 2, var1, 46236);
       pc(46239, 1, 10);
    }
 
@@ -27442,7 +28086,7 @@ public class Emlyn extends MiniZX {
       pc(46246, 1, 17);
       push(46249);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(46249, 1, 10);
       }
@@ -27452,7 +28096,7 @@ public class Emlyn extends MiniZX {
       pc(46252, 1, 17);
       push(46255);
       int var1 = SP();
-      $B641();
+      loadFormationPosition();
       if(!returned(var1)) {
          ;
       }
@@ -27462,7 +28106,7 @@ public class Emlyn extends MiniZX {
       pc(46255, 1, 17);
       push(46258);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          ;
       }
@@ -27470,14 +28114,14 @@ public class Emlyn extends MiniZX {
 
    public void $B4B2() {
       pc(46258, 2, 19);
-      A(mem(IY() + -82, 46258));
+      A(mem(IY() + ENTITY_DIRECTION, 46258));
       pc(46261, 1, 13);
       int var1 = A();
       wMem(37493, var1, 46261);
       pc(46264, 1, 17);
       push(46267);
       int var2 = SP();
-      $B35B();
+      directionToTarget();
       if(!returned(var2)) {
          ;
       }
@@ -27485,7 +28129,7 @@ public class Emlyn extends MiniZX {
 
    public void $B4BB() {
       pc(46267, 2, 19);
-      A(mem(IY() + -37, 46267));
+      A(mem(IY() + ENTITY_STATE, 46267));
       pc(46270, 1, 7);
       int var1 = A();
       alu("cp", var1, 7);
@@ -27495,7 +28139,7 @@ public class Emlyn extends MiniZX {
       pc(46274, 1, 17);
       push(46277);
       int var1 = SP();
-      $B6C0();
+      approximateDistance();
       if(!returned(var1)) {
          pc(46277, 1, 13);
          A(mem(37474, 46277));
@@ -27508,7 +28152,7 @@ public class Emlyn extends MiniZX {
 
    public void $B4CB() {
       pc(46283, 2, 19);
-      A(mem(IY() + -53, 46283));
+      A(mem(IY() + ENTITY_SPEED, 46283));
       pc(46286, 1, 7);
       int var1 = A();
       A(alu("and", var1, 240));
@@ -27527,7 +28171,7 @@ public class Emlyn extends MiniZX {
       pc(46292, 1, 4);
       E(A());
       pc(46293, 1, 13);
-      A(mem(37473, 46293));
+      A(mem(DISTANCE, 46293));
       pc(46296, 1, 7);
       D(0);
       pc(46298, 1, 10);
@@ -27544,7 +28188,7 @@ public class Emlyn extends MiniZX {
 
    public void $B4E4() {
       pc(46308, 1, 13);
-      A(mem(37536, 46308));
+      A(mem(MATCH_STATE, 46308));
       pc(46311, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27559,7 +28203,7 @@ public class Emlyn extends MiniZX {
       pc(46319, 1, 4);
       E(A());
       pc(46320, 1, 13);
-      A(mem(37526, 46320));
+      A(mem(BALL_OWNER, 46320));
       pc(46323, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -27576,7 +28220,7 @@ public class Emlyn extends MiniZX {
 
    public void $B4FB() {
       pc(46331, 2, 19);
-      A(mem(IY() + -37, 46331));
+      A(mem(IY() + ENTITY_STATE, 46331));
       pc(46334, 1, 7);
       int var1 = A();
       alu("cp", var1, 1);
@@ -27584,7 +28228,7 @@ public class Emlyn extends MiniZX {
 
    public void $B502() {
       pc(46338, 2, 19);
-      A(mem(IY() + -37, 46338));
+      A(mem(IY() + ENTITY_STATE, 46338));
       pc(46341, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27601,7 +28245,7 @@ public class Emlyn extends MiniZX {
 
    public void $B521() {
       pc(46369, 1, 13);
-      A(mem(37536, 46369));
+      A(mem(MATCH_STATE, 46369));
       pc(46372, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -27609,14 +28253,14 @@ public class Emlyn extends MiniZX {
 
    public void $B528() {
       pc(46376, 2, 19);
-      int var1 = mem(IY() + -37, 46376);
+      int var1 = mem(IY() + ENTITY_STATE, 46376);
       int var2 = A();
       alu("cp", var2, var1);
    }
 
    public void $B52D() {
       pc(46381, 1, 13);
-      A(mem(37473, 46381));
+      A(mem(DISTANCE, 46381));
       pc(46384, 1, 4);
       E(A());
       pc(46385, 1, 13);
@@ -27629,7 +28273,7 @@ public class Emlyn extends MiniZX {
 
    public void $B537() {
       pc(46391, 2, 19);
-      A(mem(IY() + -53, 46391));
+      A(mem(IY() + ENTITY_SPEED, 46391));
       pc(46394, 1, 7);
       int var1 = A();
       alu("cp", var1, 48);
@@ -27637,12 +28281,12 @@ public class Emlyn extends MiniZX {
 
    public void $B53E() {
       pc(46398, 2, 19);
-      wMem(IY() + -53, 0, 46398);
+      wMem(IY() + ENTITY_SPEED, 0, 46398);
    }
 
    public void $B542() {
       pc(46402, 2, 19);
-      A(mem(IY() + -53, 46402));
+      A(mem(IY() + ENTITY_SPEED, 46402));
       pc(46405, 1, 7);
       int var1 = A();
       alu("cp", var1, 16);
@@ -27653,7 +28297,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA
    public void oppositeDirectionToJoystickBits() {
       pc(46409, 2, 19);
-      A(mem(IY() + -82, 46409));
+      A(mem(IY() + ENTITY_DIRECTION, 46409));
       pc(46412, 1, 7);
       int var1 = A();
       A(alu("xor", var1, 64));
@@ -27668,9 +28312,9 @@ public class Emlyn extends MiniZX {
 
    public void $B553() {
       pc(46419, 2, 19);
-      wMem(IY() + -53, 0, 46419);
+      wMem(IY() + ENTITY_SPEED, 0, 46419);
       pc(46423, 1, 13);
-      A(mem(37536, 46423));
+      A(mem(MATCH_STATE, 46423));
       pc(46426, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27679,7 +28323,7 @@ public class Emlyn extends MiniZX {
 
    public void $B561() {
       pc(46433, 2, 19);
-      A(mem(IY() + -37, 46433));
+      A(mem(IY() + ENTITY_STATE, 46433));
       pc(46436, 1, 7);
       int var1 = A();
       alu("cp", var1, 7);
@@ -27687,7 +28331,7 @@ public class Emlyn extends MiniZX {
 
    public void $B570() {
       pc(46448, 1, 13);
-      A(mem(37489, 46448));
+      A(mem(DIRECTION_TO_TARGET, 46448));
       pc(46451, 1, 12);
    }
 
@@ -27697,12 +28341,12 @@ public class Emlyn extends MiniZX {
       pc(46457, 1, 17);
       push(46460);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(46460, 1, 17);
          push(46463);
          int var2 = SP();
-         $B35B();
+         directionToTarget();
          if(!returned(var2)) {
             pc(46463, 1, 12);
          }
@@ -27722,16 +28366,16 @@ public class Emlyn extends MiniZX {
    public void $B58B() {
       pc(46475, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 46475);
+      wMem(DIRECTION_TO_TARGET, var1, 46475);
       pc(46478, 2, 19);
-      int var2 = mem(IY() + -82, 46478);
+      int var2 = mem(IY() + ENTITY_DIRECTION, 46478);
       int var3 = A();
       alu("cp", var3, var2);
    }
 
    public void $B593() {
       pc(46483, 2, 19);
-      A(mem(IY() + -53, 46483));
+      A(mem(IY() + ENTITY_SPEED, 46483));
       pc(46486, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -27741,7 +28385,7 @@ public class Emlyn extends MiniZX {
 
    public void $B59C() {
       pc(46492, 2, 19);
-      int var1 = IY() + -53;
+      int var1 = IY() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 46492);
    }
@@ -27758,7 +28402,7 @@ public class Emlyn extends MiniZX {
 
    public void $B5A5() {
       pc(46501, 2, 19);
-      A(mem(IY() + -37, 46501));
+      A(mem(IY() + ENTITY_STATE, 46501));
       pc(46504, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -27784,7 +28428,7 @@ public class Emlyn extends MiniZX {
 
    public void $B5C1() {
       pc(46529, 1, 13);
-      A(mem(37507, 46529));
+      A(mem(FIRST_TEAM_SIDE, 46529));
       pc(46532, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 46532);
       int var2 = A();
@@ -27808,7 +28452,7 @@ public class Emlyn extends MiniZX {
       pc(46548, 1, 4);
       E(A());
       pc(46549, 1, 13);
-      A(mem(37489, 46549));
+      A(mem(DIRECTION_TO_TARGET, 46549));
       pc(46552, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -27860,7 +28504,7 @@ public class Emlyn extends MiniZX {
 
    public void $B601() {
       pc(46593, 1, 13);
-      A(mem(37489, 46593));
+      A(mem(DIRECTION_TO_TARGET, 46593));
    }
 
    // $B604: IA: convierte la direccion A en bits de joystick y los escribe en el joystick de la entidad IY; deja en A el numero de jugador (identidad sin el bit de equipo).
@@ -27888,7 +28532,7 @@ public class Emlyn extends MiniZX {
       pc(46610, 1, 17);
       push(46613);
       int var1 = SP();
-      $B69F();
+      testEntityOutsideCamera();
       if(!returned(var1)) {
          ;
       }
@@ -27896,9 +28540,9 @@ public class Emlyn extends MiniZX {
 
    public void $B617() {
       pc(46615, 1, 13);
-      A(mem(37489, 46615));
+      A(mem(DIRECTION_TO_TARGET, 46615));
       pc(46618, 2, 19);
-      int var1 = IY() + -82;
+      int var1 = IY() + ENTITY_DIRECTION;
       int var2 = A();
       wMem(var1, var2, 46618);
       pc(46621, 1, 13);
@@ -27911,7 +28555,7 @@ public class Emlyn extends MiniZX {
 
    public void $B623() {
       pc(46627, 1, 13);
-      A(mem(37473, 46627));
+      A(mem(DISTANCE, 46627));
       pc(46630, 1, 7);
       int var1 = A();
       alu("cp", var1, 8);
@@ -27919,10 +28563,15 @@ public class Emlyn extends MiniZX {
 
    public void $B62A() {
       pc(46634, 2, 19);
-      wMem(IY() + -53, 112, 46634);
+      wMem(IY() + ENTITY_SPEED, 112, 46634);
    }
 
-   public void $B641() {
+   // $B641: deja en POSITION_B la posicion de formacion del jugador de la entidad IY: Y = FORMATION_Y[numero], X = FORMATION_X[numero] (16 bits; 22 bytes mas adelante para el equipo del bit 7).
+   // Antes del saque (MATCH_STATE sin bit 7) dos jugadores van a puntos fijos cerca del centro (numeros 7 y 9 respecto de $92A6: los que sacan).
+   // INCIERTO: cual es el arquero y el papel de $92A6.
+   // Evidencia: 8697 corridas.
+   // @abstraccion Plantel
+   public void loadFormationPosition() {
       pc(46657, 1, 11);
       push(HL());
       pc(46658, 2, 19);
@@ -27937,7 +28586,7 @@ public class Emlyn extends MiniZX {
       pc(46665, 1, 7);
       D(0);
       pc(46667, 1, 10);
-      HL(64704);
+      HL(FORMATION_Y);
       pc(46670, 1, 11);
       int var2 = DE();
       int var3 = HL();
@@ -27946,14 +28595,14 @@ public class Emlyn extends MiniZX {
       A(mem(HL(), 46671));
       pc(46672, 1, 13);
       int var4 = A();
-      wMem(37480, var4, 46672);
+      wMem(POSITION_B + 2, var4, 46672);
       pc(46675, 1, 10);
       AF(pop());
       pc(46676, 2, 8);
       int var5 = E();
       E(alu("sla", var5));
       pc(46678, 1, 10);
-      HL(64715);
+      HL(FORMATION_X);
       pc(46681, 1, 11);
       int var6 = DE();
       int var7 = HL();
@@ -27977,16 +28626,16 @@ public class Emlyn extends MiniZX {
       A(mem(HL(), 46688));
       pc(46689, 1, 13);
       int var11 = A();
-      wMem(37478, var11, 46689);
+      wMem(POSITION_B, var11, 46689);
       pc(46692, 1, 6);
       HL(inc16(HL()));
       pc(46693, 1, 7);
       A(mem(HL(), 46693));
       pc(46694, 1, 13);
       int var12 = A();
-      wMem(37479, var12, 46694);
+      wMem(POSITION_B + 1, var12, 46694);
       pc(46697, 1, 13);
-      A(mem(37536, 46697));
+      A(mem(MATCH_STATE, 46697));
       pc(46700, 1, 4);
       int var13 = A();
       A(alu("rlca", var13));
@@ -28035,7 +28684,7 @@ public class Emlyn extends MiniZX {
                A(108);
                pc(46715, 1, 13);
                int var17 = A();
-               wMem(37480, var17, 46715);
+               wMem(POSITION_B + 2, var17, 46715);
                pc(46718, 1, 10);
                HL(302);
                pc(46721, 1, 13);
@@ -28055,7 +28704,7 @@ public class Emlyn extends MiniZX {
 
             pc(46746, 1, 16);
             int var19 = HL();
-            wMem16(37478, var19, 46746);
+            wMem16(POSITION_B, var19, 46746);
          }
       }
 
@@ -28064,12 +28713,16 @@ public class Emlyn extends MiniZX {
       pc(46750, 1, 10);
    }
 
-   public void $B69F() {
+   // $B69F: carry = la entidad IY esta fuera de la ventana de la camara (X menor que CAMERA_X o a 112 o mas).
+   // Evidencia: 41788 corridas.
+   // @abstraccion Geometria
+   // @abstraccion Camara
+   public void testEntityOutsideCamera() {
       while(true) {
          pc(46751, 1, 17);
          push(46754);
          int var1 = SP();
-         $B2E0();
+         copyEntityIYPosition();
          if(returned(var1)) {
             return;
          }
@@ -28087,7 +28740,7 @@ public class Emlyn extends MiniZX {
          pc(46763, 1, 7);
          if(!flag(64, true)) {
             pc(46765, 1, 16);
-            HL(mem16(37475, 46765));
+            HL(mem16(POSITION_A, 46765));
             pc(46768, 1, 4);
             int var4 = A();
             int var5 = A();
@@ -28130,11 +28783,15 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B6C0() {
+   // $B6C0: DISTANCE = max(2 * DELTA_X, 3 * DELTA_Y); ademas guarda el minimo en MIN_DISTANCE y deja carry si esta distancia NO mejora el minimo.
+   // Evidencia: 31283 corridas.
+   // @abstraccion Geometria
+   // @abstraccion IA
+   public void approximateDistance() {
       pc(46784, 1, 16);
-      HL(mem16(37487, 46784));
+      HL(mem16(DELTA_Y, 46784));
       pc(46787, 2, 20);
-      DE(mem16(37487, 46787));
+      DE(mem16(DELTA_Y, 46787));
       pc(46791, 1, 11);
       int var1 = HL();
       int var2 = HL();
@@ -28146,7 +28803,7 @@ public class Emlyn extends MiniZX {
       pc(46793, 1, 4);
       exHLDE();
       pc(46794, 1, 16);
-      HL(mem16(37485, 46794));
+      HL(mem16(DELTA_X, 46794));
       pc(46797, 1, 11);
       int var5 = HL();
       int var6 = HL();
@@ -28162,7 +28819,7 @@ public class Emlyn extends MiniZX {
          tstates(5);
          pc(46809, 2, 20);
          int var15 = DE();
-         wMem16(37473, var15, 46809);
+         wMem16(DISTANCE, var15, 46809);
          pc(46813, 1, 10);
          HL(pop());
       } else {
@@ -28170,18 +28827,18 @@ public class Emlyn extends MiniZX {
          HL(pop());
          pc(46804, 1, 16);
          int var9 = HL();
-         wMem16(37473, var9, 46804);
+         wMem16(DISTANCE, var9, 46804);
          pc(46807, 1, 12);
       }
 
       pc(46814, 1, 16);
-      HL(mem16(37483, 46814));
+      HL(mem16(MIN_DISTANCE, 46814));
       pc(46817, 1, 4);
       int var10 = A();
       int var11 = A();
       A(alu("and", var11, var10));
       pc(46818, 2, 20);
-      DE(mem16(37473, 46818));
+      DE(mem16(DISTANCE, 46818));
       pc(46822, 2, 15);
       int var12 = DE();
       int var13 = HL();
@@ -28192,13 +28849,15 @@ public class Emlyn extends MiniZX {
       } else {
          pc(46826, 2, 20);
          int var14 = DE();
-         wMem16(37483, var14, 46826);
+         wMem16(MIN_DISTANCE, var14, 46826);
       }
 
       pc(46830, 1, 10);
    }
 
-   public void $B6EF() {
+   // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
+   // @abstraccion Partido
+   public void startTimer() {
       pc(46831, 1, 13);
       A(mem(TICKS, 46831));
       pc(46834, 1, 4);
@@ -28220,7 +28879,9 @@ public class Emlyn extends MiniZX {
       pc(46841, 1, 10);
    }
 
-   public void $B6FA() {
+   // $B6FA: carry = pasaron A ticks desde startTimer; al cumplirse borra $92C4.
+   // @abstraccion Partido
+   public void testTimerElapsed() {
       pc(46842, 1, 11);
       push(DE());
       pc(46843, 1, 4);
@@ -28305,7 +28966,7 @@ public class Emlyn extends MiniZX {
 
    public void $B72D() {
       pc(46893, 1, 13);
-      A(mem(37536, 46893));
+      A(mem(MATCH_STATE, 46893));
       pc(46896, 1, 10);
       HL(46929);
       pc(46899, 1, 10);
@@ -28372,21 +29033,21 @@ public class Emlyn extends MiniZX {
 
    public void $B780() {
       pc(46976, 2, 19);
-      int var1 = IY() + -82;
+      int var1 = IY() + ENTITY_DIRECTION;
       int var2 = E();
       wMem(var1, var2, 46976);
       pc(46979, 1, 7);
       A(0);
       pc(46981, 2, 19);
-      int var3 = IY() + -53;
+      int var3 = IY() + ENTITY_SPEED;
       int var4 = A();
       wMem(var3, var4, 46981);
       pc(46984, 2, 19);
-      int var5 = IY() + -29;
+      int var5 = IY() + ENTITY_ACTION;
       int var6 = A();
       wMem(var5, var6, 46984);
       pc(46987, 2, 19);
-      int var7 = IY() + -37;
+      int var7 = IY() + ENTITY_STATE;
       int var8 = A();
       wMem(var7, var8, 46987);
       pc(46990, 2, 19);
@@ -28396,10 +29057,10 @@ public class Emlyn extends MiniZX {
       pc(46993, 1, 17);
       push(46996);
       int var11 = SP();
-      $B641();
+      loadFormationPosition();
       if(!returned(var11)) {
          pc(46996, 2, 20);
-         DE(mem16(37478, 46996));
+         DE(mem16(POSITION_B, 46996));
          pc(47000, 2, 19);
          int var12 = IY() + ENTITY_X_LOW;
          int var13 = E();
@@ -28409,7 +29070,7 @@ public class Emlyn extends MiniZX {
          int var15 = D();
          wMem(var14, var15, 47003);
          pc(47006, 1, 13);
-         A(mem(37480, 47006));
+         A(mem(POSITION_B + 2, 47006));
          pc(47009, 2, 19);
          int var16 = IY() + ENTITY_Y;
          int var17 = A();
@@ -28421,11 +29082,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $B7A9() {
+   // $B7A9: PLAYERS_ENTERED = 0xFF para los 22 y vuelve al planificador.
+   // @abstraccion Plantel
+   public void markAllPlayersEntered() {
       pc(47017, 1, 7);
       A(255);
       pc(47019, 1, 10);
-      HL(37550);
+      HL(PLAYERS_ENTERED);
       pc(47022, 1, 7);
       int var1 = A();
       wMem(HL(), var1, 47022);
@@ -28465,7 +29128,7 @@ public class Emlyn extends MiniZX {
 
    public void $B7DC() {
       pc(47068, 2, 19);
-      A(mem(IY() + -53, 47068));
+      A(mem(IY() + ENTITY_SPEED, 47068));
       pc(47071, 1, 7);
       int var1 = A();
       alu("cp", var1, 16);
@@ -28492,7 +29155,7 @@ public class Emlyn extends MiniZX {
       pc(47092, 1, 16);
       HL(mem16(CAMERA_X, 47092));
       pc(47095, 2, 20);
-      DE(mem16(37455, 47095));
+      DE(mem16(CAMERA_TARGET_X, 47095));
       pc(47099, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -28512,7 +29175,7 @@ public class Emlyn extends MiniZX {
          pc(47107, 1, 17);
          push(47110);
          int var2 = SP();
-         $B6EF();
+         startTimer();
          if(!returned(var2)) {
             ;
          }
@@ -28546,7 +29209,7 @@ public class Emlyn extends MiniZX {
       pc(47139, 1, 17);
       push(47142);
       int var1 = SP();
-      $B6FA();
+      testTimerElapsed();
       if(!returned(var1)) {
          ;
       }
@@ -28574,7 +29237,7 @@ public class Emlyn extends MiniZX {
       A(192);
       pc(47166, 1, 13);
       int var2 = A();
-      wMem(37536, var2, 47166);
+      wMem(MATCH_STATE, var2, 47166);
       pc(47169, 1, 7);
       B(7);
       pc(47171, 2, 14);
@@ -28585,7 +29248,7 @@ public class Emlyn extends MiniZX {
       pc(47175, 1, 17);
       push(47178);
       int var1 = SP();
-      $BAEA();
+      refreshEntityFitness();
       if(!returned(var1)) {
          pc(47178, 1, 13);
          A(mem(32734, 47178));
@@ -28606,7 +29269,7 @@ public class Emlyn extends MiniZX {
          pc(47190, 2, 14);
          IX(pop());
          pc(47192, 1, 13);
-         A(mem(37507, 47192));
+         A(mem(FIRST_TEAM_SIDE, 47192));
          pc(47195, 2, 19);
          int var4 = mem(IY() + ENTITY_IDENTITY, 47195);
          int var5 = A();
@@ -28659,7 +29322,7 @@ public class Emlyn extends MiniZX {
       A(mem(IY() + ENTITY_IDENTITY, 47238));
       pc(47241, 1, 13);
       int var1 = A();
-      wMem(37576, var1, 47241);
+      wMem(LAST_TOUCH_IDENTITY, var1, 47241);
       pc(47244, 1, 13);
       int var2 = A();
       wMem(37549, var2, 47244);
@@ -28670,7 +29333,7 @@ public class Emlyn extends MiniZX {
       A(alu("dec", var3));
       pc(47249, 1, 13);
       int var4 = A();
-      wMem(37526, var4, 47249);
+      wMem(BALL_OWNER, var4, 47249);
    }
 
    public void $B898() {
@@ -28693,25 +29356,25 @@ public class Emlyn extends MiniZX {
       A(E());
       pc(47272, 1, 13);
       int var1 = A();
-      wMem(37582, var1, 47272);
+      wMem(COMPUTER_KICK_DIRECTION, var1, 47272);
       pc(47275, 1, 7);
       A(1);
       pc(47277, 1, 13);
       int var2 = A();
-      wMem(37530, var2, 47277);
+      wMem(KICK_TYPE, var2, 47277);
       pc(47280, 1, 13);
       int var3 = A();
-      wMem(37529, var3, 47280);
+      wMem(KICK_POWER, var3, 47280);
       pc(47283, 1, 7);
       A(63);
       pc(47285, 1, 13);
       int var4 = A();
-      wMem(37472, var4, 47285);
+      wMem(PITCH_TOP_LIMIT, var4, 47285);
    }
 
    public void $B8CA() {
       pc(47306, 2, 20);
-      DE(mem16(37455, 47306));
+      DE(mem16(CAMERA_TARGET_X, 47306));
       pc(47310, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -28746,7 +29409,7 @@ public class Emlyn extends MiniZX {
 
    public void $B8E0() {
       pc(47328, 1, 10);
-      HL(37550);
+      HL(PLAYERS_ENTERED);
       pc(47331, 1, 7);
       A(0);
       pc(47333, 1, 7);
@@ -28766,13 +29429,13 @@ public class Emlyn extends MiniZX {
       int var1 = HL();
       wMem16(SCORE, var1, 47347);
       pc(47350, 1, 13);
-      A(mem(37507, 47350));
+      A(mem(FIRST_TEAM_SIDE, 47350));
       pc(47353, 1, 7);
       int var2 = A();
       A(alu("xor", var2, 128));
       pc(47355, 1, 13);
       int var3 = A();
-      wMem(37507, var3, 47355);
+      wMem(FIRST_TEAM_SIDE, var3, 47355);
       pc(47358, 1, 4);
       int var4 = A();
       A(alu("rlca", var4));
@@ -28851,11 +29514,14 @@ public class Emlyn extends MiniZX {
       pc(47418, 1, 10);
    }
 
-   public void $B93D() {
+   // $B93D: PLAYERS_ENTERED = 0 para los 22: en el segundo tiempo los equipos vuelven a entrar.
+   // Evidencia: antes ($B8E7) espera a que los 22 esten en 0, intercambia los dos bytes de SCORE e invierte FIRST_TEAM_SIDE: el cambio de lado del entretiempo.
+   // @abstraccion Plantel
+   public void clearPlayersEntered() {
       pc(47421, 1, 7);
       A(0);
       pc(47423, 1, 10);
-      HL(37550);
+      HL(PLAYERS_ENTERED);
       pc(47426, 1, 7);
       B(22);
    }
@@ -28869,7 +29535,7 @@ public class Emlyn extends MiniZX {
 
    public void $B94E() {
       pc(47438, 2, 19);
-      int var1 = IY() + -29;
+      int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 47438);
       pc(47441, 2, 19);
@@ -28885,7 +29551,7 @@ public class Emlyn extends MiniZX {
       int var8 = A();
       wMem(var7, var8, 47447);
       pc(47450, 2, 19);
-      int var9 = IY() + -37;
+      int var9 = IY() + ENTITY_STATE;
       int var10 = A();
       wMem(var9, var10, 47450);
       pc(47453, 2, 10);
@@ -28898,7 +29564,7 @@ public class Emlyn extends MiniZX {
       wMem(37542, var1, 47457);
       pc(47460, 1, 13);
       int var2 = A();
-      wMem(37536, var2, 47460);
+      wMem(MATCH_STATE, var2, 47460);
       pc(47463, 1, 13);
       int var3 = A();
       wMem(37574, var3, 47463);
@@ -28916,7 +29582,7 @@ public class Emlyn extends MiniZX {
 
    public void $B979() {
       pc(47481, 1, 13);
-      A(mem(37536, 47481));
+      A(mem(MATCH_STATE, 47481));
       pc(47484, 1, 7);
       int var1 = A();
       alu("cp", var1, 193);
@@ -28947,7 +29613,7 @@ public class Emlyn extends MiniZX {
    public void $B993() {
       pc(47507, 1, 10);
       pc(47534, 1, 13);
-      A(mem(37544, 47534));
+      A(mem(BALL_OUT, 47534));
       pc(47537, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -28965,19 +29631,19 @@ public class Emlyn extends MiniZX {
       A(alu("inc", var2));
       pc(47516, 1, 13);
       int var3 = A();
-      wMem(37536, var3, 47516);
+      wMem(MATCH_STATE, var3, 47516);
       pc(47519, 1, 13);
       int var4 = A();
       wMem(SOUND_TRIGGERS + 1, var4, 47519);
       pc(47522, 1, 17);
       push(47525);
       int var5 = SP();
-      $BA95();
+      resetEntitiesForRestart();
       if(!returned(var5)) {
          pc(47525, 1, 17);
          push(47528);
          int var6 = SP();
-         $BA49();
+         resetBallToCentre();
          if(!returned(var6)) {
             pc(47528, 1, 17);
             push(47531);
@@ -28992,7 +29658,7 @@ public class Emlyn extends MiniZX {
 
    public void $B9B9() {
       pc(47545, 1, 13);
-      A(mem(37548, 47545));
+      A(mem(BALL_OUT_HEIGHT, 47545));
       pc(47548, 1, 7);
       int var1 = A();
       alu("cp", var1, 30);
@@ -29000,7 +29666,7 @@ public class Emlyn extends MiniZX {
 
    public void $B9C0() {
       pc(47552, 1, 13);
-      A(mem(37547, 47552));
+      A(mem(BALL_OUT_Y, 47552));
       pc(47555, 1, 7);
       int var1 = A();
       alu("cp", var1, 94);
@@ -29008,7 +29674,7 @@ public class Emlyn extends MiniZX {
 
    public void $B9CB() {
       pc(47563, 1, 13);
-      A(mem(37536, 47563));
+      A(mem(MATCH_STATE, 47563));
       pc(47566, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -29018,7 +29684,7 @@ public class Emlyn extends MiniZX {
       pc(47570, 1, 10);
       HL(SCORE);
       pc(47573, 1, 13);
-      A(mem(37546, 47573));
+      A(mem(BALL_OUT_X + 1, 47573));
       pc(47576, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -29036,24 +29702,24 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       wMem(SOUND_TRIGGERS, var3, 47583);
       pc(47586, 1, 13);
-      A(mem(37544, 47586));
+      A(mem(BALL_OUT, 47586));
       pc(47589, 2, 8);
       int var4 = A();
       A(alu("srl", var4));
       pc(47591, 1, 13);
       int var5 = A();
-      wMem(37544, var5, 47591);
+      wMem(BALL_OUT, var5, 47591);
       pc(47594, 1, 17);
       push(47597);
       int var6 = SP();
-      $BA95();
+      resetEntitiesForRestart();
       if(!returned(var6)) {
          pc(47597, 1, 13);
          A(mem(37549, 47597));
          pc(47600, 1, 4);
          E(A());
          pc(47601, 1, 13);
-         A(mem(37546, 47601));
+         A(mem(BALL_OUT_X + 1, 47601));
          pc(47604, 1, 7);
          int var7 = A();
          alu("cp", var7, 1);
@@ -29076,7 +29742,7 @@ public class Emlyn extends MiniZX {
       A(mem(37549, 47617));
       pc(47620, 1, 13);
       int var1 = A();
-      wMem(37576, var1, 47620);
+      wMem(LAST_TOUCH_IDENTITY, var1, 47620);
    }
 
    public void $BA07() {
@@ -29090,7 +29756,7 @@ public class Emlyn extends MiniZX {
       pc(47632, 1, 17);
       push(47635);
       int var1 = SP();
-      $B6EF();
+      startTimer();
       if(!returned(var1)) {
          pc(47635, 1, 7);
          A(3);
@@ -29111,7 +29777,7 @@ public class Emlyn extends MiniZX {
    public void $BA1E() {
       pc(47646, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 47646);
+      wMem(MATCH_STATE, var1, 47646);
       pc(47649, 1, 7);
       A(0);
       pc(47651, 1, 13);
@@ -29127,7 +29793,7 @@ public class Emlyn extends MiniZX {
       pc(47662, 1, 17);
       push(47665);
       int var2 = SP();
-      $B6FA();
+      testTimerElapsed();
       if(!returned(var2)) {
          ;
       }
@@ -29137,13 +29803,13 @@ public class Emlyn extends MiniZX {
       pc(47667, 1, 17);
       push(47670);
       int var1 = SP();
-      $BA49();
+      resetBallToCentre();
       if(!returned(var1)) {
          pc(47670, 1, 7);
          A(2);
          pc(47672, 1, 13);
          int var2 = A();
-         wMem(37536, var2, 47672);
+         wMem(MATCH_STATE, var2, 47672);
          pc(47675, 1, 13);
          A(mem(37454, 47675));
          pc(47678, 1, 4);
@@ -29159,47 +29825,51 @@ public class Emlyn extends MiniZX {
       wMem(37542, var1, 47683);
    }
 
-   public void $BA49() {
+   // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
+   // INCIERTO: el caso de BALL_Y = 0 (MATCH_STATE 1 con $9283 y las opciones $7FE7 / $92C5).
+   // Evidencia: 7 corridas, las de los saques del medio de r4.
+   // @abstraccion Pelota
+   public void resetBallToCentre() {
       label25: {
          label24: {
             pc(47689, 1, 7);
             A(0);
             pc(47691, 1, 13);
             int var1 = A();
-            wMem(37472, var1, 47691);
+            wMem(PITCH_TOP_LIMIT, var1, 47691);
             pc(47694, 1, 13);
             int var2 = A();
-            wMem(37758, var2, 47694);
+            wMem(BALL_HEIGHT, var2, 47694);
             pc(47697, 1, 13);
             int var3 = A();
-            wMem(37677, var3, 47697);
+            wMem(BALL_SPEED, var3, 47697);
             pc(47700, 1, 7);
             A(50);
             pc(47702, 1, 13);
             int var4 = A();
-            wMem(37616, var4, 47702);
+            wMem(BALL_X_LOW, var4, 47702);
             pc(47705, 1, 7);
             A(1);
             pc(47707, 1, 13);
             int var5 = A();
-            wMem(37624, var5, 47707);
+            wMem(BALL_X_HIGH, var5, 47707);
             pc(47710, 1, 7);
             A(20);
             pc(47712, 1, 13);
             int var6 = A();
-            wMem(37766, var6, 47712);
+            wMem(BALL_BOUNCE_PHASE, var6, 47712);
             pc(47715, 1, 7);
             A(192);
             pc(47717, 1, 13);
             int var7 = A();
-            wMem(37537, var7, 47717);
+            wMem(CAMERA_LEAD, var7, 47717);
             pc(47720, 1, 10);
             HL(246);
             pc(47723, 1, 16);
             int var8 = HL();
-            wMem16(37455, var8, 47723);
+            wMem16(CAMERA_TARGET_X, var8, 47723);
             pc(47726, 1, 13);
-            A(mem(37536, 47726));
+            A(mem(MATCH_STATE, 47726));
             pc(47729, 1, 4);
             int var9 = A();
             A(alu("dec", var9));
@@ -29208,7 +29878,7 @@ public class Emlyn extends MiniZX {
                tstates(5);
             } else {
                pc(47732, 1, 13);
-               A(mem(37507, 47732));
+               A(mem(FIRST_TEAM_SIDE, 47732));
                pc(47735, 1, 4);
                int var10 = A();
                A(alu("rlca", var10));
@@ -29255,16 +29925,18 @@ public class Emlyn extends MiniZX {
 
       pc(47756, 1, 13);
       int var15 = A();
-      wMem(37608, var15, 47756);
+      wMem(BALL_Y, var15, 47756);
       pc(47759, 1, 7);
       A(0);
       pc(47761, 1, 13);
       int var16 = A();
-      wMem(37544, var16, 47761);
+      wMem(BALL_OUT, var16, 47761);
       pc(47764, 1, 10);
    }
 
-   public void $BA95() {
+   // $BA95: deja las 7 entidades sin control humano, joystick, disparo, giro, estado ni cansancio aplicado, y suelta la pelota (BALL_OWNER = 0xFF, velocidad 0) si alguien la tenia.
+   // @abstraccion Jugador
+   public void resetEntitiesForRestart() {
       pc(47765, 1, 7);
       B(7);
       pc(47767, 2, 14);
@@ -29282,27 +29954,27 @@ public class Emlyn extends MiniZX {
          int var4 = A();
          wMem(var3, var4, 47776);
          pc(47779, 2, 19);
-         int var5 = IY() + 7;
+         int var5 = IY() + ENTITY_FIRE_HELD;
          int var6 = A();
          wMem(var5, var6, 47779);
          pc(47782, 2, 19);
-         int var7 = IY() + 14;
+         int var7 = IY() + ENTITY_QUICK_TURN;
          int var8 = A();
          wMem(var7, var8, 47782);
          pc(47785, 2, 19);
-         int var9 = IY() + -37;
+         int var9 = IY() + ENTITY_STATE;
          int var10 = A();
          wMem(var9, var10, 47785);
          pc(47788, 2, 19);
-         int var11 = IY() + -45;
+         int var11 = IY() + ENTITY_SPEED_BANK;
          int var12 = A();
          wMem(var11, var12, 47788);
          pc(47791, 2, 19);
-         int var13 = IY() + 58;
+         int var13 = IY() + ENTITY_ACCELERATION;
          int var14 = A();
          wMem(var13, var14, 47791);
          pc(47794, 2, 19);
-         A(mem(IY() + -29, 47794));
+         A(mem(IY() + ENTITY_ACTION, 47794));
          pc(47797, 1, 4);
          int var15 = A();
          A(alu("dec", var15));
@@ -29311,7 +29983,7 @@ public class Emlyn extends MiniZX {
             tstates(5);
          } else {
             pc(47800, 2, 19);
-            int var16 = IY() + -29;
+            int var16 = IY() + ENTITY_ACTION;
             int var17 = A();
             wMem(var16, var17, 47800);
          }
@@ -29322,7 +29994,7 @@ public class Emlyn extends MiniZX {
          B(B() - 1 & 255);
          if(B() == 0) {
             pc(47807, 1, 13);
-            A(mem(37526, 47807));
+            A(mem(BALL_OWNER, 47807));
             pc(47810, 1, 4);
             int var18 = A();
             A(alu("rlca", var18));
@@ -29336,13 +30008,13 @@ public class Emlyn extends MiniZX {
             A(255);
             pc(47814, 1, 13);
             int var19 = A();
-            wMem(37526, var19, 47814);
+            wMem(BALL_OWNER, var19, 47814);
             pc(47817, 1, 4);
             int var20 = A();
             A(alu("inc", var20));
             pc(47818, 1, 13);
             int var21 = A();
-            wMem(37677, var21, 47818);
+            wMem(BALL_SPEED, var21, 47818);
             pc(47821, 1, 10);
             return;
          }
@@ -29351,7 +30023,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $BACE() {
+   // $BACE: IY = ENTITIES + (A & 7).
+   // Evidencia: 81371 corridas.
+   // @abstraccion Jugador
+   public void entityIndexToIY() {
       pc(47822, 1, 7);
       int var1 = A();
       A(alu("and", var1, 7));
@@ -29379,7 +30054,10 @@ public class Emlyn extends MiniZX {
       pc(47835, 1, 10);
    }
 
-   public void $BADC() {
+   // $BADC: IX = ENTITIES + (A & 7).
+   // Evidencia: 30755 corridas.
+   // @abstraccion Jugador
+   public void entityIndexToIX() {
       pc(47836, 1, 7);
       int var1 = A();
       A(alu("and", var1, 7));
@@ -29407,7 +30085,12 @@ public class Emlyn extends MiniZX {
       pc(47849, 1, 10);
    }
 
-   public void $BAEA() {
+   // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
+   // Escalon de cansancio = cuantos umbrales (75, 50, 30, 15) quedaron por arriba del byte alto de la energia (0 fresco, 4 agotado). A cada cualidad se le suman 2 bits del byte de habilidad (bits 2-3, 4-5, 6-7), tope 5.
+   // Fuera del juego (MATCH_STATE sin bit 7) o con la opcion $7FE9 en 0 el escalon es 0. Evidencia: 165 corridas; tabla $BB6D = 0, 16, 32, 48, 64, 80 y $BB73 = 0, 0x20, 0x40...
+   // @abstraccion Plantel
+   // @abstraccion Jugador
+   public void refreshEntityFitness() {
       pc(47850, 1, 11);
       push(BC());
       pc(47851, 2, 19);
@@ -29415,7 +30098,7 @@ public class Emlyn extends MiniZX {
       pc(47854, 1, 17);
       push(47857);
       int var1 = SP();
-      $BB2A();
+      locatePlayerRecord();
       if(!returned(var1)) {
          pc(47857, 1, 10);
          DE(12);
@@ -29426,7 +30109,7 @@ public class Emlyn extends MiniZX {
          pc(47861, 1, 7);
          C(mem(HL(), 47861));
          pc(47862, 1, 13);
-         A(mem(37507, 47862));
+         A(mem(FIRST_TEAM_SIDE, 47862));
          pc(47865, 2, 19);
          int var4 = mem(IY() + ENTITY_IDENTITY, 47865);
          int var5 = A();
@@ -29441,7 +30124,7 @@ public class Emlyn extends MiniZX {
          pc(47873, 1, 4);
          E(A());
          pc(47874, 1, 10);
-         HL(32692);
+         HL(PLAYER_ENERGY_HIGH);
          pc(47877, 1, 11);
          int var6 = DE();
          int var7 = HL();
@@ -29468,29 +30151,29 @@ public class Emlyn extends MiniZX {
                pc(47889, 1, 17);
                push(47892);
                int var11 = SP();
-               $BB45();
+               nextFitnessStep();
                if(returned(var11)) {
                   return;
                } else {
                   pc(47892, 2, 19);
-                  int var12 = IY() + 58;
+                  int var12 = IY() + ENTITY_ACCELERATION;
                   int var13 = A();
                   wMem(var12, var13, 47892);
                   pc(47895, 1, 17);
                   push(47898);
                   int var14 = SP();
-                  $BB45();
+                  nextFitnessStep();
                   if(returned(var14)) {
                      return;
                   } else {
                      pc(47898, 2, 19);
-                     int var15 = IY() + 21;
+                     int var15 = IY() + ENTITY_TACKLE;
                      int var16 = A();
                      wMem(var15, var16, 47898);
                      pc(47901, 1, 17);
                      push(47904);
                      int var17 = SP();
-                     $BB45();
+                     nextFitnessStep();
                      if(returned(var17)) {
                         return;
                      } else {
@@ -29503,7 +30186,7 @@ public class Emlyn extends MiniZX {
                         pc(47908, 1, 7);
                         A(mem(HL(), 47908));
                         pc(47909, 2, 19);
-                        int var20 = IY() + -45;
+                        int var20 = IY() + ENTITY_SPEED_BANK;
                         int var21 = A();
                         wMem(var20, var21, 47909);
                         pc(47912, 1, 10);
@@ -29520,11 +30203,14 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   public void $BB2A() {
+   // $BB2A: HL = PLAYER_RECORDS + 13 * indice, con indice = numero del jugador para el equipo de $9283 y numero + 11 para el otro (A = identidad).
+   // Cada registro tiene 12 caracteres de nombre y un byte de habilidad; el registro 0 de cada equipo es el nombre del equipo ("SOUTHAMPTON", "LIVERPOOL" en la imagen).
+   // @abstraccion Plantel
+   public void locatePlayerRecord() {
       pc(47914, 1, 4);
       L(A());
       pc(47915, 1, 13);
-      A(mem(37507, 47915));
+      A(mem(FIRST_TEAM_SIDE, 47915));
       pc(47918, 1, 4);
       int var1 = L();
       int var2 = A();
@@ -29569,7 +30255,7 @@ public class Emlyn extends MiniZX {
       int var12 = HL();
       HL(alu("add16", var12, var11));
       pc(47936, 1, 10);
-      DE(32384);
+      DE(PLAYER_RECORDS);
       pc(47939, 1, 11);
       int var13 = DE();
       int var14 = HL();
@@ -29577,7 +30263,9 @@ public class Emlyn extends MiniZX {
       pc(47940, 1, 10);
    }
 
-   public void $BB45() {
+   // $BB45: toma los 2 bits siguientes del byte de habilidad (C), les suma el escalon de cansancio (B), tope 5, y devuelve A = $BB6D[escalon].
+   // @abstraccion Plantel
+   public void nextFitnessStep() {
       pc(47941, 2, 8);
       int var1 = C();
       C(alu("srl", var1));
@@ -29607,7 +30295,7 @@ public class Emlyn extends MiniZX {
       pc(47955, 1, 4);
       E(A());
       pc(47956, 1, 13);
-      A(mem(37536, 47956));
+      A(mem(MATCH_STATE, 47956));
       pc(47959, 1, 4);
       int var7 = A();
       A(alu("rlca", var7));
@@ -29644,13 +30332,16 @@ public class Emlyn extends MiniZX {
       pc(47975, 1, 10);
    }
 
-   public void $BB79() {
+   // $BB79: resta ENERGY_DRAIN a la energia de 16 bits del jugador de identidad A (byte alto en PLAYER_ENERGY_HIGH + indice, bajo en PLAYER_ENERGY_LOW + indice), piso 0. Conserva A.
+   // Evidencia: 248 corridas; lo llaman la disputa (resolveChallenge) y drainAllPlayersEveryHalfMinute.
+   // @abstraccion Plantel
+   public void drainPlayerEnergy() {
       pc(47993, 1, 11);
       push(AF());
       pc(47994, 1, 4);
       E(A());
       pc(47995, 1, 13);
-      A(mem(37507, 47995));
+      A(mem(FIRST_TEAM_SIDE, 47995));
       pc(47998, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -29667,7 +30358,7 @@ public class Emlyn extends MiniZX {
       pc(48005, 1, 7);
       D(0);
       pc(48007, 1, 10);
-      HL(65460);
+      HL(PLAYER_ENERGY_LOW);
       pc(48010, 1, 11);
       int var3 = DE();
       int var4 = HL();
@@ -29677,7 +30368,7 @@ public class Emlyn extends MiniZX {
       pc(48012, 1, 11);
       push(HL());
       pc(48013, 1, 10);
-      HL(32692);
+      HL(PLAYER_ENERGY_HIGH);
       pc(48016, 1, 11);
       int var5 = DE();
       int var6 = HL();
@@ -29695,7 +30386,7 @@ public class Emlyn extends MiniZX {
       int var8 = A();
       A(alu("and", var8, var7));
       pc(48022, 2, 20);
-      DE(mem16(37466, 48022));
+      DE(mem16(ENERGY_DRAIN, 48022));
       pc(48026, 2, 15);
       int var9 = DE();
       int var10 = HL();
@@ -29725,7 +30416,9 @@ public class Emlyn extends MiniZX {
       pc(48039, 1, 10);
    }
 
-   public void $BBA8() {
+   // $BBA8: A = direccion de rebote al azar: la opuesta a BALL_DIRECTION mas un desvio de -16 a +24 sacado del registro R.
+   // @abstraccion Pelota
+   public void randomReboundDirection() {
       while(true) {
          pc(48040, 2, 9);
          A(ldAR());
@@ -29743,7 +30436,7 @@ public class Emlyn extends MiniZX {
             pc(48050, 1, 4);
             E(A());
             pc(48051, 1, 13);
-            A(mem(37648, 48051));
+            A(mem(BALL_DIRECTION, 48051));
             pc(48054, 1, 7);
             int var4 = A();
             A(alu("xor", var4, 64));
@@ -29790,12 +30483,12 @@ public class Emlyn extends MiniZX {
             pc(48087, 1, 17);
             push(48090);
             int var4 = SP();
-            $B2FE();
+            copyEntityIXPosition();
             if(returned(var4)) {
                return;
             } else {
                pc(48090, 2, 19);
-               A(mem(IY() + -29, 48090));
+               A(mem(IY() + ENTITY_ACTION, 48090));
                pc(48093, 1, 7);
                int var5 = A();
                alu("cp", var5, 2);
@@ -29821,7 +30514,7 @@ public class Emlyn extends MiniZX {
                   int var9 = HL();
                   HL(alu("add16", var9, var8));
                   pc(48106, 1, 13);
-                  A(mem(37758, 48106));
+                  A(mem(BALL_HEIGHT, 48106));
                   pc(48109, 2, 19);
                   int var10 = mem(IY() + ENTITY_HEIGHT, 48109);
                   int var11 = A();
@@ -29866,7 +30559,7 @@ public class Emlyn extends MiniZX {
                                     A(0);
                                     pc(48131, 1, 13);
                                     int var17 = A();
-                                    wMem(37489, var17, 48131);
+                                    wMem(DIRECTION_TO_TARGET, var17, 48131);
                                     pc(48134, 1, 17);
                                     push(48137);
                                     int var18 = SP();
@@ -29879,7 +30572,7 @@ public class Emlyn extends MiniZX {
                                     if(flag(1, true)) {
                                        tstates(5);
                                        pc(48150, 2, 19);
-                                       A(mem(IY() + -29, 48150));
+                                       A(mem(IY() + ENTITY_ACTION, 48150));
                                        pc(48153, 1, 7);
                                        int var38 = A();
                                        alu("cp", var38, 10);
@@ -29910,7 +30603,7 @@ public class Emlyn extends MiniZX {
 
                                        tstates(5);
                                        pc(48191, 2, 19);
-                                       A(mem(IY() + -29, 48191));
+                                       A(mem(IY() + ENTITY_ACTION, 48191));
                                        pc(48194, 1, 7);
                                        int var46 = A();
                                        alu("cp", var46, 4);
@@ -29920,9 +30613,9 @@ public class Emlyn extends MiniZX {
                                           A(11);
                                           pc(48200, 1, 13);
                                           int var47 = A();
-                                          wMem(37766, var47, 48200);
+                                          wMem(BALL_BOUNCE_PHASE, var47, 48200);
                                           pc(48203, 1, 13);
-                                          A(mem(37677, 48203));
+                                          A(mem(BALL_SPEED, 48203));
                                           pc(48206, 1, 7);
                                           int var48 = A();
                                           A(alu("sub", var48, 16));
@@ -29934,7 +30627,7 @@ public class Emlyn extends MiniZX {
                                        pc(48210, 1, 7);
                                        E(32);
                                        pc(48212, 2, 19);
-                                       A(mem(IY() + -29, 48212));
+                                       A(mem(IY() + ENTITY_ACTION, 48212));
                                        pc(48215, 1, 7);
                                        int var49 = A();
                                        A(alu("and", var49, 1));
@@ -29947,7 +30640,7 @@ public class Emlyn extends MiniZX {
                                        }
 
                                        pc(48221, 1, 13);
-                                       A(mem(37648, 48221));
+                                       A(mem(BALL_DIRECTION, 48221));
                                        pc(48224, 1, 4);
                                        int var50 = E();
                                        int var51 = A();
@@ -29957,7 +30650,7 @@ public class Emlyn extends MiniZX {
                                     }
 
                                     pc(48139, 2, 19);
-                                    A(mem(IY() + -29, 48139));
+                                    A(mem(IY() + ENTITY_ACTION, 48139));
                                     pc(48142, 1, 7);
                                     int var19 = A();
                                     alu("cp", var19, 10);
@@ -29980,7 +30673,7 @@ public class Emlyn extends MiniZX {
                                  }
 
                                  pc(48227, 2, 19);
-                                 A(mem(IY() + -29, 48227));
+                                 A(mem(IY() + ENTITY_ACTION, 48227));
                                  pc(48230, 1, 7);
                                  int var21 = A();
                                  A(alu("sub", var21, 2));
@@ -30010,7 +30703,7 @@ public class Emlyn extends MiniZX {
                                  A(25);
                                  pc(48249, 1, 13);
                                  int var26 = A();
-                                 wMem(37489, var26, 48249);
+                                 wMem(DIRECTION_TO_TARGET, var26, 48249);
                                  pc(48252, 1, 17);
                                  push(48255);
                                  int var27 = SP();
@@ -30028,7 +30721,7 @@ public class Emlyn extends MiniZX {
                                  pc(48256, 1, 17);
                                  push(48259);
                                  int var28 = SP();
-                                 $BBA8();
+                                 randomReboundDirection();
                                  if(returned(var28)) {
                                     return;
                                  }
@@ -30039,9 +30732,9 @@ public class Emlyn extends MiniZX {
                               A(alu("and", var29, 120));
                               pc(48261, 1, 13);
                               int var30 = A();
-                              wMem(37648, var30, 48261);
+                              wMem(BALL_DIRECTION, var30, 48261);
                               pc(48264, 1, 13);
-                              A(mem(37677, 48264));
+                              A(mem(BALL_SPEED, 48264));
                               pc(48267, 1, 7);
                               int var31 = A();
                               A(alu("sub", var31, 32));
@@ -30056,19 +30749,19 @@ public class Emlyn extends MiniZX {
                            wMem(var41, var42, 48168);
                            pc(48171, 1, 13);
                            int var43 = A();
-                           wMem(37529, var43, 48171);
+                           wMem(KICK_POWER, var43, 48171);
                            pc(48174, 2, 19);
-                           wMem(IY() + -37, 10, 48174);
+                           wMem(IY() + ENTITY_STATE, 10, 48174);
                            pc(48178, 1, 13);
                            A(mem(37492, 48178));
                            pc(48181, 1, 13);
                            int var44 = A();
-                           wMem(37526, var44, 48181);
+                           wMem(BALL_OWNER, var44, 48181);
                            pc(48184, 1, 7);
                            A(202);
                            pc(48186, 1, 13);
                            int var45 = A();
-                           wMem(37536, var45, 48186);
+                           wMem(MATCH_STATE, var45, 48186);
                            pc(48189, 1, 12);
                            break label115;
                         }
@@ -30094,29 +30787,29 @@ public class Emlyn extends MiniZX {
 
                         pc(48277, 1, 13);
                         int var33 = A();
-                        wMem(37677, var33, 48277);
+                        wMem(BALL_SPEED, var33, 48277);
                         pc(48280, 1, 7);
                         A(255);
                         pc(48282, 1, 13);
                         int var34 = A();
-                        wMem(37526, var34, 48282);
+                        wMem(BALL_OWNER, var34, 48282);
                      }
 
                      pc(48285, 2, 19);
                      A(mem(IY() + ENTITY_IDENTITY, 48285));
                      pc(48288, 1, 13);
                      int var35 = A();
-                     wMem(37576, var35, 48288);
+                     wMem(LAST_TOUCH_IDENTITY, var35, 48288);
                      pc(48291, 1, 7);
                      A(5);
                      pc(48293, 1, 13);
                      int var36 = A();
-                     wMem(37534, var36, 48293);
+                     wMem(BALL_TOUCH_COOLDOWN, var36, 48293);
                      pc(48296, 1, 7);
                      A(2);
                      pc(48298, 1, 13);
                      int var37 = A();
-                     wMem(37589, var37, 48298);
+                     wMem(POST_REBOUND_COOLDOWN, var37, 48298);
                      pc(48301, 1, 10);
                      return;
                   }
@@ -30141,10 +30834,10 @@ public class Emlyn extends MiniZX {
       pc(48302, 1, 17);
       push(48305);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(48305, 2, 19);
-         A(mem(IY() + -29, 48305));
+         A(mem(IY() + ENTITY_ACTION, 48305));
          pc(48308, 1, 7);
          int var2 = A();
          A(alu("sub", var2, 3));
@@ -30168,7 +30861,7 @@ public class Emlyn extends MiniZX {
          pc(48321, 1, 4);
          E(A());
          pc(48322, 2, 19);
-         A(mem(IY() + -82, 48322));
+         A(mem(IY() + ENTITY_DIRECTION, 48322));
          pc(48325, 1, 4);
          int var4 = A();
          A(alu("rrca", var4));
@@ -30208,7 +30901,7 @@ public class Emlyn extends MiniZX {
          int var15 = A();
          A(alu("add", var15, var14));
          pc(48341, 1, 10);
-         HL(37489);
+         HL(DIRECTION_TO_TARGET);
          pc(48344, 1, 7);
          int var16 = mem(HL(), 48344);
          int var17 = A();
@@ -30242,7 +30935,7 @@ public class Emlyn extends MiniZX {
          int var23 = A();
          A(alu("and", var23, var22));
          pc(48358, 1, 16);
-         HL(mem16(37475, 48358));
+         HL(mem16(POSITION_A, 48358));
          pc(48361, 2, 15);
          int var24 = BC();
          int var25 = HL();
@@ -30250,7 +30943,7 @@ public class Emlyn extends MiniZX {
          pc(48363, 1, 4);
          exHLDE();
          pc(48364, 1, 16);
-         HL(mem16(37478, 48364));
+         HL(mem16(POSITION_B, 48364));
          pc(48367, 2, 15);
          int var26 = DE();
          int var27 = HL();
@@ -30286,7 +30979,7 @@ public class Emlyn extends MiniZX {
                int var33 = HL();
                HL(alu("add16", var33, var32));
                pc(48385, 1, 13);
-               A(mem(37477, 48385));
+               A(mem(POSITION_A + 2, 48385));
                pc(48388, 1, 7);
                int var34 = mem(HL(), 48388);
                int var35 = A();
@@ -30294,7 +30987,7 @@ public class Emlyn extends MiniZX {
                pc(48389, 1, 4);
                E(A());
                pc(48390, 1, 13);
-               A(mem(37480, 48390));
+               A(mem(POSITION_B + 2, 48390));
                pc(48393, 1, 4);
                int var36 = E();
                int var37 = A();
@@ -30330,12 +31023,12 @@ public class Emlyn extends MiniZX {
       label31: {
          label30: {
             pc(48542, 1, 13);
-            A(mem(37766, 48542));
+            A(mem(BALL_BOUNCE_PHASE, 48542));
             pc(48545, 1, 7);
             int var1 = A();
             alu("cp", var1, 20);
             pc(48547, 1, 13);
-            A(mem(37758, 48547));
+            A(mem(BALL_HEIGHT, 48547));
             pc(48550, 1, 7);
             if(flag(1, true)) {
                tstates(5);
@@ -30412,7 +31105,7 @@ public class Emlyn extends MiniZX {
       pc(48582, 1, 4);
       exHLDE();
       pc(48583, 1, 16);
-      HL(mem16(37485, 48583));
+      HL(mem16(DELTA_X, 48583));
       $BDCA();
       if(!unwinding()) {
          ;
@@ -30455,12 +31148,12 @@ public class Emlyn extends MiniZX {
       pc(48597, 1, 17);
       push(48600);
       int var3 = SP();
-      $B31C();
+      positionDeltaAndQuadrant();
       if(!returned(var3)) {
          pc(48600, 1, 16);
-         HL(mem16(37485, 48600));
+         HL(mem16(DELTA_X, 48600));
          pc(48603, 2, 20);
-         DE(mem16(37485, 48603));
+         DE(mem16(DELTA_X, 48603));
          pc(48607, 1, 11);
          int var4 = HL();
          int var5 = HL();
@@ -30470,7 +31163,7 @@ public class Emlyn extends MiniZX {
          int var7 = HL();
          HL(alu("add16", var7, var6));
          pc(48609, 2, 20);
-         DE(mem16(37487, 48609));
+         DE(mem16(DELTA_Y, 48609));
          pc(48613, 1, 7);
          A(255);
          pc(48615, 1, 17);
@@ -30528,7 +31221,7 @@ public class Emlyn extends MiniZX {
    public void $BDEA() {
       int var1 = SP();
       pc(48618, 1, 16);
-      HL(mem16(37487, 48618));
+      HL(mem16(DELTA_Y, 48618));
       pc(48621, 1, 17);
       push(48624);
       int var3 = SP();
@@ -30651,7 +31344,7 @@ public class Emlyn extends MiniZX {
    public void $BDF9() {
       int var1 = SP();
       pc(48633, 1, 16);
-      HL(mem16(37487, 48633));
+      HL(mem16(DELTA_Y, 48633));
       pc(48636, 1, 11);
       int var3 = HL();
       int var4 = HL();
@@ -30704,7 +31397,7 @@ public class Emlyn extends MiniZX {
       pc(48645, 1, 4);
       E(A());
       pc(48646, 1, 13);
-      A(mem(37489, 48646));
+      A(mem(DIRECTION_TO_TARGET, 48646));
       pc(48649, 1, 4);
       int var3 = E();
       int var4 = A();
@@ -30732,17 +31425,17 @@ public class Emlyn extends MiniZX {
       pc(48681, 1, 4);
       E(A());
       pc(48682, 1, 13);
-      A(mem(37477, 48682));
+      A(mem(POSITION_A + 2, 48682));
       pc(48685, 1, 16);
-      HL(mem16(37475, 48685));
+      HL(mem16(POSITION_A, 48685));
       pc(48688, 1, 13);
       int var1 = A();
-      wMem(37480, var1, 48688);
+      wMem(POSITION_B + 2, var1, 48688);
       pc(48691, 1, 16);
       int var2 = HL();
-      wMem16(37478, var2, 48691);
+      wMem16(POSITION_B, var2, 48691);
       pc(48694, 1, 13);
-      A(mem(37489, 48694));
+      A(mem(DIRECTION_TO_TARGET, 48694));
       pc(48697, 1, 12);
       $BE3F();
    }
@@ -30751,7 +31444,7 @@ public class Emlyn extends MiniZX {
       pc(48699, 1, 4);
       E(A());
       pc(48700, 2, 19);
-      A(mem(IX() + -82, 48700));
+      A(mem(IX() + ENTITY_DIRECTION, 48700));
       $BE3F();
    }
 
@@ -30808,7 +31501,7 @@ public class Emlyn extends MiniZX {
          int var11 = A();
          alu("cp", var11, 64);
          pc(48731, 1, 13);
-         A(mem(37480, 48731));
+         A(mem(POSITION_B + 2, 48731));
          pc(48734, 1, 7);
          if(flag(1, true)) {
             tstates(5);
@@ -30826,7 +31519,7 @@ public class Emlyn extends MiniZX {
 
             pc(48751, 1, 13);
             int var28 = A();
-            wMem(37480, var28, 48751);
+            wMem(POSITION_B + 2, var28, 48751);
          } else {
             pc(48736, 1, 7);
             int var12 = mem(HL(), 48736);
@@ -30842,7 +31535,7 @@ public class Emlyn extends MiniZX {
 
             pc(48741, 1, 13);
             int var14 = A();
-            wMem(37480, var14, 48741);
+            wMem(POSITION_B + 2, var14, 48741);
             pc(48744, 1, 12);
          }
       }
@@ -30869,7 +31562,7 @@ public class Emlyn extends MiniZX {
          pc(48763, 1, 7);
          E(mem(HL(), 48763));
          pc(48764, 1, 16);
-         HL(mem16(37478, 48764));
+         HL(mem16(POSITION_B, 48764));
          pc(48767, 1, 5);
          if(flag(64, false)) {
             tstates(6);
@@ -30883,7 +31576,7 @@ public class Emlyn extends MiniZX {
                HL(alu("sbc16", var24, var23));
                pc(48777, 1, 16);
                int var25 = HL();
-               wMem16(37478, var25, 48777);
+               wMem16(POSITION_B, var25, 48777);
                pc(48780, 1, 10);
             } else {
                pc(48770, 1, 11);
@@ -30892,7 +31585,7 @@ public class Emlyn extends MiniZX {
                HL(alu("add16", var21, var20));
                pc(48771, 1, 16);
                int var22 = HL();
-               wMem16(37478, var22, 48771);
+               wMem16(POSITION_B, var22, 48771);
                pc(48774, 1, 10);
             }
          }
@@ -30912,7 +31605,10 @@ public class Emlyn extends MiniZX {
       pc(48912, 1, 10);
    }
 
-   public void $BF11() {
+   // $BF11: cuando CLOCK_SECONDS vale 0 o 30 descuenta energia a los 22 jugadores (numeros 10 a 0 de los dos equipos).
+   // Evidencia: 250 corridas (una por segundo del reloj). El informe de octubre decia una vez por minuto: son dos.
+   // @abstraccion Plantel
+   public void drainAllPlayersEveryHalfMinute() {
       pc(48913, 1, 13);
       A(mem(CLOCK_SECONDS, 48913));
       pc(48916, 1, 4);
@@ -30940,7 +31636,7 @@ public class Emlyn extends MiniZX {
          pc(48924, 1, 17);
          push(48927);
          int var4 = SP();
-         $BB79();
+         drainPlayerEnergy();
          if(returned(var4)) {
             return;
          }
@@ -30951,7 +31647,7 @@ public class Emlyn extends MiniZX {
          pc(48929, 1, 17);
          push(48932);
          int var6 = SP();
-         $BB79();
+         drainPlayerEnergy();
          if(returned(var6)) {
             return;
          }
@@ -30989,7 +31685,7 @@ public class Emlyn extends MiniZX {
       pc(48960, 1, 17);
       push(48963);
       int var2 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var2)) {
          ;
       }
@@ -31059,16 +31755,16 @@ public class Emlyn extends MiniZX {
 
    public void $BF82() {
       pc(49026, 2, 19);
-      A(mem(IY() + 14, 49026));
+      A(mem(IY() + ENTITY_QUICK_TURN, 49026));
       pc(49029, 2, 19);
-      int var1 = mem(IX() + 14, 49029);
+      int var1 = mem(IX() + ENTITY_QUICK_TURN, 49029);
       int var2 = A();
       A(alu("xor", var2, var1));
    }
 
    public void $BF8B() {
       pc(49035, 2, 19);
-      A(mem(IY() + 14, 49035));
+      A(mem(IY() + ENTITY_QUICK_TURN, 49035));
       pc(49038, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -31079,14 +31775,14 @@ public class Emlyn extends MiniZX {
       pc(49045, 1, 7);
       A(11);
       pc(49047, 2, 19);
-      int var1 = mem(IY() + -29, 49047);
+      int var1 = mem(IY() + ENTITY_ACTION, 49047);
       int var2 = A();
       alu("cp", var2, var1);
    }
 
    public void $BF9C() {
       pc(49052, 2, 19);
-      int var1 = mem(IX() + -29, 49052);
+      int var1 = mem(IX() + ENTITY_ACTION, 49052);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -31107,7 +31803,7 @@ public class Emlyn extends MiniZX {
 
    public void $BFAA() {
       pc(49066, 2, 19);
-      A(mem(IY() + -29, 49066));
+      A(mem(IY() + ENTITY_ACTION, 49066));
       pc(49069, 1, 7);
       int var1 = A();
       alu("cp", var1, 11);
@@ -31120,18 +31816,18 @@ public class Emlyn extends MiniZX {
 
    public void $BFB4() {
       pc(49076, 1, 17);
-      $B2E0();
+      copyEntityIYPosition();
       pc(49079, 1, 17);
-      $B2FE();
+      copyEntityIXPosition();
       pc(49082, 1, 17);
-      $B35B();
+      directionToTarget();
       pc(49085, 1, 17);
       $C124();
    }
 
    public void $BFC5() {
       pc(49093, 2, 19);
-      A(mem(IX() + -29, 49093));
+      A(mem(IX() + ENTITY_ACTION, 49093));
       pc(49096, 1, 7);
       int var1 = A();
       alu("cp", var1, 11);
@@ -31153,7 +31849,7 @@ public class Emlyn extends MiniZX {
 
    public void $BFDA() {
       pc(49114, 1, 13);
-      A(mem(37544, 49114));
+      A(mem(BALL_OUT, 49114));
       pc(49117, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -31161,7 +31857,7 @@ public class Emlyn extends MiniZX {
 
    public void $BFE0() {
       pc(49120, 1, 13);
-      A(mem(37536, 49120));
+      A(mem(MATCH_STATE, 49120));
       pc(49123, 1, 7);
       int var1 = A();
       alu("cp", var1, 192);
@@ -31169,38 +31865,38 @@ public class Emlyn extends MiniZX {
 
    public void $BFE7() {
       pc(49127, 2, 19);
-      wMem(IX() + -29, 14, 49127);
+      wMem(IX() + ENTITY_ACTION, 14, 49127);
       pc(49131, 1, 7);
       A(20);
       pc(49133, 2, 19);
-      int var1 = IX() + 44;
+      int var1 = IX() + ENTITY_ACTION_TIMER;
       int var2 = A();
       wMem(var1, var2, 49133);
       pc(49136, 1, 13);
       int var3 = A();
-      wMem(37534, var3, 49136);
+      wMem(BALL_TOUCH_COOLDOWN, var3, 49136);
       pc(49139, 2, 14);
       IX(37730);
       pc(49143, 1, 17);
-      $B2FE();
+      copyEntityIXPosition();
       pc(49146, 1, 16);
-      HL(mem16(37478, 49146));
+      HL(mem16(POSITION_B, 49146));
       pc(49149, 1, 13);
-      A(mem(37480, 49149));
+      A(mem(POSITION_B + 2, 49149));
       pc(49152, 1, 16);
       int var4 = HL();
-      wMem16(37545, var4, 49152);
+      wMem16(BALL_OUT_X, var4, 49152);
       pc(49155, 1, 13);
       int var5 = A();
-      wMem(37547, var5, 49155);
+      wMem(BALL_OUT_Y, var5, 49155);
       pc(49158, 1, 7);
       A(129);
       pc(49160, 1, 13);
       int var6 = A();
-      wMem(37544, var6, 49160);
+      wMem(BALL_OUT, var6, 49160);
       pc(49163, 1, 13);
       int var7 = A();
-      wMem(37526, var7, 49163);
+      wMem(BALL_OWNER, var7, 49163);
       pc(49166, 1, 13);
       int var8 = A();
       wMem(SOUND_TRIGGERS + 5, var8, 49166);
@@ -31208,15 +31904,15 @@ public class Emlyn extends MiniZX {
       A(mem(IY() + ENTITY_IDENTITY, 49169));
       pc(49172, 1, 13);
       int var9 = A();
-      wMem(37576, var9, 49172);
+      wMem(LAST_TOUCH_IDENTITY, var9, 49172);
       pc(49175, 1, 10);
    }
 
    public void $C01A() {
       pc(49178, 2, 19);
-      A(mem(IY() + -53, 49178));
+      A(mem(IY() + ENTITY_SPEED, 49178));
       pc(49181, 2, 19);
-      int var1 = mem(IX() + -53, 49181);
+      int var1 = mem(IX() + ENTITY_SPEED, 49181);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -31239,20 +31935,20 @@ public class Emlyn extends MiniZX {
       pc(49193, 1, 17);
       push(49196);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(49196, 2, 19);
-         A(mem(IX() + -82, 49196));
+         A(mem(IX() + ENTITY_DIRECTION, 49196));
          pc(49199, 1, 13);
          int var2 = A();
          wMem(37482, var2, 49199);
          pc(49202, 1, 17);
          push(49205);
          int var3 = SP();
-         $B2E0();
+         copyEntityIYPosition();
          if(!returned(var3)) {
             pc(49205, 2, 19);
-            A(mem(IY() + -82, 49205));
+            A(mem(IY() + ENTITY_DIRECTION, 49205));
             pc(49208, 1, 13);
             int var4 = A();
             wMem(37493, var4, 49208);
@@ -31270,7 +31966,7 @@ public class Emlyn extends MiniZX {
       pc(49217, 1, 17);
       push(49220);
       int var1 = SP();
-      $B35B();
+      directionToTarget();
       if(!returned(var1)) {
          pc(49220, 1, 10);
          HL(37493);
@@ -31302,13 +31998,13 @@ public class Emlyn extends MiniZX {
 
    public void $C056() {
       pc(49238, 2, 19);
-      wMem(IX() + -53, 0, 49238);
+      wMem(IX() + ENTITY_SPEED, 0, 49238);
       pc(49242, 1, 10);
    }
 
    public void $C05D() {
       pc(49245, 2, 19);
-      A(mem(IY() + 14, 49245));
+      A(mem(IY() + ENTITY_QUICK_TURN, 49245));
       pc(49248, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -31336,7 +32032,7 @@ public class Emlyn extends MiniZX {
 
    public void $C06D() {
       pc(49261, 1, 13);
-      A(mem(37536, 49261));
+      A(mem(MATCH_STATE, 49261));
       pc(49264, 1, 7);
       int var1 = A();
       alu("cp", var1, 192);
@@ -31384,12 +32080,12 @@ public class Emlyn extends MiniZX {
       A(255);
       pc(49298, 1, 13);
       int var1 = A();
-      wMem(37526, var1, 49298);
+      wMem(BALL_OWNER, var1, 49298);
    }
 
    public void $C098() {
       pc(49304, 2, 19);
-      A(mem(IY() + -53, 49304));
+      A(mem(IY() + ENTITY_SPEED, 49304));
       pc(49307, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -31397,7 +32093,7 @@ public class Emlyn extends MiniZX {
 
    public void $C09F() {
       pc(49311, 2, 19);
-      A(mem(IY() + 14, 49311));
+      A(mem(IY() + ENTITY_QUICK_TURN, 49311));
       pc(49314, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -31405,7 +32101,7 @@ public class Emlyn extends MiniZX {
 
    public void $C0A5() {
       pc(49317, 2, 19);
-      A(mem(IY() + -29, 49317));
+      A(mem(IY() + ENTITY_ACTION, 49317));
       pc(49320, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -31416,7 +32112,7 @@ public class Emlyn extends MiniZX {
       pc(49323, 1, 13);
       A(mem(37493, 49323));
       pc(49326, 1, 10);
-      HL(37489);
+      HL(DIRECTION_TO_TARGET);
       pc(49329, 1, 7);
       int var1 = mem(HL(), 49329);
       int var2 = A();
@@ -31455,7 +32151,7 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       A(alu("and", var3, 112));
       pc(49353, 2, 19);
-      int var4 = IY() + -82;
+      int var4 = IY() + ENTITY_DIRECTION;
       int var5 = A();
       wMem(var4, var5, 49353);
       pc(49356, 2, 19);
@@ -31477,7 +32173,7 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       A(alu("or", var3, 128));
       pc(49372, 2, 19);
-      int var4 = IY() + 14;
+      int var4 = IY() + ENTITY_QUICK_TURN;
       int var5 = A();
       wMem(var4, var5, 49372);
    }
@@ -31496,12 +32192,12 @@ public class Emlyn extends MiniZX {
 
    public void $C0EF() {
       pc(49391, 2, 19);
-      A(mem(IX() + -53, 49391));
+      A(mem(IX() + ENTITY_SPEED, 49391));
    }
 
    public void $C0F2() {
       pc(49394, 2, 19);
-      int var1 = IY() + -53;
+      int var1 = IY() + ENTITY_SPEED;
       int var2 = A();
       wMem(var1, var2, 49394);
    }
@@ -31528,7 +32224,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       A(alu("sub", var1, 16));
       pc(49410, 1, 10);
-      HL(37489);
+      HL(DIRECTION_TO_TARGET);
       pc(49413, 1, 7);
       int var2 = mem(HL(), 49413);
       int var3 = A();
@@ -31550,9 +32246,9 @@ public class Emlyn extends MiniZX {
       $BE29();
       if(!returned(var1)) {
          pc(49422, 1, 16);
-         HL(mem16(37478, 49422));
+         HL(mem16(POSITION_B, 49422));
          pc(49425, 1, 13);
-         A(mem(37480, 49425));
+         A(mem(POSITION_B + 2, 49425));
          pc(49428, 2, 19);
          int var2 = IX() + ENTITY_X_LOW;
          int var3 = L();
@@ -31596,7 +32292,7 @@ public class Emlyn extends MiniZX {
       int var4 = HL();
       HL(alu("sbc16", var4, var3));
       pc(49453, 1, 13);
-      A(mem(37526, 49453));
+      A(mem(BALL_OWNER, 49453));
       pc(49456, 1, 4);
       int var5 = L();
       int var6 = A();
@@ -31720,9 +32416,9 @@ public class Emlyn extends MiniZX {
       pc(49542, 1, 10);
       HL(32143);
       pc(49545, 1, 10);
-      DE(32128);
+      DE(MATCH_TEAM_NAMES);
       pc(49548, 1, 13);
-      A(mem(37507, 49548));
+      A(mem(FIRST_TEAM_SIDE, 49548));
       pc(49551, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -31816,7 +32512,7 @@ public class Emlyn extends MiniZX {
                pc(49599, 1, 7);
                B(3);
                pc(49601, 1, 13);
-               A(mem(37507, 49601));
+               A(mem(FIRST_TEAM_SIDE, 49601));
                pc(49604, 1, 4);
                int var10 = A();
                A(alu("rlca", var10));
@@ -31972,7 +32668,7 @@ public class Emlyn extends MiniZX {
 
    public void $C265() {
       pc(49765, 1, 13);
-      A(mem(37536, 49765));
+      A(mem(MATCH_STATE, 49765));
       pc(49768, 1, 10);
       HL(49681);
       pc(49771, 1, 7);
@@ -32068,7 +32764,7 @@ public class Emlyn extends MiniZX {
                pc(49840, 1, 17);
                push(49843);
                int var12 = SP();
-               $BB2A();
+               locatePlayerRecord();
                if(returned(var12)) {
                   return;
                }
@@ -32149,7 +32845,7 @@ public class Emlyn extends MiniZX {
       pc(49872, 1, 10);
       BC(8252);
       pc(49875, 1, 13);
-      A(mem(37576, 49875));
+      A(mem(LAST_TOUCH_IDENTITY, 49875));
       pc(49878, 1, 4);
       int var11 = A();
       A(alu("rlca", var11));
@@ -32176,11 +32872,11 @@ public class Emlyn extends MiniZX {
       int var4 = B();
       wMem(HL(), var4, 49890);
       pc(49891, 1, 13);
-      A(mem(37576, 49891));
+      A(mem(LAST_TOUCH_IDENTITY, 49891));
       pc(49894, 1, 4);
       E(A());
       pc(49895, 1, 13);
-      A(mem(37507, 49895));
+      A(mem(FIRST_TEAM_SIDE, 49895));
       pc(49898, 1, 4);
       int var5 = E();
       int var6 = A();
@@ -32256,7 +32952,7 @@ public class Emlyn extends MiniZX {
 
    public void $C317() {
       pc(49943, 1, 10);
-      HL(37507);
+      HL(FIRST_TEAM_SIDE);
       pc(49946, 1, 13);
       A(mem(37494, 49946));
       pc(49949, 1, 4);
@@ -32280,7 +32976,7 @@ public class Emlyn extends MiniZX {
 
    public void $C326() {
       pc(49958, 1, 13);
-      A(mem(37536, 49958));
+      A(mem(MATCH_STATE, 49958));
       pc(49961, 1, 7);
       int var1 = A();
       alu("cp", var1, 5);
@@ -32408,7 +33104,7 @@ public class Emlyn extends MiniZX {
       pc(50111, 1, 17);
       push(50114);
       int var4 = SP();
-      $BB2A();
+      locatePlayerRecord();
       if(!returned(var4)) {
          pc(50114, 1, 10);
          DE(65281);
@@ -32509,7 +33205,7 @@ public class Emlyn extends MiniZX {
       pc(50182, 1, 4);
       B(A());
       pc(50183, 1, 13);
-      A(mem(37507, 50183));
+      A(mem(FIRST_TEAM_SIDE, 50183));
       pc(50186, 1, 4);
       int var1 = B();
       int var2 = A();
@@ -32538,7 +33234,7 @@ public class Emlyn extends MiniZX {
 
    public void $C422() {
       pc(50210, 1, 13);
-      A(mem(37536, 50210));
+      A(mem(MATCH_STATE, 50210));
       pc(50213, 1, 7);
       int var1 = A();
       alu("cp", var1, 192);
@@ -32557,13 +33253,13 @@ public class Emlyn extends MiniZX {
 
    public void $C42A() {
       pc(50218, 1, 13);
-      A(mem(37576, 50218));
+      A(mem(LAST_TOUCH_IDENTITY, 50218));
       pc(50221, 1, 7);
       int var1 = A();
       A(alu("and", var1, 128));
       pc(50223, 1, 13);
       int var2 = A();
-      wMem(37490, var2, 50223);
+      wMem(ATTACKING_SIDE, var2, 50223);
       pc(50226, 1, 13);
       A(mem(37535, 50226));
       pc(50229, 1, 4);
@@ -32582,7 +33278,7 @@ public class Emlyn extends MiniZX {
 
    public void $C43F() {
       pc(50239, 1, 13);
-      A(mem(37544, 50239));
+      A(mem(BALL_OUT, 50239));
       pc(50242, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -32595,7 +33291,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(37535, var1, 50248);
       pc(50251, 1, 13);
-      A(mem(37536, 50251));
+      A(mem(MATCH_STATE, 50251));
       pc(50254, 1, 7);
       int var2 = A();
       A(alu("and", var2, 15));
@@ -32616,7 +33312,7 @@ public class Emlyn extends MiniZX {
 
    public void $C46F() {
       pc(50287, 1, 13);
-      A(mem(37544, 50287));
+      A(mem(BALL_OUT, 50287));
       pc(50290, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -32643,7 +33339,7 @@ public class Emlyn extends MiniZX {
 
    public void $C48B() {
       pc(50315, 1, 13);
-      A(mem(37544, 50315));
+      A(mem(BALL_OUT, 50315));
       pc(50318, 1, 7);
       int var1 = A();
       alu("cp", var1, 129);
@@ -32651,7 +33347,7 @@ public class Emlyn extends MiniZX {
 
    public void $C493() {
       pc(50323, 1, 13);
-      A(mem(37547, 50323));
+      A(mem(BALL_OUT_Y, 50323));
       pc(50326, 1, 7);
       int var1 = A();
       alu("cp", var1, 65);
@@ -32659,7 +33355,7 @@ public class Emlyn extends MiniZX {
 
    public void $C4A8() {
       pc(50344, 1, 13);
-      A(mem(37548, 50344));
+      A(mem(BALL_OUT_HEIGHT, 50344));
       pc(50347, 1, 7);
       int var1 = A();
       alu("cp", var1, 30);
@@ -32676,7 +33372,7 @@ public class Emlyn extends MiniZX {
 
    public void $C4B6() {
       pc(50358, 1, 13);
-      A(mem(37576, 50358));
+      A(mem(LAST_TOUCH_IDENTITY, 50358));
       pc(50361, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -32684,7 +33380,7 @@ public class Emlyn extends MiniZX {
 
    public void $C4BC() {
       pc(50364, 1, 13);
-      A(mem(37546, 50364));
+      A(mem(BALL_OUT_X + 1, 50364));
       pc(50367, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -32693,7 +33389,7 @@ public class Emlyn extends MiniZX {
 
    public void $C4C4() {
       pc(50372, 1, 13);
-      A(mem(37546, 50372));
+      A(mem(BALL_OUT_X + 1, 50372));
       pc(50375, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -32704,7 +33400,7 @@ public class Emlyn extends MiniZX {
       pc(50378, 1, 17);
       push(50381);
       int var1 = SP();
-      $B6EF();
+      startTimer();
       if(!returned(var1)) {
          pc(50381, 2, 14);
          IY(37729);
@@ -32723,7 +33419,7 @@ public class Emlyn extends MiniZX {
 
    public void $C4E1() {
       pc(50401, 2, 19);
-      wMem(IY() + -37, 8, 50401);
+      wMem(IY() + ENTITY_STATE, 8, 50401);
       pc(50405, 1, 17);
       push(50408);
       int var1 = SP();
@@ -32753,22 +33449,22 @@ public class Emlyn extends MiniZX {
          A(mem(HL(), 50418));
          pc(50419, 2, 20);
          int var8 = BC();
-         wMem16(37545, var8, 50419);
+         wMem16(BALL_OUT_X, var8, 50419);
          pc(50423, 1, 13);
          int var9 = A();
-         wMem(37547, var9, 50423);
+         wMem(BALL_OUT_Y, var9, 50423);
          pc(50426, 1, 7);
          A(200);
          pc(50428, 1, 13);
          int var10 = A();
-         wMem(37536, var10, 50428);
+         wMem(MATCH_STATE, var10, 50428);
          pc(50431, 1, 12);
       }
    }
 
    public void $C501() {
       pc(50433, 1, 13);
-      A(mem(37547, 50433));
+      A(mem(BALL_OUT_Y, 50433));
       pc(50436, 1, 7);
       int var1 = A();
       alu("cp", var1, 114);
@@ -32778,7 +33474,7 @@ public class Emlyn extends MiniZX {
       pc(50440, 1, 10);
       BC(15680);
       pc(50443, 1, 13);
-      A(mem(37546, 50443));
+      A(mem(BALL_OUT_X + 1, 50443));
       pc(50446, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -32789,7 +33485,7 @@ public class Emlyn extends MiniZX {
       pc(50453, 1, 10);
       BC(2832);
       pc(50456, 1, 13);
-      A(mem(37546, 50456));
+      A(mem(BALL_OUT_X + 1, 50456));
       pc(50459, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -32806,7 +33502,7 @@ public class Emlyn extends MiniZX {
       A(B());
       pc(50466, 1, 13);
       int var1 = A();
-      wMem(37545, var1, 50466);
+      wMem(BALL_OUT_X, var1, 50466);
       pc(50469, 1, 4);
       A(C());
       pc(50470, 1, 13);
@@ -32815,7 +33511,7 @@ public class Emlyn extends MiniZX {
       pc(50473, 1, 17);
       push(50476);
       int var3 = SP();
-      $B6EF();
+      startTimer();
       if(!returned(var3)) {
          pc(50476, 1, 7);
          A(198);
@@ -32826,9 +33522,9 @@ public class Emlyn extends MiniZX {
    public void $C532() {
       pc(50482, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 50482);
+      wMem(MATCH_STATE, var1, 50482);
       pc(50485, 1, 13);
-      A(mem(37547, 50485));
+      A(mem(BALL_OUT_Y, 50485));
       pc(50488, 1, 7);
       int var2 = A();
       alu("cp", var2, 114);
@@ -32839,7 +33535,7 @@ public class Emlyn extends MiniZX {
    public void $C540() {
       pc(50496, 1, 13);
       int var1 = A();
-      wMem(37547, var1, 50496);
+      wMem(BALL_OUT_Y, var1, 50496);
       pc(50499, 1, 17);
       push(50502);
       int var2 = SP();
@@ -32858,7 +33554,7 @@ public class Emlyn extends MiniZX {
 
    public void $C54C() {
       pc(50508, 1, 13);
-      A(mem(37490, 50508));
+      A(mem(ATTACKING_SIDE, 50508));
       pc(50511, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 50511);
       int var2 = A();
@@ -32876,12 +33572,12 @@ public class Emlyn extends MiniZX {
 
    public void $C566() {
       pc(50534, 1, 13);
-      A(mem(37536, 50534));
+      A(mem(MATCH_STATE, 50534));
       pc(50537, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
       pc(50539, 2, 19);
-      int var2 = IY() + -37;
+      int var2 = IY() + ENTITY_STATE;
       int var3 = A();
       wMem(var2, var3, 50539);
       pc(50542, 1, 7);
@@ -32896,26 +33592,26 @@ public class Emlyn extends MiniZX {
 
    public void $C576() {
       pc(50550, 1, 13);
-      A(mem(37576, 50550));
+      A(mem(LAST_TOUCH_IDENTITY, 50550));
       pc(50553, 1, 7);
       int var1 = A();
       A(alu("xor", var1, 144));
       pc(50555, 1, 13);
       int var2 = A();
-      wMem(37576, var2, 50555);
+      wMem(LAST_TOUCH_IDENTITY, var2, 50555);
       pc(50558, 1, 7);
       int var3 = A();
       A(alu("and", var3, 128));
       pc(50560, 1, 13);
       int var4 = A();
-      wMem(37490, var4, 50560);
+      wMem(ATTACKING_SIDE, var4, 50560);
       pc(50563, 1, 7);
       A(1);
       pc(50565, 1, 13);
       int var5 = A();
       wMem(SOUND_TRIGGERS, var5, 50565);
       pc(50568, 1, 13);
-      A(mem(37526, 50568));
+      A(mem(BALL_OWNER, 50568));
       pc(50571, 1, 4);
       int var6 = A();
       A(alu("rlca", var6));
@@ -32926,18 +33622,18 @@ public class Emlyn extends MiniZX {
       A(255);
       pc(50576, 1, 13);
       int var1 = A();
-      wMem(37526, var1, 50576);
+      wMem(BALL_OWNER, var1, 50576);
       pc(50579, 1, 4);
       int var2 = A();
       A(alu("inc", var2));
       pc(50580, 1, 13);
       int var3 = A();
-      wMem(37677, var3, 50580);
+      wMem(BALL_SPEED, var3, 50580);
    }
 
    public void $C59A() {
       pc(50586, 1, 17);
-      $B6EF();
+      startTimer();
       pc(50589, 2, 14);
       IY(37730);
       pc(50593, 1, 17);
@@ -32946,12 +33642,12 @@ public class Emlyn extends MiniZX {
 
    public void $C5A6() {
       pc(50598, 1, 13);
-      A(mem(37546, 50598));
+      A(mem(BALL_OUT_X + 1, 50598));
       pc(50601, 1, 7);
       int var1 = A();
       alu("cp", var1, 1);
       pc(50603, 1, 13);
-      A(mem(37576, 50603));
+      A(mem(LAST_TOUCH_IDENTITY, 50603));
       pc(50606, 1, 4);
       E(A());
       pc(50607, 1, 4);
@@ -32972,7 +33668,7 @@ public class Emlyn extends MiniZX {
       pc(50616, 2, 10);
       IY(dec16(IY()));
       pc(50618, 1, 13);
-      A(mem(37576, 50618));
+      A(mem(LAST_TOUCH_IDENTITY, 50618));
       pc(50621, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 50621);
       int var2 = A();
@@ -32992,16 +33688,16 @@ public class Emlyn extends MiniZX {
       A(204);
       pc(50636, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 50636);
+      wMem(MATCH_STATE, var1, 50636);
       pc(50639, 1, 7);
       A(111);
       pc(50641, 1, 13);
       int var2 = A();
-      wMem(37547, var2, 50641);
+      wMem(BALL_OUT_Y, var2, 50641);
       pc(50644, 1, 10);
       HL(528);
       pc(50647, 1, 13);
-      A(mem(37576, 50647));
+      A(mem(LAST_TOUCH_IDENTITY, 50647));
       pc(50650, 1, 4);
       int var3 = A();
       A(alu("rlca", var3));
@@ -33015,7 +33711,7 @@ public class Emlyn extends MiniZX {
    public void $C5E0() {
       pc(50656, 1, 16);
       int var1 = HL();
-      wMem16(37545, var1, 50656);
+      wMem16(BALL_OUT_X, var1, 50656);
       pc(50659, 1, 12);
    }
 
@@ -33024,12 +33720,12 @@ public class Emlyn extends MiniZX {
       A(203);
       pc(50663, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 50663);
+      wMem(MATCH_STATE, var1, 50663);
       pc(50666, 1, 13);
-      A(mem(37547, 50666));
+      A(mem(BALL_OUT_Y, 50666));
       pc(50669, 1, 13);
       int var2 = A();
-      wMem(37480, var2, 50669);
+      wMem(POSITION_B + 2, var2, 50669);
       pc(50672, 1, 4);
       E(A());
       pc(50673, 1, 7);
@@ -33043,7 +33739,7 @@ public class Emlyn extends MiniZX {
    public void $C5F6() {
       pc(50678, 1, 13);
       int var1 = A();
-      wMem(37547, var1, 50678);
+      wMem(BALL_OUT_Y, var1, 50678);
    }
 
    public void $C5F9() {
@@ -33058,15 +33754,15 @@ public class Emlyn extends MiniZX {
    public void $C5FE() {
       pc(50686, 1, 13);
       int var1 = A();
-      wMem(37547, var1, 50686);
+      wMem(BALL_OUT_Y, var1, 50686);
    }
 
    public void $C601() {
       pc(50689, 1, 16);
-      HL(mem16(37545, 50689));
+      HL(mem16(BALL_OUT_X, 50689));
       pc(50692, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 50692);
+      wMem16(POSITION_B, var1, 50692);
       pc(50695, 1, 7);
       A(4);
       pc(50697, 1, 17);
@@ -33076,7 +33772,7 @@ public class Emlyn extends MiniZX {
    public void $C60E() {
       pc(50702, 1, 16);
       int var1 = HL();
-      wMem16(37545, var1, 50702);
+      wMem16(BALL_OUT_X, var1, 50702);
    }
 
    public void $C614() {
@@ -33085,10 +33781,10 @@ public class Emlyn extends MiniZX {
       pc(50712, 1, 17);
       push(50715);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(50715, 1, 13);
-         A(mem(37677, 50715));
+         A(mem(BALL_SPEED, 50715));
          pc(50718, 2, 8);
          int var2 = A();
          A(alu("srl", var2));
@@ -33125,7 +33821,7 @@ public class Emlyn extends MiniZX {
                   int var10 = A();
                   wMem(50783, var10, 50741);
                   pc(50744, 2, 19);
-                  wMem(IX() + -37, 2, 50744);
+                  wMem(IX() + ENTITY_STATE, 2, 50744);
                   pc(50748, 1, 17);
                   push(50751);
                   int var11 = SP();
@@ -33135,7 +33831,7 @@ public class Emlyn extends MiniZX {
                      int var12 = A();
                      wMem(50791, var12, 50751);
                      pc(50754, 2, 19);
-                     wMem(IX() + -37, 3, 50754);
+                     wMem(IX() + ENTITY_STATE, 3, 50754);
                      pc(50758, 1, 17);
                      push(50761);
                      int var13 = SP();
@@ -33145,15 +33841,15 @@ public class Emlyn extends MiniZX {
                         int var14 = A();
                         wMem(50799, var14, 50761);
                         pc(50764, 2, 19);
-                        wMem(IX() + -37, 4, 50764);
+                        wMem(IX() + ENTITY_STATE, 4, 50764);
                         pc(50768, 1, 13);
-                        A(mem(37490, 50768));
+                        A(mem(ATTACKING_SIDE, 50768));
                         pc(50771, 1, 7);
                         int var15 = A();
                         A(alu("xor", var15, 128));
                         pc(50773, 1, 13);
                         int var16 = A();
-                        wMem(37490, var16, 50773);
+                        wMem(ATTACKING_SIDE, var16, 50773);
                         pc(50776, 1, 17);
                         push(50779);
                         int var17 = SP();
@@ -33217,7 +33913,7 @@ public class Emlyn extends MiniZX {
       pc(50807, 1, 17);
       push(50810);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          ;
       }
@@ -33229,7 +33925,7 @@ public class Emlyn extends MiniZX {
       pc(50813, 1, 17);
       push(50816);
       int var1 = SP();
-      $BACE();
+      entityIndexToIY();
       if(!returned(var1)) {
          pc(50816, 2, 19);
          A(mem(IY() + ENTITY_CONTROL, 50816));
@@ -33244,7 +33940,7 @@ public class Emlyn extends MiniZX {
 
    public void $C689() {
       pc(50825, 1, 13);
-      A(mem(37536, 50825));
+      A(mem(MATCH_STATE, 50825));
       pc(50828, 1, 7);
       int var1 = A();
       alu("cp", var1, 198);
@@ -33252,7 +33948,7 @@ public class Emlyn extends MiniZX {
 
    public void $C694() {
       pc(50836, 1, 13);
-      A(mem(37576, 50836));
+      A(mem(LAST_TOUCH_IDENTITY, 50836));
       pc(50839, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 50839);
       int var2 = A();
@@ -33321,7 +34017,7 @@ public class Emlyn extends MiniZX {
                pc(50902, 1, 10);
                if(!flag(128, false)) {
                   pc(50905, 2, 19);
-                  A(mem(IY() + -37, 50905));
+                  A(mem(IY() + ENTITY_STATE, 50905));
                   pc(50908, 1, 7);
                   int var8 = A();
                   alu("cp", var8, 3);
@@ -33352,7 +34048,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(50926, 2, 19);
-      int var6 = IX() + -37;
+      int var6 = IX() + ENTITY_STATE;
       int var7 = A();
       wMem(var6, var7, 50926);
       pc(50929, 1, 10);
@@ -33360,7 +34056,7 @@ public class Emlyn extends MiniZX {
 
    public void $C6F2() {
       pc(50930, 2, 19);
-      A(mem(IY() + -37, 50930));
+      A(mem(IY() + ENTITY_STATE, 50930));
       pc(50933, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -33457,7 +34153,7 @@ public class Emlyn extends MiniZX {
       pc(51004, 1, 17);
       push(51007);
       int var2 = SP();
-      $ADF0();
+      classifyCameraZone();
       if(!returned(var2)) {
          ;
       }
@@ -33503,7 +34199,7 @@ public class Emlyn extends MiniZX {
       pc(51040, 2, 14);
       IX(37730);
       pc(51044, 2, 19);
-      A(mem(IY() + -37, 51044));
+      A(mem(IY() + ENTITY_STATE, 51044));
       pc(51047, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -33541,7 +34237,7 @@ public class Emlyn extends MiniZX {
       pc(51095, 2, 19);
       A(mem(IY() + ENTITY_JOYSTICK, 51095));
       pc(51098, 2, 19);
-      int var2 = mem(IY() + 7, 51098);
+      int var2 = mem(IY() + ENTITY_FIRE_HELD, 51098);
       int var3 = A();
       A(alu("or", var3, var2));
       pc(51101, 1, 7);
@@ -33579,7 +34275,7 @@ public class Emlyn extends MiniZX {
       pc(51126, 2, 14);
       IX(pop());
       pc(51128, 1, 17);
-      $B2FE();
+      copyEntityIXPosition();
       pc(51131, 1, 10);
    }
 
@@ -33587,7 +34283,7 @@ public class Emlyn extends MiniZX {
       pc(51134, 1, 17);
       push(51137);
       int var1 = SP();
-      $ADF0();
+      classifyCameraZone();
       if(!returned(var1)) {
          ;
       }
@@ -33605,7 +34301,7 @@ public class Emlyn extends MiniZX {
 
    public void $C7CE() {
       pc(51150, 1, 13);
-      A(mem(37536, 51150));
+      A(mem(MATCH_STATE, 51150));
       pc(51153, 1, 7);
       int var1 = A();
       alu("cp", var1, 200);
@@ -33613,7 +34309,7 @@ public class Emlyn extends MiniZX {
 
    public void $C7DB() {
       pc(51163, 1, 17);
-      $B2E0();
+      copyEntityIYPosition();
       pc(51166, 1, 17);
       $D67A();
       pc(51169, 1, 10);
@@ -33623,7 +34319,7 @@ public class Emlyn extends MiniZX {
       pc(51176, 1, 17);
       push(51179);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          ;
       }
@@ -33635,17 +34331,17 @@ public class Emlyn extends MiniZX {
       pc(51186, 1, 17);
       push(51189);
       int var1 = SP();
-      $BACE();
+      entityIndexToIY();
       if(!returned(var1)) {
          pc(51189, 1, 17);
          push(51192);
          int var2 = SP();
-         $B2E0();
+         copyEntityIYPosition();
          if(!returned(var2)) {
             pc(51192, 2, 14);
             IY(pop());
             pc(51194, 1, 13);
-            A(mem(37491, 51194));
+            A(mem(CAMERA_ZONE, 51194));
             pc(51197, 1, 4);
             int var3 = A();
             int var4 = A();
@@ -33668,10 +34364,10 @@ public class Emlyn extends MiniZX {
       pc(51203, 1, 17);
       push(51206);
       int var1 = SP();
-      $B35B();
+      directionToTarget();
       if(!returned(var1)) {
          pc(51206, 1, 13);
-         A(mem(37489, 51206));
+         A(mem(DIRECTION_TO_TARGET, 51206));
          pc(51209, 1, 4);
          int var2 = A();
          A(alu("rrca", var2));
@@ -33692,14 +34388,14 @@ public class Emlyn extends MiniZX {
          int var6 = HL();
          HL(alu("add16", var6, var5));
          pc(51219, 1, 13);
-         A(mem(37477, 51219));
+         A(mem(POSITION_A + 2, 51219));
          pc(51222, 1, 7);
          int var7 = mem(HL(), 51222);
          int var8 = A();
          A(alu("add", var8, var7));
          pc(51223, 1, 13);
          int var9 = A();
-         wMem(37480, var9, 51223);
+         wMem(POSITION_B + 2, var9, 51223);
          pc(51226, 1, 6);
          HL(inc16(HL()));
          pc(51227, 1, 7);
@@ -33714,14 +34410,14 @@ public class Emlyn extends MiniZX {
 
    public void $C821() {
       pc(51233, 1, 16);
-      HL(mem16(37475, 51233));
+      HL(mem16(POSITION_A, 51233));
       pc(51236, 1, 11);
       int var1 = DE();
       int var2 = HL();
       HL(alu("add16", var2, var1));
       pc(51237, 1, 16);
       int var3 = HL();
-      wMem16(37478, var3, 51237);
+      wMem16(POSITION_B, var3, 51237);
       pc(51240, 1, 10);
    }
 
@@ -33729,7 +34425,7 @@ public class Emlyn extends MiniZX {
       pc(51259, 1, 17);
       push(51262);
       int var1 = SP();
-      $B641();
+      loadFormationPosition();
       if(!returned(var1)) {
          pc(51262, 1, 10);
       }
@@ -33742,7 +34438,7 @@ public class Emlyn extends MiniZX {
       pc(51270, 2, 19);
       A(mem(IY() + ENTITY_JOYSTICK, 51270));
       pc(51273, 2, 19);
-      int var2 = mem(IY() + 7, 51273);
+      int var2 = mem(IY() + ENTITY_FIRE_HELD, 51273);
       int var3 = A();
       A(alu("or", var3, var2));
       pc(51276, 1, 7);
@@ -33760,10 +34456,10 @@ public class Emlyn extends MiniZX {
       pc(51287, 1, 17);
       push(51290);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(51290, 1, 13);
-         A(mem(37536, 51290));
+         A(mem(MATCH_STATE, 51290));
          pc(51293, 1, 7);
          int var2 = A();
          alu("cp", var2, 198);
@@ -33776,7 +34472,7 @@ public class Emlyn extends MiniZX {
       pc(51305, 1, 17);
       push(51308);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          ;
       }
@@ -33795,7 +34491,7 @@ public class Emlyn extends MiniZX {
       pc(51337, 1, 17);
       push(51340);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(51340, 1, 7);
          A(19);
@@ -33811,7 +34507,7 @@ public class Emlyn extends MiniZX {
 
    public void $C893() {
       pc(51347, 1, 13);
-      A(mem(37480, 51347));
+      A(mem(POSITION_B + 2, 51347));
       pc(51350, 1, 7);
       int var1 = A();
       alu("cp", var1, 72);
@@ -33819,7 +34515,7 @@ public class Emlyn extends MiniZX {
 
    public void $C89E() {
       pc(51358, 2, 19);
-      A(mem(IY() + -82, 51358));
+      A(mem(IY() + ENTITY_DIRECTION, 51358));
       pc(51361, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 48));
@@ -33857,12 +34553,12 @@ public class Emlyn extends MiniZX {
    public void $C8C1() {
       pc(51393, 1, 13);
       int var1 = A();
-      wMem(37478, var1, 51393);
+      wMem(POSITION_B, var1, 51393);
       pc(51396, 1, 4);
       A(E());
       pc(51397, 1, 13);
       int var2 = A();
-      wMem(37480, var2, 51397);
+      wMem(POSITION_B + 2, var2, 51397);
       pc(51400, 1, 10);
    }
 
@@ -33872,12 +34568,12 @@ public class Emlyn extends MiniZX {
       pc(51406, 1, 17);
       push(51409);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(51409, 1, 17);
          push(51412);
          int var2 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var2)) {
             pc(51412, 1, 7);
             D(0);
@@ -33920,7 +34616,7 @@ public class Emlyn extends MiniZX {
 
    public void $C8EB() {
       pc(51435, 1, 16);
-      HL(mem16(37478, 51435));
+      HL(mem16(POSITION_B, 51435));
       pc(51438, 1, 11);
       int var1 = DE();
       int var2 = HL();
@@ -33938,9 +34634,9 @@ public class Emlyn extends MiniZX {
    public void $C8F6() {
       pc(51446, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 51446);
+      wMem16(POSITION_B, var1, 51446);
       pc(51449, 2, 19);
-      A(mem(IY() + -37, 51449));
+      A(mem(IY() + ENTITY_STATE, 51449));
       pc(51452, 1, 7);
       int var2 = A();
       alu("cp", var2, 3);
@@ -33948,13 +34644,13 @@ public class Emlyn extends MiniZX {
 
    public void $C904() {
       pc(51460, 1, 13);
-      A(mem(37477, 51460));
+      A(mem(POSITION_A + 2, 51460));
    }
 
    public void $C907() {
       pc(51463, 1, 13);
       int var1 = A();
-      wMem(37480, var1, 51463);
+      wMem(POSITION_B + 2, var1, 51463);
    }
 
    public void $C90A() {
@@ -33999,7 +34695,7 @@ public class Emlyn extends MiniZX {
       HL(alu("add16", var2, var1));
       pc(51494, 1, 16);
       int var3 = HL();
-      wMem16(37478, var3, 51494);
+      wMem16(POSITION_B, var3, 51494);
       pc(51497, 1, 17);
       push(51500);
       int var4 = SP();
@@ -34042,7 +34738,7 @@ public class Emlyn extends MiniZX {
 
    public void $C94C() {
       pc(51532, 1, 13);
-      A(mem(37576, 51532));
+      A(mem(LAST_TOUCH_IDENTITY, 51532));
       pc(51535, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 51535);
       int var2 = A();
@@ -34057,7 +34753,7 @@ public class Emlyn extends MiniZX {
          pc(51541, 1, 17);
          push(51544);
          int var4 = SP();
-         $B35B();
+         directionToTarget();
          if(returned(var4)) {
             return;
          }
@@ -34065,7 +34761,7 @@ public class Emlyn extends MiniZX {
          pc(51544, 1, 17);
          push(51547);
          int var5 = SP();
-         $B6C0();
+         approximateDistance();
          if(returned(var5)) {
             return;
          }
@@ -34081,22 +34777,22 @@ public class Emlyn extends MiniZX {
             tstates(5);
          } else {
             pc(51553, 1, 13);
-            A(mem(37473, 51553));
+            A(mem(DISTANCE, 51553));
             pc(51556, 1, 7);
             int var8 = A();
             alu("cp", var8, 65);
             pc(51558, 1, 7);
             if(!flag(1, true)) {
                pc(51560, 1, 13);
-               A(mem(37489, 51560));
+               A(mem(DIRECTION_TO_TARGET, 51560));
                pc(51563, 1, 7);
                int var9 = A();
                A(alu("xor", var9, 64));
                pc(51565, 1, 13);
                int var10 = A();
-               wMem(37489, var10, 51565);
+               wMem(DIRECTION_TO_TARGET, var10, 51565);
                pc(51568, 1, 13);
-               A(mem(37480, 51568));
+               A(mem(POSITION_B + 2, 51568));
                pc(51571, 1, 4);
                D(A());
                pc(51572, 1, 7);
@@ -34105,7 +34801,7 @@ public class Emlyn extends MiniZX {
                pc(51574, 1, 4);
                E(A());
                pc(51575, 1, 13);
-               A(mem(37477, 51575));
+               A(mem(POSITION_A + 2, 51575));
                pc(51578, 1, 4);
                int var12 = D();
                int var13 = A();
@@ -34135,9 +34831,9 @@ public class Emlyn extends MiniZX {
                   A(32);
                   pc(51591, 1, 13);
                   int var17 = A();
-                  wMem(37489, var17, 51591);
+                  wMem(DIRECTION_TO_TARGET, var17, 51591);
                   pc(51594, 1, 16);
-                  HL(mem16(37475, 51594));
+                  HL(mem16(POSITION_A, 51594));
                   pc(51597, 1, 17);
                   $CCA2();
                   pc(51600, 1, 7);
@@ -34148,7 +34844,7 @@ public class Emlyn extends MiniZX {
                      A(96);
                      pc(51604, 1, 13);
                      int var18 = A();
-                     wMem(37489, var18, 51604);
+                     wMem(DIRECTION_TO_TARGET, var18, 51604);
                   }
                }
 
@@ -34167,7 +34863,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(51614, 1, 13);
-                  A(mem(37479, 51614));
+                  A(mem(POSITION_B + 1, 51614));
                   pc(51617, 1, 4);
                   int var20 = A();
                   int var21 = A();
@@ -34184,7 +34880,7 @@ public class Emlyn extends MiniZX {
 
                   pc(51624, 1, 13);
                   int var22 = A();
-                  wMem(37489, var22, 51624);
+                  wMem(DIRECTION_TO_TARGET, var22, 51624);
                }
 
                pc(51627, 1, 17);
@@ -34252,25 +34948,25 @@ public class Emlyn extends MiniZX {
       pc(51659, 1, 17);
       push(51662);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(51662, 1, 17);
          push(51665);
          int var2 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var2)) {
             pc(51665, 1, 17);
             push(51668);
             int var3 = SP();
-            $B31C();
+            positionDeltaAndQuadrant();
             if(!returned(var3)) {
                pc(51668, 1, 13);
-               A(mem(37487, 51668));
+               A(mem(DELTA_Y, 51668));
                pc(51671, 1, 7);
                int var4 = A();
                alu("cp", var4, 33);
                pc(51673, 1, 13);
-               A(mem(37477, 51673));
+               A(mem(POSITION_A + 2, 51673));
             }
          }
       }
@@ -34280,7 +34976,7 @@ public class Emlyn extends MiniZX {
       pc(51678, 1, 4);
       E(A());
       pc(51679, 1, 13);
-      A(mem(37480, 51679));
+      A(mem(POSITION_B + 2, 51679));
       pc(51682, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -34318,7 +35014,7 @@ public class Emlyn extends MiniZX {
       pc(51708, 1, 4);
       E(A());
       pc(51709, 1, 13);
-      A(mem(37526, 51709));
+      A(mem(BALL_OWNER, 51709));
       pc(51712, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -34331,7 +35027,7 @@ public class Emlyn extends MiniZX {
       pc(51717, 1, 17);
       push(51720);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(51720, 1, 10);
       }
@@ -34339,7 +35035,7 @@ public class Emlyn extends MiniZX {
 
    public void $CA0B() {
       pc(51723, 2, 19);
-      A(mem(IY() + -29, 51723));
+      A(mem(IY() + ENTITY_ACTION, 51723));
       pc(51726, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -34360,10 +35056,10 @@ public class Emlyn extends MiniZX {
       pc(51737, 1, 17);
       push(51740);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(51740, 2, 19);
-         A(mem(IY() + -82, 51740));
+         A(mem(IY() + ENTITY_DIRECTION, 51740));
          pc(51743, 1, 13);
          int var2 = A();
          wMem(37493, var2, 51743);
@@ -34375,7 +35071,7 @@ public class Emlyn extends MiniZX {
             pc(51749, 1, 17);
             push(51752);
             int var4 = SP();
-            $B35B();
+            directionToTarget();
             if(!returned(var4)) {
                ;
             }
@@ -34406,7 +35102,7 @@ public class Emlyn extends MiniZX {
             $CAD5();
             if(!returned(var5)) {
                pc(51767, 1, 13);
-               A(mem(37547, 51767));
+               A(mem(BALL_OUT_Y, 51767));
                pc(51770, 1, 4);
                int var6 = A();
                A(alu("rlca", var6));
@@ -34420,7 +35116,7 @@ public class Emlyn extends MiniZX {
    public void $CA41() {
       pc(51777, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 51777);
+      wMem(DIRECTION_TO_TARGET, var1, 51777);
       pc(51780, 1, 4);
       E(A());
       pc(51781, 1, 13);
@@ -34433,7 +35129,7 @@ public class Emlyn extends MiniZX {
 
    public void $CA4B() {
       pc(51787, 2, 19);
-      wMem(IY() + -29, 1, 51787);
+      wMem(IY() + ENTITY_ACTION, 1, 51787);
       pc(51791, 1, 13);
       A(mem(37584, 51791));
       pc(51794, 1, 4);
@@ -34445,28 +35141,28 @@ public class Emlyn extends MiniZX {
    public void $CA57() {
       pc(51799, 1, 13);
       int var1 = A();
-      wMem(37530, var1, 51799);
+      wMem(KICK_TYPE, var1, 51799);
       pc(51802, 1, 13);
       A(mem(37583, 51802));
       pc(51805, 1, 13);
       int var2 = A();
-      wMem(37529, var2, 51805);
+      wMem(KICK_POWER, var2, 51805);
    }
 
    public void $CA60() {
       pc(51808, 1, 13);
-      A(mem(37544, 51808));
+      A(mem(BALL_OUT, 51808));
       pc(51811, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
       pc(51813, 1, 13);
       int var2 = A();
-      wMem(37544, var2, 51813);
+      wMem(BALL_OUT, var2, 51813);
       pc(51816, 1, 7);
       A(192);
       pc(51818, 1, 13);
       int var3 = A();
-      wMem(37536, var3, 51818);
+      wMem(MATCH_STATE, var3, 51818);
       pc(51821, 1, 13);
       int var4 = A();
       wMem(37581, var4, 51821);
@@ -34476,14 +35172,14 @@ public class Emlyn extends MiniZX {
       int var5 = A();
       wMem(37572, var5, 51826);
       pc(51829, 2, 19);
-      int var6 = IY() + -37;
+      int var6 = IY() + ENTITY_STATE;
       int var7 = A();
       wMem(var6, var7, 51829);
       pc(51832, 1, 7);
       A(5);
       pc(51834, 1, 13);
       int var8 = A();
-      wMem(37534, var8, 51834);
+      wMem(BALL_TOUCH_COOLDOWN, var8, 51834);
       pc(51837, 1, 10);
    }
 
@@ -34503,7 +35199,7 @@ public class Emlyn extends MiniZX {
       int var4 = HL();
       HL(alu("sbc16", var4, var3));
       pc(51856, 1, 13);
-      A(mem(37526, 51856));
+      A(mem(BALL_OWNER, 51856));
       pc(51859, 1, 4);
       int var5 = L();
       int var6 = A();
@@ -34525,19 +35221,19 @@ public class Emlyn extends MiniZX {
       A(199);
       pc(51871, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 51871);
+      wMem(MATCH_STATE, var1, 51871);
       pc(51874, 2, 19);
-      wMem(IY() + -37, 7, 51874);
+      wMem(IY() + ENTITY_STATE, 7, 51874);
    }
 
    public void $CAA9() {
       pc(51881, 2, 19);
-      int var1 = mem(IY() + -82, 51881);
+      int var1 = mem(IY() + ENTITY_DIRECTION, 51881);
       int var2 = A();
       alu("cp", var2, var1);
       pc(51884, 1, 13);
       int var3 = A();
-      wMem(37489, var3, 51884);
+      wMem(DIRECTION_TO_TARGET, var3, 51884);
    }
 
    public void $CAB5() {
@@ -34564,7 +35260,7 @@ public class Emlyn extends MiniZX {
          pc(51905, 1, 17);
          push(51908);
          int var2 = SP();
-         $B2E0();
+         copyEntityIYPosition();
          if(!returned(var2)) {
             ;
          }
@@ -34652,7 +35348,7 @@ public class Emlyn extends MiniZX {
 
    public void $CAF0() {
       pc(51952, 2, 19);
-      A(mem(IX() + -53, 51952));
+      A(mem(IX() + ENTITY_SPEED, 51952));
       pc(51955, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
@@ -34707,11 +35403,11 @@ public class Emlyn extends MiniZX {
          if(!returned(var1)) {
             pc(51979, 1, 13);
             int var2 = A();
-            wMem(37582, var2, 51979);
+            wMem(COMPUTER_KICK_DIRECTION, var2, 51979);
             pc(51982, 1, 17);
             push(51985);
             int var3 = SP();
-            $B6C0();
+            approximateDistance();
             if(!returned(var3)) {
                label50: {
                   pc(51985, 1, 13);
@@ -34725,7 +35421,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(51991, 1, 13);
-                     A(mem(37473, 51991));
+                     A(mem(DISTANCE, 51991));
                      pc(51994, 1, 7);
                      int var6 = A();
                      alu("cp", var6, 171);
@@ -34785,7 +35481,7 @@ public class Emlyn extends MiniZX {
                }
 
                pc(52023, 2, 19);
-               int var10 = mem(IY() + -53, 52023);
+               int var10 = mem(IY() + ENTITY_SPEED, 52023);
                int var11 = A();
                A(alu("sub", var11, var10));
                pc(52026, 1, 7);
@@ -34827,7 +35523,7 @@ public class Emlyn extends MiniZX {
 
    public void $CBFA() {
       pc(52218, 2, 19);
-      A(mem(IY() + -29, 52218));
+      A(mem(IY() + ENTITY_ACTION, 52218));
       pc(52221, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -34849,7 +35545,7 @@ public class Emlyn extends MiniZX {
       pc(52235, 1, 17);
       push(52238);
       int var1 = SP();
-      $B6FA();
+      testTimerElapsed();
       if(!returned(var1)) {
          ;
       }
@@ -34863,7 +35559,7 @@ public class Emlyn extends MiniZX {
       pc(52244, 1, 17);
       push(52247);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(52247, 1, 10);
       }
@@ -34871,20 +35567,20 @@ public class Emlyn extends MiniZX {
 
    public void $CC1A() {
       pc(52250, 1, 13);
-      A(mem(37547, 52250));
+      A(mem(BALL_OUT_Y, 52250));
       pc(52253, 1, 13);
       int var1 = A();
-      wMem(37608, var1, 52253);
+      wMem(BALL_Y, var1, 52253);
       pc(52256, 1, 13);
-      A(mem(37545, 52256));
+      A(mem(BALL_OUT_X, 52256));
       pc(52259, 1, 13);
       int var2 = A();
-      wMem(37616, var2, 52259);
+      wMem(BALL_X_LOW, var2, 52259);
       pc(52262, 1, 13);
-      A(mem(37546, 52262));
+      A(mem(BALL_OUT_X + 1, 52262));
       pc(52265, 1, 13);
       int var3 = A();
-      wMem(37624, var3, 52265);
+      wMem(BALL_X_HIGH, var3, 52265);
       pc(52268, 1, 13);
       A(mem(37585, 52268));
       pc(52271, 1, 4);
@@ -34901,9 +35597,9 @@ public class Emlyn extends MiniZX {
       wMem(var6, var7, 52277);
       pc(52280, 1, 13);
       int var8 = A();
-      wMem(37677, var8, 52280);
+      wMem(BALL_SPEED, var8, 52280);
       pc(52283, 1, 13);
-      A(mem(37536, 52283));
+      A(mem(MATCH_STATE, 52283));
       pc(52286, 1, 7);
       int var9 = A();
       alu("cp", var9, 200);
@@ -34911,18 +35607,18 @@ public class Emlyn extends MiniZX {
 
    public void $CC43() {
       pc(52291, 1, 13);
-      A(mem(37576, 52291));
+      A(mem(LAST_TOUCH_IDENTITY, 52291));
       pc(52294, 1, 13);
       int var1 = A();
-      wMem(37537, var1, 52294);
+      wMem(CAMERA_LEAD, var1, 52294);
       pc(52297, 1, 13);
-      A(mem(37544, 52297));
+      A(mem(BALL_OUT, 52297));
       pc(52300, 2, 8);
       int var2 = A();
       A(alu("srl", var2));
       pc(52302, 1, 13);
       int var3 = A();
-      wMem(37544, var3, 52302);
+      wMem(BALL_OUT, var3, 52302);
       pc(52305, 1, 17);
       push(52308);
       int var4 = SP();
@@ -34938,7 +35634,7 @@ public class Emlyn extends MiniZX {
          A(mem(HL(), 52312));
          pc(52313, 1, 13);
          int var7 = A();
-         wMem(37545, var7, 52313);
+         wMem(BALL_OUT_X, var7, 52313);
          pc(52316, 1, 17);
          push(52319);
          int var8 = SP();
@@ -34954,11 +35650,11 @@ public class Emlyn extends MiniZX {
       A(201);
       pc(52324, 1, 13);
       int var1 = A();
-      wMem(37536, var1, 52324);
+      wMem(MATCH_STATE, var1, 52324);
       pc(52327, 1, 7);
       A(9);
       pc(52329, 2, 19);
-      int var2 = IY() + -37;
+      int var2 = IY() + ENTITY_STATE;
       int var3 = A();
       wMem(var2, var3, 52329);
    }
@@ -34967,15 +35663,15 @@ public class Emlyn extends MiniZX {
       pc(52334, 1, 17);
       push(52337);
       int var1 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var1)) {
          pc(52337, 1, 17);
          push(52340);
          int var2 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var2)) {
             pc(52340, 1, 13);
-            A(mem(37677, 52340));
+            A(mem(BALL_SPEED, 52340));
             pc(52343, 1, 4);
             int var3 = A();
             int var4 = A();
@@ -34990,7 +35686,7 @@ public class Emlyn extends MiniZX {
       pc(52367, 1, 7);
       D(0);
       pc(52369, 1, 13);
-      A(mem(37479, 52369));
+      A(mem(POSITION_B + 1, 52369));
       pc(52372, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -34999,7 +35695,7 @@ public class Emlyn extends MiniZX {
       if(flag(64, true)) {
          tstates(5);
          pc(52397, 1, 13);
-         A(mem(37480, 52397));
+         A(mem(POSITION_B + 2, 52397));
          pc(52400, 2, 8);
          int var8 = A();
          A(alu("srl", var8));
@@ -35031,7 +35727,7 @@ public class Emlyn extends MiniZX {
          }
       } else {
          pc(52375, 1, 13);
-         A(mem(37480, 52375));
+         A(mem(POSITION_B + 2, 52375));
          pc(52378, 1, 4);
          int var3 = A();
          A(alu("cpl", var3));
@@ -35057,7 +35753,7 @@ public class Emlyn extends MiniZX {
       pc(52386, 1, 11);
       push(HL());
       pc(52387, 2, 20);
-      DE(mem16(37478, 52387));
+      DE(mem16(POSITION_B, 52387));
       pc(52391, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35081,7 +35777,7 @@ public class Emlyn extends MiniZX {
 
    public void $CCCD() {
       pc(52429, 1, 13);
-      A(mem(37526, 52429));
+      A(mem(BALL_OWNER, 52429));
       pc(52432, 1, 4);
       E(A());
       pc(52433, 1, 13);
@@ -35094,7 +35790,7 @@ public class Emlyn extends MiniZX {
 
    public void $CCD8() {
       pc(52440, 1, 13);
-      A(mem(37536, 52440));
+      A(mem(MATCH_STATE, 52440));
       pc(52443, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35107,7 +35803,7 @@ public class Emlyn extends MiniZX {
       pc(52453, 1, 17);
       push(52456);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(52456, 1, 4);
          A(E());
@@ -35125,7 +35821,7 @@ public class Emlyn extends MiniZX {
 
    public void $CCFC() {
       pc(52476, 1, 13);
-      A(mem(37576, 52476));
+      A(mem(LAST_TOUCH_IDENTITY, 52476));
       pc(52479, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 52479);
       int var2 = A();
@@ -35152,10 +35848,10 @@ public class Emlyn extends MiniZX {
       pc(52516, 1, 17);
       push(52519);
       int var1 = SP();
-      $ADF0();
+      classifyCameraZone();
       if(!returned(var1)) {
          pc(52519, 1, 13);
-         A(mem(37491, 52519));
+         A(mem(CAMERA_ZONE, 52519));
          pc(52522, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -35186,7 +35882,7 @@ public class Emlyn extends MiniZX {
 
    public void $CD49() {
       pc(52553, 1, 13);
-      A(mem(37536, 52553));
+      A(mem(MATCH_STATE, 52553));
       pc(52556, 1, 7);
       int var1 = A();
       alu("cp", var1, 203);
@@ -35230,7 +35926,7 @@ public class Emlyn extends MiniZX {
       int var3 = HL();
       HL(alu("add16", var3, var2));
       pc(52594, 1, 13);
-      A(mem(37547, 52594));
+      A(mem(BALL_OUT_Y, 52594));
       pc(52597, 1, 4);
       E(A());
       pc(52598, 1, 4);
@@ -35248,7 +35944,7 @@ public class Emlyn extends MiniZX {
       A(alu("add", var2, var1));
       pc(52606, 1, 13);
       int var3 = A();
-      wMem(37480, var3, 52606);
+      wMem(POSITION_B + 2, var3, 52606);
       pc(52609, 1, 6);
       HL(inc16(HL()));
       pc(52610, 1, 7);
@@ -35262,14 +35958,14 @@ public class Emlyn extends MiniZX {
 
    public void $CD88() {
       pc(52616, 1, 16);
-      HL(mem16(37545, 52616));
+      HL(mem16(BALL_OUT_X, 52616));
       pc(52619, 1, 11);
       int var1 = DE();
       int var2 = HL();
       HL(alu("add16", var2, var1));
       pc(52620, 1, 16);
       int var3 = HL();
-      wMem16(37478, var3, 52620);
+      wMem16(POSITION_B, var3, 52620);
       pc(52623, 1, 17);
       push(52626);
       int var4 = SP();
@@ -35307,18 +36003,18 @@ public class Emlyn extends MiniZX {
          int var4 = HL();
          HL(alu("add16", var4, var3));
          pc(52654, 1, 13);
-         A(mem(37480, 52654));
+         A(mem(POSITION_B + 2, 52654));
          pc(52657, 1, 7);
          int var5 = mem(HL(), 52657);
          int var6 = A();
          A(alu("add", var6, var5));
          pc(52658, 1, 13);
          int var7 = A();
-         wMem(37480, var7, 52658);
+         wMem(POSITION_B + 2, var7, 52658);
          pc(52661, 1, 6);
          HL(inc16(HL()));
          pc(52662, 1, 13);
-         A(mem(37479, 52662));
+         A(mem(POSITION_B + 1, 52662));
          pc(52665, 1, 4);
          int var8 = A();
          int var9 = A();
@@ -35332,14 +36028,14 @@ public class Emlyn extends MiniZX {
       pc(52671, 1, 4);
       E(A());
       pc(52672, 1, 16);
-      HL(mem16(37478, 52672));
+      HL(mem16(POSITION_B, 52672));
       pc(52675, 1, 11);
       int var1 = DE();
       int var2 = HL();
       HL(alu("add16", var2, var1));
       pc(52676, 1, 16);
       int var3 = HL();
-      wMem16(37478, var3, 52676);
+      wMem16(POSITION_B, var3, 52676);
       pc(52679, 1, 10);
    }
 
@@ -35406,7 +36102,7 @@ public class Emlyn extends MiniZX {
             pc(52754, 1, 13);
             A(mem(37531, 52754));
             pc(52757, 1, 17);
-            $BADC();
+            entityIndexToIX();
             break;
          }
 
@@ -35414,12 +36110,12 @@ public class Emlyn extends MiniZX {
       }
 
       pc(52760, 1, 10);
-      $B2FE();
+      copyEntityIXPosition();
    }
 
    public void $CE1B() {
       pc(52763, 2, 19);
-      A(mem(IY() + 44, 52763));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 52763));
       pc(52766, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35436,7 +36132,7 @@ public class Emlyn extends MiniZX {
 
    public void $CE28() {
       pc(52776, 2, 19);
-      A(mem(IY() + -82, 52776));
+      A(mem(IY() + ENTITY_DIRECTION, 52776));
       pc(52779, 1, 17);
       push(52782);
       int var1 = SP();
@@ -35452,19 +36148,19 @@ public class Emlyn extends MiniZX {
 
    public void $CE34() {
       pc(52788, 2, 19);
-      A(mem(IY() + -82, 52788));
+      A(mem(IY() + ENTITY_DIRECTION, 52788));
       pc(52791, 1, 13);
       int var1 = A();
       wMem(37493, var1, 52791);
       pc(52794, 1, 17);
       push(52797);
       int var2 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var2)) {
          pc(52797, 1, 17);
          push(52800);
          int var3 = SP();
-         $B35B();
+         directionToTarget();
          if(!returned(var3)) {
             pc(52800, 1, 13);
             int var4 = A();
@@ -35472,7 +36168,7 @@ public class Emlyn extends MiniZX {
             pc(52803, 1, 17);
             push(52806);
             int var5 = SP();
-            $B6C0();
+            approximateDistance();
             if(!returned(var5)) {
                pc(52806, 1, 7);
                E(15);
@@ -35489,7 +36185,7 @@ public class Emlyn extends MiniZX {
 
    public void $CE4E() {
       pc(52814, 1, 13);
-      A(mem(37473, 52814));
+      A(mem(DISTANCE, 52814));
       pc(52817, 1, 4);
       D(A());
       pc(52818, 2, 8);
@@ -35514,7 +36210,7 @@ public class Emlyn extends MiniZX {
       pc(52829, 1, 4);
       E(A());
       pc(52830, 1, 13);
-      A(mem(37677, 52830));
+      A(mem(BALL_SPEED, 52830));
       pc(52833, 1, 7);
       int var4 = A();
       alu("cp", var4, 192);
@@ -35568,7 +36264,7 @@ public class Emlyn extends MiniZX {
 
    public void $CE8A() {
       pc(52874, 1, 13);
-      A(mem(37473, 52874));
+      A(mem(DISTANCE, 52874));
       pc(52877, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
@@ -35581,7 +36277,7 @@ public class Emlyn extends MiniZX {
       pc(52884, 1, 17);
       push(52887);
       int var2 = SP();
-      $B35B();
+      directionToTarget();
       if(!returned(var2)) {
          pc(52887, 1, 4);
          E(A());
@@ -35598,14 +36294,14 @@ public class Emlyn extends MiniZX {
       pc(52895, 1, 17);
       push(52898);
       int var1 = SP();
-      $B6C0();
+      approximateDistance();
       if(!returned(var1)) {
          pc(52898, 1, 13);
          A(mem(37494, 52898));
          pc(52901, 1, 4);
          E(A());
          pc(52902, 1, 13);
-         A(mem(37473, 52902));
+         A(mem(DISTANCE, 52902));
          pc(52905, 1, 4);
          int var2 = E();
          int var3 = A();
@@ -35615,7 +36311,7 @@ public class Emlyn extends MiniZX {
 
    public void $CEB0() {
       pc(52912, 1, 13);
-      A(mem(37526, 52912));
+      A(mem(BALL_OWNER, 52912));
       pc(52915, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -35632,7 +36328,7 @@ public class Emlyn extends MiniZX {
 
    public void $CEBF() {
       pc(52927, 1, 13);
-      A(mem(37534, 52927));
+      A(mem(BALL_TOUCH_COOLDOWN, 52927));
       pc(52930, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -35640,7 +36336,7 @@ public class Emlyn extends MiniZX {
 
    public void $CEC6() {
       pc(52934, 1, 13);
-      A(mem(37648, 52934));
+      A(mem(BALL_DIRECTION, 52934));
       pc(52937, 1, 4);
       E(A());
       pc(52938, 1, 13);
@@ -35676,7 +36372,7 @@ public class Emlyn extends MiniZX {
       pc(52961, 1, 17);
       push(52964);
       int var1 = SP();
-      $B35B();
+      directionToTarget();
       if(!returned(var1)) {
          ;
       }
@@ -35684,7 +36380,7 @@ public class Emlyn extends MiniZX {
 
    public void $CEE7() {
       pc(52967, 1, 13);
-      A(mem(37477, 52967));
+      A(mem(POSITION_A + 2, 52967));
       pc(52970, 1, 7);
       int var1 = A();
       alu("cp", var1, 114);
@@ -35694,7 +36390,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF03() {
       pc(52995, 2, 19);
-      A(mem(IY() + -53, 52995));
+      A(mem(IY() + ENTITY_SPEED, 52995));
       pc(52998, 1, 7);
       int var1 = A();
       alu("cp", var1, 64);
@@ -35702,7 +36398,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF0A() {
       pc(53002, 1, 13);
-      A(mem(37677, 53002));
+      A(mem(BALL_SPEED, 53002));
       pc(53005, 1, 7);
       int var1 = A();
       alu("cp", var1, 80);
@@ -35723,7 +36419,7 @@ public class Emlyn extends MiniZX {
       pc(53020, 1, 4);
       E(A());
       pc(53021, 1, 13);
-      A(mem(37648, 53021));
+      A(mem(BALL_DIRECTION, 53021));
       pc(53024, 1, 4);
       int var2 = E();
       int var3 = A();
@@ -35737,14 +36433,14 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       A(alu("xor", var1, 64));
       pc(53030, 2, 19);
-      int var2 = mem(IY() + -82, 53030);
+      int var2 = mem(IY() + ENTITY_DIRECTION, 53030);
       int var3 = A();
       A(alu("sub", var3, var2));
    }
 
    public void $CF30() {
       pc(53040, 1, 13);
-      A(mem(37473, 53040));
+      A(mem(DISTANCE, 53040));
       pc(53043, 1, 7);
       int var1 = A();
       alu("cp", var1, 40);
@@ -35760,7 +36456,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF40() {
       pc(53056, 2, 19);
-      A(mem(IY() + 44, 53056));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53056));
       pc(53059, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35769,7 +36465,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF4A() {
       pc(53066, 2, 19);
-      A(mem(IY() + 14, 53066));
+      A(mem(IY() + ENTITY_QUICK_TURN, 53066));
       pc(53069, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -35799,7 +36495,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF61() {
       pc(53089, 2, 19);
-      A(mem(IY() + -29, 53089));
+      A(mem(IY() + ENTITY_ACTION, 53089));
       pc(53092, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -35810,10 +36506,10 @@ public class Emlyn extends MiniZX {
       pc(53095, 1, 17);
       push(53098);
       int var1 = SP();
-      $ADF0();
+      classifyCameraZone();
       if(!returned(var1)) {
          pc(53098, 1, 13);
-         A(mem(37491, 53098));
+         A(mem(CAMERA_ZONE, 53098));
          pc(53101, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -35823,7 +36519,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF70() {
       pc(53104, 1, 13);
-      A(mem(37576, 53104));
+      A(mem(LAST_TOUCH_IDENTITY, 53104));
       pc(53107, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -35833,7 +36529,7 @@ public class Emlyn extends MiniZX {
 
    public void $CF7A() {
       pc(53114, 2, 19);
-      int var1 = mem(IY() + -82, 53114);
+      int var1 = mem(IY() + ENTITY_DIRECTION, 53114);
       int var2 = A();
       alu("cp", var2, var1);
    }
@@ -35841,9 +36537,9 @@ public class Emlyn extends MiniZX {
    public void $CF7F() {
       pc(53119, 1, 13);
       int var1 = A();
-      wMem(37582, var1, 53119);
+      wMem(COMPUTER_KICK_DIRECTION, var1, 53119);
       pc(53122, 2, 19);
-      A(mem(IY() + -53, 53122));
+      A(mem(IY() + ENTITY_SPEED, 53122));
       pc(53125, 1, 7);
       int var2 = A();
       alu("cp", var2, 48);
@@ -35861,17 +36557,17 @@ public class Emlyn extends MiniZX {
 
    public void $CF94() {
       pc(53140, 2, 19);
-      A(mem(IY() + -82, 53140));
+      A(mem(IY() + ENTITY_DIRECTION, 53140));
       pc(53143, 1, 13);
       int var1 = A();
       wMem(37493, var1, 53143);
       pc(53146, 1, 17);
       push(53149);
       int var2 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var2)) {
          pc(53149, 1, 13);
-         A(mem(37491, 53149));
+         A(mem(CAMERA_ZONE, 53149));
          pc(53152, 1, 7);
          int var3 = A();
          alu("cp", var3, 4);
@@ -35934,22 +36630,22 @@ public class Emlyn extends MiniZX {
       pc(53188, 1, 17);
       push(53191);
       int var2 = SP();
-      $BADC();
+      entityIndexToIX();
       if(!returned(var2)) {
          pc(53191, 1, 17);
          push(53194);
          int var3 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var3)) {
             pc(53194, 1, 17);
             push(53197);
             int var4 = SP();
-            $B31C();
+            positionDeltaAndQuadrant();
             if(!returned(var4)) {
                pc(53197, 1, 17);
                push(53200);
                int var5 = SP();
-               $B6C0();
+               approximateDistance();
                if(!returned(var5)) {
                   pc(53200, 1, 13);
                   A(mem(37474, 53200));
@@ -35965,7 +36661,7 @@ public class Emlyn extends MiniZX {
 
    public void $CFD6() {
       pc(53206, 1, 13);
-      A(mem(37473, 53206));
+      A(mem(DISTANCE, 53206));
       pc(53209, 2, 8);
       int var1 = A();
       A(alu("srl", var1));
@@ -35985,9 +36681,9 @@ public class Emlyn extends MiniZX {
 
    public void $CFEA() {
       pc(53226, 1, 13);
-      A(mem(37582, 53226));
+      A(mem(COMPUTER_KICK_DIRECTION, 53226));
       pc(53229, 2, 19);
-      int var1 = mem(IY() + -82, 53229);
+      int var1 = mem(IY() + ENTITY_DIRECTION, 53229);
       int var2 = A();
       A(alu("sub", var2, var1));
    }
@@ -36017,12 +36713,12 @@ public class Emlyn extends MiniZX {
       pc(53257, 1, 17);
       push(53260);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(53260, 1, 16);
-         HL(mem16(37475, 53260));
+         HL(mem16(POSITION_A, 53260));
          pc(53263, 2, 20);
-         DE(mem16(37478, 53263));
+         DE(mem16(POSITION_B, 53263));
          pc(53267, 1, 4);
          int var2 = A();
          int var3 = A();
@@ -36034,7 +36730,7 @@ public class Emlyn extends MiniZX {
          pc(53270, 1, 11);
          push(AF());
          pc(53271, 1, 13);
-         A(mem(37576, 53271));
+         A(mem(LAST_TOUCH_IDENTITY, 53271));
          pc(53274, 1, 4);
          int var6 = A();
          A(alu("rlca", var6));
@@ -36069,7 +36765,7 @@ public class Emlyn extends MiniZX {
 
       do {
          pc(53317, 2, 19);
-         int var1 = mem(IX() + -37, 53317);
+         int var1 = mem(IX() + ENTITY_STATE, 53317);
          int var2 = A();
          alu("cp", var2, var1);
          pc(53320, 1, 7);
@@ -36080,7 +36776,7 @@ public class Emlyn extends MiniZX {
             int var3 = A();
             wMem(37492, var3, 53323);
             pc(53326, 1, 13);
-            A(mem(37576, 53326));
+            A(mem(LAST_TOUCH_IDENTITY, 53326));
             pc(53329, 2, 19);
             int var4 = mem(IX() + ENTITY_IDENTITY, 53329);
             int var5 = A();
@@ -36121,7 +36817,7 @@ public class Emlyn extends MiniZX {
 
    public void $D06C() {
       pc(53356, 1, 13);
-      A(mem(37576, 53356));
+      A(mem(LAST_TOUCH_IDENTITY, 53356));
       pc(53359, 2, 19);
       int var1 = mem(IX() + ENTITY_IDENTITY, 53359);
       int var2 = A();
@@ -36132,18 +36828,18 @@ public class Emlyn extends MiniZX {
       pc(53365, 1, 17);
       push(53368);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(53368, 1, 17);
          push(53371);
          int var2 = SP();
-         $B35B();
+         directionToTarget();
          if(!returned(var2)) {
             pc(53371, 1, 7);
             int var3 = A();
             A(alu("xor", var3, 64));
             pc(53373, 2, 19);
-            int var4 = mem(IX() + -82, 53373);
+            int var4 = mem(IX() + ENTITY_DIRECTION, 53373);
             int var5 = A();
             alu("cp", var5, var4);
          }
@@ -36152,7 +36848,7 @@ public class Emlyn extends MiniZX {
 
    public void $D082() {
       pc(53378, 1, 13);
-      A(mem(37487, 53378));
+      A(mem(DELTA_Y, 53378));
       pc(53381, 1, 7);
       int var1 = A();
       alu("cp", var1, 14);
@@ -36169,7 +36865,7 @@ public class Emlyn extends MiniZX {
 
    public void $D08F() {
       pc(53391, 1, 13);
-      A(mem(37485, 53391));
+      A(mem(DELTA_X, 53391));
       pc(53394, 1, 7);
       int var1 = A();
       alu("cp", var1, 22);
@@ -36179,7 +36875,7 @@ public class Emlyn extends MiniZX {
       pc(53398, 1, 17);
       push(53401);
       int var1 = SP();
-      $B6C0();
+      approximateDistance();
       if(!returned(var1)) {
          ;
       }
@@ -36207,12 +36903,12 @@ public class Emlyn extends MiniZX {
 
    public void $D0AB() {
       pc(53419, 1, 13);
-      A(mem(37576, 53419));
+      A(mem(LAST_TOUCH_IDENTITY, 53419));
       pc(53422, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
       pc(53423, 2, 19);
-      A(mem(IY() + -82, 53423));
+      A(mem(IY() + ENTITY_DIRECTION, 53423));
    }
 
    public void $D0BF() {
@@ -36229,7 +36925,7 @@ public class Emlyn extends MiniZX {
 
    public void $D0C6() {
       pc(53446, 2, 19);
-      A(mem(IY() + -53, 53446));
+      A(mem(IY() + ENTITY_SPEED, 53446));
       pc(53449, 1, 7);
       int var1 = A();
       alu("cp", var1, 32);
@@ -36237,10 +36933,10 @@ public class Emlyn extends MiniZX {
 
    public void $D0CD() {
       pc(53453, 2, 19);
-      A(mem(IY() + -82, 53453));
+      A(mem(IY() + ENTITY_DIRECTION, 53453));
       pc(53456, 1, 13);
       int var1 = A();
-      wMem(37582, var1, 53456);
+      wMem(COMPUTER_KICK_DIRECTION, var1, 53456);
       pc(53459, 1, 7);
       A(1);
       pc(53461, 1, 10);
@@ -36248,7 +36944,7 @@ public class Emlyn extends MiniZX {
 
    public void $D0DD() {
       pc(53469, 2, 19);
-      A(mem(IY() + -53, 53469));
+      A(mem(IY() + ENTITY_SPEED, 53469));
       pc(53472, 1, 7);
       int var1 = A();
       alu("cp", var1, 64);
@@ -36258,10 +36954,10 @@ public class Emlyn extends MiniZX {
       pc(53476, 1, 17);
       push(53479);
       int var1 = SP();
-      $B31C();
+      positionDeltaAndQuadrant();
       if(!returned(var1)) {
          pc(53479, 2, 19);
-         A(mem(IY() + -82, 53479));
+         A(mem(IY() + ENTITY_DIRECTION, 53479));
          pc(53482, 1, 4);
          int var2 = A();
          A(alu("rrca", var2));
@@ -36285,7 +36981,7 @@ public class Emlyn extends MiniZX {
          int var7 = HL();
          HL(alu("add16", var7, var6));
          pc(53494, 1, 13);
-         A(mem(37485, 53494));
+         A(mem(DELTA_X, 53494));
          pc(53497, 1, 7);
          int var8 = mem(HL(), 53497);
          int var9 = A();
@@ -36295,7 +36991,7 @@ public class Emlyn extends MiniZX {
 
    public void $D0FC() {
       pc(53500, 1, 13);
-      A(mem(37487, 53500));
+      A(mem(DELTA_Y, 53500));
       pc(53503, 1, 6);
       HL(inc16(HL()));
       pc(53504, 1, 7);
@@ -36316,7 +37012,7 @@ public class Emlyn extends MiniZX {
 
    public void $D10C() {
       pc(53516, 2, 19);
-      int var1 = mem(IY() + -82, 53516);
+      int var1 = mem(IY() + ENTITY_DIRECTION, 53516);
       int var2 = A();
       A(alu("add", var2, var1));
       pc(53519, 1, 17);
@@ -36412,7 +37108,7 @@ public class Emlyn extends MiniZX {
          int var1 = A();
          A(alu("rlca", var1));
          pc(53607, 2, 19);
-         int var2 = mem(IY() + -53, 53607);
+         int var2 = mem(IY() + ENTITY_SPEED, 53607);
          int var3 = A();
          alu("cp", var3, var2);
          pc(53610, 1, 7);
@@ -36456,7 +37152,7 @@ public class Emlyn extends MiniZX {
 
    public void $D188() {
       pc(53640, 2, 19);
-      A(mem(IY() + 44, 53640));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53640));
       pc(53643, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36471,7 +37167,7 @@ public class Emlyn extends MiniZX {
       A(3);
       pc(53651, 1, 13);
       int var2 = A();
-      wMem(37536, var2, 53651);
+      wMem(MATCH_STATE, var2, 53651);
    }
 
    public void $D19B() {
@@ -36499,7 +37195,7 @@ public class Emlyn extends MiniZX {
 
    public void $D1B2() {
       pc(53682, 2, 19);
-      A(mem(IY() + 44, 53682));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53682));
       pc(53685, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36521,7 +37217,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(37493, var1, 53694);
       pc(53697, 2, 19);
-      A(mem(IY() + -53, 53697));
+      A(mem(IY() + ENTITY_SPEED, 53697));
       pc(53700, 1, 7);
       int var2 = A();
       alu("cp", var2, 7);
@@ -36531,12 +37227,12 @@ public class Emlyn extends MiniZX {
       pc(53705, 1, 17);
       push(53708);
       int var1 = SP();
-      $B6EF();
+      startTimer();
       if(!returned(var1)) {
          pc(53708, 2, 19);
-         wMem(IY() + 44, 20, 53708);
+         wMem(IY() + ENTITY_ACTION_TIMER, 20, 53708);
          pc(53712, 2, 19);
-         wMem(IY() + -29, 13, 53712);
+         wMem(IY() + ENTITY_ACTION, 13, 53712);
          pc(53716, 1, 7);
          A(255);
       }
@@ -36556,7 +37252,7 @@ public class Emlyn extends MiniZX {
 
    public void $D1DF() {
       pc(53727, 2, 19);
-      A(mem(IY() + 44, 53727));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53727));
       pc(53730, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36565,7 +37261,7 @@ public class Emlyn extends MiniZX {
 
    public void $D1E5() {
       pc(53733, 2, 19);
-      int var1 = mem(IY() + 7, 53733);
+      int var1 = mem(IY() + ENTITY_FIRE_HELD, 53733);
       int var2 = A();
       A(alu("or", var2, var1));
    }
@@ -36590,14 +37286,14 @@ public class Emlyn extends MiniZX {
    public void $D1F7() {
       pc(53751, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 53751);
+      wMem16(POSITION_B, var1, 53751);
       pc(53754, 1, 17);
       push(53757);
       int var2 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var2)) {
          pc(53757, 1, 16);
-         HL(mem16(37475, 53757));
+         HL(mem16(POSITION_A, 53757));
          pc(53760, 1, 17);
          push(53763);
          int var3 = SP();
@@ -36610,7 +37306,7 @@ public class Emlyn extends MiniZX {
 
    public void $D20D() {
       pc(53773, 1, 13);
-      A(mem(37477, 53773));
+      A(mem(POSITION_A + 2, 53773));
       pc(53776, 1, 7);
       int var1 = A();
       alu("cp", var1, 88);
@@ -36618,7 +37314,7 @@ public class Emlyn extends MiniZX {
 
    public void $D214() {
       pc(53780, 2, 19);
-      wMem(IY() + 44, 40, 53780);
+      wMem(IY() + ENTITY_ACTION_TIMER, 40, 53780);
       pc(53784, 1, 10);
       HL(37585);
       pc(53787, 1, 11);
@@ -36636,7 +37332,7 @@ public class Emlyn extends MiniZX {
 
    public void $D24B() {
       pc(53835, 2, 19);
-      A(mem(IY() + 44, 53835));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53835));
       pc(53838, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36663,18 +37359,18 @@ public class Emlyn extends MiniZX {
 
    public void $D261() {
       pc(53857, 2, 19);
-      int var1 = IY() + -29;
+      int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 53857);
       pc(53860, 1, 13);
-      A(mem(37576, 53860));
+      A(mem(LAST_TOUCH_IDENTITY, 53860));
       pc(53863, 1, 13);
       int var3 = A();
-      wMem(37537, var3, 53863);
+      wMem(CAMERA_LEAD, var3, 53863);
       pc(53866, 1, 17);
       push(53869);
       int var4 = SP();
-      $B6EF();
+      startTimer();
       if(!returned(var4)) {
          ;
       }
@@ -36693,9 +37389,9 @@ public class Emlyn extends MiniZX {
    public void $D277() {
       pc(53879, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 53879);
+      wMem(DIRECTION_TO_TARGET, var1, 53879);
       pc(53882, 2, 19);
-      int var2 = mem(IY() + -82, 53882);
+      int var2 = mem(IY() + ENTITY_DIRECTION, 53882);
       int var3 = A();
       alu("cp", var3, var2);
    }
@@ -36706,7 +37402,7 @@ public class Emlyn extends MiniZX {
       pc(53890, 1, 17);
       push(53893);
       int var1 = SP();
-      $B6FA();
+      testTimerElapsed();
       if(!returned(var1)) {
          ;
       }
@@ -36714,14 +37410,14 @@ public class Emlyn extends MiniZX {
 
    public void $D288() {
       pc(53896, 2, 19);
-      wMem(IY() + 44, 24, 53896);
+      wMem(IY() + ENTITY_ACTION_TIMER, 24, 53896);
       pc(53900, 2, 19);
-      wMem(IY() + -29, 9, 53900);
+      wMem(IY() + ENTITY_ACTION, 9, 53900);
    }
 
    public void $D290() {
       pc(53904, 2, 19);
-      A(mem(IY() + 44, 53904));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 53904));
       pc(53907, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36746,7 +37442,7 @@ public class Emlyn extends MiniZX {
 
    public void $D2A0() {
       pc(53920, 1, 13);
-      A(mem(37758, 53920));
+      A(mem(BALL_HEIGHT, 53920));
       pc(53923, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -36767,7 +37463,7 @@ public class Emlyn extends MiniZX {
    public void $D2B2() {
       pc(53938, 1, 13);
       int var1 = A();
-      wMem(37530, var1, 53938);
+      wMem(KICK_TYPE, var1, 53938);
       pc(53941, 1, 13);
       A(mem(32734, 53941));
       pc(53944, 1, 7);
@@ -36815,7 +37511,7 @@ public class Emlyn extends MiniZX {
 
    public void $D2D4() {
       pc(53972, 2, 19);
-      int var1 = IY() + 44;
+      int var1 = IY() + ENTITY_ACTION_TIMER;
       int var2 = D();
       wMem(var1, var2, 53972);
       pc(53975, 2, 19);
@@ -36835,7 +37531,7 @@ public class Emlyn extends MiniZX {
    public void $D2E5() {
       pc(53989, 1, 13);
       int var1 = A();
-      wMem(37529, var1, 53989);
+      wMem(KICK_POWER, var1, 53989);
       pc(53992, 1, 10);
    }
 
@@ -36881,7 +37577,7 @@ public class Emlyn extends MiniZX {
             pc(54212, 1, 17);
             push(54215);
             int var8 = SP();
-            $B6EF();
+            startTimer();
             if(returned(var8)) {
                return;
             }
@@ -36894,19 +37590,19 @@ public class Emlyn extends MiniZX {
       pc(54215, 1, 13);
       A(mem(37579, 54215));
       pc(54218, 1, 10);
-      $B6FA();
+      testTimerElapsed();
    }
 
    public void $D3CD() {
       pc(54221, 1, 13);
-      A(mem(37576, 54221));
+      A(mem(LAST_TOUCH_IDENTITY, 54221));
       pc(54224, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
       pc(54225, 1, 4);
       E(A());
       pc(54226, 1, 13);
-      A(mem(37547, 54226));
+      A(mem(BALL_OUT_Y, 54226));
       pc(54229, 1, 7);
       int var2 = A();
       alu("cp", var2, 114);
@@ -36930,15 +37626,15 @@ public class Emlyn extends MiniZX {
 
    public void $D3E0() {
       pc(54240, 1, 16);
-      HL(mem16(37545, 54240));
+      HL(mem16(BALL_OUT_X, 54240));
       pc(54243, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 54243);
+      wMem16(POSITION_B, var1, 54243);
       pc(54246, 1, 13);
-      A(mem(37547, 54246));
+      A(mem(BALL_OUT_Y, 54246));
       pc(54249, 1, 13);
       int var2 = A();
-      wMem(37480, var2, 54249);
+      wMem(POSITION_B + 2, var2, 54249);
       $D3EC();
    }
 
@@ -36946,10 +37642,10 @@ public class Emlyn extends MiniZX {
       pc(54252, 1, 17);
       push(54255);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(54255, 2, 19);
-         A(mem(IY() + -53, 54255));
+         A(mem(IY() + ENTITY_SPEED, 54255));
          pc(54258, 1, 7);
          int var2 = A();
          A(alu("and", var2, 240));
@@ -36960,10 +37656,10 @@ public class Emlyn extends MiniZX {
             pc(54261, 1, 17);
             push(54264);
             int var3 = SP();
-            $B31C();
+            positionDeltaAndQuadrant();
             if(!returned(var3)) {
                pc(54264, 1, 16);
-               HL(mem16(37485, 54264));
+               HL(mem16(DELTA_X, 54264));
                pc(54267, 1, 4);
                A(H());
                pc(54268, 1, 4);
@@ -36975,7 +37671,7 @@ public class Emlyn extends MiniZX {
                   tstates(6);
                } else {
                   pc(54270, 1, 13);
-                  A(mem(37487, 54270));
+                  A(mem(DELTA_Y, 54270));
                   pc(54273, 1, 4);
                   int var6 = A();
                   int var7 = A();
@@ -37027,12 +37723,12 @@ public class Emlyn extends MiniZX {
    public void $D414() {
       pc(54292, 1, 16);
       int var1 = HL();
-      wMem16(37478, var1, 54292);
+      wMem16(POSITION_B, var1, 54292);
       pc(54295, 1, 7);
       A(111);
       pc(54297, 1, 13);
       int var2 = A();
-      wMem(37480, var2, 54297);
+      wMem(POSITION_B + 2, var2, 54297);
       pc(54300, 1, 10);
    }
 
@@ -37047,7 +37743,7 @@ public class Emlyn extends MiniZX {
       pc(54306, 1, 4);
       E(A());
       pc(54307, 1, 13);
-      A(mem(37582, 54307));
+      A(mem(COMPUTER_KICK_DIRECTION, 54307));
       pc(54310, 1, 17);
       push(54313);
       int var1 = SP();
@@ -37104,7 +37800,7 @@ public class Emlyn extends MiniZX {
             A(mem(HL(), 54335));
             pc(54336, 1, 13);
             int var11 = A();
-            wMem(37582, var11, 54336);
+            wMem(COMPUTER_KICK_DIRECTION, var11, 54336);
             pc(54339, 1, 4);
             int var12 = A();
             alu("scf", var12);
@@ -37133,7 +37829,7 @@ public class Emlyn extends MiniZX {
          int var2 = A();
          wMem(37484, var2, 54384);
          pc(54387, 1, 13);
-         A(mem(37526, 54387));
+         A(mem(BALL_OWNER, 54387));
          pc(54390, 1, 4);
          int var3 = A();
          int var4 = A();
@@ -37143,13 +37839,13 @@ public class Emlyn extends MiniZX {
             pc(54394, 1, 17);
             push(54397);
             int var54 = SP();
-            $BACE();
+            entityIndexToIY();
             if(returned(var54)) {
                return;
             }
 
             pc(54397, 1, 13);
-            A(mem(37490, 54397));
+            A(mem(ATTACKING_SIDE, 54397));
             pc(54400, 2, 19);
             int var55 = mem(IY() + ENTITY_IDENTITY, 54400);
             int var56 = A();
@@ -37157,7 +37853,7 @@ public class Emlyn extends MiniZX {
             pc(54403, 1, 10);
             if(!flag(128, false)) {
                pc(54406, 2, 19);
-               A(mem(IY() + -37, 54406));
+               A(mem(IY() + ENTITY_STATE, 54406));
                pc(54409, 1, 7);
                int var57 = A();
                alu("cp", var57, 1);
@@ -37170,7 +37866,7 @@ public class Emlyn extends MiniZX {
                pc(54413, 1, 7);
                if(!flag(1, true)) {
                   pc(54415, 2, 19);
-                  wMem(IY() + -37, 1, 54415);
+                  wMem(IY() + ENTITY_STATE, 1, 54415);
                   pc(54419, 1, 7);
                   B(7);
                   pc(54421, 2, 14);
@@ -37178,7 +37874,7 @@ public class Emlyn extends MiniZX {
 
                   while(true) {
                      pc(54425, 1, 13);
-                     A(mem(37490, 54425));
+                     A(mem(ATTACKING_SIDE, 54425));
                      pc(54428, 2, 19);
                      int var58 = mem(IX() + ENTITY_IDENTITY, 54428);
                      int var59 = A();
@@ -37186,7 +37882,7 @@ public class Emlyn extends MiniZX {
                      pc(54431, 1, 10);
                      if(!flag(128, false)) {
                         pc(54434, 1, 13);
-                        A(mem(37526, 54434));
+                        A(mem(BALL_OWNER, 54434));
                         pc(54437, 1, 4);
                         int var61 = A();
                         A(alu("inc", var61));
@@ -37199,14 +37895,14 @@ public class Emlyn extends MiniZX {
                            tstates(5);
                         } else {
                            pc(54441, 2, 19);
-                           A(mem(IX() + -37, 54441));
+                           A(mem(IX() + ENTITY_STATE, 54441));
                            pc(54444, 1, 7);
                            int var64 = A();
                            alu("cp", var64, 1);
                            pc(54446, 1, 7);
                            if(!flag(64, true)) {
                               pc(54448, 2, 19);
-                              wMem(IX() + -37, 0, 54448);
+                              wMem(IX() + ENTITY_STATE, 0, 54448);
                               break label178;
                            }
 
@@ -37232,7 +37928,7 @@ public class Emlyn extends MiniZX {
          }
 
          pc(54465, 1, 13);
-         A(mem(37490, 54465));
+         A(mem(ATTACKING_SIDE, 54465));
          pc(54468, 1, 4);
          int var5 = A();
          A(alu("rlca", var5));
@@ -37257,7 +37953,7 @@ public class Emlyn extends MiniZX {
 
             while(true) {
                pc(54494, 1, 13);
-               A(mem(37490, 54494));
+               A(mem(ATTACKING_SIDE, 54494));
                pc(54497, 2, 19);
                int var10 = mem(IY() + ENTITY_IDENTITY, 54497);
                int var11 = A();
@@ -37266,7 +37962,7 @@ public class Emlyn extends MiniZX {
                if(!flag(128, false)) {
                   label184: {
                      pc(54503, 2, 19);
-                     A(mem(IY() + -37, 54503));
+                     A(mem(IY() + ENTITY_STATE, 54503));
                      pc(54506, 1, 7);
                      int var36 = A();
                      alu("cp", var36, 1);
@@ -37285,7 +37981,7 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(54514, 1, 13);
-                     A(mem(37536, 54514));
+                     A(mem(MATCH_STATE, 54514));
                      pc(54517, 1, 7);
                      int var38 = A();
                      A(alu("and", var38, 15));
@@ -37307,7 +38003,7 @@ public class Emlyn extends MiniZX {
                      pc(54528, 1, 7);
                      A(0);
                      pc(54530, 2, 19);
-                     int var41 = IY() + -37;
+                     int var41 = IY() + ENTITY_STATE;
                      int var42 = A();
                      wMem(var41, var42, 54530);
                   }
@@ -37322,7 +38018,7 @@ public class Emlyn extends MiniZX {
                   } else {
                      label190: {
                         pc(54536, 1, 13);
-                        A(mem(37576, 54536));
+                        A(mem(LAST_TOUCH_IDENTITY, 54536));
                         pc(54539, 2, 19);
                         int var45 = mem(IY() + ENTITY_IDENTITY, 54539);
                         int var46 = A();
@@ -37355,7 +38051,7 @@ public class Emlyn extends MiniZX {
                            pc(54557, 1, 17);
                            push(54560);
                            int var49 = SP();
-                           $B2E0();
+                           copyEntityIYPosition();
                            if(returned(var49)) {
                               return;
                            }
@@ -37363,7 +38059,7 @@ public class Emlyn extends MiniZX {
                            pc(54560, 1, 17);
                            push(54563);
                            int var50 = SP();
-                           $B31C();
+                           positionDeltaAndQuadrant();
                            if(returned(var50)) {
                               return;
                            }
@@ -37371,7 +38067,7 @@ public class Emlyn extends MiniZX {
                            pc(54563, 1, 17);
                            push(54566);
                            int var51 = SP();
-                           $B6C0();
+                           approximateDistance();
                            if(returned(var51)) {
                               return;
                            }
@@ -37416,13 +38112,13 @@ public class Emlyn extends MiniZX {
                pc(54584, 1, 17);
                push(54587);
                int var14 = SP();
-               $BADC();
+               entityIndexToIX();
                if(returned(var14)) {
                   return;
                }
 
                pc(54587, 2, 19);
-               A(mem(IX() + -37, 54587));
+               A(mem(IX() + ENTITY_STATE, 54587));
                pc(54590, 1, 7);
                int var15 = A();
                alu("cp", var15, 12);
@@ -37431,7 +38127,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(54594, 2, 19);
-                  wMem(IX() + -37, 1, 54594);
+                  wMem(IX() + ENTITY_STATE, 1, 54594);
                }
 
                pc(54598, 2, 19);
@@ -37448,7 +38144,7 @@ public class Emlyn extends MiniZX {
                pc(54604, 1, 13);
                A(mem(37494, 54604));
                pc(54607, 1, 10);
-               HL(37577);
+               HL(SWITCH_COOLDOWNS);
                pc(54610, 1, 4);
                int var17 = A();
                int var18 = A();
@@ -37496,11 +38192,11 @@ public class Emlyn extends MiniZX {
                         }
 
                         pc(54630, 1, 13);
-                        A(mem(37490, 54630));
+                        A(mem(ATTACKING_SIDE, 54630));
                         pc(54633, 1, 4);
                         E(A());
                         pc(54634, 1, 13);
-                        A(mem(37507, 54634));
+                        A(mem(FIRST_TEAM_SIDE, 54634));
                         pc(54637, 1, 4);
                         int var23 = E();
                         int var24 = A();
@@ -37551,7 +38247,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(54656, 1, 13);
-                     A(mem(37490, 54656));
+                     A(mem(ATTACKING_SIDE, 54656));
                      pc(54659, 2, 19);
                      int var30 = mem(IY() + ENTITY_IDENTITY, 54659);
                      int var31 = A();
@@ -37570,7 +38266,7 @@ public class Emlyn extends MiniZX {
                            pc(54675, 1, 17);
                            push(54678);
                            int var33 = SP();
-                           $BADC();
+                           entityIndexToIX();
                            if(returned(var33)) {
                               return;
                            }
@@ -37615,7 +38311,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(54452, 1, 13);
-      A(mem(37526, 54452));
+      A(mem(BALL_OWNER, 54452));
       pc(54455, 1, 13);
       int var60 = A();
       wMem(37481, var60, 54455);
@@ -37624,7 +38320,7 @@ public class Emlyn extends MiniZX {
 
    public void $D5AD() {
       pc(54701, 1, 13);
-      A(mem(37576, 54701));
+      A(mem(LAST_TOUCH_IDENTITY, 54701));
       pc(54704, 1, 7);
       int var1 = A();
       A(alu("and", var1, 128));
@@ -37633,7 +38329,7 @@ public class Emlyn extends MiniZX {
       wMem(37484, var2, 54706);
       pc(54709, 1, 13);
       int var3 = A();
-      wMem(37483, var3, 54709);
+      wMem(MIN_DISTANCE, var3, 54709);
       pc(54712, 2, 14);
       IY(37729);
       pc(54716, 1, 7);
@@ -37646,7 +38342,7 @@ public class Emlyn extends MiniZX {
 
       while(true) {
          pc(54722, 2, 19);
-         A(mem(IY() + -37, 54722));
+         A(mem(IY() + ENTITY_STATE, 54722));
          pc(54725, 1, 4);
          int var5 = A();
          int var6 = A();
@@ -37656,7 +38352,7 @@ public class Emlyn extends MiniZX {
             tstates(5);
          } else {
             pc(54728, 1, 13);
-            A(mem(37490, 54728));
+            A(mem(ATTACKING_SIDE, 54728));
             pc(54731, 2, 19);
             int var7 = mem(IY() + ENTITY_IDENTITY, 54731);
             int var8 = A();
@@ -37674,15 +38370,15 @@ public class Emlyn extends MiniZX {
                      pc(54741, 1, 17);
                      push(54744);
                      int var11 = SP();
-                     $B2E0();
+                     copyEntityIYPosition();
                      if(returned(var11)) {
                         return;
                      }
 
                      pc(54744, 1, 16);
-                     HL(mem16(37475, 54744));
+                     HL(mem16(POSITION_A, 54744));
                      pc(54747, 2, 20);
-                     DE(mem16(37483, 54747));
+                     DE(mem16(MIN_DISTANCE, 54747));
                      pc(54751, 1, 4);
                      int var12 = A();
                      int var13 = A();
@@ -37694,7 +38390,7 @@ public class Emlyn extends MiniZX {
                      pc(54754, 1, 11);
                      push(AF());
                      pc(54755, 1, 13);
-                     A(mem(37576, 54755));
+                     A(mem(LAST_TOUCH_IDENTITY, 54755));
                      pc(54758, 1, 4);
                      int var16 = A();
                      A(alu("rlca", var16));
@@ -37721,10 +38417,10 @@ public class Emlyn extends MiniZX {
                      }
 
                      pc(54769, 1, 16);
-                     HL(mem16(37475, 54769));
+                     HL(mem16(POSITION_A, 54769));
                      pc(54772, 1, 16);
                      int var17 = HL();
-                     wMem16(37483, var17, 54772);
+                     wMem16(MIN_DISTANCE, var17, 54772);
                      pc(54775, 1, 4);
                      A(B());
                      pc(54776, 1, 4);
@@ -37748,7 +38444,7 @@ public class Emlyn extends MiniZX {
             pc(54787, 1, 17);
             push(54790);
             int var9 = SP();
-            $BADC();
+            entityIndexToIX();
             if(returned(var9)) {
                return;
             }
@@ -37783,7 +38479,7 @@ public class Emlyn extends MiniZX {
          }
 
          pc(54804, 1, 13);
-         A(mem(37507, 54804));
+         A(mem(FIRST_TEAM_SIDE, 54804));
          pc(54807, 2, 19);
          int var3 = mem(IY() + ENTITY_IDENTITY, 54807);
          int var4 = A();
@@ -37806,7 +38502,7 @@ public class Emlyn extends MiniZX {
 
    public void $D61F() {
       pc(54815, 1, 13);
-      A(mem(37507, 54815));
+      A(mem(FIRST_TEAM_SIDE, 54815));
       pc(54818, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 54818);
       int var2 = A();
@@ -37840,12 +38536,12 @@ public class Emlyn extends MiniZX {
       pc(54841, 1, 17);
       push(54844);
       int var1 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var1)) {
          pc(54844, 1, 17);
          push(54847);
          int var2 = SP();
-         $B35B();
+         directionToTarget();
          if(!returned(var2)) {
             pc(54847, 1, 13);
             int var3 = A();
@@ -37853,13 +38549,13 @@ public class Emlyn extends MiniZX {
             pc(54850, 1, 17);
             push(54853);
             int var4 = SP();
-            $B6C0();
+            approximateDistance();
             if(!returned(var4)) {
                pc(54853, 1, 16);
-               HL(mem16(37473, 54853));
+               HL(mem16(DISTANCE, 54853));
                pc(54856, 1, 16);
                int var5 = HL();
-               wMem16(37483, var5, 54856);
+               wMem16(MIN_DISTANCE, var5, 54856);
                pc(54859, 2, 15);
                push(IX());
                pc(54861, 1, 7);
@@ -37869,7 +38565,7 @@ public class Emlyn extends MiniZX {
 
                while(true) {
                   pc(54867, 1, 13);
-                  A(mem(37576, 54867));
+                  A(mem(LAST_TOUCH_IDENTITY, 54867));
                   pc(54870, 2, 19);
                   int var6 = mem(IX() + ENTITY_IDENTITY, 54870);
                   int var7 = A();
@@ -37879,7 +38575,7 @@ public class Emlyn extends MiniZX {
                      pc(54876, 1, 17);
                      push(54879);
                      int var9 = SP();
-                     $B2FE();
+                     copyEntityIXPosition();
                      if(returned(var9)) {
                         return;
                      }
@@ -37887,7 +38583,7 @@ public class Emlyn extends MiniZX {
                      pc(54879, 1, 17);
                      push(54882);
                      int var10 = SP();
-                     $B35B();
+                     directionToTarget();
                      if(returned(var10)) {
                         return;
                      }
@@ -37903,7 +38599,7 @@ public class Emlyn extends MiniZX {
                         pc(54886, 1, 17);
                         push(54889);
                         int var13 = SP();
-                        $B6C0();
+                        approximateDistance();
                         if(returned(var13)) {
                            return;
                         }
@@ -37968,11 +38664,11 @@ public class Emlyn extends MiniZX {
       pc(54919, 1, 17);
       push(54922);
       int var2 = SP();
-      $B2FE();
+      copyEntityIXPosition();
       if(!returned(var2)) {
          label39: {
             pc(54922, 1, 13);
-            A(mem(37480, 54922));
+            A(mem(POSITION_B + 2, 54922));
             pc(54925, 1, 7);
             int var3 = A();
             alu("cp", var3, 76);
@@ -38013,7 +38709,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(54946, 1, 13);
-                     A(mem(37480, 54946));
+                     A(mem(POSITION_B + 2, 54946));
                      pc(54949, 1, 7);
                      int var7 = A();
                      alu("cp", var7, 86);
@@ -38067,7 +38763,7 @@ public class Emlyn extends MiniZX {
 
       while(true) {
          pc(54974, 1, 13);
-         A(mem(37576, 54974));
+         A(mem(LAST_TOUCH_IDENTITY, 54974));
          pc(54977, 2, 19);
          int var1 = mem(IX() + ENTITY_IDENTITY, 54977);
          int var2 = A();
@@ -38139,7 +38835,7 @@ public class Emlyn extends MiniZX {
 
    public void $D6F1() {
       pc(55025, 2, 19);
-      A(mem(IY() + 36, 55025));
+      A(mem(IY() + ENTITY_JUMP_PHASE, 55025));
       pc(55028, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
@@ -38147,7 +38843,7 @@ public class Emlyn extends MiniZX {
 
    public void $D6F8() {
       pc(55032, 2, 19);
-      A(mem(IY() + -29, 55032));
+      A(mem(IY() + ENTITY_ACTION, 55032));
       pc(55035, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -38155,12 +38851,12 @@ public class Emlyn extends MiniZX {
 
    public void $D6FF() {
       pc(55039, 2, 19);
-      wMem(IY() + -29, 2, 55039);
+      wMem(IY() + ENTITY_ACTION, 2, 55039);
    }
 
    public void $D706() {
       pc(55046, 2, 19);
-      A(mem(IY() + -29, 55046));
+      A(mem(IY() + ENTITY_ACTION, 55046));
       pc(55049, 1, 7);
       int var1 = A();
       alu("cp", var1, 10);
@@ -38168,7 +38864,7 @@ public class Emlyn extends MiniZX {
 
    public void $D711() {
       pc(55057, 2, 19);
-      A(mem(IY() + 44, 55057));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 55057));
       pc(55060, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -38177,7 +38873,7 @@ public class Emlyn extends MiniZX {
 
    public void $D717() {
       pc(55063, 2, 19);
-      A(mem(IY() + -29, 55063));
+      A(mem(IY() + ENTITY_ACTION, 55063));
       pc(55066, 1, 7);
       int var1 = A();
       alu("cp", var1, 9);
@@ -38185,7 +38881,7 @@ public class Emlyn extends MiniZX {
 
    public void $D724() {
       pc(55076, 2, 19);
-      int var1 = IY() + -29;
+      int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 55076);
       pc(55079, 1, 10);
@@ -38193,7 +38889,7 @@ public class Emlyn extends MiniZX {
 
    public void $D72E() {
       pc(55086, 2, 19);
-      A(mem(IY() + 44, 55086));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 55086));
       pc(55089, 1, 7);
       int var1 = A();
       alu("cp", var1, 13);
@@ -38201,12 +38897,12 @@ public class Emlyn extends MiniZX {
 
    public void $D735() {
       pc(55093, 2, 19);
-      A(mem(IY() + -29, 55093));
+      A(mem(IY() + ENTITY_ACTION, 55093));
       pc(55096, 1, 7);
       int var1 = A();
       A(alu("add", var1, 2));
       pc(55098, 2, 19);
-      int var2 = IY() + -29;
+      int var2 = IY() + ENTITY_ACTION;
       int var3 = A();
       wMem(var2, var3, 55098);
       pc(55101, 1, 10);
@@ -38214,7 +38910,7 @@ public class Emlyn extends MiniZX {
 
    public void $D744() {
       pc(55108, 1, 13);
-      A(mem(37536, 55108));
+      A(mem(MATCH_STATE, 55108));
       pc(55111, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -38232,7 +38928,7 @@ public class Emlyn extends MiniZX {
 
    public void $D755() {
       pc(55125, 2, 19);
-      wMem(IY() + -29, 0, 55125);
+      wMem(IY() + ENTITY_ACTION, 0, 55125);
       pc(55129, 1, 10);
    }
 
@@ -38244,7 +38940,7 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       A(alu("and", var2, var1));
       pc(55136, 1, 13);
-      A(mem(37648, 55136));
+      A(mem(BALL_DIRECTION, 55136));
    }
 
    public void $D778() {
@@ -38259,7 +38955,7 @@ public class Emlyn extends MiniZX {
 
    public void $D77F() {
       pc(55167, 1, 13);
-      A(mem(37536, 55167));
+      A(mem(MATCH_STATE, 55167));
       pc(55170, 1, 7);
       int var1 = A();
       A(alu("and", var1, 15));
@@ -38286,32 +38982,32 @@ public class Emlyn extends MiniZX {
 
    public void $D792() {
       pc(55186, 1, 13);
-      A(mem(37576, 55186));
+      A(mem(LAST_TOUCH_IDENTITY, 55186));
       pc(55189, 1, 4);
       E(A());
       pc(55190, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 55190));
       pc(55193, 1, 13);
       int var1 = A();
-      wMem(37576, var1, 55193);
+      wMem(LAST_TOUCH_IDENTITY, var1, 55193);
       pc(55196, 1, 17);
       $D6B8();
       pc(55199, 1, 4);
       A(E());
       pc(55200, 1, 13);
       int var2 = A();
-      wMem(37576, var2, 55200);
+      wMem(LAST_TOUCH_IDENTITY, var2, 55200);
    }
 
    public void $D7A6() {
       pc(55206, 1, 7);
       A(7);
       pc(55208, 1, 17);
-      $BADC();
+      entityIndexToIX();
       pc(55211, 1, 17);
-      $B2FE();
+      copyEntityIXPosition();
       pc(55214, 1, 17);
-      $B2E0();
+      copyEntityIYPosition();
       pc(55217, 1, 10);
    }
 
@@ -38319,24 +39015,24 @@ public class Emlyn extends MiniZX {
       pc(55223, 1, 17);
       push(55226);
       int var1 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var1)) {
          pc(55226, 2, 14);
          IX(37730);
          pc(55230, 1, 17);
          push(55233);
          int var2 = SP();
-         $B2FE();
+         copyEntityIXPosition();
          if(!returned(var2)) {
             pc(55233, 1, 17);
             push(55236);
             int var3 = SP();
-            $B31C();
+            positionDeltaAndQuadrant();
             if(!returned(var3)) {
                pc(55236, 1, 17);
                push(55239);
                int var4 = SP();
-               $B6C0();
+               approximateDistance();
                if(!returned(var4)) {
                   pc(55239, 1, 13);
                   A(mem(37474, 55239));
@@ -38352,7 +39048,7 @@ public class Emlyn extends MiniZX {
 
    public void $D7CD() {
       pc(55245, 1, 13);
-      A(mem(37473, 55245));
+      A(mem(DISTANCE, 55245));
       pc(55248, 1, 7);
       int var1 = A();
       alu("cp", var1, 24);
@@ -38366,14 +39062,14 @@ public class Emlyn extends MiniZX {
    public void $D7DB() {
       pc(55259, 1, 13);
       int var1 = A();
-      wMem(37489, var1, 55259);
+      wMem(DIRECTION_TO_TARGET, var1, 55259);
       pc(55262, 1, 7);
       int var2 = A();
       A(alu("xor", var2, 64));
       pc(55264, 1, 4);
       E(A());
       pc(55265, 1, 13);
-      A(mem(37648, 55265));
+      A(mem(BALL_DIRECTION, 55265));
       pc(55268, 1, 4);
       int var3 = E();
       int var4 = A();
@@ -38382,35 +39078,35 @@ public class Emlyn extends MiniZX {
 
    public void $D7E7() {
       pc(55271, 1, 13);
-      A(mem(37489, 55271));
+      A(mem(DIRECTION_TO_TARGET, 55271));
       pc(55274, 1, 7);
       int var1 = A();
       A(alu("and", var1, 112));
       pc(55276, 2, 19);
-      int var2 = IY() + -82;
+      int var2 = IY() + ENTITY_DIRECTION;
       int var3 = A();
       wMem(var2, var3, 55276);
       pc(55279, 2, 19);
-      wMem(IY() + -53, 0, 55279);
+      wMem(IY() + ENTITY_SPEED, 0, 55279);
       pc(55283, 1, 13);
-      A(mem(37766, 55283));
+      A(mem(BALL_BOUNCE_PHASE, 55283));
       pc(55286, 1, 7);
       int var4 = A();
       alu("cp", var4, 20);
       pc(55288, 1, 13);
-      A(mem(37758, 55288));
+      A(mem(BALL_HEIGHT, 55288));
    }
 
    public void $D80F() {
       pc(55311, 2, 19);
-      wMem(IY() + 36, 14, 55311);
+      wMem(IY() + ENTITY_JUMP_PHASE, 14, 55311);
       pc(55315, 2, 19);
-      wMem(IY() + -29, 3, 55315);
+      wMem(IY() + ENTITY_ACTION, 3, 55315);
    }
 
    public void $D81A() {
       pc(55322, 1, 13);
-      A(mem(37648, 55322));
+      A(mem(BALL_DIRECTION, 55322));
       pc(55325, 1, 7);
       int var1 = A();
       alu("cp", var1, 96);
@@ -38418,7 +39114,7 @@ public class Emlyn extends MiniZX {
 
    public void $D825() {
       pc(55333, 1, 13);
-      A(mem(37608, 55333));
+      A(mem(BALL_Y, 55333));
       pc(55336, 1, 4);
       E(A());
       pc(55337, 2, 19);
@@ -38431,7 +39127,7 @@ public class Emlyn extends MiniZX {
 
    public void $D836() {
       pc(55350, 2, 19);
-      A(mem(IY() + 44, 55350));
+      A(mem(IY() + ENTITY_ACTION_TIMER, 55350));
       pc(55353, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -38440,19 +39136,19 @@ public class Emlyn extends MiniZX {
 
    public void $D83C() {
       pc(55356, 2, 19);
-      wMem(IY() + 44, 13, 55356);
+      wMem(IY() + ENTITY_ACTION_TIMER, 13, 55356);
       pc(55360, 2, 19);
-      wMem(IY() + -29, 10, 55360);
+      wMem(IY() + ENTITY_ACTION, 10, 55360);
       pc(55364, 1, 10);
    }
 
    public void $D847() {
       pc(55367, 1, 13);
-      A(mem(37648, 55367));
+      A(mem(BALL_DIRECTION, 55367));
       pc(55370, 1, 4);
       E(A());
       pc(55371, 1, 13);
-      A(mem(37489, 55371));
+      A(mem(DIRECTION_TO_TARGET, 55371));
       pc(55374, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -38486,13 +39182,13 @@ public class Emlyn extends MiniZX {
 
    public void $D862() {
       pc(55394, 2, 19);
-      int var1 = IY() + -29;
+      int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 55394);
       pc(55397, 2, 19);
-      wMem(IY() + -53, 0, 55397);
+      wMem(IY() + ENTITY_SPEED, 0, 55397);
       pc(55401, 1, 13);
-      A(mem(37648, 55401));
+      A(mem(BALL_DIRECTION, 55401));
       pc(55404, 1, 7);
       int var3 = A();
       A(alu("xor", var3, 64));
@@ -38500,15 +39196,15 @@ public class Emlyn extends MiniZX {
       int var4 = A();
       A(alu("and", var4, 112));
       pc(55408, 2, 19);
-      int var5 = IY() + -82;
+      int var5 = IY() + ENTITY_DIRECTION;
       int var6 = A();
       wMem(var5, var6, 55408);
       pc(55411, 2, 19);
-      wMem(IY() + 44, 20, 55411);
+      wMem(IY() + ENTITY_ACTION_TIMER, 20, 55411);
       pc(55415, 2, 19);
-      wMem(IY() + 36, 17, 55415);
+      wMem(IY() + ENTITY_JUMP_PHASE, 17, 55415);
       pc(55419, 1, 13);
-      A(mem(37758, 55419));
+      A(mem(BALL_HEIGHT, 55419));
       pc(55422, 1, 7);
       int var7 = A();
       alu("cp", var7, 16);
@@ -38516,7 +39212,7 @@ public class Emlyn extends MiniZX {
 
    public void $D882() {
       pc(55426, 1, 13);
-      A(mem(37766, 55426));
+      A(mem(BALL_BOUNCE_PHASE, 55426));
       pc(55429, 1, 7);
       int var1 = A();
       alu("cp", var1, 20);
@@ -38524,7 +39220,7 @@ public class Emlyn extends MiniZX {
 
    public void $D889() {
       pc(55433, 1, 13);
-      A(mem(37758, 55433));
+      A(mem(BALL_HEIGHT, 55433));
       pc(55436, 1, 7);
       int var1 = A();
       alu("cp", var1, 3);
@@ -38532,12 +39228,12 @@ public class Emlyn extends MiniZX {
 
    public void $D890() {
       pc(55440, 2, 19);
-      wMem(IY() + 44, 15, 55440);
+      wMem(IY() + ENTITY_ACTION_TIMER, 15, 55440);
    }
 
    public void $D894() {
       pc(55444, 2, 19);
-      A(mem(IY() + -29, 55444));
+      A(mem(IY() + ENTITY_ACTION, 55444));
       pc(55447, 1, 7);
       int var1 = A();
       A(alu("sub", var1, 4));
@@ -38547,7 +39243,7 @@ public class Emlyn extends MiniZX {
       pc(55450, 1, 4);
       E(A());
       pc(55451, 2, 19);
-      A(mem(IY() + -82, 55451));
+      A(mem(IY() + ENTITY_DIRECTION, 55451));
       pc(55454, 2, 8);
       int var3 = A();
       A(alu("srl", var3));
@@ -38601,27 +39297,27 @@ public class Emlyn extends MiniZX {
          pc(55487, 1, 17);
          push(55490);
          int var2 = SP();
-         $BACE();
+         entityIndexToIY();
          if(!returned(var2)) {
             pc(55490, 1, 17);
             push(55493);
             int var3 = SP();
-            $B2E0();
+            copyEntityIYPosition();
             if(!returned(var3)) {
                pc(55493, 1, 13);
                A(mem(37543, 55493));
                pc(55496, 1, 17);
                push(55499);
                int var4 = SP();
-               $BACE();
+               entityIndexToIY();
                if(!returned(var4)) {
                   pc(55499, 1, 17);
                   push(55502);
                   int var5 = SP();
-                  $B31C();
+                  positionDeltaAndQuadrant();
                   if(!returned(var5)) {
                      pc(55502, 1, 13);
-                     A(mem(37526, 55502));
+                     A(mem(BALL_OWNER, 55502));
                      pc(55505, 1, 4);
                      int var6 = A();
                      A(alu("rlca", var6));
@@ -38634,7 +39330,7 @@ public class Emlyn extends MiniZX {
 
    public void $D8D4() {
       pc(55508, 1, 13);
-      A(mem(37648, 55508));
+      A(mem(BALL_DIRECTION, 55508));
       pc(55511, 1, 7);
       int var1 = A();
       A(alu("and", var1, 56));
@@ -38645,9 +39341,9 @@ public class Emlyn extends MiniZX {
 
    public void $D8DD() {
       pc(55517, 1, 16);
-      HL(mem16(37485, 55517));
+      HL(mem16(DELTA_X, 55517));
       pc(55520, 2, 20);
-      DE(mem16(37485, 55520));
+      DE(mem16(DELTA_X, 55520));
       pc(55524, 1, 11);
       int var1 = HL();
       int var2 = HL();
@@ -38676,21 +39372,21 @@ public class Emlyn extends MiniZX {
 
    public void $D8ED() {
       pc(55533, 1, 13);
-      A(mem(37487, 55533));
+      A(mem(DELTA_Y, 55533));
       pc(55536, 1, 12);
    }
 
    public void $D8F6() {
       pc(55542, 1, 13);
       int var1 = A();
-      wMem(37487, var1, 55542);
+      wMem(DELTA_Y, var1, 55542);
    }
 
    public void $D8F9() {
       pc(55545, 1, 7);
       A(15);
       pc(55547, 1, 10);
-      HL(37487);
+      HL(DELTA_Y);
       pc(55550, 1, 7);
       int var1 = mem(HL(), 55550);
       int var2 = A();
@@ -38699,11 +39395,11 @@ public class Emlyn extends MiniZX {
 
    public void $D902() {
       pc(55554, 1, 13);
-      A(mem(37480, 55554));
+      A(mem(POSITION_B + 2, 55554));
       pc(55557, 1, 4);
       D(A());
       pc(55558, 1, 13);
-      A(mem(37477, 55558));
+      A(mem(POSITION_A + 2, 55558));
       pc(55561, 1, 4);
       int var1 = D();
       int var2 = A();
@@ -38721,7 +39417,7 @@ public class Emlyn extends MiniZX {
       A(alu("add", var2, var1));
       pc(55569, 1, 13);
       int var3 = A();
-      wMem(37480, var3, 55569);
+      wMem(POSITION_B + 2, var3, 55569);
       pc(55572, 2, 19);
       D(mem(IY() + ENTITY_IDENTITY, 55572));
       pc(55575, 2, 8);
@@ -38745,7 +39441,7 @@ public class Emlyn extends MiniZX {
       pc(55587, 1, 4);
       E(A());
       pc(55588, 1, 13);
-      A(mem(37478, 55588));
+      A(mem(POSITION_B, 55588));
       pc(55591, 2, 8);
       int var1 = E();
       E(alu("sra", var1));
@@ -38755,21 +39451,21 @@ public class Emlyn extends MiniZX {
       A(alu("add", var3, var2));
       pc(55594, 1, 13);
       int var4 = A();
-      wMem(37478, var4, 55594);
+      wMem(POSITION_B, var4, 55594);
       pc(55597, 2, 19);
-      A(mem(IY() + -82, 55597));
+      A(mem(IY() + ENTITY_DIRECTION, 55597));
       pc(55600, 1, 13);
       int var5 = A();
       wMem(37493, var5, 55600);
       pc(55603, 1, 17);
       push(55606);
       int var6 = SP();
-      $B2E0();
+      copyEntityIYPosition();
       if(!returned(var6)) {
          pc(55606, 1, 17);
          push(55609);
          int var7 = SP();
-         $B35B();
+         directionToTarget();
          if(!returned(var7)) {
             pc(55609, 1, 13);
             A(mem(37486, 55609));
@@ -38783,7 +39479,7 @@ public class Emlyn extends MiniZX {
 
    public void $D93F() {
       pc(55615, 1, 13);
-      A(mem(37485, 55615));
+      A(mem(DELTA_X, 55615));
       pc(55618, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -38791,7 +39487,7 @@ public class Emlyn extends MiniZX {
 
    public void $D946() {
       pc(55622, 1, 13);
-      A(mem(37487, 55622));
+      A(mem(DELTA_Y, 55622));
       pc(55625, 1, 7);
       int var1 = A();
       alu("cp", var1, 2);
@@ -38801,7 +39497,7 @@ public class Emlyn extends MiniZX {
       pc(55629, 1, 13);
       A(mem(37541, 55629));
       pc(55632, 2, 19);
-      int var1 = IY() + -29;
+      int var1 = IY() + ENTITY_ACTION;
       int var2 = A();
       wMem(var1, var2, 55632);
       pc(55635, 1, 10);
@@ -38809,7 +39505,7 @@ public class Emlyn extends MiniZX {
 
    public void $D956() {
       pc(55638, 2, 19);
-      wMem(IY() + -29, 0, 55638);
+      wMem(IY() + ENTITY_ACTION, 0, 55638);
       pc(55642, 1, 10);
    }
 
@@ -39098,7 +39794,7 @@ public class Emlyn extends MiniZX {
 
    public void $DDFA() {
       pc(56826, 1, 13);
-      A(mem(37526, 56826));
+      A(mem(BALL_OWNER, 56826));
       pc(56829, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -39107,27 +39803,27 @@ public class Emlyn extends MiniZX {
 
    public void $DE01() {
       pc(56833, 1, 17);
-      $BACE();
+      entityIndexToIY();
       pc(56836, 1, 13);
-      A(mem(37616, 56836));
+      A(mem(BALL_X_LOW, 56836));
       pc(56839, 1, 4);
       L(A());
       pc(56840, 1, 13);
-      A(mem(37624, 56840));
+      A(mem(BALL_X_HIGH, 56840));
       pc(56843, 1, 4);
       H(A());
       pc(56844, 1, 13);
-      A(mem(37608, 56844));
+      A(mem(BALL_Y, 56844));
       pc(56847, 1, 13);
       int var1 = A();
-      wMem(37547, var1, 56847);
+      wMem(BALL_OUT_Y, var1, 56847);
       pc(56850, 1, 16);
       int var2 = HL();
-      wMem16(37545, var2, 56850);
+      wMem16(BALL_OUT_X, var2, 56850);
       pc(56853, 2, 19);
-      wMem(IY() + -29, 14, 56853);
+      wMem(IY() + ENTITY_ACTION, 14, 56853);
       pc(56857, 2, 19);
-      wMem(IY() + 44, 20, 56857);
+      wMem(IY() + ENTITY_ACTION_TIMER, 20, 56857);
       pc(56861, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 56861));
       pc(56864, 1, 7);
@@ -39135,15 +39831,15 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var3, 128));
       pc(56866, 1, 13);
       int var4 = A();
-      wMem(37576, var4, 56866);
+      wMem(LAST_TOUCH_IDENTITY, var4, 56866);
       pc(56869, 1, 7);
       A(129);
       pc(56871, 1, 13);
       int var5 = A();
-      wMem(37544, var5, 56871);
+      wMem(BALL_OUT, var5, 56871);
       pc(56874, 1, 13);
       int var6 = A();
-      wMem(37526, var6, 56874);
+      wMem(BALL_OWNER, var6, 56874);
       pc(56877, 1, 10);
    }
 
@@ -39176,7 +39872,7 @@ public class Emlyn extends MiniZX {
 
    public void $DE47() {
       pc(56903, 1, 13);
-      A(mem(37536, 56903));
+      A(mem(MATCH_STATE, 56903));
       pc(56906, 1, 7);
       int var1 = A();
       alu("cp", var1, 193);
@@ -40956,7 +41652,7 @@ public class Emlyn extends MiniZX {
                                  pc(47015, 1, 8);
                                  B(B() - 1 & 255);
                                  if(B() == 0) {
-                                    $B7A9();
+                                    markAllPlayersEntered();
                                     return 2;
                                  }
 
@@ -41133,7 +41829,7 @@ public class Emlyn extends MiniZX {
                            }
                         }
 
-                        $B93D();
+                        clearPlayersEntered();
 
                         while(true) {
                            pc(47428, 1, 7);
@@ -42303,11 +42999,11 @@ public class Emlyn extends MiniZX {
             pc(43968, 1, 10);
             if(!flag(128, false)) {
                label289: {
-                  $ABC3();
+                  beginRosterScan();
 
                   label244:
                   while(true) {
-                     $ABC9();
+                     testEntityRecyclable();
                      pc(43982, 1, 7);
                      if(flag(64, true)) {
                         tstates(5);
@@ -42329,16 +43025,16 @@ public class Emlyn extends MiniZX {
                            $ABDB();
                            pc(43998, 1, 10);
                            if(flag(1, false)) {
-                              $AC9C();
+                              testTeamsEntering();
                               pc(44192, 1, 7);
                               if(!flag(64, true)) {
-                                 $ACA2();
+                                 testEntryInterval();
                                  pc(44204, 1, 7);
                                  if(flag(1, false)) {
                                     tstates(5);
                                     break;
                                  } else {
-                                    $ACAE();
+                                    findPlayerNotEntered();
 
                                     while(true) {
                                        pc(44217, 1, 7);
@@ -42350,7 +43046,7 @@ public class Emlyn extends MiniZX {
                                        pc(44219, 1, 7);
                                        if(flag(64, false)) {
                                           tstates(5);
-                                          $ACC6();
+                                          sendPlayerOntoPitch();
                                           break label244;
                                        }
 
@@ -42367,7 +43063,7 @@ public class Emlyn extends MiniZX {
                               }
 
                               tstates(5);
-                              $ACE7();
+                              testEntityBelongsToZone();
                               pc(44266, 1, 7);
                               if(flag(64, true)) {
                                  tstates(5);
@@ -42390,11 +43086,11 @@ public class Emlyn extends MiniZX {
                                  B(A());
 
                                  while(true) {
-                                    $AD27();
+                                    pickPlayerNumberForZone();
                                     pc(44342, 1, 7);
                                     if(flag(1, false)) {
                                        tstates(5);
-                                       $AD54();
+                                       testNumberAlreadyOnScreen();
 
                                        while(true) {
                                           $AD62();
@@ -42419,7 +43115,7 @@ public class Emlyn extends MiniZX {
                                     if(flag(64, true)) {
                                        tstates(5);
                                     } else {
-                                       $AD40();
+                                       switchZoneToOtherTeam();
                                     }
                                  }
                               }
@@ -42471,7 +43167,7 @@ public class Emlyn extends MiniZX {
                      pc(44003, 1, 8);
                      B(B() - 1 & 255);
                      if(B() == 0) {
-                        $ABE5();
+                        testCameraNearGoalEnd();
                         pc(44023, 1, 7);
                         if(flag(1, false)) {
                            tstates(5);
@@ -42648,7 +43344,7 @@ public class Emlyn extends MiniZX {
          $AC96();
       }
 
-      $AD6C();
+      assignPlayerToEntity();
       pc(44412, 1, 7);
       if(flag(1, false)) {
          tstates(5);
@@ -43288,12 +43984,12 @@ public class Emlyn extends MiniZX {
          }
       }
 
-      $AEBC();
+      testBallHeightInReach();
       pc(44740, 1, 7);
       if(flag(1, true)) {
          tstates(5);
       } else {
-         $AEC6();
+         testEntityIsHeading();
          pc(44750, 1, 7);
          if(flag(64, false)) {
             tstates(5);
@@ -43328,7 +44024,7 @@ public class Emlyn extends MiniZX {
                pc(44789, 1, 17);
                push(44792);
                int var20 = SP();
-               $B04B();
+               testBallInLongReach();
                if(unwinding()) {
                   var1[1] = var20 + 2;
                   return 6;
@@ -43344,7 +44040,7 @@ public class Emlyn extends MiniZX {
                   pc(44799, 1, 17);
                   push(44802);
                   int var21 = SP();
-                  $B09A();
+                  resolveChallenge();
                   if(unwinding()) {
                      var1[1] = var21 + 2;
                      int[] var22 = new int[]{45224};
@@ -44580,7 +45276,7 @@ public class Emlyn extends MiniZX {
 
    private int $93CB_20(int[] var1, Object[] var2) {
       pc(53828, 2, 19);
-      A(mem(IY() + -29, 53828));
+      A(mem(IY() + ENTITY_ACTION, 53828));
       pc(53831, 1, 7);
       int var166 = A();
       alu("cp", var166, 9);
@@ -44811,7 +45507,7 @@ public class Emlyn extends MiniZX {
                pc(49291, 1, 17);
                push(49294);
                int var191 = SP();
-               $B0AB();
+               drainBothChallengers();
                if(unwinding()) {
                   var1[1] = var191 + 2;
                   int[] var192 = new int[]{49294};
@@ -45158,7 +45854,7 @@ public class Emlyn extends MiniZX {
       pc(44903, 1, 17);
       push(44906);
       int var12 = SP();
-      $B04F();
+      testBallAtFeet();
       if(unwinding()) {
          var1[1] = var12 + 2;
          return 2;
@@ -45170,7 +45866,7 @@ public class Emlyn extends MiniZX {
             tstates(5);
             return 3;
          } else {
-            $AF6C();
+            testBallLowEnoughToControl();
             pc(44913, 1, 10);
             if(flag(1, true)) {
                $AFF9();
@@ -45179,7 +45875,7 @@ public class Emlyn extends MiniZX {
                pc(44916, 1, 17);
                push(44919);
                int var13 = SP();
-               $B09A();
+               resolveChallenge();
                if(unwinding()) {
                   var1[1] = var13 + 2;
                   int[] var14 = new int[]{45224};
@@ -45613,7 +46309,7 @@ public class Emlyn extends MiniZX {
             pc(44846, 1, 17);
             push(44849);
             int var25 = SP();
-            $B04B();
+            testBallInLongReach();
             if(unwinding()) {
                var1[1] = var25 + 2;
                return 3;
@@ -45869,7 +46565,7 @@ public class Emlyn extends MiniZX {
 
    private int $93CB_47(int[] var1, Object[] var2) {
       pc(44643, 1, 13);
-      A(mem(37534, 44643));
+      A(mem(BALL_TOUCH_COOLDOWN, 44643));
       pc(44646, 1, 4);
       int var63 = A();
       int var64 = A();
@@ -45877,10 +46573,10 @@ public class Emlyn extends MiniZX {
       pc(44647, 1, 7);
       if(flag(64, false)) {
          tstates(5);
-         $AE6C();
+         testBallContactAllowed();
          pc(44656, 1, 7);
          if(!flag(1, true)) {
-            $AE72();
+            beginBallContactScan();
             return 0;
          }
 
@@ -46088,7 +46784,7 @@ public class Emlyn extends MiniZX {
       pc(44853, 1, 17);
       push(44856);
       int var19 = SP();
-      $B051();
+      testBallNearEntity();
       if(unwinding()) {
          var1[1] = var19 + 2;
          return 2;
@@ -46098,7 +46794,7 @@ public class Emlyn extends MiniZX {
          pc(44856, 1, 7);
          if(flag(1, false)) {
             tstates(5);
-            $AF3D();
+            deflectBallOffPlayer();
             return 0;
          } else {
             return 3;
@@ -46112,12 +46808,12 @@ public class Emlyn extends MiniZX {
          tstates(5);
          return 2;
       } else {
-         $AF89();
+         giveBallToEntity();
          pc(44958, 1, 7);
          if(flag(64, false)) {
             tstates(5);
          } else {
-            $AFA0();
+            resetKickForNewOwner();
             pc(44967, 1, 7);
             if(flag(64, false)) {
                tstates(5);
@@ -46125,7 +46821,7 @@ public class Emlyn extends MiniZX {
                $AFA9();
             }
 
-            $AFAC();
+            clearNewOwnerInput();
          }
 
          return 3;
