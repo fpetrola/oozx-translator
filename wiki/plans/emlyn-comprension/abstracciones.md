@@ -1,6 +1,6 @@
 # Abstracciones candidatas de Emlyn
 
-Del piloto de teclado y control (fase 3), de la tanda de pantalla y sonido (fase 4a/4b) de la de pelota, jugadores y equipos (fase 4c/4d) y de la de estado del partido y menús (fase 4e/4f), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
+Del piloto de teclado y control (fase 3), de la tanda de pantalla y sonido (fase 4a/4b) de la de pelota, jugadores y equipos (fase 4c/4d) de la de estado del partido y menús (fase 4e/4f) y de la de la IA (fase 4h), 2026-12-18. Cada abstracción lista sus métodos (nombre nuevo y dirección original), sus zonas de memoria y la evidencia. En la fuente anotada están marcadas con `@abstraccion <Nombre>`: `grep -n "@abstraccion" translator/src/annotated/java/com/fpetrola/z80/minizx/emulation/Emlyn.java`.
 
 Certeza: sin marca = lo muestra el código o el perfil de r4; **I** = incierto (en la fuente dice `INCIERTO` y qué falta); **pista** = viene del informe de octubre (`investigacion/reports/emlyn-hughes-ingenieria-inversa.md`) y este piloto no lo verificó.
 
@@ -55,19 +55,19 @@ Siete entidades (0–6) y la pelota (7), como estructura de arreglos: IX o IY = 
 | Campo | Constante | Contenido |
 |---|---|---|
 | −74 ($9311) | `ENTITY_JOYSTICK` | byte de joystick de la entidad, con los bits de Control. 42 accesos en la fuente pasaron a tener nombre |
-| −60 ($931F) | `ENTITY_CONTROL` | bit 7 = la maneja un humano, bit 0 = cuál. Bit 6: **I** |
+| −60 ($931F) | `ENTITY_CONTROL` | bit 7 = tiene el mando (indicador), bit 0 = cuál jugador. Bit 6 = ese mando lo ejerce la computadora (fase 4h): 0x80 / 0x81 humano, 0xC1 el jugador activo del rival |
 | 0 ($935B) | `ENTITY_ORDER` | orden para el jugador, bit 7 = pendiente. Solo nombrado en 3 accesos (**I** el resto de los bits) |
 | −122 ($92E1) | `ENTITY_Y` | Y en pantalla de la línea de arriba del sprite (pies 24 líneas más abajo). 23 accesos |
 | −114 / −106 ($92E9 / $92F1) | `ENTITY_X_LOW`, `ENTITY_X_HIGH` | X en el mundo, 16 bits, 1 unidad = 2 píxeles. 21 + 17 accesos |
 | −67 ($9318) | `ENTITY_IDENTITY` | bit 7 = equipo, bits 0–6 = número (0 = vacío). 87 accesos; **I** fuera del pre-render |
 | +28 ($9377) | `ENTITY_HEIGHT` | altura del salto en píxeles |
-| +51 ($938E) | `ENTITY_FROZEN` | distinto de 0 = el indicador parpadea (**I**: "congelado") |
+| +51 ($938E) | `ENTITY_FROZEN` | distinto de 0 = el indicador parpadea: la IA le sacó el mando al humano para apartarlo en una reanudación (fase 4h, `takeOverHumanEntity`) |
 | +65, +73, +82, +90 | `ENTITY_SPRITE_FRAME`, `ENTITY_SPRITE_ROWS`, `ENTITY_SPRITE_BUFFER_LOW/HIGH` | cuadro (bit 7 = espejo), alto y buffer pre-renderizado: ver Sprite |
 | −98 / −90 | `ENTITY_Y_FRACTION`, `ENTITY_X_FRACTION` | fracciones de la posición (punto fijo) |
 | −82 ($9309) | `ENTITY_DIRECTION` | dirección: 0x00 arriba, 0x20 derecha, 0x40 abajo, 0x60 izquierda, de a 0x10. El informe de octubre la tenía invertida (decía 0x00 = sur). 55 accesos |
 | −53 ($9326) | `ENTITY_SPEED` | velocidad 0–127 (tope 80 con la pelota). 54 accesos |
 | −45 ($932E) | `ENTITY_SPEED_BANK` | banco de las tablas de paso: 0, 0x20, 0x40 según cansancio y habilidad |
-| −37 ($9336) | `ENTITY_STATE` | estado, 13 valores (**I** salvo 9, 10 y 12; fase 4h). 42 accesos |
+| −37 ($9336) | `ENTITY_STATE` | el rol del jugador, 13 valores más las marcas (tabla en la sección de la IA, fase 4h) |
 | −29 ($933E) | `ENTITY_ACTION` | acción: 0 correr, 1 pelota en las manos, 8 y 10–14 temporizadas (**I** el nombre de cada una). 59 accesos |
 | −22, −14 | `ENTITY_ANIMATION`, `ENTITY_TURN_COOLDOWN` | acumulador de la animación; espera entre dos pasos de giro |
 | +7 ($9362) | `ENTITY_FIRE_HELD` | joystick con disparo retenido: mientras no es 0 el jugador no gira |
@@ -315,9 +315,9 @@ Constantes: `MENU_RETURN_ADDRESS` $9249, `MENU_SAVED_SP` $924B, `KICKOFF_SIDE` $
 | entre los palos y baja | — | gol (lo cobra `refereeStep`) |
 | `BALL_OUT` = 0x81 | — | falta: penal 0xCC dentro del área del infractor, si no tiro libre 0xCB (`awardFoul` $C59A, **I**) |
 
-`findRestartTaker` $C546 elige a la primera entidad del equipo que saca que no sea el arquero ni la maneje un humano; `handBallToOtherTeam` $C576 invierte `LAST_TOUCH_IDENTITY`, toca el silbato y suelta la pelota. **No hay fuera de juego**: lo que el informe de octubre leyó así ($AC03–$AC96) es `countTeamsOnScreen` / `chooseTeamToReinforce`, que decide de qué equipo es la próxima entidad que entra a pantalla. **El arquero es el número 0** de cada equipo (`findKeeperEntity` $C4D3) y el que saca del medio es el 7.
+`findRestartTaker` $C546 elige a la primera entidad del equipo que saca que no sea el arquero ni la maneje un humano; `handBallToOtherTeam` $C576 invierte `LAST_TOUCH_IDENTITY`, toca el silbato y suelta la pelota. **Sí hay faltas en el juego normal** (fase 4h): `callFoulForTackle` $BFE7, en la tarea de choques, pone `BALL_OUT` = 0x81 cuando una barrida llega al cuerpo del poseedor rival; no corrió en r4. **No hay fuera de juego**: lo que el informe de octubre leyó así ($AC03–$AC96) es `countTeamsOnScreen` / `chooseTeamToReinforce`, que decide de qué equipo es la próxima entidad que entra a pantalla. **El arquero es el número 0** de cada equipo (`findKeeperEntity` $C4D3) y el que saca del medio es el 7.
 
-Geometría del área: `testInsidePenaltyArea` $D67E, `testInsideSixYardBox` $D67A (**I**), `testBeyondSlantedLine` $CC8E (la línea de fondo es inclinada: la X depende de la Y). Constantes: `OUT_RECHECK_COUNTDOWN` $92DA, `TEAM_COUNTS` $92D6.
+Geometría del área: `testInsidePenaltyArea` $D67E, `testInsideAreaOrArc` $D67A (**I**; antes `testInsideSixYardBox`), `testBeyondSlantedLine` $CC8E (la línea de fondo es inclinada: la X depende de la Y). Constantes: `OUT_RECHECK_COUNTDOWN` $92DA, `TEAM_COUNTS` $92D6.
 
 ### Reanudación: quién saca y cómo
 
@@ -367,7 +367,9 @@ Corrige la fase 4d, que daba registros de 15 bytes para `TEAM_LIST`. EDIT TEAM: 
 
 `playMatch` $6DDA → `prepareMatch` → `showLineupsScreen` $6F24 → `swapControlsScreen` $7174 → el partido → `handleMatchResult` $6E11. Un partido es un byte con los dos equipos (un nibble cada uno): `FRIENDLY_FIXTURE` $5C33 o el que apunta `CURRENT_FIXTURE` $7523 en la lista de la competencia, seguido de los dos goles. En r4 solo hubo amistosos abandonados, así que todo lo que pasa después de un partido terminado se leyó del código y quedó **I**: `storeResultInFixture` $6FB1, `updateLeagueTable` $7021, `addGoalsToSquads` $7006, `countMatchPlayed` $6FE5, `recoverSquadsFitness` $709C (FIT = FIT / 2 + 50). Cuando juegan dos equipos de la computadora y no se pidió verlo, el resultado sale de una simulación con azar ($6F69, sin método en la fuente).
 
-## IA: cómo juega la computadora
+## IA: pistas de las tandas anteriores
+
+Lo que sigue son las pistas que dejaron el piloto y las fases 4a a 4f. La fase 4h las siguió todas: las reglas están en la sección siguiente, y donde una pista quedó corregida se dice ahí.
 
 Lo que el piloto confirmó:
 
@@ -408,3 +410,128 @@ De la tanda de estado del partido y menús (fase 4e/4f):
 22. **Azar con espera**: `testRandomDelayElapsed` $D3AE (75 a 229 ticks) decide cuándo saca la computadora.
 23. **El arquero** ($BBBC, sin nombre) corre desde `testKeeperWhileInPlay` $C422 solo con `MATCH_STATE` 0xC0 y sin enfriamiento de toque; es quien pone 0xCA.
 24. **`chooseTeamToReinforce` $AC47** (**I**) decide de qué equipo es la entidad que entra cerca de un arco: es lo más parecido a "marcar" que hay en el plantel.
+
+## IA (fase 4h): las reglas de decisión
+
+Cómo decide la computadora qué hace cada jugador. Sale de leer el Z80 desensamblado de $B0E8–$B6C0, $BBBC–$C130 y $C41C–$D960, de las corridas por instrucción del perfil de r4 (cada regla dice cuántas veces corrió su rama) y de un registro de valores de 60 celdas de la IA (`w4h`, 90.601 cambios). En la fuente: `grep -n "@abstraccion IA" Emlyn.java` (subetiquetas `IA.Turno`, `IA.Roles`, `IA.Marca`, `IA.Apoyo`, `IA.Perseguidor`, `IA.Poseedor`, `IA.Arquero`, `IA.Conduccion`, `IA.Nivel`), más `Control.Seleccion` y `Choque`.
+
+Certeza de cada regla: **C** = leída en el código y su rama corrió en r4; **I** = leída en el código, la rama no corrió en r4 o hay un detalle sin entender.
+
+### La idea general
+
+- **No hay un "cerebro" por equipo.** Hay un reparto de roles cada 8 ticks y una rutina por rol, que corre para una sola entidad por pasada del bucle principal. Cada rutina solo elige un **destino** (`POSITION_B`) o un **botón** (el disparo); la conducción hacia el destino es común a todas, y la física no sabe si el joystick vino de un humano o de la IA. **C**
+- **La IA juega para los dos equipos.** Todo jugador que el humano no maneja en ese momento, sea compañero o rival, pasa por las mismas rutinas. El nivel de dificultad solo frena al equipo contrario al del humano (`testSkillLimitedEntity`). **C**
+- **Solo existen los 7 jugadores que se ven** (ventana del plantel, fase 4d). La IA no simula a los otros 15: un jugador fuera de cámara gira y acelera de golpe (`snapOffCameraHeading`, 1.657 corridas). **C**
+- **El azar es el registro R**, sin semilla: lado de la media vuelta ($B5E7), pasar o no ($D02A, `testSkillLuck` $D164), empujar la pelota ($D0BF), lado de la gambeta ($D103), tipo de patada ($D2A8), atajar o desviar ($BC21), puesto para recibir ($CDCA), penal ($D365), espera del saque ($D3B4), empujón del choque ($C0F5). **C**
+
+### Turno: quién decide y cada cuánto (`IA.Turno`, `IA.Nivel`)
+
+La tarea 6 ($B3C4, sin período) atiende a la entidad `ROUND_ROBIN_ENTITY`, de la 6 a la 0; cada vuelta completa suma 1 a `ROUND_ROBIN_LAPS`, que es el reloj de las decisiones.
+
+| Regla | Certeza |
+|---|---|
+| Fuera del juego (`MATCH_STATE` sin bit 7) el destino es fijo: 0 y 2 la posición de formación mirando al campo rival; 1 la salida de arriba al medio de la cancha; 3 y 4 quedarse donde está, salvo el goleador, que festeja ($D178) | **C** (6.116, 166 y 2.814 corridas) |
+| En juego, primero corre lo común ($C41C): la atajada del arquero, y 1 de cada 8 ticks (o apenas sale la pelota, o al entrar una entidad nueva) el árbitro y el reparto de roles | **C** (14.054 turnos, 1.769 repartos) |
+| A una entidad con mando humano la IA no la toca, salvo para apartarla en una reanudación del rival (córner, tiro libre) o sacarla del área (saque de arco, penal); mientras tanto el humano no la maneja (`ENTITY_FROZEN` = 0x80) | **C** (7.028 turnos de humano, 111 con la IA al mando) |
+| Cada rol decide cada tantas vueltas (`DECISION_PERIODS`): apoyo 5, 6 y 7; marcas 6; el que va a la pelota según el nivel; el arquero y los roles de reanudación en cada turno. Si a la entidad en turno no le toca, la tarea pasa a la siguiente sin salir | **C** (36.208 pruebas, 7.690 decisiones) |
+| Un rol de apoyo o de marca cuyo número de jugador no corresponde a la zona de la cámara vuelve a su posición de formación | **C** (2.087) |
+| **Nivel** (`SKILL_TABLE`, 3 bytes por nivel, 10 en demostración). El que va a la pelota del equipo rival decide cada 20 vueltas en el nivel 1 y en cada vuelta en el 10; el sorteo de pase y gambeta acepta hasta 0x90 o hasta 0xD0; la probabilidad de empujar la pelota va de 10 a 64 sobre 256. Además: gira en arco desde el nivel 7 y carga la patada más rápido (arranca la potencia en nivel − 1) | **C**: r4 tiene los dos extremos. El primer partido se jugó en nivel 10 y los otros dos en nivel 1. Con nivel 10: 35 pases elegidos y 18 remates apuntados en 10.900 cuadros; con nivel 1: 3 y 3 en 11.400 |
+
+### Roles: `ENTITY_STATE` (`IA.Roles`)
+
+`assignSupportRoles` $C614 borra cada 8 ticks los roles que no sean 1 ni el de la reanudación y los reparte de nuevo:
+
+| Estado | Rol | Quién lo recibe | Rutina |
+|---|---|---|---|
+| 1 | va a la pelota, o la lleva | `chooseChaser` $D46B, uno por equipo: el poseedor si es de ese equipo; si no, el más cercano a donde va a estar la pelota, sin contar al arquero ni al que acaba de patear | $CCC1 |
+| 2 | apoyo adelantado | del equipo que tocó último la pelota, el jugador libre más adelantado | $C841 |
+| 3 | apoyo al costado | el siguiente más adelantado | $C9C5 |
+| 4 | apoyo retrasado | el siguiente | $C9C0 |
+| 0x80 + n | marca a la entidad n | del equipo que defiende: el más cercano a su arco marca al estado 2, el siguiente al 3, el siguiente al 4. Si ese atacante no existe, el defensor toma el rol 3 (o 4) | `markEntity` $C794 |
+| 0 | sin rol | los demás. Solo el arquero (número 0) tiene rutina; un jugador de campo en estado 0 sigue como venía | $D6E3 |
+| 5 | saca el lateral | `findRestartTaker` (fase 4e) | $C9F9 |
+| 6, 7 | va al córner; apunta y patea | | $CA80, $CAA6 |
+| 8 | coloca la pelota a los 100 ticks | | $CBF3 |
+| 9 | saque de arco | | $CC6C |
+| 10 | arquero con la pelota | `keeperTryToSave` al agarrarla | $D244 |
+| 11 | tiro libre | | $CB58 |
+| 12 | penal | | $D2EB |
+
+Certeza: **C** para 0 a 8 y 10 (cambios de `ENTITY_STATE` de la entidad 0 en r4: a 1 97 veces, a 2 476, a 3 271, a 4 67, a una marca 215, a 10 una). **I** para 9, 11 y 12: no corrieron; el 11 y el 12 ni siquiera tienen código en la fuente Java, se leyeron en el desensamblado.
+
+`POSSESSION_LEADER` $929B es el estado 1 del equipo que tiene la pelota: los apoyos se ubican respecto de él y la marca de las reanudaciones va sobre él. El elegido recibe además el mando de su equipo (`ENTITY_CONTROL` 0xC1 para el rival): 76 traspasos en r4, los 76 a una entidad en estado 1. **C**
+
+### El que va a la pelota (`IA.Perseguidor`)
+
+| Regla | Certeza |
+|---|---|
+| Corre a donde va a estar la pelota: adelanta su posición por su rumbo una cantidad que crece con la distancia (1,5 × distancia / 8) y baja con la pelota lenta, tope 15 pasos (`planInterception`) | **C** (4.067) |
+| Nunca frena al llegar: sigue de largo | **C** (1.198) |
+| Tomar la pelota no es una decisión: se la da la tarea de la pelota al tenerla al pie | **C** (fase 4c) |
+| Aprieta el disparo sin tener la pelota (y la tarea 2 lo convierte en jugada): pelota baja, a menos de 20, que no viene de frente ni se le escapa, él a 64 o más y la pelota a 80 o más → barrida; pelota a media altura → acción 12; pelota alta que viene hacia él, de frente y a menos de 40 → salto | **C** (38 disparos de la IA; en la tarea 2, contando los del humano, 14 barridas o acciones 12 iniciadas y 2 saltos). **I**: qué muestra la acción 12 y el rango de direcciones de la media altura |
+| No se le tira a un compañero | **I**: el código lee la identidad de la "entidad 7" (la pelota), que cae en el byte de mando de la entidad 0; parece un error del juego original |
+| En una reanudación del rival se aleja de la pelota y marca al que saca; en una propia va a uno de 8 puestos al azar alrededor del punto (lateral, tiro libre) o del arco (córner), y cambia de puesto si queda marcado | **C** (123 y 12 corridas); **I** los puestos limitados cerca de los fondos |
+
+### El que lleva la pelota (`IA.Poseedor`)
+
+Decide por la zona de la cámara vista desde su equipo (`CAMERA_ZONE`: 0 = su fondo, 4 = el fondo rival). 508 turnos en r4.
+
+| Zona | Regla | Certeza |
+|---|---|---|
+| 0 | **Despeja**: si mira justo hacia adelante y va a 48 o más, patea con potencia 24; si no, corre hacia el arco rival | **C** (1 despeje) |
+| 4 | **Remata**: apunta al centro del arco (16 rumbos), potencia por distancia más 10; patea cuando mira a menos de 45° del arco y mientras tanto gira hacia él | **C** (21) |
+| 1 a 3 | **Pase adelante** al estado 2 si está más adelante que él, pasa `testSkillLuck`, sale el bit 0 de R y no hay un rival en la línea (`testPassLaneBlocked`: misma dirección de 8 y más cerca). El pase se adelanta según hacia dónde corre el destinatario y su potencia es la justa para la distancia (`aimKickAtPositionB`) | **C** (38 destinatarios: 36 en estado 2 y 2 en estado 3, los 38 de su equipo) |
+| 1 a 3, sin pase y con un rival de frente y cerca | con suerte y velocidad 64 o más **gambetea** (joystick a 90°); si no, prueba el pase a los estados 2, 3 y 4, el primero con la línea libre | pase **C** (9); gambeta **I** (llegó 19 veces a la prueba de distancia y no la pasó nunca) |
+| 1 a 3, sin pase y sin rival | mirando justo hacia adelante, con velocidad 32 o más y según el nivel, **empuja la pelota** (potencia 1) para correrla; si no, corre al arco | **C** (42 y 182) |
+
+La patada: el tipo sale de R (media altura, rasante o globo: 14, 16 y 28 veces en r4); la IA mantiene el disparo los ciclos que hagan falta para llegar a la potencia pedida, igual que un humano (`computeWindUp`). **C**
+
+### Apoyo y marca (`IA.Apoyo`, `IA.Marca`)
+
+| Regla | Certeza |
+|---|---|
+| Estado 2: 35 unidades por delante del líder, en su propia Y; estado 4: 35 por detrás | **C** (1.267 y 494 turnos) |
+| Estado 3: a la altura del líder y 50 líneas arriba o abajo, del lado donde ya está | **C** (1.048) |
+| Cerca de una línea de fondo vuelven hacia adentro | **I** el criterio (43 corridas) |
+| El que marca se para a unas 6 unidades del marcado, del lado de la pelota; en su propio fondo (zona 0), del lado del arco | **C** (2.124, 320 del lado del arco) |
+| Con `OPTION_PRACTISE` ($7FDF) el rival no marca ni persigue: se queda parado | **I** (la opción valió 0 en r4) |
+
+### Arquero (`IA.Arquero`)
+
+| Regla | Certeza |
+|---|---|
+| Se ubica frente al arco siguiendo la Y de la pelota, hasta 15 líneas del centro, menos cuanto más lejos está la pelota | **C** (794); **I** la forma exacta de la X |
+| Si la pelota viaja hacia su arco queda **en guardia** (acción 2); solo en guardia o en una acción de arquero puede atajar | **C** (`KEEPER_STANCE` pasó a 2 16 veces) |
+| Con la pelota a menos de 24: de frente y alta salta, a media altura espera, baja se agacha; cruzada se tira hacia ese lado | **C** (9 reacciones: 3 de frente, 6 voladas) |
+| El arquero del humano se tira solo si `OPTION_AUTO_GOALIE` ($7FE2) no es 0; si es 0, cuando el humano aprieta el disparo | automático **C** (420); manual **I** (no corrió) |
+| La atajada (`keeperTryToSave`, en cada turno) compara la altura de la pelota con el alcance de la acción: por arriba pasa; a las manos la agarra o la desvía (bit 0 de R si está parado o saltando); al cuerpo rebota al azar | agarrar y rebote **C** (2 y 3); desvío **I** |
+| Con la pelota (estado 10): la retiene 100 ticks mirando al campo rival y saca largo | **C** (2) |
+
+### Conducción (`IA.Conduccion`)
+
+`steerTowardPositionB` $B4B2 lleva al jugador al destino: calcula la dirección, frena cuando la distancia es menor que la de frenado para su velocidad (`STOPPING_DISTANCE_BY_SPEED`), parado gira a mirar la pelota, y elige entre girar en arco (pide 45° por vez, la física no frena) o directo (`chooseTurnStyle`). En arco giran el arquero en guardia, el que va a la pelota del equipo del humano y, desde el nivel 7, el del rival. **C** (12.474 corridas; en arco 4.767).
+
+### Selección de jugador y choques (no son IA, pero viven en las mismas tareas)
+
+- **`Control.Seleccion`** (tarea 2, $B0E8): el mando pasa siempre al que tiene la pelota (74 veces); si el jugador del humano sale de cámara, al candidato más cercano a la pelota (96); con disparo más dirección lejos de la pelota, al compañero que está en esa dirección (8), salvo con `OPTION_AUTO_RESELECT` ($7FE3, **I** el nombre). Cerca de la pelota el disparo sin pelota es barrida, acción 12 o salto según la altura. **C**
+- **`Choque`** (tarea 7, $BF2B): dos jugadores a 1 línea y 3 unidades. Barrida sobre el poseedor rival = **falta** (`callFoulForTackle`, **I**: no corrió); si uno ya esquivaba y uno lleva la pelota, disputa (13, 4 perdidas por el poseedor); si no, el más rápido esquiva a 45° (91) y el otro es empujado un paso (152). **C**
+
+### Correcciones a las tandas anteriores
+
+- Hay faltas en el juego normal (la fase 4e solo había encontrado la de pausa más B).
+- `testInsideSixYardBox` pasó a llamarse `testInsideAreaOrArc`: la segunda zona es la medialuna, no el área chica (**I**).
+- r4 tiene dos niveles: el primer partido se jugó en nivel 10 (el valor con que arranca el juego) y los otros dos en nivel 1 (`OPTION_SKILL_LEVEL` cambió en el cuadro 35365). El modo fue siempre 0.
+- `ENTITY_FROZEN` y el bit 6 de `ENTITY_CONTROL` dejaron de ser inciertos; $7FDF, $7FE2 y $7FE3 tienen nombre (inciertos).
+- El informe de octubre: $AE63 no es "presión y entradas" sino la toma de la pelota (fase 4c); las entradas las decide el que va a la pelota ($CEB0–$CF37) y las ejecuta la tarea 2. $CBF3 no es "arquero con la pelota" sino colocar la pelota; el arquero con la pelota es $D244, que el informe daba como "recuperarse de una entrada".
+
+### Lo que no se entendió
+
+- Tiro libre (estado 11) y penal (estado 12): leídos una sola vez en el desensamblado, sin código en la fuente Java y sin corrida.
+- Qué muestra la acción 12, la intención del rango de direcciones para la pelota a media altura, y por qué `testDistanceUnchanged` mide dos veces.
+- La elección del lado al volver de una línea de fondo y los puestos de recepción limitados por fondo.
+- Las tablas del alcance de las manos del arquero (`KEEPER_HAND_OFFSETS`) no se decodificaron fila por fila.
+- Si el modo de dos humanos (1) y el de dos contra la computadora (2) cambian algo más que el reparto del mando: en r4 el modo fue siempre 0.
+
+### Para pasar a objetos
+
+`Rol` con una implementación por estado (`destino(jugador, partido)` o `boton()`), `RepartoDeRoles` (lo que hoy hace `assignSupportRoles` cada 8 ticks), `Conduccion` común, `Nivel` como tres parámetros hoy escritos sobre el propio código (`SKILL_LUCK_LIMIT`, `PUSH_AHEAD_CHANCE`, `DECISION_PERIODS`) y un `Azar` que hoy es el registro R. Los operandos automodificados (`*_OPERAND`, `SQUARE_SUPPORT_Y`, `MARKED_ATTACKER_OPERANDS`) son variables locales o campos del rol.
