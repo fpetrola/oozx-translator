@@ -159,6 +159,7 @@ public class SingleEntryLoops {
     if (method.tryCatchBlocks.stream().anyMatch(block -> block.handler == head || others.contains(block.handler)))
       throw new AnalyzerException(head, "a loop entered at several places, one an exception handler");
     int entered = method.maxLocals++;
+    named(method, "entry", "I", entered);
     LabelNode body = new LabelNode();
     LabelNode[] cases = others.stream().map(entry -> new LabelNode()).toArray(LabelNode[]::new);
     InsnList dispatch = new InsnList();
@@ -194,6 +195,17 @@ public class SingleEntryLoops {
     if (from.getNext() == to)
       method.instructions.insert(from, new JumpInsnNode(GOTO, instead));
     retarget(from, label -> label == to ? instead : label);
+  }
+
+  /** Gives the local a name the decompiler shows, over the whole method: the first {@code name}, then {@code name2}, ... */
+  static void named(MethodNode method, String name, String descriptor, int local) {
+    if (method.localVariables == null)
+      method.localVariables = new ArrayList<>();
+    long same = method.localVariables.stream().filter(variable -> variable.name.startsWith(name)).count();
+    LabelNode start = new LabelNode(), end = new LabelNode();
+    method.instructions.insert(start);
+    method.instructions.add(end);
+    method.localVariables.add(new LocalVariableNode(same == 0 ? name : name + (same + 1), descriptor, null, start, end, local));
   }
 
   /** Where a jump or a switch goes, mapped. */

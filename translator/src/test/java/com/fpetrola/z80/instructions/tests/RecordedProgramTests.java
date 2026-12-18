@@ -1202,22 +1202,22 @@ public class RecordedProgramTests {
 
         public class Program extends MiniZX {
            public void $7C87() {
-              byte var14 = 0;
+              byte entry = 0;
               int var1 = this.SP();
               switch(this.nextAddress) {
               case 31806:
                  this.isNextPC(0x7C3E);
-                 var14 = 1;
+                 entry = 1;
                  break;
               case 31817:
                  this.isNextPC(0x7C49);
                  break;
               case 31863:
                  this.isNextPC(0x7C77);
-                 var14 = 2;
+                 entry = 2;
                  break;
               default:
-                 var14 = 3;
+                 entry = 3;
               }
 
               int var11;
@@ -1227,15 +1227,15 @@ public class RecordedProgramTests {
                     label54: {
                        int var2;
                        label61: {
-                          switch(var14) {
+                          switch(entry) {
                           case 1:
-                             var14 = 0;
+                             entry = 0;
                              break label69;
                           case 2:
-                             var14 = 0;
+                             entry = 0;
                              break;
                           case 3:
-                             var14 = 0;
+                             entry = 0;
                              break label54;
                           default:
                              this.push(31820);
@@ -1354,22 +1354,22 @@ public class RecordedProgramTests {
            }
 
            public void $F460() {
-              byte var9 = 0;
+              byte entry = 0;
               int var1 = this.SP();
               switch(this.nextAddress) {
               case 62080:
                  this.isNextPC(0xF280);
-                 var9 = 1;
+                 entry = 1;
                  break;
               case 62095:
                  this.isNextPC(0xF28F);
-                 var9 = 2;
+                 entry = 2;
                  break;
               case 62318:
                  this.isNextPC(0xF36E);
                  break;
               default:
-                 var9 = 3;
+                 entry = 3;
               }
 
               while(true) {
@@ -1380,15 +1380,15 @@ public class RecordedProgramTests {
                     int var5;
                     label70: {
                        label88: {
-                          switch(var9) {
+                          switch(entry) {
                           case 1:
-                             var9 = 0;
+                             entry = 0;
                              break label70;
                           case 2:
-                             var9 = 0;
+                             entry = 0;
                              break;
                           case 3:
-                             var9 = 0;
+                             entry = 0;
                              break label88;
                           default:
                              int var7 = this.DE();
@@ -4354,7 +4354,7 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              boolean var5 = false;
+              boolean entry = false;
               int var1;
               switch(this.nextAddress) {
               case 33280:
@@ -4371,12 +4371,12 @@ public class RecordedProgramTests {
                  this.isNextPC(0x8300);
                  break;
               default:
-                 var5 = true;
+                 entry = true;
               }
 
               while(true) {
-                 if(var5) {
-                    var5 = false;
+                 if(entry) {
+                    entry = false;
                  } else {
                     int var2 = this.D();
                     this.D(this.alu("inc", var2));
@@ -4641,7 +4641,7 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              boolean var12 = false;
+              boolean entry = false;
               int var3;
               int var4;
               int var10;
@@ -4649,7 +4649,7 @@ public class RecordedProgramTests {
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 var12 = true;
+                 entry = true;
                  break;
               case 33536:
                  this.isNextPC(0x8300);
@@ -4679,8 +4679,8 @@ public class RecordedProgramTests {
               }
 
               while(true) {
-                 if(var12) {
-                    var12 = false;
+                 if(entry) {
+                    entry = false;
                  } else {
                     int var5 = this.B();
                     this.B(this.alu("inc", var5));
@@ -4857,27 +4857,27 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              byte var7 = 0;
+              byte entry = 0;
               switch(this.nextAddress) {
               case 33072:
                  this.isNextPC(0x8130);
-                 var7 = 2;
+                 entry = 2;
                  break;
               case 33280:
                  this.isNextPC(0x8200);
                  break;
               default:
-                 var7 = 1;
+                 entry = 1;
               }
 
               while(true) {
                  label36: {
-                    switch(var7) {
+                    switch(entry) {
                     case 1:
-                       var7 = 0;
+                       entry = 0;
                        break label36;
                     case 2:
-                       var7 = 0;
+                       entry = 0;
                        break;
                     default:
                        int var4 = this.E();
@@ -4967,16 +4967,16 @@ public class RecordedProgramTests {
            }
 
            public void $8100() {
-              byte var6 = 0;
+              byte entry = 0;
               int var3;
               switch(this.nextAddress) {
               case 33280:
                  this.isNextPC(0x8200);
-                 var6 = 1;
+                 entry = 1;
                  break;
               case 33536:
                  this.isNextPC(0x8300);
-                 var6 = 2;
+                 entry = 2;
                  break;
               case 33792:
                  this.isNextPC(0x8400);
@@ -4991,12 +4991,12 @@ public class RecordedProgramTests {
 
               while(true) {
                  label44: {
-                    switch(var6) {
+                    switch(entry) {
                     case 1:
-                       var6 = 0;
+                       entry = 0;
                        break;
                     case 2:
-                       var6 = 0;
+                       entry = 0;
                        break label44;
                     default:
                        int var4 = this.B();
@@ -5716,7 +5716,7 @@ public class RecordedProgramTests {
 
            public void $8100() {
               label61: {
-                 byte var14 = 0;
+                 byte entry = 0;
                  int var5;
                  int var6;
                  int var7;
@@ -5739,10 +5739,10 @@ public class RecordedProgramTests {
                     break;
                  case 33792:
                     this.isNextPC(0x8400);
-                    var14 = 2;
+                    entry = 2;
                     break;
                  default:
-                    var14 = 1;
+                    entry = 1;
                  }
 
                  label60:
@@ -5750,12 +5750,12 @@ public class RecordedProgramTests {
                     while(true) {
                        label64: {
                           label65: {
-                             switch(var14) {
+                             switch(entry) {
                              case 1:
-                                var14 = 0;
+                                entry = 0;
                                 break;
                              case 2:
-                                var14 = 0;
+                                entry = 0;
                                 break label65;
                              default:
                                 this.A(this.B());
@@ -9759,7 +9759,7 @@ public class RecordedProgramTests {
         at(0x8009 + half.length, half),
         at(0x8009 + 2 * half.length, 0x10, 0xFE - 2 * half.length, 0x34, 0x7E, 0xFE, 0x02, 0x20, 0xFE - 2 * half.length - 12, 0x76, 0x18, 0xFD));
     Assert.assertTrue(loopsHaveManyEntries(translatedMethods().get("$8000")));
-    Assert.assertTrue(java, java.contains("boolean var"));
+    Assert.assertTrue(java, java.contains("boolean entry = false;"));
   }
 
   @Test

@@ -38,7 +38,7 @@ public class MethodPieces {
   /** Methods of more than {@code most} instructions in pieces of at most {@code mostInPiece}; the same bytes when there are none. */
   public static byte[] of(byte[] bytecode, int most, int mostInPiece) {
     ClassNode type = new ClassNode();
-    new ClassReader(bytecode).accept(type, ClassReader.SKIP_FRAMES | ClassReader.SKIP_DEBUG);
+    new ClassReader(bytecode).accept(type, ClassReader.SKIP_FRAMES);
     boolean cut = false;
     for (MethodNode original : List.copyOf(type.methods))
       if (instructions(original) > most)
@@ -47,6 +47,10 @@ public class MethodPieces {
             throw new IllegalStateException("not a plain void method");
           MethodNode copy = new MethodNode(original.access, original.name, original.desc, original.signature, original.exceptions.toArray(String[]::new));
           original.accept(copy);
+          copy.localVariables = null;
+          for (AbstractInsnNode instruction : copy.instructions.toArray())
+            if (instruction instanceof LineNumberNode)
+              copy.instructions.remove(instruction);
           MethodPieces cutting = new MethodPieces(type, copy);
           while (instructions(copy) > mostInPiece && cutting.cutOut(mostInPiece)) ;
           for (MethodNode method : cutting.pieces)
@@ -181,6 +185,8 @@ public class MethodPieces {
     piece.instructions.add(new InsnNode(IRETURN));
     piece.instructions.add(leaving);
     piece.maxLocals = method.maxLocals;
+    SingleEntryLoops.named(piece, "shared", "[I", arrays);
+    SingleEntryLoops.named(piece, "sharedReferences", "[Ljava/lang/Object;", arrays + 1);
     piece.maxStack = method.maxStack += 3;
     InsnList invoke = new InsnList();
     if (self == 1)
@@ -220,6 +226,8 @@ public class MethodPieces {
       create.add(body = new LabelNode());
       method.instructions.insert(create);
       method.maxLocals += 2;
+      SingleEntryLoops.named(method, "shared", "[I", arrays);
+      SingleEntryLoops.named(method, "sharedReferences", "[Ljava/lang/Object;", arrays + 1);
     }
     return arrays;
   }
