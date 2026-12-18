@@ -102,27 +102,10 @@ public abstract class SpectrumApplication {
     return unwindingTo != -1;
   }
 
-  /** The unwinding stops here when it goes to one of these addresses: it is returned, -1 if it goes on unwinding. */
-  public int ownAddress(int... integers) {
-    int own = unwindingTo;
-    if (Arrays.stream(integers).noneMatch(a -> a == own))
-      return -1;
-    unwindingTo = -1;
-    return own;
-  }
-
   /** The same for a frame that is still alive: its return ({@code entered}) or the one of the code that just came back ({@code before}, the SP before it) is on the stack, counting the POP the unwinding owes, which is done here. */
   public int ownAddress(int entered, int before, int[] integers) {
     int sp = SP + (unwoundInto.isEmpty() ? 0 : 2), own = unwindingTo;
     return ((entered - sp & 0xffff) < 0x8000 || (before - sp & 0xffff) < 0x8000) && Arrays.stream(integers).anyMatch(a -> a == own) ? unwound() : -1;
-  }
-
-  /** The unwinding stops here, re-entering this routine at its target. */
-  public boolean isOwnAddress(int... integers) {
-    int own = ownAddress(integers);
-    if (own != -1)
-      nextAddress = own;
-    return own != -1;
   }
 
   /** Where an unwinding that no translated caller owned goes on, with the pop it still owes. */
