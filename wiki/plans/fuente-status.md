@@ -1,9 +1,9 @@
 # Estado: plan de la fuente
 
-- **Current Phase**: fase 5, en implementación (Fernando se fue: sigo solo)
+- **Current Phase**: Parada 3
 - **Plan Phases**: 6 de 8 (0 a 4b hechas)
 - **Last Action**: fase 4b revisada y commiteada (2026-12-17): `MethodPieces` parte los métodos gigantes solo en la clase que ve el decompilador. Fuente entera en una pasada: 30 de 30, cada una al cuadro de su bytecode con las mismas emuladas.
-- **Next Action**: fase 5 (legibilidad), fase 6 y parada 3.
+- **Next Action**: plan de comprensión de Emlyn (White Knight), esperar a Fernando
 - Después de la parada 3 (pedido de Fernando, 2026-12-17): plan para hacer comprensible la fuente de Emlyn (mapa de memoria y nombres como datos, comentarios, estructuras; piloto en un subsistema), con White Knight.
 - La fuente de Emlyn del prototipo A está en el catálogo (`emulation/Emlyn.java`), sin commitear.
 
@@ -17,8 +17,8 @@
 | 3 | El retorno de una llamada, en el runtime | ✅ Commiteada: 26 de 30, fuentes −8% |
 | 4 | Métodos gigantes: medir y elegir (→ parada 2) | ✅ Medida; parada 2: opción A |
 | 4b | Métodos gigantes: lo elegido | ✅ Commiteada: 30 de 30 |
-| 5 | Legibilidad | 🔄 En implementación |
-| 6 | Catálogo y limpieza (→ parada 3) | ⬜ |
+| 5 | Legibilidad | ✅ Commiteada (35c7b21): nombres entry/shared; (a) en parche aparte, (c) no aplica |
+| 6 | Catálogo y limpieza (→ parada 3) | ✅ Commiteada (7410c85, b0158fc): 27 fuentes del catálogo, 30/30 completas → parada 3 |
 
 ## Decisiones tomadas
 
