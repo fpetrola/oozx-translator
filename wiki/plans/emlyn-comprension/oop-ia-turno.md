@@ -1,6 +1,6 @@
 # Experimento: el turno de la IA de Emlyn a objetos
 
-Fecha: 2026-12-19. Sigue a `oop-ia.md`, `oop-choque.md` y `oop-camara-sonido.md` con la misma técnica, sobre la misma copia (`translator/src/annotated-oop`). No hay nada commiteado. Lo hizo Opus, en dos pasadas: la primera solo evaluó (sin código); la segunda hizo los pasos 1 y 2 del plan.
+Fecha: 2026-12-19. (Desde la tercera pasada, al final, lo que aquí figura como `Match.decides`, `Match.mark`, `Match.markTarget` y el reparto vive en la clase `Ai`.) Sigue a `oop-ia.md`, `oop-choque.md` y `oop-camara-sonido.md` con la misma técnica, sobre la misma copia (`translator/src/annotated-oop`). No hay nada commiteado. Lo hizo Opus, en dos pasadas: la primera solo evaluó (sin código); la segunda hizo los pasos 1 y 2 del plan.
 
 ## Resultado
 
@@ -139,6 +139,146 @@ Se reusó: `Entity` (`state`, `joystick`, `releaseJoystick`, `get`), `Match.enti
 ## Lo que queda
 
 1. **La marca en reanudaciones** (`$C7C6-$C7ED`) y `standStill` (`$C7B4`): dependen de `$C94C` (desenrolla) y del perseguidor (`$CCCA`).
-2. **Perseguidor y poseedor** con la misma convención; leen `$D16D` y `$D0C3`, que ahora escribe `Match`.
+2. ~~**Perseguidor y poseedor**~~: hechos en la tercera pasada (al final), salvo la parte de reanudaciones del perseguidor.
 3. **Apoyo** (`$C841`), y la **conducción** (`$B4B2-$B6C0`) al final.
 4. **El despacho** `$C760-$C777`: es corto, pero su `JP (HL)` va a 13 rutinas; conviene cuando las rutinas sean Java.
+
+# Tercera pasada: `Ai` fuera de `Match`, el perseguidor y el poseedor
+
+Fecha: 2026-12-19. Lo hizo Opus, sin commitear, sobre la misma copia.
+
+## Resultado
+
+| Pedido | Estado |
+|---|---|
+| Paso 0: sacar la IA de `Match` | Hecho, movida pura: `Ai` (reparto `$C614`, turno `$C6F2`, marca `$C794`); `Match` queda con lo del partido (atajada, movimiento, disputa, choques). V-tanda igual que antes: PASS, 3.886 cuadros sueltos |
+| Paso 1: perseguidor y poseedor | Hecho: `Chaser.play()` (`$CCC1-$CCE3`, `$CE1B-$CF38`, `$CF39-$CFB2`, `$CFBB-$D11A`, `$D132-$D177`, `$D29D-$D2EA`, 414 instrucciones). Queda en el juego la parte de reanudaciones del perseguidor (`$CCE4-$CDC9`) y tres rutinas con llamadores de afuera (abajo) |
+| `oop-vtanda.sh` con los rangos extendidos | PASS: cuadro 71451, `EMULATED 0`, memoria distinta en 0 cuadros, T-states distintos en 0 |
+| Registros sueltos distintos | 4.329 cuadros (antes 3.886); explicados abajo |
+| Fuzz (`OopFuzz -Dtask -Dslot=6 -Dchaser`, nuevo) | 500.000 corridas (25 JVM de 20.000), 0 diferencias; cubren las 414 instrucciones nuevas |
+| Mutantes | 9 de 10 detectados |
+| `live.py` | todas las salidas nuevas muertas; los registros vivos en las llamadas al juego los pone el Java |
+
+**Por qué `Ai` y no `Match`**: `Match` es el estado del partido y las tareas que lo mueven; el reparto, el turno y la marca son las decisiones de la computadora, leen el partido pero no son el partido, y eran la mitad de `Match` (879 líneas).
+
+**Por qué `Chaser` y no `Ai`**: es el rol de una entidad (la que está en IY, como `Keeper` es el del arquero), con su propio estado (temporizador, joystick, gambeta) y 760 líneas; `Ai` es el reparto y el turno de todas.
+
+## La convención y el pegamento
+
+`Z80Code.jump` ahora devuelve el destino (era `void`); con eso se borró el ayudante `jump` de `Match`/`Ai` y cada salida es `return code.jump(dir, destino)`. Se movieron a su dueño dos ayudantes que `Match` y `Ai` necesitaban los dos: el `DJNZ` (`nextB`) a `Z80Code.djnz`, y `ix()`/`iy()` a `Emlyn` (también lo usa `Ball`).
+
+En `matchMainLoop`, donde estaba `label1454: switch($93CB_10(...))` con el poseedor (`case 3` → `$93CB_3`) y el perseguidor sin pelota (`case 4` → `$93CB_6`):
+
+```java
+int chase = new Chaser(this).play();
+if(chase == 0xC7B4) { entry = 10; break label1843; }   // standStill
+if(chase == 0xB42A) { break label1853; }                 // termina el turno
+if(chase == 0xB4AF) { entry = 2; break label1843; }      // steerFromEntityPosition
+if(chase == 0xB4B2) { entry = 3; break label1843; }      // steerTowardPositionB
+if(chase == 0xB4BB) { entry = 4; break label1843; }      // testAlwaysArrivedState
+switch($93CB_10(...)) { ... }                            // $CCE4: la reanudacion, como estaba
+```
+
+Qué etiqueta es qué dirección: `entry = N` recorre `switch(entry)` → `entry2` → `entry3` → `entry4` hasta un bloque etiquetado; el código que sigue al cierre de ese bloque dice la dirección (`entry` 2 → `$B4AF`, 3 → `$B4B2`, 4 → `$B4BB`, 10 → `$C7B4`, 11 → `$C911`, 14 → `$C914`, 16 → `$CD15`; `var214 = 7` → `$CD15`; `label1853` → `$B42A`). Se sacó con un script que cuenta llaves (`scratchpad/ch2/lab.py`).
+
+`$93CB_10` quedó con la parte de reanudaciones (empieza en `chaserBehaviourInRestart`, `$CCE4`, con A = `MATCH_STATE & 0x0F` que pone `play`).
+
+Pegamento muerto que se borró: `label1849` (`holdHeading`, `$CE28`: ahora solo se llega desde el Java); `label2080` y el `switch($93CB_31)` (`$D2A6`, el tipo de patada: solo llegaba desde `$93CB_3`; el `case 0`/`default` de `$93CB_20` que también rompía `label2080` nunca corría, porque `Keeper.holdBall` solo devuelve 2 a 5, y pasó a ser el `default` del caso 5).
+
+## Por qué no entró entero
+
+- **`$CCE4-$CDC9`** (el perseguidor en reanudaciones): `CALL $C94C` (`keepDistanceFromRestartBall`, `$CD12`) no vuelve a su llamador (desenrolla a `$C939`, `$C9AF` o `$CD15`), igual que en la marca; y `$CD15 JP $C794` entra a la marca por el pegamento. Pide convertir `$C94C` primero (`Arbitro`/`Reanudacion`).
+- **`$CDCA`** (`pickRandomReceiverSlot`) lo llama `$C543`; **`$CDF9-$CE1A`** (`aimAtHumanTeammateOrLeader`) lo llaman `$CA22` y `$CABE`; **`$D11B`** (`directionToJoystickBits`) lo llaman `$B54E`, `$B604` y `$CE2B`; **`$CFB3`** (`addTenToKickPower`) lo llama `$CAFE`. Quedan como rutinas del juego y el Java las llama con `code.call`.
+- Se buscaron las entradas de afuera como antes (imagen del cuadro 18614, cada `JP`/`JR`/`CALL`/`DJNZ` de una dirección que es instrucción en la fuente anotada): hacia los rangos nuevos solo `$CF47 JP $CE28` (adentro: el poseedor) y `$CCD5 JP Z,$CF39` (adentro). Automodificado: `$CE40 LD ($CF19),A` (adentro), `$C726 LD ($D16D),A` y `$C72B LD ($D0C3),A` (`Ai`).
+
+## Lo que el código deja ver
+
+```java
+int play() {                               // $CCC1, ENTITY_STATE 1
+   práctica y rival del primer equipo  -> $C7B4 (parado)
+   con la pelota                       -> carry()
+   en juego (MATCH_STATE < 0x80 o nibble 0) -> chase()
+   si no                               -> $CCE4 (reanudación, en el juego)
+}
+```
+
+- **Sin la pelota** (`chase`, `$CE1B`): con la patada cargando o el disparo apretado mantiene el rumbo (joystick = `DIRECTION_TO_JOYSTICK[rumbo]`). Si no, `intercept`: anota la dirección hacia la pelota en el operando `$CF19`, proyecta `POSITION_B` (la pelota) adelante según la distancia (`d + d/2`, `/8`, a la mitad con la pelota a menos de `0xC0` y a un cuarto a menos de `0x40`, tope 15; con la distancia ≥ 256 el adelanto es el byte alto, y con `d + d/2` ≥ 256 el byte bajo de la suma: el `LD E,0F` de `$CE46` no se usa) y conduce. Cerca (< `0x14`), mirando justo hacia ahí y acercándose menos de 4: barre (joystick `0x11`) si la pelota viene baja, sin dueño rival, con poco toque, no de frente ni en su misma dirección y él y la pelota rápidos; volea si viene a media altura cruzando hacia su lado; si viene alta, salta cuando `BALL_DIRECTION` es la opuesta a la dirección hacia ella, a menos de `0x2F` de su rumbo y a menos de `0x28`.
+- **Con la pelota** (`carry`, `$CF39`): disparo apretado → mantiene; gambeta o giro rápido en curso → los termina. Parado según la zona de la cámara: en la propia (0) despeja (`COMPUTER_KICK_POWER` `0x18`) si mira arriba y va a `0x30` o más, si no corre al arco; en el área rival (4) remata con la fuerza de `aimKickAtPositionB` + 10; en el resto pasa a `PASS_TARGET` (bit 7) o busca: el apoyo adelantado (estado 2) del mismo equipo, adelante, con suerte, 1 de cada 2 (bit 0 de R) y sin rival en el camino; si no, el rival más cercano de frente (cerca en X `0x16` e Y `0x0E`): con él, gambetea a 90° al azar si está dentro de `SIDESTEP_RANGE` o pasa a los apoyos 2, 3, 4 en orden; sin él, mirando al arco rival, con `PUSH_AHEAD_CHANCE` (`$D0C3`) y rápido, la empuja (fuerza 1); si no, corre al arco.
+- **La suerte** (`luck`, `$D164`): `R·2` (rotado) tiene que ser al menos la velocidad propia y, por debajo de `0x80`, al menos `SKILL_LUCK_LIMIT` (`$D16D`).
+- **La patada** (`kickType`, `$D2A0`): tipo 1 con la pelota en el aire, si no `R & 3` (3 → 2); la fuerza que supera al nivel − 1 (10 en demostración) se carga apretando el disparo `(exceso + 2) / 3` ciclos; si no supera, patea ya con la fuerza pedida.
+
+## El bucle principal: cómo se trató
+
+- **Reloj**: `code.at` antes de cada lectura y escritura; las relecturas en su instrucción: `WORK_DIRECTION` en `$CE98`, `$CECA`, `$CED7`, `$CEEC`; `SCRATCH_VALUE` escrito en `$CE91` y releído en `$CEA2`; `$9277` escrito en `$CE84` y releído en `$CED0`; el operando `$CF19` escrito en `$CE40` y leído en `$CF18`; `SKILL_LUCK_LIMIT` en `$D16C`; `PUSH_AHEAD_CHANCE` en `$D0C2`; `COMPUTER_KICK_POWER` en `$D2C3` y otra vez en `$D2E2`; el lazo de `$D2CF` con un `code.jump` por vuelta.
+- **R**: `game.R()` después de `code.at` del `LD A,R` (`$D02A`, `$D0BF`, `$D103`, `$D164`, `$D2A8`).
+- **Subrutinas convertidas** con `code.call(dir, cuerpo)` y su `RET` cobrado: `$D03F` (`findRole`, deja IX, B y `SCRATCH_ENTITY` como el original; devuelve el signo) y `$D164` (`luck`, devuelve el acarreo).
+- **Registros**: IX exacto en cada instrucción que lo cambia (`$CE74`, `$D041`, `$D057`, `$D068`, `$D0A0`; `$CFC4` vía `entityIndexToIX`); IY no cambia; B se pone en los lazos (`$D03F`, `$D059`, `$D05E`, `code.djnz`). Se pasan A a `$D11B`, `$BE3B`, `$BADC`, `$CB05`; A de `$CB08` pasa intacto a `$CFB3`. Se leen A y Z de `$BD9E`, Z de `$D61F` y `$D639`, el acarreo de `$B6C0`. `PUSH AF`/`POP AF` de `$D016` con `game.push(0)`/`game.pop()` (la pila no se compara).
+
+## Registros sueltos: prueba de vida
+
+`live.py` con los rangos de antes más `CCC1-CCE3,CE1B-CF38,CF39-CFB2,CFBB-D11A,D132-D177,D29D-D2EA` (mismos `jp=`, `cut=`, `isr=`):
+
+| Salida nueva | Vivos | Veredicto |
+|---|---|---|
+| `$CCCA` → `$C7B4`; `$CE31`, `$CF15`, `$CF44`, `$CF5E`, `$D118`, `$D2E8` → `$B42A`; `$CF91` → `$B4AF`; `$CFF6` → `$B4B2`; `$CE9C`, `$CEE4` → `$B4BB` | ninguno | muertos |
+| `$CCE1` → `$CCE4` | A, H, L | A exacto (lo pone `play`); HL exacto: el Java no lo toca y `$D61F` opera sobre el real (camino `$CCF6 CALL D67A; JP C914` → `$C926 LD ($9266),HL`, el mismo de la marca) |
+| `CALL $D11B` (`$CE2B`, `$D10F`), `$BE3B` (`$CE78`, por `$CB05` en `$CFE7`), `$BADC` (`$CFC4`) | A | exacto: lo pone el Java |
+| `CALL $CFB3` (`$CFAA`) | A | exacto: el que deja `$CB08` |
+| `CALL $B6C0` | A (en `$B6E8`, tras `AND A`) | falso positivo: `AND A` deja el acarreo en 0 sea cual sea A; ya figuraba igual para `$D523` y `$D7C4` |
+| el resto de las llamadas | `->rw` | vuelven al Java |
+
+Apareció `RET to caller 66E6` (todo `UNKNOWN`): `$66E6` no es instrucción (es el medio de `$66E4 LD ($66D4),DE`; los bytes `D4 66 D1` se leen como `CALL NC,$D166`). Desapareció `RET to caller CF90` por lo mismo.
+
+**Los 443 cuadros de más (4.329 contra 3.886)**: 123 dentro de los rangos nuevos; afuera, por registro, E +222, F +194, A +130, D +76, H +22, L +21 (B y C bajan 2 y 3). E y D son los que el original carga y el Java no (`LD E,A` del dueño en `$CCD0`, `LD E,0F` en `$CE46`, `LD D,A` en `$CE51`, `D`/`E` de la tabla en `$D0EF`, la cuenta en D de `$D2CB`); `live.py` los da muertos en todas las salidas.
+
+## Verificación
+
+1. `oop-vtanda.sh ... <rangos de la pasada anterior>,CCC1-CCE3,CE1B-CF38,CF39-CFB2,CFBB-D11A,D132-D177,D29D-D2EA`:
+   `OOP-V-TANDA PASS | lockstep trace frame 71451 emulated 0 loose-register frames 4329 | frames 71450/71450, memory differs in 0, T-states differ in 0, registers differ inside the rewritten code in 1585 frames and outside in: {A: 1476, C: 299, D: 739, E: 1193, H: 455, L: 467, F: 1883, B: 443}`. Después del paso 0 solo: igual que HEAD (3.886, 1.462 adentro).
+2. Fuzz: `OopFuzz -Dtask=m18614.bin -Dslot=6 -Dchaser=true` (nuevo): la entidad en turno es casi siempre el perseguidor, la mitad de las veces dueña de la pelota, con temporizador, joystick, giro, gambeta, acción, velocidad y rumbo al azar, `PASS_TARGET`, `$9275-$9277`, la pelota cerca (y a veces alta), y hasta 4 entidades pegadas a él (para el rival de frente y la gambeta). La interrupción simulada cae hasta 1.500 instrucciones después de que el PC entra en `$CCC1-$D2EA` y cambia también `$CF19`. Nuevo `-DswapAt=dir,dir…` (o `@archivo`): la interrupción cae justo cuando el PC llega a una de esas direcciones; es lo que hace visible una lectura adelantada una instrucción.
+   - 15 corridas de 20.000 (semillas 10 a 24): las 15 `0 differ`; juntas cubren 412 de 414 (faltan `$D159`/`$D15C`: el tercer apoyo con el camino del primero y el segundo tapado).
+   - Con la versión final del fuzz (`$9275-$9277` al azar): 5 corridas de 20.000 con `-DswapAt=@allpcs.txt` (las 414 direcciones de los rangos; semillas 40 a 44) y 5 con la interrupción por cuenta (50 a 54): las 10 `0 differ`. Con las 15 anteriores cubren las **414 de 414** instrucciones.
+   - Regresión con las clases finales, 20.000 cada uno: tarea 1, tarea 7, roles, pelota, jugadores (`-Dfrom=9E36`), cámara (`-Dfrom=A594`), arquero (sin imagen) y la tarea 6 sin `-Dchaser`: 0 diferencias en todas.
+3. Mutantes, 20.000 corridas (semilla 7 salvo donde dice):
+   - **operando automodificado** `$CF19` leído antes de `$CF18`: 0 con la interrupción por cuenta; **2** con `-DswapAt=CF18`.
+   - **operando** `$D16D` leído antes de `$D16C`: 0 / **7** con `-DswapAt=D16C`.
+   - **operando** `$D0C3` leído antes de `$D0C2`: 0 / **5** con `-DswapAt=D0C2`.
+   - **R** leído antes de `$D164`: 1.
+   - **registro**: sin `A = target & 7` antes de `$BADC`: 76.
+   - constante: despeje con fuerza `0x19`: 11.
+   - constante: `type != 3` → `!= 2`: 12.
+   - borde: `closer >= 4` → `> 4`: 0 (semilla 7), 1 con `-DswapAt=CEA2`, 1 con la semilla 12.
+   - tabla: la Y de `SIDESTEP_RANGE` leída de la X: 0 con las semillas 7, 12, 14, 15; 1 con la 13 (la única de esas que llega a `$D100`).
+   - **relectura** `WORK_DIRECTION` en `$CED7` adelantada: 0, también con `-DswapAt=CED7`. No es visible: la condición es `(rumbo ^ BALL_DIRECTION) == 0x40` y el valor nuevo cambia el resultado solo en 2 de 256 casos.
+4. `live.py`: ver la sección anterior.
+
+## Bitácora
+
+- **Paso 0** primero, solo: movida con un script (los métodos de `Match` desde `decides` hasta el final, salvo `ix`/`iy`/`nextB`), V-tanda PASS idéntica a HEAD. Después `Z80Code.jump` con valor de retorno.
+- **Antes de escribir** listé cada instrucción de los rangos con su dirección (`dz.py` + las direcciones de `pc()` de la fuente anotada, porque las tablas del medio confunden al desensamblador lineal) y busqué entradas de afuera y escrituras en los operandos. Las tablas de costos con `oop-costs.py`.
+- **La V-tanda pasó en la primera corrida** (salvo un `unreachable statement` de javac por el `label1849` que quedó sin `break`). En la relectura antes de correr encontré dos lecturas en la instrucción equivocada (`DEC IX` de `$D057` sin su `code.at`; `deltaXLow` leído en `$D0F9` en vez de `$D0F6`).
+- **El fuzz con la interrupción por cuenta no ve las lecturas adelantadas** de esta parte (el camino es largo y la ventana de una instrucción casi nunca toca): de ahí `-DswapAt`. Con todas las direcciones de los rangos (`-DswapAt=@allpcs.txt`) la conversión da 0 diferencias.
+- **Se borraron** de `Emlyn` 87 métodos (los del perseguidor y el poseedor, de `testChaserPractiseOpponent` a `storeComputerKickPower`, más `randomPushAhead`, `sidestep`, `testSkillLuck`) y las tajadas `$93CB_3`, `$93CB_6`, `$93CB_31`, con un script que borra hasta el punto fijo los métodos sin referencias cuyo código cae entero en los rangos.
+- **Herramientas tocadas**: `OopFuzz.java` (`-Dchaser`, `chaserState`, `-DswapAt`, `$CF19` en las celdas del turno). `live.py`, `oop-vtanda.sh`, `oop-costs.py`, `dz.py`, sin cambios. Nuevos en el scratchpad: `lab.py` (etiqueta → dirección), `dead.py` (métodos muertos), `xref.py`, `lst.py`.
+
+## Las clases
+
+| Clase | Antes | Después | Qué cambió |
+|---|---|---|---|
+| `Emlyn` | 38.688 | 36.476 | 87 métodos y 3 tajadas borrados; el pegamento; `ix()`/`iy()` |
+| `Match` | 879 | 243 | la IA pasó a `Ai` |
+| `Ai` | — | 627 | reparto, turno y marca (movidos) |
+| `Chaser` | — | 760 | nuevo |
+| `Z80Code` | 99 | 114 | `djnz`, `jump` devuelve el destino, las tablas de los seis rangos |
+| `Ball` | 910 | 910 | usa `game.ix()` |
+| Total de la copia | 43.271 | 41.825 | |
+
+Neto: **−1.446 líneas** en la copia (el paso 0 solo, +14: la cabecera de `Ai` y `djnz`/`ix`/`iy` en su dueño). `OopFuzz.java` creció lo de `-Dchaser` y `-DswapAt`.
+
+Se reusó: `Entity` (`direction`, `speed`, `joystick`, `actionTimer`, `identity`, `state`, `get`/`set`, `releaseJoystick`, `asIX`), `Geometry` entero (`copyA`, `copyB`, `measureDirection`, `measureDistance`, `measureDeltas`, `attackedGoalAsB`, `workDirection`, `aX`, `aY`, `bX`, `deltaX*`, `deltaY`, `distance*`), `Match.state`/`entityInTurn`, el reloj `Z80Code` (`enter`, `at`, `jump`, `exit`, `call` en sus dos formas, `djnz`), las rutinas del juego vía `code.call`, y las herramientas `oop-vtanda.sh`, `OopFuzz` (extendido), `live.py`, `oop-costs.py`.
+
+## Lo que queda
+
+1. **El perseguidor en reanudaciones** (`$CCE4-$CDC9`) junto con la marca en reanudaciones (`$C7C6-$C7ED`) y `standStill` (`$C7B4`): todos dependen de `$C94C`, que desenrolla.
+2. **Apoyo** (`$C841`) y la **conducción** (`$B4B2-$B6C0`): son los destinos de casi todas las salidas de `Chaser`.
+3. **El despacho** `$C760-$C777`.
