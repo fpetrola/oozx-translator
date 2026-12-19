@@ -112,7 +112,7 @@
       "entry": "FE65"
     },
     "emlyn-oop-keeper": {
-      "title": "Emlyn Hughes International Soccer (goalkeeper, ball, players, ball contest and AI roles as objects)",
+      "title": "Emlyn Hughes International Soccer (goalkeeper, ball, players, ball contest, AI roles and collisions as objects)",
       "type": "oopkeeper.Emlyn",
       "recording": "/home/fernando/detodo/spectrum/emlyn_r4.rzx",
       "entry": "FE65"

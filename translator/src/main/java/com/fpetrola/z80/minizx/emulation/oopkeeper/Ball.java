@@ -40,6 +40,10 @@ class Ball extends Entity {
       game.wMem(Emlyn.BALL_OWNER, 0xFF);
    }
 
+   boolean outOfPlay() {
+      return game.mem(Emlyn.BALL_OUT) >= 0x80;
+   }
+
    void clearKickPower() {
       game.wMem(Emlyn.KICK_POWER, 0);
    }
@@ -541,7 +545,7 @@ class Ball extends Entity {
          touchCooldown(cooldown - 1);
       }
       code.at(0xA3B6);
-      if (game.mem(Emlyn.BALL_OUT) >= 0x80) {
+      if (outOfPlay()) {
          code.jump(0xA3BA, 0xA4BF);
          return true;
       }
