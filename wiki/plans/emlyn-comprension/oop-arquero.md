@@ -217,7 +217,7 @@ El lockstep por traza compara, en cada fin de cuadro, PC y todos los registros. 
 
 Resultado: 753 cuadros con algún registro suelto distinto, 262 dentro del código reescrito y 491 afuera (B en 316, F en 241, A en 217, C en 161, E en 118, H y L en 82, D en 46).
 
-Que estén muertos **no está demostrado**, está observado: en 71.450 cuadros el flujo (PC y R) y la memoria nunca se apartaron, cosa que pasaría si alguien leyera uno de esos valores. Una demostración necesita análisis de vida de registros en las continuaciones (`$B42A`, `$B521`, `$B4BB`, `$CA60`, `$B4AF`, `$C42A`); leí el arranque de las seis y todas cargan A antes de usarlo, pero no seguí BC, DE y HL hasta el final.
+Que estén muertos se demuestra en la sección «Registros sueltos: prueba de vida», con análisis de vida sobre el código Z80 de cada continuación. Además, en 71.450 cuadros el flujo (PC y R) y la memoria nunca se apartaron.
 
 El lockstep contra el Z80 (`LOCKSTEP=z80`) no se puede correr: compara registros en cada instrucción.
 
@@ -264,3 +264,53 @@ Tres mutantes hechos a propósito confirmaron que el fuzz ve lo que tiene que ve
 3. **La salida de registros necesita análisis de vida.** Con eso `lift` sabría qué registros dejar exactos (acá: IX, IY, B en una rutina) y el lockstep sabría cuáles no comparar, en vez de una lista fija.
 4. **El oráculo cambia.** Para código reescrito la prueba es memoria por cuadro más fuzz diferencial con interrupción, no registros. Las dos herramientas quedan hechas y no dependen del arquero: sirven para la próxima abstracción cambiando los rangos y las entradas.
 5. **El paso siguiente a esto**, que el experimento no dio: sacar el reloj. Requiere que el azar deje de ser R (un `Azar` propio) y que la ISR deje de compartir memoria sin orden con el bucle principal. Ahí el comportamiento ya no sería idéntico al Z80 cuadro por cuadro, y la verificación tendría que ser otra.
+
+## Registros sueltos: prueba de vida
+
+Resultado: **ningún registro suelto está vivo** donde el código reescrito vuelve al código sin convertir. No hubo que cambiar nada en `Keeper`. La prueba la hace `nightly/emlyn-tools/live.py` y depende de los supuestos que se listan abajo.
+
+**Cómo prueba.** Para cada salida de los rangos `BBBC-BD13,D244-D29C,D6E3-D95C`, sigue el código Z80 de la continuación con un solo registro marcado (A, F, B, C, D, E, H o L; F se parte en S/Z/P/H/N y acarreo, porque INC, DEC y las rotaciones conservan una de las dos partes). El registro queda **vivo** si su valor llega a una escritura en memoria, a una dirección de memoria, a una condición de salto, a un puerto o a `JP (HL)`. Queda **muerto** si se lo pisa con un valor que no depende de él. Las llamadas se siguen con pila de retorno. `PUSH`, `POP`, `EX` y `EX (SP),HL` mueven la marca. `LD (nn),SP` y `LD SP,(nn)` guardan y recuperan la pila. Cuando SP apunta a datos (la ISR usa SP como puntero), un `PUSH` marcado cuenta como escritura en memoria. Si el análisis no puede seguir (un RET a un llamador desconocido, un `JP (HL)` sin tabla), el resultado es **desconocido**, no muerto.
+
+Se corrió sobre la imagen de memoria del cuadro 18614 (`Lockstep -DmemDump`), no sobre la de carga: el juego modifica su propio código. Respecto de la imagen de carga cambian 14 bytes del bucle principal y de la salida del partido (`$94DF-$94ED`, `$9544-$954C`) y 51 de la ISR, y con la imagen de carga el análisis de la salida del partido salía distinto. Los tres rangos reescritos son iguales en las dos imágenes.
+
+```
+cd <dir con mem.bin del memDump>; python3 nightly/emlyn-tools/live.py BBBC-BD13,D244-D29C,D6E3-D95C \
+  jp=C777:C778:13 jp=9571:9572:6 jp=94DE:94EF:8 jp=954E=6E0E jp=162C=5CC0 cut=6E18 isr=963E
+```
+
+| Salida | Continuación | Vivos | Veredicto |
+|---|---|---|---|
+| `RET` de `$BBBC` (las 7 salidas: `$BBCD`, `$BBDF`, `$BBF5`, `$BC10`, `$BC13`, `$BC7F`, `$BCAD`) | `$C42A` (después de `CALL Z,$BBBC` en `$C427`) | ninguno | muertos. B y C llegan al despacho por estado (`$C777`) y mueren en cada uno de los 13 destinos |
+| `$D6E8`, `$D703`, `$D727`, `$D759`, `$D817`, `$D844`, `$D8B7` (`JP $B42A`) | `$B42A` | ninguno | muertos, incluida la salida del partido al menú (ver supuestos 4 y 5) |
+| `$D27D`, `$D285`, `$D953` (`JP $B521`) | `$B521` | ninguno | muertos |
+| `$D95A` (`JP $B4BB`) | `$B4BB` | ninguno | muertos |
+| `$D29A` (`JP $B4AF`) | `$B4AF` | ninguno | muertos |
+| `$D294` (`JP Z,$CA60`) | `$CA60` | ninguno | muertos |
+| `$93CB_2`, salida por excepción (códigos 1 y 3) | ninguna | — | no es una salida del Z80: `$BDD3` vuelve siempre a `$D7DB`. Su `POP HL; JP $BE03` (`$BDCF`) descarta el retorno de una llamada interna. La excepción de `Z80Code.call` no puede saltar |
+| ISR `$963E`, en cuadros que terminan dentro del código reescrito | vuelve con `RETI` al punto interrumpido | ninguno | cada registro vuelve intacto al mismo registro; la copia en la pila solo se vuelve a leer con los `POP` finales |
+| Llamadas a rutinas sin convertir (`$B2E0`, `$B2FE`, `$B31C`, `$B35B`, `$B6EF`, `$BBA8`, `$BDD3`, `$D403`, `$D40B`, `$D60A`, `$D6B8`) | la rutina | ninguno | muertos o pasan sin tocar de vuelta al código reescrito (ver abajo) |
+| `$D282 CALL $B6FA` | `$B6FA` | A | exacto: `timerElapsed(100)` pone A = `$64` como `LD A,$64` |
+| `$D8BF CALL $BACE` / `$D8C8 CALL $BACE` | `$BACE` | A | exacto: `game.A(7)` y `game.A(match.entityInTurn())` = `LD A,(ROUND_ROBIN_ENTITY)` |
+| `$D7A8 CALL $BADC` | `$BADC` | A | exacto: `game.A(7)` |
+| `$D7C4 CALL $B6C0` | `$B6C0` | A | exacto: A sale de `$B31C`, llamada justo antes (`$D7C1`) sin nada en el medio, y esa salida no depende de ningún registro de entrada |
+
+**Lo que vuelve al código reescrito.** De las rutinas llamadas, el Java lee solo A después de `$BBA8` y de `$BDD3`, el signo después de `$D60A` y de `$D6B8`, y el acarreo después de `$B6FA`. Ninguno de esos valores depende de un registro de entrada. Lo que sí pasa sin tocar (B, C y a veces F) termina en alguna de las salidas de la tabla, que están analizadas con los 8 registros marcados.
+
+**Supuestos** (no los prueba la herramienta):
+1. `$C777`: el estado de entidad (`IY-37`, bit 7 en 0) va de 0 a 12, las 13 entradas de `$C778`.
+2. `$9571`: el índice es 6 − C con C de 1 a 6 (`LD B,6` en `$954F`); son 6 entradas.
+3. `$94DE`: 8 entradas, porque el índice es `AND 07`.
+4. Salida del partido: `$954E JP (HL)` va a `$6E0E`, el retorno del único `CALL $162C` con HL = `$7FF7`/`$7FFA` (`$6E0B`). En el memDump, `$9249` vale `$6E0E`. En ese camino, `$162C` (`JP (HL)` de la ROM) va a `$5CC0`, que `$6E53` acaba de guardar en `$5C2C`; ninguno de los otros que escriben `$5C2C` aparece en el camino. B, C y D mueren en `$5CC0` y en la ROM (`$0E44`).
+5. `cut=6E18`: al salir del partido E = `$FF` (`LD E,$FF` en `$94AC`; `$9534-$954E` lo guarda y lo recupera con `PUSH DE`/`POP DE`). Entonces `OR E; ADD A,A` en `$6E11` deja el acarreo prendido y `JR C,$6E53` siempre salta.
+6. La pila: lo que queda por debajo de SP está muerto. Los `LD SP,HL` de la ISR apuntan a la pantalla y a las tablas de sprites, no a las celdas donde guardó los registros. Los bytes del código que se modifican entre cuadros son operandos, no instrucciones.
+7. Durante el partido la única ISR es `$963E`.
+
+**Las 753 diferencias del lockstep**, explicadas:
+- **262 dentro del código reescrito**: la ISR devuelve cada registro intacto, así que no importan.
+- **491 afuera**, en dos lugares:
+  - dentro de las rutinas llamadas: llevan B y C del Java sin leerlos;
+  - en las continuaciones: ahí los registros sueltos mueren antes de leerse.
+
+`live.py` encontró dos llamadores falsos en el memDump (`$DD13`, `$FD3B`): son datos que parecen `CALL`. En la imagen de carga el único llamador es `$C427`.
+
+La herramienta tiene 150 líneas y usa el desensamblador de `dz.py` (se agregó un `if __name__=='__main__'` para poder importarlo). Para otra abstracción basta cambiar los rangos. Hay que agregar los `jp=` que el análisis pida (lo informa como desconocido, con `LIVE_PATH=1` para ver el camino) y justificar cada `cut=`.
