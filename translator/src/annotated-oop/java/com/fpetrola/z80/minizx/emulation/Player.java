@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation;
 
 /**
  * Un jugador en pantalla (entidades 0 a 6) en la mitad de fisica de la interrupcion ($9E59-$A157): el joystick decide giro y velocidad,
- * despues se mueve, queda dentro de la cancha y sigue su salto. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
+ * despues se mueve, queda dentro de la cancha y sigue su salto. En la tarea 1 del bucle principal ($AE7B-$B0E7) toma, disputa, cabecea o le rebota la pelota. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
  */
 class Player extends Entity {
    private final Ball ball;
@@ -519,5 +519,481 @@ class Player extends Entity {
       }
       code.at(0xA157);
       height(height);
+   }
+
+   /** $AE7B: la tarea 1 para esta entidad (IX): si le llega la pelota la toma, la disputa con el poseedor, la cabecea o le rebota. Devuelve false si la tarea termino (el salto a $94AA ya cobrado). */
+   boolean contestBall() {
+      code.at(0xAE7B);
+      int owner = ball.owner();
+      code.at(0xAE7F);
+      if (game.mem(Emlyn.SCRATCH_ENTITY) == owner)
+         return skip();
+      code.jump(0xAE83, 0xAE88);
+      code.at(0xAE88);
+      if ((game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)
+         code.jump(0xAE8C, 0xAE96);
+      else {
+         code.at(0xAE8E);
+         int last = ball.lastTouch();
+         code.at(0xAE91);
+         if (last == identity())
+            return skip(0xAE94);
+      }
+      code.at(0xAE96);
+      int restart = game.match.state() & 0x0F;
+      if (restart == 0)
+         code.jump(0xAE9B, 0xAEB5);
+      else {
+         code.at(0xAE9D);
+         if (restart != state())
+            return skip(0xAEA0);
+         if (restart == 8)
+            return skip(0xAEA4);
+         if (restart == 0x0B)
+            return skip(0xAEA8);
+         if (restart != 0x0C) {
+            code.jump(0xAEAC, 0xAEBC);
+            return reachBall();
+         }
+         code.at(0xAEAE);
+         if (game.mem(Emlyn.BALL_PLACED) < 3)
+            return skip(0xAEB3);
+      }
+      code.at(0xAEB5);
+      if (isKeeper())
+         return skip(0xAEBA);
+      return reachBall();
+   }
+
+   private boolean skip(int jump) {
+      code.jump(jump, 0xAE85);
+      return skip();
+   }
+
+   private boolean skip() {
+      code.jump(0xAE85, 0xAFEA);
+      return true;
+   }
+
+   private boolean ignore(int jump) {
+      code.jump(jump, 0xAF3A);
+      return ignore();
+   }
+
+   private boolean ignore() {
+      code.jump(0xAF3A, 0xAFEA);
+      return true;
+   }
+
+   private boolean end(int jump) {
+      code.jump(jump, 0xAFE7);
+      code.exit(0xAFE7);
+      return false;
+   }
+
+   /** La altura de la pelota sobre el jugador, que $AEC6 deja en SCRATCH_VALUE. */
+   private int ballAbove() {
+      return game.mem(Emlyn.SCRATCH_VALUE);
+   }
+
+   /** $AEBC: la pelota a menos de 27 por encima; en el aire (barrida o media altura) o al pie. */
+   private boolean reachBall() {
+      code.at(0xAEBC);
+      int ballHeight = ball.height();
+      code.at(0xAEBF);
+      int above = ballHeight - height() & 0xFF;
+      if (above >= 0x1B)
+         return skip(0xAEC4);
+      code.at(0xAEC6);
+      game.wMem(Emlyn.SCRATCH_VALUE, above);
+      code.at(0xAEC9);
+      Action action = action();
+      if (action == Action.VOLLEY)
+         code.jump(0xAECE, 0xAED7);
+      else if (action == Action.SLIDE)
+         code.jump(0xAED2, 0xAED7);
+      else {
+         code.jump(0xAED4, 0xAF67);
+         return atFeet();
+      }
+      return inTheAir();
+   }
+
+   /** $AED7: terminando la accion solo le rebota una pelota baja; la barrida que llega disputa la pelota y si gana al rival se la queda 1 de cada 4 o la suelta golpeada. */
+   private boolean inTheAir() {
+      code.at(0xAED7);
+      if (actionTimer() < 3) {
+         code.at(0xAEDE);
+         if (ballAbove() < 6) {
+            code.jump(0xAEE3, 0xAF33);
+            return deflect();
+         }
+         return skip(0xAEE5);
+      }
+      code.jump(0xAEDC, 0xAEE7);
+      code.at(0xAEE7);
+      if (action() == Action.VOLLEY) {
+         code.jump(0xAEEC, 0xAF23);
+         return volley();
+      }
+      code.at(0xAEEE);
+      if (ballAbove() >= 6)
+         return skip(0xAEF3);
+      if (!nearBall(0xAEF5, 0xB04B, 8)) {
+         code.jump(0xAEF8, 0xAF33);
+         return deflect();
+      }
+      code.at(0xAEFC);
+      game.wMem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND, 7);
+      Boolean won = challengeOwner(0xAEFF);
+      if (won == null)
+         return possess(this, 3);
+      Player owner = new Player(game, game.IY());
+      if (!won) {
+         code.jump(0xAF02, 0xAF79);
+         return ownerKeeps(owner);
+      }
+      code.at(0xAF04);
+      int mine = identity();
+      code.at(0xAF07);
+      if (((mine ^ owner.identity()) & 0x80) == 0)
+         return ignore(0xAF0A);
+      code.at(0xAF0D);
+      int heading = ball.direction();
+      code.at(0xAF10);
+      if (heading == direction())
+         return ignore(0xAF13);
+      code.at(0xAF15);
+      if ((game.R() & 3) == 0) {
+         code.jump(0xAF19, 0xAF7D);
+         return possess(this, 5);
+      }
+      code.at(0xAF1D);
+      ball.setLoose();
+      code.jump(0xAF20, 0xAF4E);
+      return strike();
+   }
+
+   /** $AF23: a media altura la pelota entre 13 y 22 y al alcance largo sale golpeada; mas baja rebota, mas alta no llega. */
+   private boolean volley() {
+      code.at(0xAF23);
+      int above = ballAbove();
+      if (above >= 0x17)
+         return ignore(0xAF28);
+      if (above < 0x0D) {
+         code.jump(0xAF2C, 0xAF33);
+         return deflect();
+      }
+      if (nearBall(0xAF2E, 0xB04B, 8)) {
+         code.jump(0xAF31, 0xAF4E);
+         return strike();
+      }
+      return deflect();
+   }
+
+   /** $AF33: si la tiene encima rebota hacia atras al azar y queda suelta. */
+   private boolean deflect() {
+      if (!nearBall(0xAF35, 0xB051, 0x10))
+         return ignore();
+      code.jump(0xAF38, 0xAF3D);
+      code.at(0xAF3D);
+      int heading = ball.randomReboundDirection();
+      code.at(0xAF40);
+      ball.direction(heading);
+      code.at(0xAF45);
+      ball.kickSound(0xFF);
+      code.at(0xAF48);
+      ball.setLoose();
+      code.jump(0xAF4B, 0xAFB5);
+      return recordTouch();
+   }
+
+   /** $AF4E: sale en la direccion del jugador, por lo menos a su velocidad mas 32. */
+   private boolean strike() {
+      code.at(0xAF4E);
+      int least = speed() + 0x20 & 0xFF;
+      code.at(0xAF54);
+      if (ball.speed() >= least)
+         code.jump(0xAF58, 0xAF5E);
+      else {
+         code.at(0xAF5B);
+         ball.speed(least);
+      }
+      code.at(0xAF5E);
+      int heading = direction();
+      code.at(0xAF61);
+      ball.direction(heading);
+      code.jump(0xAF64, 0xB040);
+      return touched();
+   }
+
+   /** $AF67: al pie: debajo de 23 la toma, disputandola si tiene dueno; mas alta le rebota en el cuerpo. */
+   private boolean atFeet() {
+      if (!nearBall(0xAF67, 0xB04F, 0)) {
+         code.jump(0xAF6A, 0xAFEA);
+         return true;
+      }
+      code.at(0xAF6C);
+      if (ballAbove() >= 0x17) {
+         code.jump(0xAF71, 0xAFF9);
+         return bodyRebound();
+      }
+      Boolean won = challengeOwner(0xAF74);
+      if (won == null)
+         return possess(this, 3);
+      if (won) {
+         code.jump(0xAF77, 0xAF7D);
+         return possess(this, 5);
+      }
+      return ownerKeeps(new Player(game, game.IY()));
+   }
+
+   /** $AF79: gano el poseedor (IY): pasa a ser IX y se la vuelve a dar. */
+   private boolean ownerKeeps(Player owner) {
+      code.at(0xAF79);
+      game.push(game.IY());
+      code.at(0xAF7B);
+      game.IX(game.pop());
+      return owner.possess(owner, 5);
+   }
+
+   /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es de taker; un dueno nuevo empieza sin patada, pase ni bloqueo. */
+   private boolean possess(Player taker, int cooldown) {
+      if (cooldown == 5)
+         code.jump(0xAF7F, 0xAF83);
+      code.at(0xAF83);
+      if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
+         return end(0xAF87);
+      code.at(0xAF8A);
+      ball.touchCooldown(cooldown);
+      int index = taker.indexAsL(0xAF8D);
+      code.at(0xAF96);
+      int owner = ball.owner();
+      code.at(0xAF9B);
+      ball.heldBy(index);
+      if (owner == index)
+         code.jump(0xAF9E, 0xAFB5);
+      else {
+         code.at(0xAFA0);
+         if (game.match.penalty())
+            code.jump(0xAFA7, 0xAFAC);
+         else {
+            code.at(0xAFA9);
+            ball.clearKickPower();
+         }
+         code.at(0xAFAC);
+         game.wMem(Emlyn.PASS_TARGET, 0);
+         code.at(0xAFAF);
+         taker.releaseJoystick();
+         code.at(0xAFB2);
+         game.wMem(Emlyn.KICKER_LOCKOUT, 0);
+      }
+      return taker.recordTouch();
+   }
+
+   /** PUSH IX; POP HL; SBC HL,ENTITIES: el indice en L, con la pila como el original. */
+   private int indexAsL(int push) {
+      code.at(push);
+      game.push(base);
+      code.at(push + 2);
+      game.pop();
+      return index() & 0xFF;
+   }
+
+   /** $AFB5: anota quien la toco; y como pateador si esta del lado de su equipo en la camara, si quedo con la pelota o si estaba en una accion. */
+   private boolean recordTouch() {
+      code.at(0xAFB5);
+      int toucher = identity();
+      code.at(0xAFB8);
+      ball.lastTouch(toucher);
+      code.at(0xAFBC);
+      if ((game.mem(Emlyn.BALL_OUT) & 0x80) != 0)
+         return end(0xAFC0);
+      code.at(0xAFC2);
+      boolean rightEnd = game.match.rightEndInView();
+      code.at(0xAFC8);
+      if (rightEnd != attacksLeft())
+         code.jump(0xAFCB, 0xAFE3);
+      else {
+         int index = indexAsL(0xAFCE);
+         code.at(0xAFD7);
+         if (ball.owner() == index)
+            code.jump(0xAFDB, 0xAFE3);
+         else {
+            code.at(0xAFDD);
+            if (action() == Action.RUN)
+               return end(0xAFE1);
+         }
+      }
+      code.at(0xAFE4);
+      game.wMem(Emlyn.LAST_KICKER_IDENTITY, toucher);
+      code.exit(0xAFE7);
+      return false;
+   }
+
+   /** $AFF9: una pelota alta que viene de frente (a menos de 48 de la direccion opuesta) le rebota hacia donde pide el joystick, o a la mitad de velocidad hacia atras al azar; en la cabeza sale hacia arriba. */
+   private boolean bodyRebound() {
+      code.at(0xAFF9);
+      int opposite = ball.direction() ^ 0x40;
+      code.at(0xAFFE);
+      int angle = opposite - direction();
+      if (angle >= 0)
+         code.jump(0xB001, 0xB005);
+      if (Math.abs(angle) >= 0x30) {
+         code.jump(0xB007, 0xAFEA);
+         return true;
+      }
+      code.at(0xB009);
+      int controls = joystick() & 0x0F;
+      code.at(0xB015);
+      int heading = joystickDirection(controls);
+      if (heading < 0x80)
+         code.jump(0xB017, 0xB025);
+      else {
+         code.at(0xB01A);
+         int slower = ball.speed() >> 1;
+         code.at(0xB01F);
+         ball.speed(slower);
+         code.at(0xB022);
+         heading = ball.randomReboundDirection();
+      }
+      code.at(0xB025);
+      ball.direction(heading);
+      code.at(0xB028);
+      if (ball.speed() >= 0x20)
+         code.jump(0xB02D, 0xB034);
+      else {
+         code.at(0xB031);
+         ball.speed(0x20);
+      }
+      code.at(0xB034);
+      if (ballAbove() < 0x1A)
+         code.jump(0xB039, 0xB040);
+      else {
+         code.at(0xB03D);
+         ball.jumpPhase(0x0D);
+      }
+      return touched();
+   }
+
+   /** $B040: suena el toque y nadie la puede volver a tocar por 3 ciclos. */
+   private boolean touched() {
+      code.at(0xB042);
+      ball.kickSound(3);
+      code.at(0xB045);
+      ball.touchCooldown(3);
+      code.jump(0xB048, 0xAFB5);
+      return recordTouch();
+   }
+
+   /** $B051 (entradas $B04B variante 8, $B04F variante 0): la pelota esta junto al jugador: su Y a menos de 6 de Y + REACH_Y_OFFSETS[variante + rumbo / 16] y su X a menos de 4 de X + REACH_X_OFFSETS[...]. */
+   private boolean nearBall(int call, int routine, int variant) {
+      code.at(call);
+      return code.call(routine, () -> {
+         if (routine == 0xB04B)
+            code.jump(0xB04D, 0xB051);
+         code.at(0xB051);
+         game.wMem(Emlyn.REACH_VARIANT_OPERAND, variant);
+         code.at(0xB054);
+         ball.asIY();
+         code.at(0xB058);
+         game.geometry.copyA();
+         code.at(0xB05B);
+         game.geometry.copyB();
+         code.at(0xB05E);
+         int heading = direction();
+         code.at(0xB065);
+         int row = ((heading >> 4 | heading << 4) & 0xFF) + game.mem(Emlyn.REACH_VARIANT_OPERAND) & 0xFF;
+         code.at(0xB06E);
+         int ballY = game.geometry.aY();
+         code.at(0xB072);
+         int y = game.geometry.bY();
+         code.at(0xB075);
+         if ((y + game.mem(Emlyn.REACH_Y_OFFSETS + row) - ballY & 0xFF) >= 6)
+            return away(0xB079);
+         code.at(0xB07F);
+         int offset = (byte) game.mem(Emlyn.REACH_X_OFFSETS + row);
+         if (offset >= 0)
+            code.jump(0xB082, 0xB085);
+         code.at(0xB085);
+         int x = game.geometry.bX() + offset;
+         code.at(0xB08A);
+         int gap = x - game.geometry.aX() & 0xFFFF;
+         if (gap > 0xFF)
+            return away(0xB092);
+         code.at(0xB097);
+         return gap < 4;
+      });
+   }
+
+   private boolean away(int jump) {
+      code.jump(jump, 0xB098);
+      code.at(0xB099);
+      return false;
+   }
+
+   /** $B09A: si la pelota tiene dueno (queda en IY) la disputa con el; null si no lo tiene: la rutina descarta su retorno y sigue en $AF81. */
+   private Boolean challengeOwner(int call) {
+      code.at(call);
+      Boolean won = code.call(0xB09A, () -> {
+         code.at(0xB09A);
+         game.A(ball.owner());
+         code.at(0xB09D);
+         code.call(game::entityIndexToIY);
+         code.at(0xB0A0);
+         if (ball.isLoose()) {
+            code.at(0xB0A7);
+            return null;
+         }
+         code.jump(0xB0A4, 0xB0AB);
+         return challenge(new Player(game, game.IY()));
+      });
+      if (won == null) {
+         code.enter(0xB0A8);
+         code.jump(0xB0A8, 0xAF81);
+      }
+      return won;
+   }
+
+   /** $B0AB: los dos pierden energia; gana (true) el que entra si el dueno esta casi parado, pierde si lo esta el; si no, (R & mascara) * 8 + aceleracion del dueno contra (R & 0xF0) / 2 + quite del que entra, y la mascara vuelve a 15. */
+   boolean challenge(Player owner) {
+      code.at(0xB0AB);
+      game.A(owner.identity());
+      code.at(0xB0AE);
+      code.call(game::drainPlayerEnergy);
+      code.at(0xB0B1);
+      game.A(identity());
+      code.at(0xB0B4);
+      code.call(game::drainPlayerEnergy);
+      code.at(0xB0B7);
+      if (owner.speed() < 0x10)
+         return won(0xB0BC, true);
+      code.at(0xB0BE);
+      if (speed() < 0x10)
+         return won(0xB0C3, false);
+      code.at(0xB0C5);
+      int random = game.R() & 0xFF;
+      code.at(0xB0C7);
+      game.push(random << 8);
+      code.at(0xB0C8);
+      int holding = (random & game.mem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND)) << 3 & 0xFF;
+      code.at(0xB0D0);
+      holding = holding + owner.get(Emlyn.ENTITY_ACCELERATION) & 0xFF;
+      code.at(0xB0D6);
+      game.wMem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND, 0x0F);
+      code.at(0xB0D9);
+      game.pop();
+      code.at(0xB0DE);
+      int tackle = ((random & 0xF0) >> 1) + get(Emlyn.ENTITY_TACKLE) & 0xFF;
+      if (tackle < holding)
+         return won(0xB0E2, true);
+      code.at(0xB0E5);
+      return false;
+   }
+
+   private boolean won(int jump, boolean won) {
+      code.jump(jump, won ? 0xB0E6 : 0xB0E4);
+      code.at(won ? 0xB0E7 : 0xB0E5);
+      return won;
    }
 }

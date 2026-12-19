@@ -2,10 +2,8 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** Vista de la pelota: la entidad 7 (altura, pique, rumbo y velocidad son sus campos de entidad) mas sus celdas sueltas, y su fisica de la mitad de fisica de la interrupcion ($A174-$A593). */
 class Ball extends Entity {
-   private static final int KICK_SOUND = Emlyn.SOUND_TRIGGERS + 5;
    private static final int BACK_HEEL_OPTION = 0x7FE8;
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
-   private static final int PENALTY = 0xCC;
    private static final int TOP = 0x14;
 
    Ball(Emlyn game) {
@@ -52,6 +50,10 @@ class Ball extends Entity {
 
    void lastTouch(int identity) {
       game.wMem(Emlyn.LAST_TOUCH_IDENTITY, identity);
+   }
+
+   void kickSound(int volume) {
+      game.wMem(Emlyn.SOUND_TRIGGERS + 5, volume);
    }
 
    void touchCooldown(int cycles) {
@@ -116,7 +118,7 @@ class Ball extends Entity {
    /** $A17B, INCIERTO (no corrio en r4): con la pelota suelta en el penal, el humano que patea carga la patada antes de tocarla. */
    private void penaltyCharge() {
       code.at(0xA17B);
-      if (game.mem(Emlyn.MATCH_STATE) != PENALTY) {
+      if (!game.match.penalty()) {
          toPitchRules(0xA180);
          return;
       }
@@ -216,7 +218,7 @@ class Ball extends Entity {
       code.at(0xA202);
       touchCooldown(5);
       code.at(0xA205);
-      game.wMem(KICK_SOUND, 5);
+      kickSound(5);
       code.jump(0xA208, 0xA527);
    }
 
@@ -340,7 +342,7 @@ class Ball extends Entity {
          return;
       }
       code.at(0xA2AB);
-      if (game.mem(Emlyn.MATCH_STATE) != PENALTY)
+      if (!game.match.penalty())
          code.jump(0xA2B0, 0xA2B9);
       else {
          code.at(0xA2B2);
@@ -396,7 +398,7 @@ class Ball extends Entity {
 
    private void lowKick() {
       code.at(0xA2ED);
-      game.wMem(KICK_SOUND, 1);
+      kickSound(1);
       code.jump(0xA2F0, 0xA351);
    }
 
@@ -404,7 +406,7 @@ class Ball extends Entity {
    private void backHeel(Entity kicker, int power) {
       int brake = power * 4 + 0x40;
       code.at(0xA303);
-      game.wMem(KICK_SOUND, brake);
+      kickSound(brake);
       code.at(0xA307);
       int speed = kicker.speed() - brake;
       code.at(0xA30B);
@@ -435,7 +437,7 @@ class Ball extends Entity {
          kind = 4;
       } else {
          code.at(0xA333);
-         game.wMem(KICK_SOUND, 1);
+         kickSound(1);
       }
       int row = power >> 1;
       if (kind == 2)
@@ -636,7 +638,7 @@ class Ball extends Entity {
       code.at(0xA4B9);
       postReboundCooldown(3);
       code.at(0xA4BC);
-      game.wMem(KICK_SOUND, 3);
+      kickSound(3);
       return true;
    }
 
@@ -850,7 +852,7 @@ class Ball extends Entity {
          return;
       }
       code.at(0xA55E);
-      game.wMem(KICK_SOUND, rebound);
+      kickSound(rebound);
    }
 
    /** $A561: el giro del dibujo avanza con la velocidad; no gira en los saques ni en manos del arquero. */
