@@ -8,14 +8,12 @@ class Keeper extends Entity {
    /** Por donde sigue el turno de la entidad en el codigo del juego que no se toco. */
    enum Turn { END, BRAKE, STEER, RESUME_PLAY, RUN_TO_TARGET, UNASSIGNED }
 
-   private final Z80Code code;
    private final Ball ball;
    private final Match match;
    private final Geometry geometry;
 
    Keeper(Emlyn game, int base) {
       super(game, base);
-      code = game.code;
       ball = game.ball;
       match = game.match;
       geometry = game.geometry;

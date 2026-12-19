@@ -7,15 +7,31 @@ class Ball extends Entity {
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
    private static final int PENALTY = 0xCC;
    private static final int TOP = 0x14;
-   private final Z80Code code;
 
    Ball(Emlyn game) {
       super(game, Emlyn.ENTITIES + 7);
-      code = game.code;
+   }
+
+   int owner() {
+      return game.mem(Emlyn.BALL_OWNER);
    }
 
    boolean isLoose() {
-      return (game.mem(Emlyn.BALL_OWNER) & 0x80) != 0;
+      return (owner() & 0x80) != 0;
+   }
+
+   /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
+   void roll() {
+      code.at(0x9E43);
+      int odd = game.mem(Emlyn.TICKS) & 1;
+      code.at(0x9E47);
+      int slower = speed() - 1 - odd;
+      if (slower >= 0)
+         code.jump(0x9E4C, 0x9E50);
+      else
+         slower = 0;
+      code.at(0x9E50);
+      speed(slower);
    }
 
    void heldBy(int entityIndex) {
@@ -83,7 +99,7 @@ class Ball extends Entity {
    /** Devuelve false si la pelota sale despedida sin pasar por las reglas de la cancha (saque largo). */
    private boolean possession() {
       code.at(0xA174);
-      int owner = game.mem(Emlyn.BALL_OWNER);
+      int owner = owner();
       if (owner < 0x80) {
          code.jump(0xA178, 0xA1C0);
          return carriedBy(owner);
@@ -848,7 +864,7 @@ class Ball extends Entity {
          return;
       }
       code.at(0xA56C);
-      int owner = game.mem(Emlyn.BALL_OWNER);
+      int owner = owner();
       if (owner >= 0x80)
          code.jump(0xA570, 0xA57D);
       else {

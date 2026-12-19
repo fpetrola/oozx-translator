@@ -11,18 +11,20 @@ class Entity {
    }
 
    final Emlyn game;
+   final Z80Code code;
    final int base;
 
    Entity(Emlyn game, int base) {
       this.game = game;
       this.base = base;
+      code = game.code;
    }
 
-   private int get(int field) {
+   int get(int field) {
       return game.mem(base + field);
    }
 
-   private void set(int field, int value) {
+   void set(int field, int value) {
       game.wMem(base + field, value);
    }
 
@@ -130,6 +132,10 @@ class Entity {
       set(Emlyn.ENTITY_X_HIGH, x);
    }
 
+   int speedBank() {
+      return get(Emlyn.ENTITY_SPEED_BANK);
+   }
+
    void releaseJoystick() {
       set(Emlyn.ENTITY_JOYSTICK, 0);
    }
@@ -145,5 +151,124 @@ class Entity {
 
    void asIX() {
       game.IX(base);
+   }
+
+   /** $A04B: avanza un paso de Y_STEP_TABLE y X_STEP_TABLE segun rumbo, velocidad y banco; Y queda entre PITCH_TOP_LIMIT y 168 (al tope se frena), X no baja de 0. Es el unico codigo que cambia posiciones, de jugadores y pelota. */
+   void move() {
+      code.at(0xA04B);
+      int row = direction() & 0x18;
+      if (index() != 7)
+         code.jump(0xA055, 0xA05D);
+      else
+         row = (row << 2) + 0x60 & 0xFF;
+      code.at(0xA05E);
+      row |= speed() >> 3 & 0x1E;
+      code.at(0xA06A);
+      row |= speedBank();
+      code.at(0xA06E);
+      if ((direction() & 0x28) == 0x28)
+         row ^= 0x40;
+      else
+         code.jump(0xA075, 0xA07B);
+      moveY(word(0xA082, Emlyn.Y_STEP_TABLE + row));
+      moveX(word(0xA0C6, Emlyn.X_STEP_TABLE + row));
+   }
+
+   private int word(int at, int address) {
+      code.at(at);
+      int low = game.mem(address);
+      code.at(at + 2);
+      return game.mem(address + 1) << 8 | low;
+   }
+
+   private void moveY(int step) {
+      code.at(0xA085);
+      int y = y() << 8;
+      code.at(0xA088);
+      y |= get(Emlyn.ENTITY_Y_FRACTION);
+      code.at(0xA08B);
+      int heading = direction() - 0x20 & 0xFF;
+      if (heading == 0) {
+         code.jump(0xA090, 0xA0BF);
+         return;
+      }
+      if (heading == 0x40) {
+         code.jump(0xA094, 0xA0BF);
+         return;
+      }
+      int stepped, row;
+      if (heading < 0x40) {
+         code.jump(0xA096, 0xA0AD);
+         stepped = y + step;
+         row = stepped >> 8 & 0xFF;
+         if (row < 0xA9)
+            code.jump(0xA0B1, 0xA0B9);
+         else {
+            code.at(0xA0B3);
+            speed(0);
+            row = 0xA8;
+         }
+      } else {
+         stepped = y - step;
+         boolean above = stepped < 0;
+         if (above)
+            code.jump(0xA09A, 0xA0A4);
+         else {
+            code.at(0xA09C);
+            above = stepped >> 8 < game.mem(Emlyn.PITCH_TOP_LIMIT);
+         }
+         row = stepped >> 8;
+         if (above) {
+            code.at(0xA0A4);
+            row = game.mem(Emlyn.PITCH_TOP_LIMIT);
+            code.at(0xA0A7);
+            speed(0);
+            code.jump(0xA0AB, 0xA0B9);
+         } else
+            code.jump(0xA0A2, 0xA0B9);
+      }
+      code.at(0xA0B9);
+      y(row);
+      code.at(0xA0BC);
+      set(Emlyn.ENTITY_Y_FRACTION, stepped & 0xFF);
+   }
+
+   private void moveX(int step) {
+      code.at(0xA0C9);
+      int x = get(Emlyn.ENTITY_X_FRACTION);
+      code.at(0xA0CC);
+      x |= xLow() << 8;
+      code.at(0xA0CF);
+      int heading = direction();
+      if (heading == 0) {
+         code.jump(0xA0D3, 0xA0F6);
+         return;
+      }
+      code.at(0xA0D7);
+      int high = xHigh();
+      if (heading == 0x40) {
+         code.jump(0xA0DA, 0xA0F6);
+         return;
+      }
+      if (heading < 0x40) {
+         code.jump(0xA0DC, 0xA0EA);
+         x += step;
+         high = high + (x >> 16) & 0xFF;
+      } else {
+         x -= step;
+         high -= x < 0 ? 1 : 0;
+         if (high >= 0)
+            code.jump(0xA0E2, 0xA0ED);
+         else {
+            high = x = 0;
+            code.jump(0xA0E8, 0xA0ED);
+         }
+      }
+      code.at(0xA0ED);
+      set(Emlyn.ENTITY_X_FRACTION, x & 0xFF);
+      code.at(0xA0F0);
+      xLow(x >> 8 & 0xFF);
+      code.at(0xA0F3);
+      xHigh(high);
    }
 }
