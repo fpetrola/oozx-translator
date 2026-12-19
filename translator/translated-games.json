@@ -112,7 +112,7 @@
       "entry": "FE65"
     },
     "emlyn-oop-keeper": {
-      "title": "Emlyn Hughes International Soccer (goalkeeper as objects)",
+      "title": "Emlyn Hughes International Soccer (goalkeeper and ball as objects)",
       "type": "oopkeeper.Emlyn",
       "recording": "/home/fernando/detodo/spectrum/emlyn_r4.rzx",
       "entry": "FE65"
