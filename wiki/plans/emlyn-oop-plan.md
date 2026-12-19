@@ -6,7 +6,7 @@ abstracción, y se commitea solo lo que pasa.
 
 ## Hecho
 Arquero, pelota, jugadores, disputa, roles e IA completa (turno, perseguidor, apoyo, conducción,
-reanudaciones y los que sacan), choques y cámara. Detalle en los `oop-*.md` de esta carpeta.
+reanudaciones y los que sacan), choques y cámara. Detalle en los `emlyn-comprension/oop-*.md`.
 
 ## En curso
 1. Dibujo de la cancha después de la cámara (`oop-pantalla.md`).
