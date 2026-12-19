@@ -4,9 +4,11 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 class Match {
    private static final int RIGHT_END_IN_VIEW = 0x924E;
    private final Emlyn game;
+   private final Z80Code code;
 
    Match(Emlyn game) {
       this.game = game;
+      code = game.code;
    }
 
    int state() {
@@ -34,12 +36,12 @@ class Match {
    }
 
    void startTimer() {
-      game.code.call(game::startTimer);
+      code.call(game::startTimer);
    }
 
    boolean timerElapsed(int ticks) {
       game.A(ticks);
-      game.code.call(game::testTimerElapsed);
+      code.call(game::testTimerElapsed);
       return game.flag(1, false);
    }
 
@@ -49,7 +51,6 @@ class Match {
 
    /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
    void keeperTriesToSave() {
-      Z80Code code = game.code;
       code.enter(0xBBBC);
       code.at(0xBBBE);
       game.IY(Emlyn.ENTITIES + 6);
@@ -68,5 +69,53 @@ class Match {
             code.jump(0xBBCB, 0xBBC2);
       }
       code.at(0xBBCD);
+   }
+
+   /** $9E36: la mitad de fisica de la interrupcion: frena y mueve la pelota si esta suelta, despues cada jugador del 6 al 0, y baja las esperas del cambio de jugador. IX y B recorren las entidades como en el original: la rutina del cuadro ($A682) lee IX. */
+   void moveEntities() {
+      Ball ball = game.ball;
+      code.enter(0x9E36);
+      code.at(0x9E36);
+      game.IX(ball.base);
+      code.at(0x9E3A);
+      game.B(7);
+      code.at(0x9E3C);
+      if (ball.isLoose()) {
+         ball.roll();
+         code.jump(0x9E53, 0xA04B);
+         ball.move();
+         code.jump(0xA0F9, 0xA15A);
+         nextEntity(7, 0xA15A, 0xA15C);
+         code.jump(0xA15D, 0x9E59);
+      } else {
+         code.jump(0x9E40, 0x9E56);
+         nextEntity(7, 0x9E56, 0x9E58);
+      }
+      for (int index = 6; index >= 0; index--) {
+         new Player(game, Emlyn.ENTITIES + index).physics();
+         nextEntity(index, 0xA15A, 0xA15C);
+         if (index > 0)
+            code.jump(0xA15D, 0x9E59);
+         else
+            code.at(0xA15D);
+      }
+      for (int team = 0; team < 2; team++) {
+         int start = 0xA160 + team * 10;
+         code.at(start);
+         int cooldown = game.mem(Emlyn.SWITCH_COOLDOWNS + team);
+         if (cooldown == 0)
+            code.jump(start + 4, start + 10);
+         else {
+            code.at(start + 7);
+            game.wMem(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
+         }
+      }
+   }
+
+   private void nextEntity(int index, int decrementIX, int decrementB) {
+      code.at(decrementIX);
+      game.IX(Emlyn.ENTITIES + index - 1);
+      code.at(decrementB);
+      game.B(index - 1 & 0xFF);
    }
 }
