@@ -424,3 +424,155 @@ Se reusó: `Entity` (`direction`, `speed`, `state`, `identity`, `joystick`, `rel
 2. **La formación** (`$B641`, y `$C83B`, `$B4AC` que la llaman) y `$B69F`: rutinas que vuelven, llamadas de afuera; pueden pasar a Java con `code.call(dir, cuerpo)` cuando sus llamadores lo sean.
 3. **El despacho** `$C760-$C777`, y los roles de reanudación (`$C9C5`, `$C9F9`, `$CA80`, `$CAA6`, `$CB58`, `$CBF3`, `$CC6C`, `$D2EB`), que ahora terminan todos en `Driver`.
 4. El aterrizaje de `$B4C0` (`throw`) y el `case 0`/`default` de `$93CB_21` que lo alimenta se pueden borrar juntos.
+
+# Quinta pasada: las reanudaciones y el despacho
+
+Fecha: 2026-12-19. Lo hizo Opus, sin commitear, sobre la misma copia.
+
+## Resultado
+
+| Pedido | Estado |
+|---|---|
+| `$C94C` (se aleja de la pelota y desenrolla) | Hecho: `Ai.keepDistance(back)` (`$C94C-$C9B5`) y `giveBack` (`$C9B8`, `$C92F-$C939`). Devuelve 0 si vuelve al llamador, `$B42A` (un humano: `POP HL; JP B42A`) o `$B4BB` (se aleja: `POP HL`, `WORK_DIRECTION` = su rumbo). El `POP HL` se hace con `game.pop()` y va a HL, como en el original |
+| `$C911-$C92C` y `$C93C`, `$C944` | Hecho: `leaveArea` (`$C911`), `stepOut` (`$C914`), `walkOut` (`$C916`), `human(at)` (`$C93C`, con su `RET`), `takeOver(at)` (`$C944`, con su `RET`) |
+| Apoyo en reanudaciones `$C861-$C884` | Hecho: `Ai.supportInRestart`; `support` ya no devuelve `$C861` |
+| Marca en reanudaciones `$C7C6-$C7ED` | Hecho: `Ai.markInRestart`; `mark` ya no devuelve `$C7CE`, `$C7B4` ni `$C83B` |
+| Perseguidor en reanudaciones `$CCE4-$CDC9` | Hecho: `Chaser.restart`, `offer`, `freeSlotInEndZone`, `slotForThrowIn`, `nearAttackedGoal`, `slotOffset`; `play` ya no devuelve `$CCE4` ni `$C7B4` |
+| `standStill` `$C7B4` | Hecho: `Ai.standStill()`; lo llaman `mark` y `Chaser.play` |
+| `$C83B` (`returnToFormation`) | Hecho: `Ai.formation()`; lo llaman `decides`, `mark` y `markInRestart` |
+| Despacho `$C760-$C777`, `$C792` | Hecho: `Ai.dispatch()`. En Java: estados 0 y 10 (`Keeper`), 1 (`Chaser`), 2, 3, 4 (apoyo; `$C841`, `$C9C0` y el estado 3 entero, `$C9C5-$C9F6`, en `Ai.square`) y la marca (bit 7). Los demás (5 `$C9F9`, 6 `$CA80`, 7 `$CAA6`, 8 `$CBF3`, 9 `$CC6C`, 11 `$CB58`, 12 `$D2EB`) siguen en el juego: `dispatch` devuelve su dirección con HL = ella y el pegamento sigue como antes |
+| Roles de reanudación `$C9F9`, `$CA80`, `$CAA6`, `$CB58`, `$CBF3`, `$CC6C`, `$D2EB` | No (ver "Lo que queda"); solo `$C9C5` |
+| Aterrizaje `$B4C0` y `default` de `$93CB_21` | Borrados: el `case 0`/`default` de `$93CB_21` pasó a `return` (nunca devuelve 0 ni 1) y con eso `entry = 5`, su cadena de `case` y el `throw` de `$B4C0` quedaron muertos |
+| `oop-vtanda.sh` con los rangos extendidos | PASS: cuadro 71451, `EMULATED 0`, memoria distinta en 0 cuadros, T-states distintos en 0 |
+| Registros sueltos distintos | 6.112 cuadros (antes 5.852); explicados abajo |
+| Fuzz (`OopFuzz -Dtask -Dslot=6 -Drestart`, nuevo) | 400.000 corridas (20 JVM de 20.000), 0 diferencias; cada JVM de 20.000 sola cubre las 405 instrucciones de los rangos tocados |
+| Mutantes | ver Verificación |
+| `live.py` | todas las salidas nuevas muertas |
+
+**Por qué en `Ai` y no en una clase `Reanudacion`**: las piezas compartidas (`keepDistance`, `leaveArea`, `stepOut`, `walkOut`, `human`, `takeOver`) son lo que hacen los roles de `Ai` (la marca, el apoyo) y el perseguidor en una reanudación; no tienen estado propio y `Chaser` las llama por `game.ai`. `Ai` pasó de 759 a 1.099 líneas: si se quiere partir, esas siete (unas 150 líneas, etiqueta `Reanudacion` en la fuente anotada) son el candidato natural.
+
+**Por qué `Keeper` devuelve direcciones**: para que el despacho conduzca a los estados 0 y 10 como a los demás, `guardGoal` y `holdBall` devuelven ahora la salida (`$B42A`, `$B4AF`, `$B4BB`, `$B521`, `$CA60`, y `$D6E3` cuando el arquero con la pelota sigue como sin rol) en vez del `enum Turn`, que se borró. Los adaptadores `$93CB_2` y `$93CB_20` quedan (el fuzz del arquero los llama por nombre y el pegamento llega a `$D6E3`/`$D244` desde roles del juego) y traducen la dirección al código de antes.
+
+## La convención y el pegamento
+
+`$C94C` no vuelve siempre a su llamador: o `RET` (y el llamador sigue), o `POP HL` y salta. En Java, `keepDistance(back)` recibe la dirección de retorno, la apila como el `CALL` (`game.push(back)`), y:
+
+```java
+int exit = keepDistance(0xC7EE);        // CALL $C94C desde $C7EB
+return exit != 0 ? exit : markTarget(); // 0: el RET volvio a $C7EE
+```
+
+En los dos `RET NZ` (`$C932`, `$C937`) cobra el `RET` con `code.exit`, desapila y deja el cursor en `back`; en los dos `POP HL` lo desapila a HL y salta. `human(at)` y `takeOver(at)` son subrutinas con `code.call(dir, cuerpo)`, que cobran su propio `RET`.
+
+`Emlyn.drive` acepta también `$B521` (el perseguidor en reanudaciones frena ahí). El pegamento en `matchMainLoop`:
+
+| Dónde | Antes | Ahora |
+|---|---|---|
+| `ai.decides()` | `if(decision == 0xC83B) { entry = 8; ... }` | `if(drive(decision) == 0xB42A) break label1853;` |
+| `dispatchByEntityState(); switch($93CB_36)` | el despacho del juego y 14 casos | `int role = ai.dispatch();` `$B42A` termina el turno, `$CA60` va a `resumePlay` (`label1848`), el resto entra al `switch($93CB_36)` que ahora solo compara HL con los 5 roles del juego |
+| `case 4` (perseguidor) | `drive(new Chaser(this).play())` + `$C7B4`/`$B42A` + `switch($93CB_10)` (166 líneas) | muerto: lo hace `dispatch` |
+| `default` de `switch(entry3)` (apoyo) | `drive(ai.support(A()))` + `label1955` (`$93CB_38`, `$93CB_45`) | muerto |
+| `default` de `switch(entry4)` (marca) | `ai.mark(A())` + `$C7B4`/`$B42A`/`$C83B` + `chooseMarkerBehaviourByMatchState(); switch($93CB_22)` | muerto |
+| `switch($93CB_20)` (arquero con la pelota, desde roles del juego) | 5 casos | `drive(holdBall())`; `$CA60` → `label1848`, `$D6E3` → `label2079` (el aterrizaje de `guardGoal`) |
+| `switch($93CB_2)` (arquero sin rol, desde roles del juego) | 5 casos | `drive(guardGoal()); break label1853;` |
+
+Después de cada cambio el resto del pegamento muerto lo encontró javac: `scratchpad/c5/cases.py` borra los `case N` de `switch(entry…)`/`var21…` cuyo `N` ya nadie asigna (si el caso anterior no puede caer en él) y `c5/unr.py` borra cada "unreachable statement" con el resto de su bloque; se itera hasta que compila sin cambios. Después `dead.py` borra los métodos sin llamadores.
+
+## Por qué no entró entero
+
+- **Los roles de reanudación del juego** (`$C9F9` lateral, `$CA80` va al corner, `$CAA6` apunta el corner, `$CBF3`, `$CC6C` saque de arco, `$CB58`, `$D2EB`): unas 230 instrucciones con sus propias entradas compartidas (`$CA60`, `resumePlay`; `$CDF9`/`aimAtHumanTeammateOrLeader`, `$CB05`/`$CB08`); `$CB58` y `$D2EB` no corrieron nunca en r4 ni están en la fuente anotada. Siguen en el pegamento por `switch($93CB_36)`.
+- **`$B641`** (`loadFormationPosition`) y **`$B69F`**: rutinas que vuelven y llaman de afuera; `formation()` llama a `$B641` con `code.call`.
+- **`$93CB_2`/`$93CB_20`**: no se pueden borrar mientras el fuzz del arquero los use como entradas y el pegamento llegue a `$D6E3`/`$D244` desde roles del juego.
+
+## Lo que el código deja ver
+
+```java
+int dispatch() {                              // $C760, IX = la pelota
+   bit 7 del estado       -> mark(estado & 0x7F)
+   0 arquero sin rol, 10 arquero con la pelota (Keeper), 1 perseguidor (Chaser)
+   2, 3, 4 apoyo con corrimiento +35, 0 (square), -35
+   el resto               -> la rutina del juego
+}
+```
+
+- **Alejarse** (`keepDistance`, `$C94C`): solo en la reanudación del rival (`LAST_TOUCH_IDENTITY` del otro equipo, bit 7). A menos de 65 de `POSITION_B` (la pelota, o lo que haya dejado el llamador) se aleja en la dirección contraria; si la pelota está a menos de 23 de las líneas de Y `0x41` o `0xA6`, de costado (`0x20` o `0x60` según la X); pasada la línea inclinada a 33 del fondo, de costado según el lado de la cancha. La IA toma el mando de un humano (`ENTITY_FROZEN` = `0x80`) y conduce sin recalcular el destino. Si no (lejos, o reanudación propia) devuelve el mando (`ENTITY_FROZEN` = 0): un humano termina el turno, la computadora vuelve al llamador.
+- **Salir del área** (`leaveArea`/`walkOut`, `$C911`): dentro del área (o del área y la medialuna, en el penal) camina 3 unidades por vez hacia el centro, con la IA al mando; afuera le devuelve el mando (`unfreeze`).
+- **La marca** (`markInRestart`, `$C7CE`): en juego, corner, tiro libre y lateral se para al costado del marcado; en los tres últimos se aleja primero. Saque de arco: un humano sale del área, la computadora vuelve a la formación. Penal: sale del área y la medialuna.
+- **El apoyo** (`supportInRestart`, `$C861`): corner, tiro libre y lateral se aleja de la pelota y se ubica; saque de arco (`0xC8`, `0xC9`) sale del área; penal sale del área y la medialuna; el resto se ubica.
+- **El perseguidor** (`Chaser.restart`, `$CCE4`): saque de arco y penal salen del área. Si saca el rival, en corner, tiro libre y lateral se aleja y marca al líder (`mark(POSSESSION_LEADER)`). Si saca su equipo: corner y tiro libre se ubica junto al arco rival (`CORNER_SLOT_OFFSETS[RECEIVER_SLOT]`, X espejada si el arco está a la derecha); el resto se ofrece en un puesto alrededor de donde salió la pelota (`RECEIVER_SLOT_OFFSETS`, Y espejada con la pelota abajo): en las puntas de la cancha sortea hasta un puesto del lado de adentro, en el lateral hasta uno de su lado; si ya está parado ahí y nadie del rival lo tapa, frena (`$B521`); si lo tapan, sortea otro.
+- **El apoyo al costado** (`square`, `$C9C5`, estado 3): `SQUARE_SUPPORT_Y` = su propia Y si está a `0x21` o más del líder en Y; si no, la del líder corrida de a `0x32` hasta caer entre `0x41` y `0xA6`.
+
+## El bucle principal: cómo se trató
+
+- **Reloj**: `code.at` antes de cada lectura y escritura; relecturas en su instrucción: `ENTITY_FROZEN` escrito en `$C9BA` y releído en `$C933`; `DIRECTION_TO_TARGET` leído en `$C968`, escrito en `$C96D`, `$C987`, `$C994`, `$C9A8`; `RECEIVER_SLOT` en `$CD35`, `$CD50`, `$CD67` y `$CDA3` (cada vuelta de los sorteos, con un `code.jump` por vuelta); `MATCH_STATE` en `$C7CE`, `$CD49` (por vuelta); `POSITION_B` en `$C970`, `$C99E`, `$CDAE`, `$CDB6`, `$CDC0`.
+- **Pila**: el `CALL $C94C` apila el retorno y los `POP HL` lo sacan a HL; `PUSH AF`/`POP AF` de `$CD55` con `game.push(0)`/`game.pop()` (la pila no se compara).
+- **Registros**: IX exacto (`LD IX,9362` de `$C760` y `$C865` con `ball.asIX()`; `PUSH IY; POP IX` de `$C7B4` y `$C885` con `targetSelf`; `$BADC` en `$C9CB`). HL exacto donde el original lo carga y lo usa una rutina del juego o el pegamento: `$C98A` (para `$CCA2`), `$C938`/`$C9AE` (`POP HL`) y el despacho (HL = la rutina, para `$93CB_36`). `walkOut` usa el HL real que dejó la prueba de área del juego. Se pasan A a `$BADC` (`$C9CB`) y a `$CC8E` (`0x21`). Se leen el acarreo de `$D67A`, `$D67E`, `$CCA2`, `$CC8E` y Z de `$D3EC`, `$D635`.
+
+## Registros sueltos: prueba de vida
+
+`live.py` con los rangos de la cuarta pasada más `C760-C777,C792-C82A,C83B-C9F8,CCC1-CDC9` (mismos `jp=`, `cut=`, `isr=`). `live.py` no trataba un `JP (HL)` dentro de los rangos como salida: se agregó una línea para que, si tiene `jp=` con tabla, cada destino de afuera sea una salida (`$C777` → los 7 roles del juego).
+
+| Salida nueva | Vivos | Veredicto |
+|---|---|---|
+| `$C777 JP (HL)` → `$C9F9`, `$CA80`, `$CAA6`, `$CB58`, `$CBF3`, `$CC6C`, `$D2EB` | ninguno | muertos (HL lo pone igual el Java, para el pegamento) |
+| `$C939 JP B42A` | ninguno | muerto |
+| `CALL $BADC` (`$C9CB`) | A | exacto: lo pone el Java |
+| `CALL $CC8E` (`$C999`), `$CCA2` (`$C98D`) | A → banderas, HL | A exacto (`0x21`); para `$CCA2`, A no cambia el acarreo (`AND A`) y HL lo pone el Java |
+| `CALL $B6C0` (`$C958`) | A (en `$B6E8`, tras `AND A`) | el falso positivo de siempre |
+| `RET to caller D2EB` | A, F | falso positivo: `$D2EB` llama a `$C93C` del juego (no corrió en r4 y no está en la fuente anotada); el Java de `human` no vuelve ahí |
+| `RET to caller C77B`, `CCBE`, `CDD6`, `6271`, `6FAE` | | bytes que no son instrucciones (la tabla `$C778`, operandos) |
+| el resto de las llamadas | `->rw` | vuelven al Java |
+
+**Los 260 cuadros de más (6.112 contra 5.852)**: adentro 2.115 contra 2.037; afuera H +230, L +225, E +193, D +96, A +18, F +49. Son los que el despacho deja cargados en el original y el Java no pone para los roles en Java: E y D (`ENTITY_STATE · 2`, `$C76C`), HL (la dirección de la rutina); y los de los roles de reanudación (D, E del perseguidor, `$CCE4` y `$CD6B`; HL de `$CD6E`, `$CDA8`). `live.py` los da muertos en todas las salidas.
+
+## Verificación
+
+1. `oop-vtanda.sh ... BBBC-BD13,D244-D29C,D6E3-D95C,A174-A593,9E36-A173,AE63-B0E7,C614-C672,C6C1-C6F1,D46B-D609,BF2B-C131,A594-A65E,C6F2-C777,C792-C82A,C83B-C9F8,CCC1-CDC9,CE1B-CF38,CF39-CFB2,CFBB-D11A,D132-D177,D29D-D2EA,B4AF-B62E`:
+   `OOP-V-TANDA PASS | lockstep trace frame 71451 emulated 0 loose-register frames 6112 | frames 71450/71450, memory differs in 0, T-states differ in 0, registers differ inside the rewritten code in 2115 frames and outside in: {A: 2280, F: 2641, H: 979, L: 983, C: 289, D: 990, E: 1606, B: 427}`. Pasó igual en los tres pasos intermedios (solo `$C94C` y las reanudaciones: 5.882; con el despacho: 6.111; con el arquero en el despacho: 6.112).
+2. Fuzz: `OopFuzz -Dtask=m18614.bin -Dslot=6 -Drestart=true` (nuevo, `restartState`): `MATCH_STATE` `0xC0 | tipo` (corner, tiro libre, saque de arco, lateral, penal y al azar) y `0x80 | tipo` como lo lee el perseguidor; la entidad en turno marca, apoya (2, 3, 4), persigue o al azar; `LAST_TOUCH_IDENTITY` de cualquier equipo, su identidad, humano o no (`ENTITY_CONTROL`), `ENTITY_FROZEN`; `POSITION_B` y la pelota cerca (y en Y junto a `0x41`/`0xA6`, con `0x58` y `0x8F` justos); la entidad dentro de un área, junto a una línea de fondo o en cualquier lado; `RECEIVER_SLOT` (a veces con el bit 7), dónde salió la pelota (`$92A9-$92AB`) y una de cada cuatro veces la entidad parada justo en el puesto que su equipo ofrece; la cámara. El intercambio cae hasta 600 instrucciones después de que el PC entra en `$C760-$CDC9`. Nuevo también: el resumen cuenta las corridas que pasan de 3 millones de búsquedas (`over 3M fetches`, en el código del juego, iguales en las dos copias) y `-Dslowlog` muestra las primeras.
+   - 15 corridas de 20.000 (semillas 10 a 24): las 15 `0 differ`. Cada una sola cubre las **405 de 405** instrucciones de `C760-C777,C792-C82A,C83B-C9F8,CCC1-CDC9`.
+   - 5 corridas de 20.000 con `-DswapAt=@allpcs5.txt` (las 270 direcciones nuevas; semillas 40 a 44): las 5 `0 differ`, cubren las 270.
+   - Con la versión final del fuzz (con `0x58`/`0x8F`, agregados por el mutante `margin18`): semillas 30 y 31, `0 differ`, 270 de 270.
+   - Regresión con las clases finales, 20.000 cada uno: tarea 1, tarea 7, roles, pelota, jugadores (`-Dfrom=9E36`), cámara (`-Dfrom=A594`), arquero (sin imagen: llama a `$93CB_2` y `$93CB_20`, los adaptadores nuevos), la tarea 6 sola, `-Dchaser` (semilla 10 y con `-DswapAt=@allpcs.txt`), `-Dsupport` (semilla 10 y con `-DswapAt=@allpcs4.txt`): 0 diferencias en todas.
+3. Mutantes, 20.000 corridas (semilla 7), los 21 detectados:
+   - **lectura adelantada** `LAST_TOUCH_IDENTITY` antes de `$C94C` (`-DswapAt=C94C`): 416; `DIRECTION_TO_TARGET` antes de `$C968`: 24; `ENTITY_CONTROL` antes de `$C93C`: 567; `DELTA_Y` antes de la llamada a `$B31C` (`square`): 421.
+   - **lectura atrasada** `POSITION_B + 1` después de `$C99E`: 1; `BALL_OUT_Y` en `$CD77` en vez de `$CD72`: 161.
+   - **relectura** `ENTITY_FROZEN` de `$C933` supuesta 0 (la escribió `$C9BA`), `-DswapAt=C933`: 19.
+   - **registro / pila**: `walkOut` con la X de `POSITION_A` en vez del HL de la prueba de área: 540; sin `HL = POSITION_A` antes de `$CCA2`: 11; sin desapilar en el `RET NZ`: 804; el despacho sin `IX = la pelota`: 1.995.
+   - **constante / borde**: el paso `-3` como `+3`: 277; `ENTITY_FROZEN` `0x40`: 320; margen `< 0x18`: 8 (0 antes de agregar `0x58`/`0x8F` al fuzz); el puesto `slot << 1` sin rotar el bit 7: 66; el lado del lateral invertido: 25; la X del corner con `-dx` en vez de `CPL`: 105; `square` de a `0x31`: 328; sin alejarse en el lateral (`0x0B`): 319; el arquero con la pelota que no sigue como sin rol (`$D6E3`): 8.
+4. `live.py`: ver la sección anterior.
+
+### Lo que r4 nunca corre
+
+De las instrucciones nuevas, el registro no pasa nunca por: `$C7AF-$C7BB` (práctica: `standStill`), `$C7CB` (un humano que marca sale del área), `$C7DB-$C7E1` (la marca en el penal), `$C87F`/`$C882` (el apoyo en el penal), `$C922` (salir del área hacia la izquierda), `$C985-$C994` y `$C9A6` (alejarse de costado junto a las líneas de Y y del lado derecho), `$CCF6`/`$CCF9` (el perseguidor en el penal), `$CD0E`/`$CD10` (rival, tipo 8 o más), `$CD31-$CD47` (el sorteo en las puntas), `$CD50-$CD65` (el sorteo del lateral), `$CD7B`/`$CD7C` (Y espejada), `$CD87`, `$CD95-$CD9E` (el puesto tapado: `$D635` y volver a sortear), `$CDBD`/`$CDBE` (X espejada del corner). Todas las cubre el fuzz.
+
+## Bitácora
+
+- **Antes de escribir**: listé con `lst.py` `$C760-$C7EE`, `$C83B`, `$C861-$C884`, `$C911-$C9F8`, `$CCE4-$CDC9`, `$D67A-$D6B7` (qué deja la prueba de área) y `$CCA2` (qué usa de A y HL); busqué entradas de afuera con `xref.py` filtrado por `pcs.txt`: `$C94C` solo desde `$C7EB`, `$C86C`, `$CD12`; `$C911` desde `$C7CB`, `$C874`, `$CCEF`; `$C914` desde `$C7E1`, `$CCF9`; `$C916` desde `$C882`; `$C944` desde `$C929`, `$C9AB`; `$C93C` además desde `$D2EB` (código del juego que no corrió); la tabla `$C778` (13 rutinas).
+- **Error encontrado antes de correr**: usé `flag(1, true)` como "acarreo" en cuatro lugares; es `NC` (`flag(mask, negate)`). Lo vi al releer `place()`. Y en `supportInRestart` el lateral (`0xCB`) saltaba de `$C879` sin haber cobrado el `JR NC` de `$C863`.
+- **La V-tanda pasó en la primera corrida** cada vez (tres pasos).
+- **El fuzz parecía lento** (2.000 corridas en 2 minutos): era `slot.sh` esperando turno; la corrida en sí tarda un minuto por 20.000.
+- **Se borraron** de `Emlyn` 48 métodos (7 tajadas: `$93CB_10`, `22`, `28`, `38`, `43`, `45`, `51`; `keepDistanceFromRestartBall`, `dispatchByEntityState`, `jumpToStateRoutine`, `standStill`, `returnToFormation`, `testEntityIsHumanPlayer`, `takeOverHumanEntity`, los del perseguidor, la marca y el apoyo en reanudaciones y los del estado 3) (unas 1.120 líneas) y unas 580 de pegamento muerto con `cases.py`/`unr.py`; `$93CB_36` quedó en 17 líneas. En `Keeper` se borró el `enum Turn`.
+- **Herramientas tocadas**: `OopFuzz.java` (`-Drestart`, `restartState`, el conteo `over 3M fetches`, `-Dslowlog`); `live.py` (una línea: `JP (HL)` con tabla dentro de los rangos es salida). Nuevos en el scratchpad: `c5/cases.py`, `c5/unr.py`, `c5/b.sh` (compila solo la copia, sin tocar las clases del fuzz que corre), `fz5.sh`, `muts5.sh`, `reg5.sh`, `allpcs5.txt`.
+
+## Las clases
+
+| Clase | Antes | Después | Qué cambió |
+|---|---|---|---|
+| `Emlyn` | 35.169 | 33.469 | 48 métodos y el pegamento muerto; `drive` acepta `$B521`; `$93CB_2`/`$93CB_20` traducen direcciones |
+| `Ai` | 759 | 1.099 | `dispatch`, `square`, `markInRestart`, `standStill`, `targetSelf` (lo usa también `place`), `formation`, `human`, `takeOver`, `leaveArea`, `stepOut`, `walkOut`, `keepDistance`, `giveBack`, `supportInRestart`; `markTarget` devuelve la salida |
+| `Chaser` | 760 | 957 | `restart`, `offer`, `freeSlotInEndZone`, `slotForThrowIn`, `nearAttackedGoal`, `slotOffset` |
+| `Keeper` | 758 | 747 | devuelve direcciones; sin `enum Turn` |
+| `Z80Code` | 117 | 115 | las tablas: `C760-C777`, `C792-C828` y `C83B-C9F6` en una, `CCC1-CDC7` |
+| Total de la copia | 40.983 | 39.807 | |
+
+Neto: **−1.176 líneas** en la copia. `OopFuzz.java` creció 53, `live.py` 1.
+
+Se reusó: `support`, `place`, `unfreeze`, `mark`, `markTarget`, `formation` desde varias entradas; `Entity` (`identity`, `control`, `frozen`, `direction`, `state`, `set`), `Geometry` (`copyA`, `copyB`, `measureDirection`, `measureDistance`, `measureDeltas`, `attackedGoalAsB`, `aX`, `aY`, `bX`, `bY`, `deltaY`, `direction`, `workDirection`, `distanceLow`/`High`), `Match` (`state`, `rightEndInView`), `Ball.asIX`, `Emlyn.drive`, el reloj `Z80Code` sin cambios (`call(dir, cuerpo)` para `$C93C` y `$C944`), las rutinas del juego vía `code.call` (`$D67A`, `$D67E`, `$CCA2`, `$CC8E`, `$ADF0`, `$CDCA`, `$D3EC`, `$D635`, `$B641`, `$BADC`), y las herramientas `oop-vtanda.sh`, `OopFuzz`, `live.py`, `oop-costs.py`, `dead.py`, `lab.py`, `xref.py`, `lst.py`, `cov4.py`.
+
+## Lo que queda
+
+1. **Los roles de reanudación del juego**: `$C9F9` (estado 5, lateral), `$CA80` (6, va al corner), `$CAA6` (7, apunta y patea el corner), `$CBF3` (8), `$CC6C` (9, saque de arco), `$CB58` (11) y `$D2EB` (12; estos dos no corrieron en r4 ni están en la fuente anotada). Con ellos en Java muere el `switch($93CB_36)` y el resto del pegamento del turno; `$CA60` (`resumePlay`) es su salida común.
+2. **`Ai` pasó de 1.000 líneas**: si se parte, la parte de reanudación (`keepDistance`, `giveBack`, `leaveArea`, `stepOut`, `walkOut`, `human`, `takeOver`) es el candidato.
+3. **La formación** (`$B641`, y `$B4AC` que la llama) y `$B69F`: rutinas que vuelven, llamadas de afuera.
+4. **`$93CB_2`/`$93CB_20`**: quedan mientras el fuzz del arquero entre por ellos y el pegamento llegue a `$D6E3`/`$D244` desde roles del juego (se van con el punto 1 si el fuzz pasa a entrar por `dispatch`).

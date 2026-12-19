@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation;
 
 /**
  * El perseguidor de la computadora (ENTITY_STATE 1, $CCC1): sin la pelota la intercepta ($CE1B), con ella decide ($CF39): despejar, rematar, pasar, empujarla o gambetear.
- * Cada metodo devuelve por donde sigue el original: $B42A termina el turno, $B4AF, $B4B2 y $B4BB conducen, $C7B4 se queda parado, $CCE4 se ubica para una reanudacion.
+ * Cada metodo devuelve por donde sigue el original: $B42A termina el turno, $B4AF, $B4B2, $B4BB y $B521 conducen.
  */
 class Chaser extends Entity {
    private static final int BALL_HEIGHT_CLASS = 0x9277;
@@ -13,7 +13,7 @@ class Chaser extends Entity {
       geometry = game.geometry;
    }
 
-   /** $CCC1: con practica, el rival del primer equipo se queda parado; con la pelota decide; en juego abierto la busca; en una reanudacion sigue el juego con A = el tipo. */
+   /** $CCC1: con practica, el rival del primer equipo se queda parado; con la pelota decide; en juego abierto la busca; si no, se ubica para la reanudacion. */
    int play() {
       code.enter(0xCCC1);
       code.at(0xCCC1);
@@ -22,8 +22,10 @@ class Chaser extends Entity {
       else {
          code.at(0xCCC7);
          code.call(game::teamIndexFromFirstTeam);
-         if (game.flag(64, true))
-            return code.jump(0xCCCA, 0xC7B4);
+         if (game.flag(64, true)) {
+            code.jump(0xCCCA, 0xC7B4);
+            return game.ai.standStill();
+         }
       }
       code.at(0xCCCD);
       int owner = game.mem(Emlyn.BALL_OWNER);
@@ -42,9 +44,204 @@ class Chaser extends Entity {
          code.jump(0xCCE1, 0xCE1B);
          return chase();
       }
-      code.at(0xCCE1);
-      game.A(state & 0x0F);
-      return 0xCCE4;
+      return restart(state & 0x0F);
+   }
+
+   /**
+    * $CCE4: en una reanudacion de tipo type (MATCH_STATE & 0x0F). Saque de arco (8 a 0x0A): un humano sale del area; penal (0x0C): del area y la medialuna. Si
+    * saca el rival: en corner, tiro libre (6, 7) y lateral (0x0B) se aleja de la pelota (keepDistance) y marca al lider. Si saca su equipo: corner y tiro libre se
+    * ubica junto al arco rival (CORNER_SLOT_OFFSETS); el resto se ofrece en un puesto libre alrededor de la salida.
+    */
+   private int restart(int type) {
+      Ai ai = game.ai;
+      code.at(0xCCE5);
+      geometry.copyA();
+      if (type >= 8 && type < 0x0B) {
+         code.jump(0xCCEF, 0xC911);
+         return ai.leaveArea();
+      }
+      if (type < 8)
+         code.jump(0xCCEB, 0xCCF2);
+      if (type == 0x0C) {
+         code.at(0xCCF6);
+         code.call(game::testInsideAreaOrArc);
+         code.jump(0xCCF9, 0xC914);
+         return ai.stepOut();
+      }
+      code.jump(0xCCF4, 0xCCFC);
+      code.at(0xCCFC);
+      int touch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
+      code.at(0xCCFF);
+      if (((touch ^ identity()) & 0x80) == 0) {
+         code.jump(0xCD02, 0xCD1B);
+         return offer(type);
+      }
+      boolean away = type == 0x0B || type == 6 || type == 7;
+      if (type < 6)
+         code.jump(0xCD08, 0xCD15);
+      else if (type < 8)
+         code.jump(0xCD0C, 0xCD12);
+      else if (!away)
+         code.jump(0xCD10, 0xCD15);
+      if (away) {
+         code.at(0xCD12);
+         int exit = ai.keepDistance(0xCD15);
+         if (exit != 0)
+            return exit;
+      }
+      code.at(0xCD15);
+      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      code.jump(0xCD18, 0xC794);
+      return ai.mark(leader);
+   }
+
+   /** $CD1B: su equipo saca. */
+   private int offer(int type) {
+      if (type == 6 || type == 7) {
+         code.jump(0xCD22, 0xCDA0);
+         return nearAttackedGoal();
+      }
+      if (type >= 0x0B)
+         code.jump(0xCD1E, 0xCD24);
+      code.at(0xCD24);
+      code.call(game::classifyCameraZone);
+      code.at(0xCD27);
+      int zone = game.mem(Emlyn.CAMERA_ZONE);
+      boolean throwIn = zone != 0 && zone != 4;
+      if (throwIn)
+         code.jump(0xCD2F, 0xCD49);
+      else {
+         if (zone == 0)
+            code.jump(0xCD2B, 0xCD31);
+         freeSlotInEndZone();
+      }
+      while (true) {
+         if (throwIn)
+            slotForThrowIn();
+         int offset = slotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
+         code.at(0xCD72);
+         int ballY = game.mem(Emlyn.BALL_OUT_Y);
+         code.at(0xCD77);
+         int dy = game.mem(offset);
+         if (ballY < 0x80)
+            code.jump(0xCD78, 0xCD7D);
+         else
+            dy = -dy;
+         code.at(0xCD7E);
+         geometry.bY(dy + ballY & 0xFF);
+         code.at(0xCD82);
+         int dx = (byte) game.mem(offset + 1);
+         if (dx >= 0)
+            code.jump(0xCD85, 0xCD88);
+         code.at(0xCD88);
+         int x = game.mem16(Emlyn.BALL_OUT_X, 0);
+         code.at(0xCD8C);
+         geometry.bX(x + dx & 0xFFFF);
+         code.at(0xCD8F);
+         code.call(game::testStoppedAtPositionB);
+         if (game.flag(64, true))
+            return code.jump(0xCD92, 0xB4B2);
+         code.at(0xCD95);
+         code.call(game::testReceiverSpotMarked);
+         if (game.flag(64, false))
+            return code.jump(0xCD98, 0xB521);
+         code.at(0xCD9B);
+         code.call(game::pickRandomReceiverSlot);
+         code.jump(0xCD9E, 0xCD49);
+         throwIn = true;
+      }
+   }
+
+   /** $CD31: en una punta de la cancha, sortea RECEIVER_SLOT hasta uno de los puestos del lado de adentro (menos de 2 con el extremo derecho a la vista, 6 o mas si no). Deja el cursor en $CD67, con el puesto leido. */
+   private void freeSlotInEndZone() {
+      while (true) {
+         code.at(0xCD31);
+         boolean right = game.match.rightEndInView();
+         code.at(0xCD35);
+         int slot = game.mem(Emlyn.RECEIVER_SLOT);
+         if (right) {
+            code.jump(0xCD38, 0xCD40);
+            if (slot < 2) {
+               code.jump(0xCD42, 0xCD67);
+               break;
+            }
+         } else if (slot >= 6) {
+            code.jump(0xCD3C, 0xCD67);
+            break;
+         } else
+            code.jump(0xCD3E, 0xCD44);
+         code.at(0xCD44);
+         code.call(game::pickRandomReceiverSlot);
+         code.jump(0xCD47, 0xCD31);
+      }
+      code.at(0xCD67);
+   }
+
+   /** $CD49: en el lateral (0xCB) sortea RECEIVER_SLOT hasta uno de su lado (4 o mas para el equipo sin el bit 7, menos de 4 para el otro). Deja el cursor en $CD67, con el puesto leido. */
+   private void slotForThrowIn() {
+      while (true) {
+         code.at(0xCD49);
+         if (game.match.state() != 0xCB) {
+            code.jump(0xCD4E, 0xCD67);
+            break;
+         }
+         code.at(0xCD50);
+         boolean high = game.mem(Emlyn.RECEIVER_SLOT) >= 4;
+         code.at(0xCD55);
+         game.push(0);
+         code.at(0xCD56);
+         boolean bit7 = identity() >= 0x80;
+         if (bit7)
+            code.jump(0xCD5A, 0xCD64);
+         code.at(bit7 ? 0xCD64 : 0xCD5C);
+         game.pop();
+         if (bit7 != high) {
+            if (bit7)
+               code.at(0xCD65);
+            else
+               code.jump(0xCD5D, 0xCD67);
+            break;
+         }
+         if (bit7)
+            code.jump(0xCD65, 0xCD5F);
+         code.at(0xCD5F);
+         code.call(game::pickRandomReceiverSlot);
+         code.jump(0xCD62, 0xCD49);
+      }
+      code.at(0xCD67);
+   }
+
+   /** $CDA0: POSITION_B = el arco rival + CORNER_SLOT_OFFSETS[RECEIVER_SLOT] (la X espejada, CPL, si el arco esta a la derecha), y conduce. */
+   private int nearAttackedGoal() {
+      code.at(0xCDA0);
+      geometry.attackedGoalAsB();
+      code.at(0xCDA3);
+      int offset = slotOffset(Emlyn.CORNER_SLOT_OFFSETS);
+      code.at(0xCDAE);
+      int y = geometry.bY();
+      code.at(0xCDB1);
+      y = y + game.mem(offset) & 0xFF;
+      code.at(0xCDB2);
+      geometry.bY(y);
+      code.at(0xCDB6);
+      boolean right = game.mem(Emlyn.POSITION_B + 1) != 0;
+      code.at(0xCDBA);
+      int dx = game.mem(offset + 1);
+      if (right)
+         dx = ~dx;
+      else
+         code.jump(0xCDBB, 0xCDBF);
+      code.at(0xCDC0);
+      int x = geometry.bX();
+      code.at(0xCDC4);
+      geometry.bX(x + dx & 0xFFFF);
+      return code.jump(0xCDC7, 0xB4AF);
+   }
+
+   /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
+   private int slotOffset(int table) {
+      int slot = game.mem(Emlyn.RECEIVER_SLOT);
+      return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
    /** $CE1B: con el patear en curso o el disparo apretado mantiene el rumbo; si no, intercepta. */
