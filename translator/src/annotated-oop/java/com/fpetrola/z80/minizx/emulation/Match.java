@@ -248,4 +248,318 @@ class Match {
       code.at(decrementB);
       game.B(index - 1 & 0xFF);
    }
+
+   private static final int FRIENDLY_ARRANGED = 0x5C34, MATCH_STARTED = 0x5C31, SIDES = 0x5C30, KICKOFF = 0x5C32, KICKOFF_OPTION = 0x7D59, COMPUTER = 0x5C6C;
+   private static final int MODES = 0x5C7B, TWO_HUMANS_TOGETHER = 0x7D55, KICK_DIRECTIONS = 0x7FE0, OPTION_COUNT = 11, NAME_LETTERS = 15;
+   private static final int ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, FULL_ENERGY = 99, MATCH_GOALS = 0x7F9E, WEEK_PLAYED = 0x7D5A, CURRENT_SCREEN = 0x5C2C;
+
+   /**
+    * $6E5C, prepareMatch: arma el partido del menu. Los dos equipos salen del partido arreglado (nibble alto el local); los que maneja un humano dan HUMAN_TEAMS, el modo
+    * y, si solo el local es humano, se dan vuelta. Copia los nombres, las 11 opciones (con sus ajustes) y los planteles.
+    */
+   void prepare() {
+      code.enter(0x6E5C);
+      code.jump(0x6E5C, 0x64AE);
+      code.at(0x64AE);
+      int fixture = game.mem(Emlyn.CURRENT_FIXTURE) | game.mem(Emlyn.CURRENT_FIXTURE + 1) << 8;
+      if (friendly(0x64B1)) {
+         code.at(0x64B5);
+         fixture = Emlyn.FRIENDLY_FIXTURE;
+         code.jump(0x64B8, 0x6E5F);
+      } else
+         code.jump(0x64B4, 0x6E5F);
+      code.at(0x6E5F);
+      int away = game.mem(fixture) & 0x0F;
+      code.at(0x6E63);
+      int home = game.mem(fixture) >> 4;
+      code.jump(0x6E64, 0x6515);
+      code.jump(0x651B, 0x6E67);
+      code.at(0x6E69);
+      game.HL(fixture);
+      game.E(0);
+      game.BC(home << 8 | away);
+      int humans = humanManaged(0x6E6A, home) ? 2 : 0;
+      code.at(0x6E6F);
+      game.E(humans >> 1);
+      humans |= humanManaged(0x6E70, away) ? 1 : 0;
+      code.at(0x6E76);
+      game.wMem(Emlyn.HUMAN_TEAMS, humans);
+      int sides = humans, first = away, second = home;
+      code.at(0x6E79);
+      if (humans != 2)
+         code.jump(0x6E7B, 0x6E82);
+      else {
+         code.at(0x6E81);
+         sides |= 0x80;
+         first = home;
+         second = away;
+      }
+      code.at(0x6E82);
+      game.wMem(SIDES, sides);
+      code.at(0x6E85);
+      game.wMem(Emlyn.MATCH_TEAMS, first);
+      game.wMem(Emlyn.MATCH_TEAMS + 1, second);
+      code.jump(0x6E89, 0x6EDD);
+      storeGameMode(sides);
+      code.at(0x6E90);
+      int names = game.text.unpack(teamRecord(0x6E91, first), Emlyn.MATCH_TEAM_NAMES, NAME_LETTERS, 0x6E97);
+      code.at(0x6E98);
+      game.text.unpack(teamRecord(0x6E99, second), names, NAME_LETTERS, 0x6E9F);
+      game.HL(Emlyn.OPTION_VALUES);
+      game.DE(Emlyn.OPTION_PRACTISE);
+      game.BC(OPTION_COUNT);
+      code.at(0x6EA8);
+      game.ldir(0x6EA8);
+      code.at(0x6EAB);
+      int skills = ~game.mem(Emlyn.OPTION_INDIVIDUAL_SKILLS) & 0xFF;
+      if (friendly(0x6EAD)) {
+         code.at(0x6EB2);
+         skills = 0;
+      } else
+         code.jump(0x6EB0, 0x6EB3);
+      code.at(0x6EB3);
+      game.wMem(Emlyn.OPTION_INDIVIDUAL_SKILLS, skills);
+      code.jump(0x6EB5, 0x6DBC);
+      game.squad.copyToMatch(second << 8 | first, 0x6EB8);
+      code.at(0x6EBB);
+      game.wMem(KICK_DIRECTIONS, game.mem(KICK_DIRECTIONS) - 1 & 0xFF);
+      code.at(0x6EBC);
+      game.wMem(KICK_DIRECTIONS, rotateRight(game.mem(KICK_DIRECTIONS)));
+      code.at(0x6EBE);
+      game.wMem(KICK_DIRECTIONS, rotateRight(game.mem(KICK_DIRECTIONS)));
+      code.at(0x6EC1);
+      int minutes = rotateRight(doubleMinutes(game.mem(Emlyn.OPTION_HALF_LENGTH)));
+      code.at(0x6EC6);
+      game.wMem(Emlyn.OPTION_HALF_LENGTH, minutes);
+      game.HL(Emlyn.OPTION_HALF_LENGTH);
+      code.at(0x6EC7);
+      int cup = game.mem(Emlyn.COMPETITION_TYPE) & 4;
+      game.A(cup);
+      if (cup != 0)
+         code.jump(0x6ECC, 0x6ED1);
+      else {
+         code.at(0x6ECE);
+         game.wMem(Emlyn.OPTION_EXTRA_TIME, 0);
+      }
+      code.at(0x6ED1);
+      if ((game.mem(MATCH_STARTED) & 1) != 0) {
+         code.exit(0x6ED5);
+         return;
+      }
+      code.at(0x6ED6);
+      int kickoff = game.mem(KICKOFF_OPTION);
+      code.at(0x6ED9);
+      game.wMem(KICKOFF, kickoff);
+      game.A(kickoff);
+      code.exit(0x6EDC);
+   }
+
+   /**
+    * $6E11, handleMatchResult: la vuelta del partido, con E = como termino y BC = los goles. Abandonado (o practica) no anota nada; si no es amistoso pasa la energia al FIT,
+    * los goles al plantel y completa los suplentes 12 y 14. E = 1 lo deja empezado; terminado y no amistoso: tabla, resultado en la lista, partidos jugados. Vuelve al menu ($5F84).
+    */
+   void result() {
+      code.enter(0x6E11);
+      code.at(0x6E11);
+      int ended = game.mem(Emlyn.OPTION_PRACTISE) | game.E(), goals = game.BC();
+      code.at(0x6E15);
+      game.A(game.alu("add", ended, ended));
+      if ((ended & 0x80) != 0) {
+         code.jump(0x6E16, 0x6E53);
+         abandon();
+         return;
+      }
+      code.at(0x6E19);
+      if (friendly(0x6E1A))
+         code.jump(0x6E1D, 0x6E2E);
+      else {
+         if (game.squad.individualSkills(0x6E1F)) {
+            code.jump(0x6E22, 0x6FF8);
+            code.at(0x6FFD);
+            game.wMem(ENERGIES, FULL_ENERGY);
+            code.at(0x6FFE);
+            game.wMem(SECOND_ENERGIES, FULL_ENERGY);
+            game.HL(ENERGIES);
+            code.jump(0x7004, 0x700C);
+            game.squad.forBothTeams(Squad.Step.FITNESS_BACK, 0x6E25);
+         } else
+            code.at(0x6E22);
+         code.jump(0x6E25, 0x7006);
+         game.HL(MATCH_GOALS);
+         code.at(0x7009);
+         game.squad.forBothTeams(Squad.Step.GOALS, 0x6E28);
+         code.jump(0x6E2B, 0x700C);
+         game.squad.forBothTeams(Squad.Step.SUBSTITUTES, 0x6E2E);
+      }
+      code.at(0x6E2F);
+      game.BC(goals);
+      game.A(game.alu("add", ended, ended));
+      if ((ended << 1 & 0xFF) != 0) {
+         code.at(0x6E32);
+         game.wMem(MATCH_STARTED, game.mem(MATCH_STARTED) | 1);
+         code.jump(0x6E36, 0x6E59);
+         code.at(0x6E59);
+         return;
+      }
+      code.jump(0x6E30, 0x6E38);
+      if (friendly(0x6E38)) {
+         code.jump(0x6E3B, 0x6E53);
+         abandon();
+         return;
+      }
+      code.at(0x6E3D);
+      int week = game.mem(Emlyn.COMPETITION_WEEK);
+      code.at(0x6E40);
+      game.wMem(Emlyn.COMPETITION_WEEK - 1, week);
+      game.BC(goals);
+      code.at(0x6E44);
+      code.call(game::updateLeagueTable);
+      game.BC(goals);
+      code.at(0x6E48);
+      code.call(game::storeResultInFixture);
+      code.jump(0x6E4B, 0x6FE5);
+      code.jump(0x6FE8, 0x700C);
+      game.squad.forBothTeams(Squad.Step.MATCHES, 0x6E4E);
+      code.jump(0x6E4E, 0x7143);
+      code.at(0x7144);
+      game.A(game.alu("xor", 0, 0));
+      game.wMem(WEEK_PLAYED, 0);
+      code.at(0x7147);
+      currentScreen(0x65B6, 0x6E51);
+      code.jump(0x6E51, 0x6E59);
+      code.at(0x6E59);
+   }
+
+   /** $6E53: sin anotar nada, el menu vuelve a la pantalla de $5CC0. */
+   private void abandon() {
+      code.at(0x6E53);
+      code.jump(0x6E56, 0x714A);
+      currentScreen(0x5CC0, 0x6E59);
+      code.at(0x6E59);
+   }
+
+   /** $714A: CURRENT_SCREEN = screen, sin amistoso arreglado ni partido empezado. */
+   private void currentScreen(int screen, int back) {
+      game.HL(screen);
+      code.at(0x714A);
+      game.wMem(CURRENT_SCREEN, screen & 0xFF);
+      game.wMem(CURRENT_SCREEN + 1, screen >> 8);
+      code.at(0x714D);
+      game.wMem(FRIENDLY_ARRANGED, 0);
+      code.at(0x7151);
+      game.wMem(MATCH_STARTED, 0);
+      code.jump(0x7155, back);
+   }
+
+   private static int rotateRight(int value) {
+      return value >> 1 | (value & 1) << 7;
+   }
+
+   /** CALL $6B2E: bit 0 de FRIENDLY_ARRANGED; vuelve con el cursor despues del CALL. */
+   private boolean friendly(int call) {
+      code.jump(call, 0x6B2E);
+      code.at(0x6B2E);
+      int flags = game.mem(FRIENDLY_ARRANGED);
+      game.bit(0, flags);
+      boolean arranged = (flags & 1) != 0;
+      code.jump(0x6B32, call + 3);
+      return arranged;
+   }
+
+   /** CALL $6CF9: quien maneja el equipo no es "COMPUTER" (las 8 letras de PLAYED_BY_NAMES contra $5C6C). Entre los EXX el juego principal queda como en el original. */
+   private boolean humanManaged(int call, int team) {
+      code.jump(call, 0x6CF9);
+      code.at(0x6CF9);
+      game.exx();
+      code.jump(0x6CFA, 0x6431);
+      code.jump(0x6437, 0x5D7F);
+      code.jump(0x5D86, 0x6CFD);
+      int name = Emlyn.PLAYED_BY_NAMES + (team << 3 & 0xFF) & 0xFFFF, same = 0;
+      code.at(0x6D00);
+      code.jump(0x6D02, 0x7414);
+      for (; ; ) {
+         code.at(0x7414);
+         int letter = game.mem(COMPUTER + same);
+         code.at(0x7415);
+         if (letter != game.mem(name + same & 0xFFFF)) {
+            code.jump(0x7416, 0x6D05);
+            break;
+         }
+         code.at(0x7418);
+         same++;
+         if (same < 8)
+            code.jump(0x7419, 0x7414);
+         else {
+            code.at(0x7419);
+            code.jump(0x741B, 0x6D05);
+            break;
+         }
+      }
+      code.at(0x6D05);
+      game.HL(name + same & 0xFFFF);
+      game.DE(COMPUTER + same);
+      game.BC((8 - same) << 8 | game.C());
+      game.exx();
+      if (same == 8) {
+         code.jump(0x6D06, call + 3);
+         return false;
+      }
+      code.at(0x6D07);
+      code.jump(0x6D08, call + 3);
+      return true;
+   }
+
+   /** CALL $6EDD ya cobrado: OPTION_GAME_MODE = la tabla $5C7B por los lados (2 se filtra con la opcion de dos humanos juntos). */
+   private void storeGameMode(int sides) {
+      code.at(0x6EE0);
+      int index = sides & game.mem(MODES);
+      code.jump(0x6EE1, 0x5D7F);
+      code.at(0x5D84);
+      int mode = game.mem(MODES + index);
+      code.jump(0x5D86, 0x6EE4);
+      if (mode != 2)
+         code.jump(0x6EE6, 0x6EEC);
+      else {
+         code.at(0x6EEB);
+         mode &= game.mem(TWO_HUMANS_TOGETHER);
+      }
+      code.at(0x6EEC);
+      game.wMem(Emlyn.OPTION_GAME_MODE, mode);
+      code.jump(0x6EEF, 0x6E8C);
+   }
+
+   /** CALL $6259 y el CALL $634D que lo sigue, hasta su LD B,C: el renglon del equipo en TEAM_LIST. */
+   private int teamRecord(int call, int team) {
+      int row = game.competition.row(call, team);
+      code.jump(call + 3, 0x634D);
+      code.at(0x634D);
+      return row;
+   }
+
+   /** CALL $6215 ya cobrado hasta el LD A: la duracion de la opcion en minutos * 2 (hasta 9, el doble; desde 10, 10 * (n - 8)). */
+   private int doubleMinutes(int length) {
+      code.jump(0x6EC2, 0x6215);
+      if (length < 10) {
+         code.at(0x6217);
+         code.at(0x6219);
+         code.jump(0x621A, 0x6EC5);
+         return length * 2 & 0xFF;
+      }
+      code.jump(0x6217, 0x621B);
+      code.at(0x621E);
+      int b = length - 8 & 0xFF;
+      for (int left = b; ; ) {
+         code.at(0x621F);
+         left = left - 1 & 0xFF;
+         if (left != 0)
+            code.jump(0x6221, 0x621F);
+         else {
+            code.at(0x6221);
+            break;
+         }
+      }
+      game.B(0);
+      code.jump(0x6223, 0x6EC5);
+      return 10 * b & 0xFF;
+   }
 }
