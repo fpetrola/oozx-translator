@@ -56,6 +56,10 @@ class Geometry {
       return game.mem16(Emlyn.POSITION_B, 0);
    }
 
+   void bX(int x) {
+      game.wMem16(Emlyn.POSITION_B, x, 0);
+   }
+
    int bXLow() {
       return game.mem(Emlyn.POSITION_B);
    }
