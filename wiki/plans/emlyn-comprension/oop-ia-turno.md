@@ -282,3 +282,145 @@ Se reusó: `Entity` (`direction`, `speed`, `joystick`, `actionTimer`, `identity`
 1. **El perseguidor en reanudaciones** (`$CCE4-$CDC9`) junto con la marca en reanudaciones (`$C7C6-$C7ED`) y `standStill` (`$C7B4`): todos dependen de `$C94C`, que desenrolla.
 2. **Apoyo** (`$C841`) y la **conducción** (`$B4B2-$B6C0`): son los destinos de casi todas las salidas de `Chaser`.
 3. **El despacho** `$C760-$C777`.
+
+# Cuarta pasada: el apoyo y la conducción
+
+Fecha: 2026-12-19. Lo hizo Opus, sin commitear, sobre la misma copia.
+
+## Resultado
+
+| Pedido | Estado |
+|---|---|
+| Apoyo (`$C841`) | Hecho: `Ai.support(corrimiento)` (`$C843-$C860`), `Ai.place()` (`$C885-$C909`) y `Ai.unfreeze()` (`$C90A-$C90E`), 76 instrucciones. Quedan en el juego `LD A,23` de `$C841` (el pegamento del estado 2 lo sigue haciendo) y la parte de reanudaciones `$C861-$C884` (abajo) |
+| Conducción (`$B4B2-$B6C0`) | Hecha entera la conducción propiamente dicha: `Driver.drive(entrada)` (`$B4AF-$B62E`, 175 instrucciones), entradas `$B4AF`, `$B4B2`, `$B4BB` y `$B521`. Quedan como rutinas del juego `$B641` (`loadFormationPosition`) y `$B69F` (`testEntityOutsideCamera`): las llaman también de afuera y vuelven; el Java llama a `$B69F` con `code.call` |
+| `oop-vtanda.sh` con los rangos extendidos | PASS: cuadro 71451, `EMULATED 0`, memoria distinta en 0 cuadros, T-states distintos en 0 (en la primera corrida) |
+| Registros sueltos distintos | 5.852 cuadros (antes 4.329); explicados abajo |
+| Fuzz (`OopFuzz -Dtask -Dslot=6 -Dsupport`, nuevo) | 400.000 corridas (20 JVM de 20.000), 0 diferencias; cada JVM de 20.000 sola cubre las 251 instrucciones nuevas |
+| Mutantes | 14 de 16 detectados; los 2 que no, explicados (uno es equivalente) |
+| `live.py` | todas las salidas nuevas muertas; los registros vivos en las llamadas al juego los pone el Java |
+
+**Por qué `Driver` y no `Ai`**: la conducción es el último paso de todos los roles, también de los que no son de `Ai` (el perseguidor, el arquero, las reanudaciones, la formación); tiene etiqueta propia en la fuente anotada (`IA.Conduccion`, 42 métodos) y no decide nada: lleva a la entidad en IY hacia `POSITION_B`. En `Ai` quedaría mezclada con el reparto y el turno, y `Ai` pasaría de 900 líneas.
+
+**Por qué el apoyo en `Ai` y no en una clase propia**: es un rol como la marca, que ya está en `Ai`, y comparte con ella el soltar el disparo (`firePressed`); son 150 líneas sin estado propio (el corrimiento va en `WORK_DIRECTION`, como en el original).
+
+## La convención y el pegamento
+
+Nuevo en `Emlyn`, junto a `ix()`/`iy()`: `int drive(int salida)`: si la salida es una entrada de la conducción (`$B4AF`, `$B4B2`, `$B4BB`) corre `new Driver(this).drive(salida)` y devuelve `$B42A`; si no, la devuelve igual. Con eso:
+
+```java
+int chase = drive(new Chaser(this).play());       // las tres lineas entry = 2, 3, 4 se borraron
+...
+default:                                          // switch(entry3): $C843, los estados 2, 3 y 4 (A = +35, 0, -35)
+   if(drive(ai.support(A())) == 0xB42A) { break label1853; }
+   // $C861: la reanudacion, como estaba (label1955)
+```
+
+Y en los aterrizajes del bucle principal (a donde llegaban los `break`):
+
+| Etiqueta | Dirección | Antes | Ahora |
+|---|---|---|---|
+| fin de `label2090` | `$C885` (desde la reanudación del apoyo) | `testSupporterNearGoalLine(); switch($93CB_15)…` | `drive(ai.place()); break label1853;` |
+| fin de `label1206` | `$B4AF` | `steerFromEntityPosition(); break label1212;` | `drive(0xB4AF); break label1853;` |
+| fin de `label1950` | `$C90A` (desde `$C914`) | `releaseHumanAndSteer(); break label1212;` | `drive(ai.unfreeze()); break label1853;` |
+| fin de `label1212` | `$B4B2` | `steerTowardPositionB();` | `drive(0xB4B2); break label1853;` |
+| fin de `label1213` | `$B4BB` | `testAlwaysArrivedState();` | `drive(0xB4BB); break label1853;` |
+| fin de `label2087` | `$B4C0` | `switch($93CB_54)…`, `$93CB_19` | `throw`: solo llegaba `entry = 5`, el `default` de `$93CB_21`, que nunca devuelve 0 |
+| fin de `label2086` | `$B521` | `brakeAtTarget();` y `switch($93CB_13)` | `new Driver(this).drive(0xB521); break label1853;` |
+
+javac pidió borrar dos aterrizajes que quedaron sin `break`: `$B5A5` (fin de `label2084`, `chooseTurnStyle(); switch($93CB_9)`) y `$B5A2` (fin de `label1847`, `pc(46498); break label1853`).
+
+## Por qué no entró entero
+
+- **`$C861-$C884`** (el apoyo en reanudaciones, `MATCH_STATE` ≥ `0xC6`): `CALL $C94C` (`keepDistanceFromRestartBall`, desde `$C86C`) no vuelve a su llamador, y `$C882 JP C,$C916` entra al medio de `$C911`, que comparte con la marca. Igual que la marca y el perseguidor en reanudaciones: pide convertir `$C94C` primero. `support` devuelve `$C861` con A = `MATCH_STATE`; esa parte sigue en el juego y vuelve al Java por `$C885` (`place`).
+- **`$C841`** (`LD A,23`): queda en el `case 12` de `switch(entry2)`, el pegamento del estado 2 (el 4 hace `LD A,DD` en `$C9C0`, el 3 `LD A,00` en `$C9F4`, los dos en el juego); los tres entran en `$C843`.
+- **`$B641`** (`loadFormationPosition`) lo llaman `$C83B`, `$B4AC` y dos más; **`$B69F`** lo llaman seis rutinas de afuera. Quedan como rutinas del juego.
+- Entradas de afuera (imagen del cuadro 18614, como antes): hacia `$B4AF-$B630` solo `$B4AF` (9), `$B4B2` (12), `$B4BB` (4) y `$B521` (8: `$CAB2`, `$CBAF`, `$CD98`, `$D1C6`, `$D27D`, `$D285`, `$D322`, `$D953`), las cuatro entradas de `drive`; hacia `$C843-$C910`, `$C9C1`/`$C9C2`/`$C9F6 JP $C843` y `$C914 JR NC,$C90A`. Automodificado: `$C9F1 LD ($C901),A` (`SQUARE_SUPPORT_Y`, el operando de `$C900`, que se lee en su instrucción).
+
+## Lo que el código deja ver
+
+```java
+void drive(entrada) {                       // $B4AF: POSITION_A = la entidad; $B4B2: WORK_DIRECTION = rumbo, DIRECTION_TO_TARGET = hacia POSITION_B
+   estado 7 (apuntando el corner)          -> llegó
+   distancia >= 256                        -> gira hacia el destino
+   distancia < STOPPING_DISTANCE_BY_SPEED[velocidad / 16]  -> llegó
+   si no                                   -> gira hacia el destino
+}
+```
+
+- **Llegó, en una reanudación** (`$B4E4`): en juego o si la pelota es de la entidad en turno, frena. Si no, siguen girando hacia el destino el perseguidor del saque del medio, los estados 5, 6, 7, 9 y 10, y del 12 en adelante con `BALL_PLACED` ≥ 2; los demás (marca, 0 a 4, 8, 11) frenan.
+- **Frena** (`$B521`): quieto en el lugar de su reanudación (estado = `MATCH_STATE & 0x0F`, distancia 0, velocidad < `0x30`) se planta (velocidad 0). Con velocidad 16 o más, el joystick hacia atrás (rumbo `^ 0x40`). Si no, velocidad 0 y mira: antes del saque (`MATCH_STATE` 0 y 2) al arco rival, los estados 5, 7 y 10 o más al destino, el resto a la pelota; si ya mira hacia ahí, joystick 0 (y velocidad 0 por debajo de `0x20`), si no gira.
+- **Gira** (`$B5A5`): el arquero con `KEEPER_STANCE` y el perseguidor del equipo del primer jugador, o en modo 1 o 3, o con nivel 7 o más, giran de a `0x10` hacia el lado del destino si está a `0x20` o más de su rumbo (a `0x40` justo, el lado lo decide el bit 0 de R); los demás apuntan derecho. Un jugador de la computadora (no el arquero) fuera de la cámara toma el rumbo de una vez y, a 8 o más, corre a `0x70`.
+- **El apoyo** (`$C843`): con el disparo apretado lo suelta. Pasado la línea inclinada a 19 del fondo vuelve hacia adentro (Y `0x9F` o `0x48` según su Y y su rumbo; la X baja según el extremo de la cancha a la vista). Si no, `POSITION_B` = el líder + corrimiento (signo cambiado para el equipo con el bit 7; `CPL`, o sea −corrimiento − 1; nunca menos de 0), con su propia Y o, el estado 3, `SQUARE_SUPPORT_Y`. Después devuelve el mando al humano (`ENTITY_FROZEN` 0) y conduce.
+
+## El bucle principal: cómo se trató
+
+- **Reloj**: `code.at` antes de cada lectura y escritura; las relecturas en su instrucción: `ENTITY_STATE` en `$B4BB`, `$B4FB`, `$B502`, `$B528`, `$B561`, `$B5A5` (el `DEC A` de `$B5B3` usa el leído en `$B5A5`, no relee); `ENTITY_SPEED` en `$B4CB`, `$B537`, `$B542`, `$B593`; `MATCH_STATE` en `$B4E4`, `$B521`, `$B557`; `WORK_DIRECTION` en `$B5D1` y otra vez en `$B5F9`; `DIRECTION_TO_TARGET` en `$B570`, `$B5D5`, `$B601`, `$B617`; el operando `SQUARE_SUPPORT_Y` en `$C900`.
+- **R**: `game.R()` después de `code.at(0xB5E7)`.
+- **Registros**: IX exacto (`PUSH IY; POP IX` de `$C885` con `game.push`/`game.pop`; `LD IX,9362` de `$B575` con `ball.asIX()`; `$BADC` en `$C8CE`). Se pasan A a `$D11B` (`$B54E`, `$B604`), `$BADC` y `$CC8E` (`0x13`). Se lee el acarreo de `$CC8E` y de `$B69F`.
+
+## Registros sueltos: prueba de vida
+
+`live.py` con los rangos de la tercera pasada más `B4AF-B62E,C843-C860,C885-C90E` (mismos `jp=`, `cut=`, `isr=`):
+
+| Salida nueva | Vivos | Veredicto |
+|---|---|---|
+| `$C854`, `$B5A2`, `$B62E` → `$B42A` | ninguno | muertos |
+| `$C85F` → `$C861` | A, H, L | A exacto (lo pone `support`); HL: el Java no lo toca y `$B2E0` corre sobre los reales (camino `$C87F CALL D67A; JP C,C916` → `$C926 LD ($9266),HL`, el mismo de la marca) |
+| `CALL $D11B` (`$B54E`, `$B604`), `$BADC` (`$C8CE`) | A | exacto: lo pone el Java |
+| `CALL $CC8E` (`$C88E`) | A → F, H, L, acarreo, vuelven al Java | A exacto (`0x13`); el Java solo lee el acarreo |
+| `CALL $B6C0` (`$B4C2`) | A (en `$B6E8`, tras `AND A`) | el falso positivo de siempre |
+| el resto de las llamadas | `->rw` | vuelven al Java |
+
+Desaparecieron como salidas las que iban a la conducción desde los rangos anteriores (`$C828`, `$CE9C`, `$CEE4`, `$CF91`, `$CFF6`, `$D27D`, `$D285`, `$D29A`, `$D953`, `$D95A`): ahora son internas.
+
+**Los 1.523 cuadros de más (5.852 contra 4.329)**: 452 dentro de los rangos nuevos (adentro 2.037 contra 1.585); afuera, por registro, A +786, F +709, H +294, L +291, E +220, D +155 (B −15, C −9). La conducción del original deja cargados A (el joystick, el último byte leído), F, E (la fila de la tabla de frenado, `$B4D4`), D (`$B4D8`) y HL (`STOPPING_DISTANCE_BY_SPEED` + fila, `$B4DA`); el apoyo, DE (el corrimiento) y HL (la X del destino). El Java no los pone; `live.py` los da muertos en todas las salidas (`$B42A` carga HL enseguida). Los cuadros que terminan dentro de las rutinas del juego llamadas desde el Java (`$B2E0`, `$B35B`, `$B6C0`, `$B69F`, `$D11B`) o en la ISR los cuentan como distintos.
+
+## Verificación
+
+1. `oop-vtanda.sh ... <rangos de la tercera pasada>,B4AF-B62E,C843-C860,C885-C90E`:
+   `OOP-V-TANDA PASS | lockstep trace frame 71451 emulated 0 loose-register frames 5852 | frames 71450/71450, memory differs in 0, T-states differ in 0, registers differ inside the rewritten code in 2037 frames and outside in: {A: 2262, F: 2592, H: 749, L: 758, C: 290, D: 894, E: 1413, B: 428}`.
+2. Fuzz: `OopFuzz -Dtask=m18614.bin -Dslot=6 -Dsupport=true` (nuevo, `supportState`): la entidad en turno es casi siempre apoyo (2, 3, 4) y si no otro estado (1, 5, 7, 0, marca, al azar); `MATCH_STATE` en juego, antes del saque, en reanudaciones y con el nibble igual a su estado; el líder cerca a 0, 2, 8, 35, 80 o 300 (más o menos el corrimiento), la entidad a veces junto a una línea de fondo; velocidad en los bordes (`0x0F`, `0x10`, `0x1F`, `0x20`, `0x2F`, `0x30`), rumbo, identidad (a veces arquero), joystick y disparo, `ENTITY_FROZEN`, `KEEPER_STANCE`, modo, nivel (6, 7), `FIRST_TEAM_SIDE`, `BALL_PLACED`, la cámara (dentro o fuera), `$9271`, `$9275-$9277`, `SQUARE_SUPPORT_Y`. El intercambio cae hasta 600 instrucciones después de que el PC entra en `$B4AF-$C90E` y cambia también `$C901`.
+   - 15 corridas de 20.000 (semillas 10 a 24): las 15 `0 differ`. Cada una sola cubre las **251 de 251** instrucciones de los tres rangos.
+   - 5 corridas de 20.000 con `-DswapAt=@allpcs4.txt` (las 251 direcciones; semillas 40 a 44): las 5 `0 differ`.
+   - Regresión con las clases finales, 20.000 cada uno: tarea 1, tarea 7, roles, pelota, jugadores (`-Dfrom=9E36`), cámara (`-Dfrom=A594`), arquero (sin imagen), la tarea 6 sola, con `-Dchaser` (semilla 10) y con `-Dchaser -DswapAt=@allpcs.txt` (semilla 40): 0 diferencias en todas.
+3. Mutantes, 20.000 corridas (semilla 7 salvo donde dice):
+   - **operando automodificado** `SQUARE_SUPPORT_Y` leído antes de `$C900`, con `-DswapAt=C900`: 53.
+   - **relectura** `WORK_DIRECTION` de `$B5F9` reemplazada por la de `$B5D1`: 3.
+   - **lectura adelantada** `KEEPER_STANCE` antes de `$B5AB`, `-DswapAt=B5AB`: 384.
+   - **lectura adelantada** `BALL_OWNER` antes de `$B4F0`, `-DswapAt=B4F0`: 63.
+   - **lectura atrasada** el corrimiento leído en `$C8DF` en vez de `$C8D6`, `-DswapAt=C8DF`: 215.
+   - **R** leído antes de `$B5E3` (3 búsquedas de opcode antes): 104. Leído justo antes de `$B5E7` (el mutante de siempre): 0 en las semillas 7 y 11, y es **equivalente**: desde el cursor hasta `$B5E7` hay 10 o 12 búsquedas (pares) y solo se usa el bit 0.
+   - **registro**: sin `XOR 40` en el A que va a `$D11B`: 1.525. Sin `POP IX` en `$C887` (IX queda en el de antes): 361.
+   - constante: fila de frenado `velocidad >> 3`: 29. Reanudaciones del apoyo desde `0xC7`: 95. Signo con `-x` en vez de `CPL`: 205. X del escape cambiada: 114.
+   - borde: plantarse con velocidad `> 0x30` en vez de `>= 0x30`: 0 (pide velocidad `0x30` justa, distancia 0 y el estado igual a la reanudación).
+   - **lectura atrasada** `ROUND_ROBIN_ENTITY` leído en `$B4F0` en vez de `$B4EC`: 0, y no puede verse: el intercambio del fuzz conserva `$92A7` a propósito (ver la primera pasada).
+4. `live.py`: ver la sección anterior.
+
+## Bitácora
+
+- **Antes de escribir**: listé con `lst.py` `$C841-$C93F` y `$B42A-$B6C0`, la tabla de despacho `$C778` (el apoyo son los estados 2, 3 y 4: `$C841`, `$C9F6`, `$C9C0`, los tres a `$C843` con el corrimiento en A), las entradas de afuera (`xref.py`) y las escrituras en los rangos (solo `$C9F1` → `$C901`). Con `meths.py` (nuevo, scratchpad) vi que todos los métodos de `$B4AF-$B62E` y `$C843-$C90E` los llamaba solo `matchMainLoop` o sus tajadas, y con `lab.py` qué etiqueta aterriza en cada dirección (`entry` 2 → `$B4AF`, 3 → `$B4B2`, 4 → `$B4BB`, 5 → `$B4C0`, 6 → `$B521`, 12 → `$C841`, 13 → `$C843`).
+- **La V-tanda pasó en la primera corrida**; el fuzz de 20.000 también, y cubrió todo con una JVM (tarda 17 s).
+- **En la relectura antes de correr** encontré una relectura que no existe en el original: `gradualChaser` releía `ENTITY_STATE` en `$B5B3`, que es `DEC A` sobre el leído en `$B5A5`; se pasa el valor.
+- **Se borraron** de `Emlyn` 66 métodos (`steerFromEntityPosition` … `testArrivalDuringPlay`, `runSupportRole` … `releaseHumanAndSteer`) y las tajadas `$93CB_9`, `$93CB_13`, `$93CB_15`, `$93CB_19`, `$93CB_54`, con `dead.py`; en `Ai.mark` el soltar el disparo pasó a `firePressed`, que usa también el apoyo.
+- **Herramientas tocadas**: `OopFuzz.java` (`-Dsupport`, `supportState`, `$C901` en el intercambio). `live.py`, `oop-vtanda.sh`, `oop-costs.py`, `dz.py`, sin cambios. Nuevos en el scratchpad: `meths.py` (métodos con `pc()` en un rango y sus llamadores), `cov4.py`, `fz4.sh`, `muts4*.sh`, `reg4.sh`.
+
+## Las clases
+
+| Clase | Antes | Después | Qué cambió |
+|---|---|---|---|
+| `Emlyn` | 36.476 | 35.169 | 66 métodos y 5 tajadas borrados; el pegamento; `drive(salida)` |
+| `Ai` | 627 | 759 | `support`, `place`, `escape`, `unfreeze`, `firePressed` (la marca lo usa) |
+| `Driver` | — | 330 | nuevo |
+| `Z80Code` | 114 | 117 | las tablas de los tres rangos |
+| Total de la copia | 41.825 | 40.983 | |
+
+Neto: **−842 líneas** en la copia. `OopFuzz.java` creció 38.
+
+Se reusó: `Entity` (`direction`, `speed`, `state`, `identity`, `joystick`, `releaseJoystick`, `get`/`set`), `Geometry` (`copyA`, `copyB`, `measureDirection`, `measureDistance`, `workDirection`, `direction` en sus dos formas, `distanceLow`/`High`, `aY`, `bX`, `bXLow`, `bY`), `Match` (`state`, `entityInTurn`, `rightEndInView`), `Ball.asIX`, el reloj `Z80Code` sin cambios, las rutinas del juego vía `code.call`, el soltar el disparo de la marca, y las herramientas `oop-vtanda.sh`, `OopFuzz` (extendido), `live.py`, `oop-costs.py`, `lab.py`, `dead.py`, `xref.py`, `lst.py`.
+
+## Lo que queda
+
+1. **Las reanudaciones de los roles**: el apoyo (`$C861-$C884`), la marca (`$C7C6-$C7ED`), el perseguidor (`$CCE4-$CDC9`) y `standStill` (`$C7B4`): dependen de `$C94C`, que desenrolla; y `$C911-$C92C` (`$C916` es entrada compartida).
+2. **La formación** (`$B641`, y `$C83B`, `$B4AC` que la llaman) y `$B69F`: rutinas que vuelven, llamadas de afuera; pueden pasar a Java con `code.call(dir, cuerpo)` cuando sus llamadores lo sean.
+3. **El despacho** `$C760-$C777`, y los roles de reanudación (`$C9C5`, `$C9F9`, `$CA80`, `$CAA6`, `$CB58`, `$CBF3`, `$CC6C`, `$D2EB`), que ahora terminan todos en `Driver`.
+4. El aterrizaje de `$B4C0` (`throw`) y el `case 0`/`default` de `$93CB_21` que lo alimenta se pueden borrar juntos.

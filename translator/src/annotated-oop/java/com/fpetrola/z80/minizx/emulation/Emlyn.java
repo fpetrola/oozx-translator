@@ -32,6 +32,14 @@ public class Emlyn extends MiniZX {
    Entity iy() {
       return new Entity(this, IY());
    }
+
+   /** Las salidas de los roles hacia la conduccion ($B4AF, $B4B2, $B4BB) siguen en Driver, que termina el turno ($B42A). */
+   int drive(int exit) {
+      if (exit != 0xB4AF && exit != 0xB4B2 && exit != 0xB4BB)
+         return exit;
+      new Driver(this).drive(exit);
+      return 0xB42A;
+   }
    // ---- Constantes del piloto de teclado/control (direccion original en hexadecimal en cada una) ----
    // Puerto 0xFE: teclado de la ULA; el byte alto de la direccion elige la semifila. @abstraccion Teclado
    static final int PORT_KEYBOARD = 254;
@@ -11724,12 +11732,9 @@ public class Emlyn extends MiniZX {
                                                                                                 break label1845;
                                                                                              }
                                                                                           case 4:
-                                                                                             int chase = new Chaser(this).play();
+                                                                                             int chase = drive(new Chaser(this).play());
                                                                                              if(chase == 0xC7B4) { entry = 10; break label1843; }
                                                                                              if(chase == 0xB42A) { break label1853; }
-                                                                                             if(chase == 0xB4AF) { entry = 2; break label1843; }
-                                                                                             if(chase == 0xB4B2) { entry = 3; break label1843; }
-                                                                                             if(chase == 0xB4BB) { entry = 4; break label1843; }
                                                                                              switch($93CB_10(shared, sharedReferences)) {   // $CCE4, en una reanudacion
                                                                                              case 0:
                                                                                              default:
@@ -12376,20 +12381,10 @@ public class Emlyn extends MiniZX {
                                                                                                                                        entry4 = 16;
                                                                                                                                        break;
                                                                                                                                     default:
-                                                                                                                                       runSupportRole();
-                                                                                                                                       pc(51278, 1, 7);
-                                                                                                                                       if(!flag(1, false)) {
-                                                                                                                                          supporterReleasesFire();
+                                                                                                                                       if(drive(ai.support(A())) == 0xB42A) {
                                                                                                                                           break label1853;
                                                                                                                                        }
-
-                                                                                                                                       tstates(5);
-                                                                                                                                       chooseSupportBehaviourByMatchState();
-                                                                                                                                       pc(51295, 1, 7);
-                                                                                                                                       if(flag(1, false)) {
-                                                                                                                                          tstates(5);
-                                                                                                                                          entry4 = 11;
-                                                                                                                                       } else {
+                                                                                                                                       // $C861: la reanudacion, como estaba
                                                                                                                                           label1955: {
                                                                                                                                              pc(51297, 1, 7);
                                                                                                                                              int var86 = A();
@@ -12435,7 +12430,6 @@ public class Emlyn extends MiniZX {
                                                                                                                                                 continue label1323;
                                                                                                                                              }
                                                                                                                                           }
-                                                                                                                                       }
                                                                                                                                     }
 
                                                                                                                                     while(true) {
@@ -12588,21 +12582,8 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                                          break label1206;
                                                                                                                                                                                                       }
 
-                                                                                                                                                                                                      testSupporterNearGoalLine();
-                                                                                                                                                                                                      switch($93CB_15(shared, sharedReferences)) {
-                                                                                                                                                                                                      case 1:
-                                                                                                                                                                                                         return;
-                                                                                                                                                                                                      case 2:
-                                                                                                                                                                                                         break label1212;
-                                                                                                                                                                                                      case 3:
-                                                                                                                                                                                                         pc(51456, 1, 7);
-                                                                                                                                                                                                         A(mem(SQUARE_SUPPORT_Y, 51456));
-                                                                                                                                                                                                         pc(51458, 1, 12);
-                                                                                                                                                                                                      case 0:
-                                                                                                                                                                                                      default:
-                                                                                                                                                                                                         storeSupportY();
-                                                                                                                                                                                                         break label1950;
-                                                                                                                                                                                                      }
+                                                                                                                                                                                                      drive(ai.place());
+                                                                                                                                                                                                      break label1853;
                                                                                                                                                                                                    }
 
                                                                                                                                                                                                    returnToFormation();
@@ -12620,8 +12601,8 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                              standStill();
                                                                                                                                                                                           }
 
-                                                                                                                                                                                          steerFromEntityPosition();
-                                                                                                                                                                                          break label1212;
+                                                                                                                                                                                          drive(0xB4AF);
+                                                                                                                                                                                          break label1853;
                                                                                                                                                                                        }
 
                                                                                                                                                                                        walkOutOfArea();
@@ -12637,8 +12618,8 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                        break label1212;
                                                                                                                                                                                     }
 
-                                                                                                                                                                                    releaseHumanAndSteer();
-                                                                                                                                                                                    break label1212;
+                                                                                                                                                                                    drive(ai.unfreeze());
+                                                                                                                                                                                    break label1853;
                                                                                                                                                                                  }
 
                                                                                                                                                                                  pc(51631, 2, 19);
@@ -12647,49 +12628,21 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                  break label1213;
                                                                                                                                                                               }
 
-                                                                                                                                                                              steerTowardPositionB();
+                                                                                                                                                                              drive(0xB4B2);
+                                                                                                                                                                              break label1853;
                                                                                                                                                                            }
 
-                                                                                                                                                                           testAlwaysArrivedState();
+                                                                                                                                                                           drive(0xB4BB);
+                                                                                                                                                                           break label1853;
                                                                                                                                                                         }
 
-                                                                                                                                                                        switch($93CB_54(shared, sharedReferences)) {
-                                                                                                                                                                        case 0:
-                                                                                                                                                                        default:
-                                                                                                                                                                           break label2084;
-                                                                                                                                                                        case 1:
-                                                                                                                                                                           return;
-                                                                                                                                                                        case 2:
-                                                                                                                                                                        }
-
-                                                                                                                                                                        pc(46312, 1, 10);
-                                                                                                                                                                        if(!flag(128, true)) {
-                                                                                                                                                                           switch($93CB_19(shared, sharedReferences)) {
-                                                                                                                                                                           case 0:
-                                                                                                                                                                           default:
-                                                                                                                                                                              break label2085;
-                                                                                                                                                                           case 1:
-                                                                                                                                                                              return;
-                                                                                                                                                                           case 2:
-                                                                                                                                                                              break;
-                                                                                                                                                                           case 3:
-                                                                                                                                                                              break label2084;
-                                                                                                                                                                           }
-                                                                                                                                                                        }
+                                                                                                                                                                        throw new IllegalStateException("$B4C0 solo se alcanza desde $B4BB, en Driver");
                                                                                                                                                                      }
 
-                                                                                                                                                                     brakeAtTarget();
+                                                                                                                                                                     new Driver(this).drive(0xB521);
+                                                                                                                                                                     break label1853;
                                                                                                                                                                   }
 
-                                                                                                                                                                  switch($93CB_13(shared, sharedReferences)) {
-                                                                                                                                                                  case 0:
-                                                                                                                                                                  default:
-                                                                                                                                                                     break label1847;
-                                                                                                                                                                  case 1:
-                                                                                                                                                                     return;
-                                                                                                                                                                  case 2:
-                                                                                                                                                                     break label2084;
-                                                                                                                                                                  }
                                                                                                                                                                }
 
                                                                                                                                                             }
@@ -12715,19 +12668,6 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                refereeStep();
                                                                                                                                                                break label1225;
                                                                                                                                                             }
-                                                                                                                                                         }
-
-                                                                                                                                                         chooseTurnStyle();
-                                                                                                                                                         switch($93CB_9(shared, sharedReferences)) {
-                                                                                                                                                         case 0:
-                                                                                                                                                         default:
-                                                                                                                                                            break;
-                                                                                                                                                         case 1:
-                                                                                                                                                            return;
-                                                                                                                                                         case 2:
-                                                                                                                                                            break label1847;
-                                                                                                                                                         case 3:
-                                                                                                                                                            break label1853;
                                                                                                                                                          }
                                                                                                                                                       }
 
@@ -12822,9 +12762,6 @@ public class Emlyn extends MiniZX {
                                                       pc(51513, 1, 10);
                                                       break label1853;
                                                    }
-
-                                                   pc(46498, 1, 10);
-                                                   break label1853;
                                                 }
 
                                                 resumePlay();
@@ -23248,559 +23185,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B4AF: POSITION_A = la entidad; sigue en steerTowardPositionB. Entrada comun de casi todas las rutinas de estado: dejan el destino en POSITION_B y saltan aca.
-   // @abstraccion IA.Conduccion
-   public void steerFromEntityPosition() {
-      pc(46255, 1, 17);
-      push(46258);
-      int var1 = SP();
-      copyEntityIYPosition();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B4B2: conduce al jugador hacia POSITION_B: WORK_DIRECTION = hacia donde mira, DIRECTION_TO_TARGET = hacia el destino.
-   // @abstraccion IA.Conduccion
-   public void steerTowardPositionB() {
-      pc(46258, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 46258));
-      pc(46261, 1, 13);
-      int var1 = A();
-      wMem(WORK_DIRECTION, var1, 46261);
-      pc(46264, 1, 17);
-      push(46267);
-      int var2 = SP();
-      directionToTarget();
-      if(!returned(var2)) {
-         ;
-      }
-   }
-
-   // $B4BB: con ENTITY_STATE 7 (apuntando el corner) no camina: solo gira.
-   // @abstraccion IA.Conduccion
-   public void testAlwaysArrivedState() {
-      pc(46267, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 46267));
-      pc(46270, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 7);
-   }
-
-   // $B4C2: distancia al destino; con mas de 255 sigue corriendo.
-   // @abstraccion IA.Conduccion
-   public void measureDistanceToTarget() {
-      pc(46274, 1, 17);
-      push(46277);
-      int var1 = SP();
-      approximateDistance();
-      if(!returned(var1)) {
-         pc(46277, 1, 13);
-         A(mem(37474, 46277));
-         pc(46280, 1, 4);
-         int var2 = A();
-         int var3 = A();
-         A(alu("and", var3, var2));
-      }
-   }
-
-   // $B4CB: compara la distancia con STOPPING_DISTANCE_BY_SPEED[velocidad / 16] (2, 3, 6, 11, 18, 21...): mas rapido, frena desde mas lejos.
-   // @abstraccion IA.Conduccion
-   public void testWithinStoppingDistance() {
-      pc(46283, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 46283));
-      pc(46286, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 240));
-      pc(46288, 1, 4);
-      int var2 = A();
-      A(alu("rrca", var2));
-      pc(46289, 1, 4);
-      int var3 = A();
-      A(alu("rrca", var3));
-      pc(46290, 1, 4);
-      int var4 = A();
-      A(alu("rrca", var4));
-      pc(46291, 1, 4);
-      int var5 = A();
-      A(alu("rrca", var5));
-      pc(46292, 1, 4);
-      E(A());
-      pc(46293, 1, 13);
-      A(mem(DISTANCE, 46293));
-      pc(46296, 1, 7);
-      D(0);
-      pc(46298, 1, 10);
-      HL(STOPPING_DISTANCE_BY_SPEED);
-      pc(46301, 1, 11);
-      int var6 = DE();
-      int var7 = HL();
-      HL(alu("add16", var7, var6));
-      pc(46302, 1, 7);
-      int var8 = mem(HL(), 46302);
-      int var9 = A();
-      alu("cp", var9, var8);
-   }
-
-   // $B4E4: llego: en juego (bit 7 de MATCH_STATE) algunos roles no frenan.
-   // @abstraccion IA.Conduccion
-   public void testArrivalDuringPlay() {
-      pc(46308, 1, 13);
-      A(mem(MATCH_STATE, 46308));
-      pc(46311, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B4EB: el que lleva la pelota frena al llegar.
-   // @abstraccion IA.Conduccion
-   public void testArrivedEntityOwnsBall() {
-      pc(46315, 1, 4);
-      D(A());
-      pc(46316, 1, 13);
-      A(mem(ROUND_ROBIN_ENTITY, 46316));
-      pc(46319, 1, 4);
-      E(A());
-      pc(46320, 1, 13);
-      A(mem(BALL_OWNER, 46320));
-      pc(46323, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $B4F6: en juego abierto (nibble bajo de MATCH_STATE = 0)...
-   // @abstraccion IA.Conduccion
-   public void testOpenPlayOnArrival() {
-      pc(46326, 1, 4);
-      A(D());
-      pc(46327, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 15));
-   }
-
-   // $B4FB: ...el perseguidor (ENTITY_STATE 1) nunca frena: sigue de largo hacia la pelota.
-   // Evidencia: $B51E corrio 1.198 veces.
-   // @abstraccion IA.Conduccion
-   public void testChaserNeverStops() {
-      pc(46331, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 46331));
-      pc(46334, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 1);
-   }
-
-   // $B502: frenan al llegar los estados menores que 5, los que marcan, el 8 y el 11; los de las reanudaciones (5 a 10) siguen.
-   // @abstraccion IA.Conduccion
-   public void testStateStopsOnArrival() {
-      pc(46338, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 46338));
-      pc(46341, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B517: el que patea el penal (estado 12) frena solo en las fases 0 y 1 de BALL_PLACED.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion IA.Conduccion
-   public void testPenaltyPhaseKeepsRunning() {
-      pc(46359, 1, 13);
-      A(mem(BALL_PLACED, 46359));
-      pc(46362, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 2);
-   }
-
-   // $B521: frena en el destino. Entrada comun de las rutinas que quieren al jugador parado.
-   // @abstraccion IA.Conduccion
-   public void brakeAtTarget() {
-      pc(46369, 1, 13);
-      A(mem(MATCH_STATE, 46369));
-      pc(46372, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 15));
-   }
-
-   // $B528: el que ejecuta la reanudacion (ENTITY_STATE = nibble bajo de MATCH_STATE)...
-   // @abstraccion IA.Conduccion
-   public void testRestartTakerState() {
-      pc(46376, 2, 19);
-      int var1 = mem(IY() + ENTITY_STATE, 46376);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $B52D: ...justo en el punto...
-   // @abstraccion IA.Conduccion
-   public void testExactlyAtTarget() {
-      pc(46381, 1, 13);
-      A(mem(DISTANCE, 46381));
-      pc(46384, 1, 4);
-      E(A());
-      pc(46385, 1, 13);
-      A(mem(37474, 46385));
-      pc(46388, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("or", var2, var1));
-   }
-
-   // $B537: ...y con velocidad menor que 48...
-   // @abstraccion IA.Conduccion
-   public void testSlowEnoughToPlant() {
-      pc(46391, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 46391));
-      pc(46394, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 48);
-   }
-
-   // $B53E: ...queda clavado: velocidad 0.
-   // Evidencia: 40 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void plantEntityAtTarget() {
-      pc(46398, 2, 19);
-      wMem(IY() + ENTITY_SPEED, 0, 46398);
-   }
-
-   // $B542: con velocidad 16 o mas pide la direccion contraria (oppositeDirectionToJoystickBits) para frenar.
-   // @abstraccion IA.Conduccion
-   public void testStillMoving() {
-      pc(46402, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 46402));
-      pc(46405, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 16);
-   }
-
-   // $B549: IA: bits de joystick de la direccion opuesta a la que mira la entidad IY (direccion xor 0x40).
-   // INCIERTO: (IY-82) = direccion de la entidad (pista del informe; coherente con el xor 0x40).
-   // @abstraccion IA
-   public void oppositeDirectionToJoystickBits() {
-      pc(46409, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 46409));
-      pc(46412, 1, 7);
-      int var1 = A();
-      A(alu("xor", var1, 64));
-      pc(46414, 1, 17);
-      push(46417);
-      int var2 = SP();
-      directionToJoystickBits();
-      if(!returned(var2)) {
-         pc(46417, 1, 12);
-      }
-   }
-
-   // $B553: parado: velocidad 0 y elige hacia donde mirar.
-   // @abstraccion IA.Conduccion
-   public void stopAndChooseFacing() {
-      pc(46419, 2, 19);
-      wMem(IY() + ENTITY_SPEED, 0, 46419);
-      pc(46423, 1, 13);
-      A(mem(MATCH_STATE, 46423));
-      pc(46426, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B561: los estados 5, 7 y 10 o mas quedan mirando hacia DIRECTION_TO_TARGET.
-   // @abstraccion IA.Conduccion
-   public void testKeepsTargetFacing() {
-      pc(46433, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 46433));
-      pc(46436, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 7);
-   }
-
-   // $B570: mira hacia el destino.
-   // @abstraccion IA.Conduccion
-   public void faceTargetDirection() {
-      pc(46448, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 46448));
-      pc(46451, 1, 12);
-   }
-
-   // $B575: los demas miran a la pelota.
-   // Evidencia: 2.915 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void faceBall() {
-      pc(46453, 2, 14);
-      IX(37730);
-      pc(46457, 1, 17);
-      push(46460);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(46460, 1, 17);
-         push(46463);
-         int var2 = SP();
-         directionToTarget();
-         if(!returned(var2)) {
-            pc(46463, 1, 12);
-         }
-      }
-   }
-
-   // $B581: antes del saque del medio (MATCH_STATE 0 o 2) mira al campo rival: 0x20 (derecha) o 0x60 (izquierda) segun el bit 7 de la identidad.
-   // @abstraccion IA.Conduccion
-   public void faceOpponentHalf() {
-      pc(46465, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 46465));
-      pc(46468, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(46469, 1, 7);
-      A(32);
-   }
-
-   // $B58B: si todavia no mira hacia ahi, gira (chooseTurnStyle).
-   // @abstraccion IA.Conduccion
-   public void testFacingReached() {
-      pc(46475, 1, 13);
-      int var1 = A();
-      wMem(DIRECTION_TO_TARGET, var1, 46475);
-      pc(46478, 2, 19);
-      int var2 = mem(IY() + ENTITY_DIRECTION, 46478);
-      int var3 = A();
-      alu("cp", var3, var2);
-   }
-
-   // $B593: ya mira: con velocidad menor que 32 suelta el joystick.
-   // @abstraccion IA.Conduccion
-   public void testSlowAfterFacing() {
-      pc(46483, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 46483));
-      pc(46486, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 32);
-      pc(46488, 1, 7);
-      A(0);
-   }
-
-   // $B59C: velocidad 0.
-   // @abstraccion IA.Conduccion
-   public void clearSpeedAfterFacing() {
-      pc(46492, 2, 19);
-      int var1 = IY() + ENTITY_SPEED;
-      int var2 = A();
-      wMem(var1, var2, 46492);
-   }
-
-   // $B59F: IA: escribe A en el joystick de la entidad IY.
-   // Evidencia: 9227 corridas.
-   // @abstraccion IA
-   public void setEntityJoystick() {
-      pc(46495, 2, 19);
-      int var1 = IY() + ENTITY_JOYSTICK;
-      int var2 = A();
-      wMem(var1, var2, 46495);
-   }
-
-   // $B5A5: elige entre giro en arco y giro directo. En arco pide una direccion a 45 grados de la actual, y la fisica gira un paso sin frenar; directo pide la direccion del destino, y la fisica frena para girar si el angulo es grande.
-   // Regla: giran en arco el arquero en guardia (KEEPER_STANCE distinto de 0) y el perseguidor (estado 1) del equipo del humano, o de cualquier equipo en los modos 1 y 3; el perseguidor rival solo con nivel 7 o mas. Todos los demas roles giran directo.
-   // Evidencia: 12.474 corridas en r4; en arco 4.767, directo 11.872 (incluye las de angulo chico).
-   // @abstraccion IA.Conduccion
-   public void chooseTurnStyle() {
-      pc(46501, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 46501));
-      pc(46504, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B5AB: estado 0: en arco solo con KEEPER_STANCE distinto de 0.
-   // @abstraccion IA.Conduccion
-   public void testKeeperStanceTurn() {
-      pc(46507, 1, 13);
-      A(mem(KEEPER_STANCE, 46507));
-      pc(46510, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B5B6: estado 1: en arco siempre en los modos 3 (demostracion) y 1.
-   // @abstraccion IA.Conduccion
-   public void testSmoothTurnByMode() {
-      pc(46518, 1, 13);
-      A(mem(OPTION_GAME_MODE, 46518));
-      pc(46521, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 3);
-   }
-
-   // $B5C1: en arco si es del equipo de FIRST_TEAM_SIDE (el del humano).
-   // @abstraccion IA.Conduccion
-   public void testOwnTeamSmoothTurn() {
-      pc(46529, 1, 13);
-      A(mem(FIRST_TEAM_SIDE, 46529));
-      pc(46532, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 46532);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(46535, 1, 4);
-      int var3 = A();
-      A(alu("rlca", var3));
-   }
-
-   // $B5CA: el rival gira en arco con OPTION_SKILL_LEVEL 7 o mas.
-   // Evidencia: 2.373 corridas; en r4 el nivel fue 10 en el primer partido y 1 en los otros dos.
-   // @abstraccion IA.Nivel
-   public void testSkillSmoothTurn() {
-      pc(46538, 1, 13);
-      A(mem(OPTION_SKILL_LEVEL, 46538));
-      pc(46541, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 7);
-   }
-
-   // $B5D1: angulo entre hacia donde mira (WORK_DIRECTION) y el destino.
-   // @abstraccion IA.Conduccion
-   public void measureTurnAngle() {
-      pc(46545, 1, 13);
-      A(mem(WORK_DIRECTION, 46545));
-      pc(46548, 1, 4);
-      E(A());
-      pc(46549, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 46549));
-      pc(46552, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-   }
-
-   // $B5DD: menos de 90 grados: va directo.
-   // @abstraccion IA.Conduccion
-   public void testSmallTurn() {
-      pc(46557, 2, 8);
-      int var1 = E();
-      E(alu("rl", var1));
-      pc(46559, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 32);
-   }
-
-   // $B5E7: media vuelta exacta: el lado sale del bit 0 del registro R.
-   // Evidencia: 78 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void randomHalfTurnSide() {
-      pc(46567, 2, 9);
-      A(ldAR());
-      pc(46569, 1, 4);
-      int var1 = A();
-      A(alu("rrca", var1));
-   }
-
-   // $B5EE: lado del giro por el signo del angulo.
-   // @abstraccion IA.Conduccion
-   public void turnSideFromAngle() {
-      pc(46574, 1, 4);
-      int var1 = A();
-      A(alu("rla", var1));
-      pc(46575, 1, 4);
-      int var2 = E();
-      int var3 = A();
-      A(alu("xor", var3, var2));
-      pc(46576, 1, 4);
-      int var4 = A();
-      A(alu("rrca", var4));
-   }
-
-   // $B5F9: pide WORK_DIRECTION mas o menos 0x10 (un paso de 45 grados).
-   // @abstraccion IA.Conduccion
-   public void stepHeadingTowardTarget() {
-      pc(46585, 1, 13);
-      A(mem(WORK_DIRECTION, 46585));
-      pc(46588, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("add", var2, var1));
-      pc(46589, 1, 7);
-      int var3 = A();
-      A(alu("and", var3, 112));
-      pc(46591, 1, 12);
-   }
-
-   // $B601: pide DIRECTION_TO_TARGET.
-   // @abstraccion IA.Conduccion
-   public void headStraightToTarget() {
-      pc(46593, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 46593));
-   }
-
-   // $B604: IA: convierte la direccion A en bits de joystick y los escribe en el joystick de la entidad IY; deja en A el numero de jugador (identidad sin el bit de equipo).
-   // Evidencia: 12474 corridas: es el escritor de joystick mas usado por la computadora.
-   // @abstraccion IA
-   public void setEntityJoystickFromDirection() {
-      pc(46596, 1, 17);
-      push(46599);
-      int var1 = SP();
-      directionToJoystickBits();
-      if(!returned(var1)) {
-         pc(46599, 2, 19);
-         int var2 = IY() + ENTITY_JOYSTICK;
-         int var3 = A();
-         wMem(var2, var3, 46599);
-         pc(46602, 2, 19);
-         A(mem(IY() + ENTITY_IDENTITY, 46602));
-         pc(46605, 1, 7);
-         int var4 = A();
-         A(alu("and", var4, 127));
-      }
-   }
-
-   // $B612: despues de escribir el joystick: un jugador de campo fuera de la camara no espera a la fisica.
-   // @abstraccion IA.Conduccion
-   public void testComputerEntityOffCamera() {
-      pc(46610, 1, 17);
-      push(46613);
-      int var1 = SP();
-      testEntityOutsideCamera();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B617: fuera de camara: ENTITY_DIRECTION = DIRECTION_TO_TARGET de una vez.
-   // Regla: lo que no se ve no gira de a pasos ni acelera. Evidencia: 1.657 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void snapOffCameraHeading() {
-      pc(46615, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 46615));
-      pc(46618, 2, 19);
-      int var1 = IY() + ENTITY_DIRECTION;
-      int var2 = A();
-      wMem(var1, var2, 46618);
-      pc(46621, 1, 13);
-      A(mem(37474, 46621));
-      pc(46624, 1, 4);
-      int var3 = A();
-      int var4 = A();
-      A(alu("and", var4, var3));
-   }
-
-   // $B623: y si el destino esta a 8 o mas...
-   // @abstraccion IA.Conduccion
-   public void testOffCameraFar() {
-      pc(46627, 1, 13);
-      A(mem(DISTANCE, 46627));
-      pc(46630, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 8);
-   }
-
-   // $B62A: ...velocidad 112 de golpe.
-   // @abstraccion IA.Conduccion
-   public void sprintOffCamera() {
-      pc(46634, 2, 19);
-      wMem(IY() + ENTITY_SPEED, 112, 46634);
-   }
-
    // $B641: deja en POSITION_B la posicion de formacion del jugador de la entidad IY: Y = FORMATION_Y[numero], X = FORMATION_X[numero] (16 bits; 22 bytes mas adelante para el equipo del bit 7).
    // Antes del saque (MATCH_STATE sin bit 7) dos jugadores van a puntos fijos cerca del centro (numeros 7 y 9 respecto de $92A6: los que sacan).
    // INCIERTO: cual es el arquero y el papel de $92A6.
@@ -28371,49 +27755,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $C843: rol de apoyo: A = corrimiento en X respecto del que lleva el juego (POSSESSION_LEADER): +35 el estado 2 (adelantado), 0 el 3 (al costado), -35 el 4 (atras). El signo se invierte para el equipo que ataca hacia la izquierda.
-   // Regla: el 2 y el 4 conservan su propia Y (su carril); el 3 se pone a la altura del lider, 50 lineas arriba o abajo (alignWithPossessionLeader). Cerca de una linea de fondo vuelven hacia adentro.
-   // Evidencia en r4: estado 2 1.267 turnos, 3 1.048, 4 494.
-   // @abstraccion IA.Apoyo
-   public void runSupportRole() {
-      pc(51267, 1, 13);
-      int var1 = A();
-      wMem(WORK_DIRECTION, var1, 51267);
-      pc(51270, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 51270));
-      pc(51273, 2, 19);
-      int var2 = mem(IY() + ENTITY_FIRE_HELD, 51273);
-      int var3 = A();
-      A(alu("or", var3, var2));
-      pc(51276, 1, 7);
-      int var4 = A();
-      alu("cp", var4, 16);
-   }
-
-   // $C850: si tenia el disparo apretado lo suelta y termina.
-   // @abstraccion IA.Apoyo
-   public void supporterReleasesFire() {
-      pc(51280, 2, 19);
-      wMem(IY() + ENTITY_JOYSTICK, 0, 51280);
-      pc(51284, 1, 10);
-   }
-
-   // $C857: reparte por MATCH_STATE.
-   // @abstraccion IA.Apoyo
-   public void chooseSupportBehaviourByMatchState() {
-      pc(51287, 1, 17);
-      push(51290);
-      int var1 = SP();
-      copyEntityIYPosition();
-      if(!returned(var1)) {
-         pc(51290, 1, 13);
-         A(mem(MATCH_STATE, 51290));
-         pc(51293, 1, 7);
-         int var2 = A();
-         alu("cp", var2, 198);
-      }
-   }
-
    // $C865: corner y tiro libre: keepDistanceFromRestartBall.
    // @abstraccion IA.Apoyo
    public void supporterKeepsDistanceFromBall() {
@@ -28434,216 +27775,6 @@ public class Emlyn extends MiniZX {
    public void supporterLeavesBoxForPenalty() {
       pc(51327, 1, 17);
       testInsideAreaOrArc();
-   }
-
-   // $C885: el jugador paso la linea inclinada a 19 unidades del fondo (testBeyondSlantedLine).
-   // @abstraccion IA.Apoyo
-   public void testSupporterNearGoalLine() {
-      pc(51333, 2, 15);
-      push(IY());
-      pc(51335, 2, 14);
-      IX(pop());
-      pc(51337, 1, 17);
-      push(51340);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(51340, 1, 7);
-         A(19);
-         pc(51342, 1, 17);
-         push(51345);
-         int var2 = SP();
-         testBeyondSlantedLine();
-         if(!returned(var2)) {
-            ;
-         }
-      }
-   }
-
-   // $C893: cerca del fondo: elige volver por arriba o por abajo segun su Y y hacia donde mira.
-   // Evidencia: 43 corridas en r4.
-   // INCIERTO: el criterio exacto.
-   // @abstraccion IA.Apoyo
-   public void chooseGoalLineEscape() {
-      pc(51347, 1, 13);
-      A(mem(POSITION_B + 2, 51347));
-      pc(51350, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 72);
-   }
-
-   // $C89E: mira hacia abajo.
-   // @abstraccion IA.Apoyo
-   public void testSupporterFacingDown() {
-      pc(51358, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 51358));
-      pc(51361, 1, 7);
-      int var1 = A();
-      A(alu("sub", var1, 48));
-      pc(51363, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 64);
-   }
-
-   // $C8A7: destino Y = 159.
-   // @abstraccion IA.Apoyo
-   public void escapeTowardBottom() {
-      pc(51367, 1, 7);
-      E(159);
-      pc(51369, 1, 13);
-      A(mem(37454, 51369));
-      pc(51372, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(51373, 1, 7);
-      A(65);
-   }
-
-   // $C8B5: destino Y = 72.
-   // @abstraccion IA.Apoyo
-   public void escapeTowardTop() {
-      pc(51381, 1, 7);
-      E(72);
-      pc(51383, 1, 13);
-      A(mem(37454, 51383));
-      pc(51386, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(51387, 1, 7);
-      A(38);
-   }
-
-   // $C8C1: guarda el destino y conduce.
-   // @abstraccion IA.Apoyo
-   public void storeEscapeTarget() {
-      pc(51393, 1, 13);
-      int var1 = A();
-      wMem(POSITION_B, var1, 51393);
-      pc(51396, 1, 4);
-      A(E());
-      pc(51397, 1, 13);
-      int var2 = A();
-      wMem(POSITION_B + 2, var2, 51397);
-      pc(51400, 1, 10);
-   }
-
-   // $C8CB: POSITION_B = posicion del lider (POSSESSION_LEADER) mas el corrimiento.
-   // Evidencia: 2.745 corridas en r4.
-   // @abstraccion IA.Apoyo
-   public void targetBesidePossessionLeader() {
-      pc(51403, 1, 13);
-      A(mem(POSSESSION_LEADER, 51403));
-      pc(51406, 1, 17);
-      push(51409);
-      int var1 = SP();
-      entityIndexToIX();
-      if(!returned(var1)) {
-         pc(51409, 1, 17);
-         push(51412);
-         int var2 = SP();
-         copyEntityIXPosition();
-         if(!returned(var2)) {
-            pc(51412, 1, 7);
-            D(0);
-            pc(51414, 1, 13);
-            A(mem(WORK_DIRECTION, 51414));
-            pc(51417, 1, 4);
-            int var3 = A();
-            int var4 = A();
-            A(alu("and", var4, var3));
-            pc(51418, 1, 4);
-            E(A());
-         }
-      }
-   }
-
-   // $C8DF: equipo con el bit 7...
-   // @abstraccion IA.Apoyo
-   public void testSupportOffsetMirrored() {
-      pc(51423, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 51423));
-      pc(51426, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
-   // $C8E5: ...corrimiento con el signo cambiado.
-   // @abstraccion IA.Apoyo
-   public void mirrorSupportOffset() {
-      pc(51429, 1, 4);
-      A(E());
-      pc(51430, 1, 4);
-      int var1 = A();
-      A(alu("cpl", var1));
-      pc(51431, 1, 4);
-      E(A());
-      pc(51432, 1, 4);
-      A(D());
-      pc(51433, 1, 4);
-      int var2 = A();
-      A(alu("cpl", var2));
-      pc(51434, 1, 4);
-      D(A());
-   }
-
-   // $C8EB: X = X del lider + corrimiento.
-   // @abstraccion IA.Apoyo
-   public void addSupportOffset() {
-      pc(51435, 1, 16);
-      HL(mem16(POSITION_B, 51435));
-      pc(51438, 1, 11);
-      int var1 = DE();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(51439, 2, 8);
-      int var3 = H();
-      bit(7, var3);
-   }
-
-   // $C8F3: no menos que 0.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion IA.Apoyo
-   public void clampSupportXToZero() {
-      pc(51443, 1, 10);
-      HL(0);
-   }
-
-   // $C8F6: el estado 3 usa SQUARE_SUPPORT_Y.
-   // @abstraccion IA.Apoyo
-   public void chooseSupportY() {
-      pc(51446, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 51446);
-      pc(51449, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 51449));
-      pc(51452, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 3);
-   }
-
-   // $C904: los demas, su propia Y.
-   // @abstraccion IA.Apoyo
-   public void keepOwnY() {
-      pc(51460, 1, 13);
-      A(mem(POSITION_A + 2, 51460));
-   }
-
-   // $C907: guarda la Y del destino.
-   // @abstraccion IA.Apoyo
-   public void storeSupportY() {
-      pc(51463, 1, 13);
-      int var1 = A();
-      wMem(POSITION_B + 2, var1, 51463);
-   }
-
-   // $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando) y conduce.
-   // @abstraccion IA.Apoyo
-   public void releaseHumanAndSteer() {
-      pc(51466, 2, 19);
-      wMem(IY() + ENTITY_FROZEN, 0, 51466);
-      pc(51470, 1, 10);
    }
 
    // $C911: saque de arco o arquero con la pelota: mira si el jugador esta dentro del area (testInsidePenaltyArea).
@@ -34599,153 +33730,6 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_9(int[] var1, Object[] var2) {
-      label93: {
-         label96: {
-            pc(46505, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               pc(46515, 1, 4);
-               int var47 = A();
-               A(alu("dec", var47));
-               pc(46516, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-                  break label96;
-               }
-
-               testSmoothTurnByMode();
-               pc(46523, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(46525, 1, 7);
-                  int var48 = A();
-                  alu("cp", var48, 1);
-                  pc(46527, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     testOwnTeamSmoothTurn();
-                     pc(46536, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                     } else {
-                        testSkillSmoothTurn();
-                        pc(46543, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                           break label96;
-                        }
-                     }
-                  }
-               }
-            } else {
-               testKeeperStanceTurn();
-               pc(46511, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-                  break label96;
-               }
-
-               pc(46513, 1, 12);
-            }
-
-            measureTurnAngle();
-            pc(46553, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(46555, 1, 4);
-               int var44 = A();
-               A(alu("cpl", var44));
-               pc(46556, 1, 4);
-               int var45 = A();
-               A(alu("inc", var45));
-            }
-
-            testSmallTurn();
-            pc(46561, 1, 7);
-            if(!flag(1, false)) {
-               label76: {
-                  label75: {
-                     pc(46563, 1, 7);
-                     int var46 = A();
-                     alu("cp", var46, 64);
-                     pc(46565, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                        turnSideFromAngle();
-                        pc(46577, 1, 7);
-                        if(!flag(1, true)) {
-                           break label75;
-                        }
-
-                        tstates(5);
-                     } else {
-                        randomHalfTurnSide();
-                        pc(46570, 1, 7);
-                        if(!flag(1, false)) {
-                           pc(46572, 1, 12);
-                           break label75;
-                        }
-
-                        tstates(5);
-                     }
-
-                     pc(46583, 1, 7);
-                     E(240);
-                     break label76;
-                  }
-
-                  pc(46579, 1, 7);
-                  E(16);
-                  pc(46581, 1, 12);
-               }
-
-               stepHeadingTowardTarget();
-               break label93;
-            }
-
-            tstates(5);
-         }
-
-         headStraightToTarget();
-      }
-
-      setEntityJoystickFromDirection();
-      pc(46607, 1, 10);
-      if(flag(64, false)) {
-         return 2;
-      } else {
-         testComputerEntityOffCamera();
-         pc(46613, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            label64: {
-               snapOffCameraHeading();
-               pc(46625, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  testOffCameraFar();
-                  pc(46632, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                     break label64;
-                  }
-               }
-
-               sprintOffCamera();
-            }
-         }
-
-         pc(46638, 1, 10);
-         return 3;
-      }
-   }
-
    private int $93CB_10(int[] var1, Object[] var2) {
       // $CCE4: el perseguidor en una reanudacion (A = MATCH_STATE & 0x0F); el resto del perseguidor esta en Chaser
       chaserBehaviourInRestart();
@@ -35062,110 +34046,6 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_13(int[] var1, Object[] var2) {
-      pc(46374, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         testRestartTakerState();
-         pc(46379, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            testExactlyAtTarget();
-            pc(46389, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               testSlowEnoughToPlant();
-               pc(46396, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  plantEntityAtTarget();
-               }
-            }
-         }
-      }
-
-      testStillMoving();
-      pc(46407, 1, 7);
-      if(flag(1, false)) {
-         label61: {
-            tstates(5);
-            stopAndChooseFacing();
-            pc(46427, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               pc(46429, 1, 7);
-               int var52 = A();
-               alu("cp", var52, 2);
-               pc(46431, 1, 7);
-               if(!flag(64, false)) {
-                  testKeepsTargetFacing();
-                  pc(46438, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     pc(46440, 1, 7);
-                     int var53 = A();
-                     alu("cp", var53, 10);
-                     pc(46442, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                     } else {
-                        pc(46444, 1, 7);
-                        int var54 = A();
-                        alu("cp", var54, 5);
-                        pc(46446, 1, 7);
-                        if(flag(64, true)) {
-                           tstates(5);
-                           faceBall();
-                           break label61;
-                        }
-                     }
-                  }
-
-                  faceTargetDirection();
-                  break label61;
-               }
-
-               tstates(5);
-            }
-
-            faceOpponentHalf();
-            pc(46471, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(46473, 1, 7);
-               A(96);
-            }
-         }
-
-         testFacingReached();
-         pc(46481, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            return 2;
-         }
-
-         testSlowAfterFacing();
-         pc(46490, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            clearSpeedAfterFacing();
-         }
-      } else {
-         oppositeDirectionToJoystickBits();
-      }
-
-      setEntityJoystick();
-      return 0;
-   }
-
    private int $93CB_14(int[] var1, Object[] var2) {
       // tarea 0 (periodo 12): orden de dibujo por profundidad
       pc(43866, 1, 13);
@@ -35246,95 +34126,6 @@ public class Emlyn extends MiniZX {
             tstates(5);
          }
       } else {
-         return 2;
-      }
-   }
-
-   private int $93CB_15(int[] var1, Object[] var2) {
-      pc(51345, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-         targetBesidePossessionLeader();
-         pc(51419, 1, 10);
-         if(!flag(128, true)) {
-            pc(51422, 1, 4);
-            int var56 = D();
-            D(alu("dec", var56));
-         }
-
-         testSupportOffsetMirrored();
-         pc(51427, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            mirrorSupportOffset();
-         }
-
-         addSupportOffset();
-         pc(51441, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            clampSupportXToZero();
-         }
-
-         chooseSupportY();
-         pc(51454, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            keepOwnY();
-            return 0;
-         } else {
-            return 3;
-         }
-      } else {
-         label66: {
-            chooseGoalLineEscape();
-            pc(51352, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               label65: {
-                  pc(51354, 1, 7);
-                  int var55 = A();
-                  alu("cp", var55, 159);
-                  pc(51356, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     testSupporterFacingDown();
-                     pc(51365, 1, 7);
-                     if(!flag(1, true)) {
-                        break label65;
-                     }
-
-                     tstates(5);
-                  }
-
-                  escapeTowardTop();
-                  pc(51389, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     pc(51391, 1, 7);
-                     A(79);
-                  }
-                  break label66;
-               }
-            }
-
-            escapeTowardBottom();
-            pc(51375, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               pc(51377, 1, 7);
-               A(52);
-               pc(51379, 1, 12);
-            }
-         }
-
-         storeEscapeTarget();
          return 2;
       }
    }
@@ -35465,76 +34256,6 @@ public class Emlyn extends MiniZX {
       }
 
       return 2;
-   }
-
-   private int $93CB_19(int[] var1, Object[] var2) {
-      label44: {
-         testArrivedEntityOwnsBall();
-         pc(46324, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            testOpenPlayOnArrival();
-            pc(46329, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               testChaserNeverStops();
-               pc(46336, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-                  break label44;
-               }
-            }
-
-            testStateStopsOnArrival();
-            pc(46342, 1, 10);
-            if(!flag(128, false)) {
-               pc(46345, 1, 7);
-               int var49 = A();
-               alu("cp", var49, 5);
-               pc(46347, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(46349, 1, 7);
-                  int var50 = A();
-                  alu("cp", var50, 8);
-                  pc(46351, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     pc(46353, 1, 7);
-                     int var51 = A();
-                     alu("cp", var51, 11);
-                     pc(46355, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                     } else {
-                        pc(46357, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                           break label44;
-                        }
-
-                        testPenaltyPhaseKeepsRunning();
-                        pc(46364, 1, 7);
-                        if(!flag(1, false)) {
-                           break label44;
-                        }
-
-                        tstates(5);
-                     }
-                  }
-               }
-            }
-         }
-
-         return 2;
-      }
-
-      pc(46366, 1, 10);
-      return 3;
    }
 
    private int $93CB_20(int[] var1, Object[] var2) {
@@ -36421,34 +35142,6 @@ public class Emlyn extends MiniZX {
       int[] var6 = new int[]{51182, 51311, 52501};
       int var7 = ownAddress(var1[0], var1[1], var6);
       return var7 != 51182?(var7 != 51311?(var7 != 52501?1:7):6):5;
-   }
-
-   private int $93CB_54(int[] var1, Object[] var2) {
-      pc(46272, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         label22: {
-            measureDistanceToTarget();
-            pc(46281, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               testWithinStoppingDistance();
-               pc(46303, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-                  break label22;
-               }
-            }
-
-            pc(46305, 1, 10);
-            return 0;
-         }
-      }
-
-      testArrivalDuringPlay();
-      return 2;
    }
 
    private int $93CB_58(int[] var1, Object[] var2) {
