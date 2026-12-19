@@ -241,6 +241,187 @@ class Match {
       game.B(index - 1 & 0xFF);
    }
 
+   /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). Devuelve a donde sigue el original: $C760 decide, $C6AC pasa a la entidad anterior, $C83B la marca o el apoyo vuelve a su zona. */
+   int decides() {
+      code.enter(0xC6F2);
+      code.at(0xC6F2);
+      int state = iy().state();
+      code.at(0xC6F5);
+      if (state == 0)
+         return jump(0xC6F6, 0xC760);
+      code.at(0xC6F6);
+      int index;
+      if ((state & 0x80) != 0) {
+         code.at(0xC6FB);
+         index = entityInTurn() + 5 & 0xFF;
+         code.jump(0xC700, 0xC739);
+      } else {
+         code.jump(0xC6F8, 0xC702);
+         code.at(0xC702);
+         if (state >= 5)
+            return jump(0xC704, 0xC760);
+         code.at(0xC706);
+         if (state != 1) {
+            code.jump(0xC708, 0xC739);
+            index = state;
+         } else
+            return chaserDecides();
+      }
+      code.at(0xC739);
+      game.wMem(Emlyn.PERIOD_INDEX_OPERAND, index);
+      code.at(0xC73C);
+      code.call(game::classifyCameraZone);
+      if (game.flag(64, true))
+         return jump(0xC73F, 0xC83B);
+      code.at(0xC742);
+      return periodElapsed(game.mem(Emlyn.PERIOD_INDEX_OPERAND));
+   }
+
+   /** $C70A: el perseguidor rival (testSkillLimitedEntity) copia los 3 bytes de su nivel de SKILL_TABLE: SKILL_LUCK_LIMIT, PUSH_AHEAD_CHANCE y su periodo. */
+   private int chaserDecides() {
+      code.at(0xC70A);
+      code.call(game::testSkillLimitedEntity);
+      if (game.flag(128, true))
+         return jump(0xC70D, 0xC760);
+      code.at(0xC712);
+      int level = 10;
+      if (game.mem(Emlyn.OPTION_GAME_MODE) == 3)
+         code.jump(0xC717, 0xC71D);
+      else {
+         code.at(0xC719);
+         level = game.mem(Emlyn.OPTION_SKILL_LEVEL);
+      }
+      int skill = Emlyn.SKILL_TABLE + 3 * level;
+      code.at(0xC725);
+      int luck = game.mem(skill & 0xFFFF);
+      code.at(0xC726);
+      game.wMem(Emlyn.SKILL_LUCK_LIMIT, luck);
+      code.at(0xC72A);
+      int push = game.mem(skill + 1 & 0xFFFF);
+      code.at(0xC72B);
+      game.wMem(Emlyn.PUSH_AHEAD_CHANCE, push);
+      code.at(0xC72F);
+      int period = game.mem(skill + 2 & 0xFFFF);
+      code.at(0xC730);
+      game.HL(Emlyn.DECISION_PERIODS);
+      code.at(0xC733);
+      code.call(game::teamIndexFromFirstTeam);
+      code.at(0xC736);
+      game.wMem(game.HL(), period);
+      int team = game.A();
+      code.jump(0xC737, 0xC744);
+      return periodElapsed(team);
+   }
+
+   /** $C744: ROUND_ROBIN_LAPS - DECISION_STAMPS[indice] contra DECISION_PERIODS[indice]; si paso, anota la vuelta. DE, HL e IX quedan como en el original: la marca en reanudacion ($C916) usa HL. */
+   private int periodElapsed(int index) {
+      int stamp = Emlyn.DECISION_STAMPS + index;
+      code.at(0xC745);
+      game.DE(index);
+      code.at(0xC74A);
+      game.HL(stamp);
+      code.at(0xC74B);
+      game.push(stamp);
+      code.at(0xC74C);
+      game.IX(game.pop());
+      code.at(0xC74E);
+      int laps = game.mem(Emlyn.ROUND_ROBIN_LAPS);
+      code.at(0xC751);
+      int elapsed = laps - game.mem(stamp) & 0xFF;
+      code.at(0xC754);
+      if (elapsed < game.mem(stamp + 12))
+         return jump(0xC757, 0xC6AC);
+      code.at(0xC75A);
+      int now = game.mem(Emlyn.ROUND_ROBIN_LAPS);
+      code.at(0xC75D);
+      game.wMem(stamp, now);
+      return 0xC760;
+   }
+
+   /** $C794: el que marca (IY) a la entidad marked la anota en MARKED_ENTITY_OPERAND. Devuelve a donde sigue el original: $B42A si tenia el disparo apretado (lo suelta), $C7B4 se queda parado (practica, rival del primer equipo), $C83B vuelve a la formacion (fuera de su zona), $C7CE elige segun la reanudacion. */
+   int mark(int marked) {
+      Entity marker = iy();
+      code.enter(0xC794);
+      code.at(0xC794);
+      game.wMem(Emlyn.MARKED_ENTITY_OPERAND, marked);
+      code.at(0xC797);
+      int joystick = marker.joystick();
+      code.at(0xC79A);
+      if ((joystick | marker.get(Emlyn.ENTITY_FIRE_HELD)) >= 0x10) {
+         code.at(0xC7A3);
+         marker.releaseJoystick();
+         return jump(0xC7A6, 0xB42A);
+      }
+      code.jump(0xC79F, 0xC7A9);
+      code.at(0xC7A9);
+      if (game.mem(Emlyn.OPTION_PRACTISE) == 0)
+         code.jump(0xC7AD, 0xC7BE);
+      else {
+         code.at(0xC7AF);
+         code.call(game::teamIndexFromFirstTeam);
+         if (game.flag(64, true)) {
+            code.at(0xC7B2);
+            return 0xC7B4;
+         }
+         code.jump(0xC7B2, 0xC7BE);
+      }
+      code.at(0xC7BE);
+      code.call(game::classifyCameraZone);
+      if (game.flag(64, false))
+         return jump(0xC7C1, 0xC7CE);
+      code.at(0xC7C1);
+      return jump(0xC7C3, 0xC83B);
+   }
+
+   /** $C7EE: el que marca (IY) se para al costado del marcado (MARKED_ENTITY_OPERAND, escrito en $C794): POSITION_B = el marcado + MARK_OFFSETS[direccion del marcado hacia la pelota, o hacia el arco propio en la zona 0]. Sigue en la conduccion ($B4AF). */
+   void markTarget() {
+      Geometry geometry = game.geometry;
+      code.enter(0xC7EE);
+      code.at(0xC7EE);
+      int marked = game.mem(Emlyn.MARKED_ENTITY_OPERAND);
+      code.at(0xC7F0);
+      game.push(game.IY());
+      code.at(0xC7F2);
+      game.A(marked);
+      code.call(game::entityIndexToIY);
+      code.at(0xC7F5);
+      geometry.copyA();
+      code.at(0xC7F8);
+      game.IY(game.pop());
+      code.at(0xC7FA);
+      if (game.mem(Emlyn.CAMERA_ZONE) != 0)
+         code.jump(0xC7FE, 0xC803);
+      else {
+         code.at(0xC800);
+         geometry.ownGoalAsB();
+      }
+      code.at(0xC803);
+      geometry.measureDirection();
+      code.at(0xC806);
+      int direction = geometry.direction();
+      int offset = Emlyn.MARK_OFFSETS + ((direction >> 3 | direction << 5) & 0xFF);
+      code.at(0xC813);
+      int y = geometry.aY();
+      code.at(0xC816);
+      y = y + game.mem(offset) & 0xFF;
+      code.at(0xC817);
+      geometry.bY(y);
+      code.at(0xC81B);
+      int dx = (byte) game.mem(offset + 1);
+      if (dx >= 0)
+         code.jump(0xC81E, 0xC821);
+      code.at(0xC821);
+      int x = geometry.aX();
+      code.at(0xC825);
+      geometry.bX(x + dx & 0xFFFF);
+      code.jump(0xC828, 0xB4AF);
+   }
+
+   private int jump(int address, int target) {
+      code.jump(address, target);
+      return target;
+   }
+
    /** $C614: reparto de roles: la pelota adelantada segun su velocidad es el destino; el equipo que ataca elige perseguidor y sus tres apoyos (estados 2, 3 y 4); despues el otro equipo elige perseguidor y pone un marcador sobre cada apoyo. Los apoyos quedan escritos en los operandos de $C65E, $C666 y $C66E, que se releen ahi. */
    void assignRoles() {
       code.at(0xC614);
