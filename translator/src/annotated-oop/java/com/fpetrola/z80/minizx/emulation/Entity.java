@@ -62,6 +62,26 @@ class Entity {
       return get(Emlyn.ENTITY_HEIGHT);
    }
 
+   void height(int height) {
+      set(Emlyn.ENTITY_HEIGHT, height);
+   }
+
+   int state() {
+      return get(Emlyn.ENTITY_STATE);
+   }
+
+   int joystick() {
+      return get(Emlyn.ENTITY_JOYSTICK);
+   }
+
+   int control() {
+      return get(Emlyn.ENTITY_CONTROL);
+   }
+
+   boolean frozen() {
+      return get(Emlyn.ENTITY_FROZEN) != 0;
+   }
+
    int jumpPhase() {
       return get(Emlyn.ENTITY_JUMP_PHASE);
    }
@@ -100,6 +120,14 @@ class Entity {
 
    void xLow(int x) {
       set(Emlyn.ENTITY_X_LOW, x);
+   }
+
+   int xHigh() {
+      return get(Emlyn.ENTITY_X_HIGH);
+   }
+
+   void xHigh(int x) {
+      set(Emlyn.ENTITY_X_HIGH, x);
    }
 
    void releaseJoystick() {
