@@ -996,4 +996,369 @@ class Player extends Entity {
       code.at(won ? 0xB0E7 : 0xB0E5);
       return won;
    }
+
+   private int actionCode() {
+      return get(Emlyn.ENTITY_ACTION);
+   }
+
+   /** $BF82: choque de este jugador (IY) con other (IX). Si uno solo esquiva, ese pasa a IY; una barrida a 1 unidad puede ser falta; si no, el mas rapido pasa a IY. false: la barrida no alcanza y sigue el recorrido ($BF72). gap es el HL del original. */
+   boolean collide(Player other, int gap) {
+      code.at(0xBF82);
+      int dodging = quickTurn();
+      code.at(0xBF85);
+      if (((dodging ^ other.quickTurn()) & 0x80) != 0) {
+         code.at(0xBF8B);
+         if (quickTurn() < 0x80) {
+            code.jump(0xBF8F, 0xC022);
+            return swapWith(0xC022, other).bump(this);
+         }
+         code.jump(0xBF92, 0xC025);
+         return bump(other);
+      }
+      code.jump(0xBF88, 0xBF95);
+      code.at(0xBF97);
+      if (actionCode() == 11)
+         code.jump(0xBF9A, 0xBFA2);
+      else {
+         code.at(0xBF9C);
+         if (other.actionCode() != 11) {
+            code.jump(0xBF9F, 0xC01A);
+            return faster(other);
+         }
+      }
+      if ((gap + 4 & 0xFF) >= 2) {
+         code.jump(0xBFA8, 0xBF72);
+         return false;
+      }
+      code.at(0xBFAA);
+      if (actionCode() == 11) {
+         code.jump(0xBFAF, 0xBFB4);
+         return tackle(other);
+      }
+      return swapWith(0xBFB1, other).tackle(this);
+   }
+
+   /** CALL $C0E6: intercambia IX e IY por la pila; devuelve el que queda en IY. */
+   private Player swapWith(int call, Player other) {
+      code.at(call);
+      code.call(0xC0E6, () -> {
+         code.at(0xC0E6);
+         game.push(game.IX());
+         code.at(0xC0E8);
+         game.push(game.IY());
+         code.at(0xC0EA);
+         game.IX(game.pop());
+         code.at(0xC0EC);
+         game.IY(game.pop());
+         code.at(0xC0EE);
+         return null;
+      });
+      return other;
+   }
+
+   /** $C120 (IX) o $C124 (IY): si esta entidad es la duena de la pelota; la llamada ya esta cobrada. */
+   private boolean ownsBall(int routine) {
+      return code.call(routine, () -> {
+         code.at(routine);
+         game.push(base);
+         if (routine == 0xC120)
+            code.jump(0xC122, 0xC126);
+         code.at(0xC126);
+         int index = game.pop() - Emlyn.ENTITIES & 0xFF;
+         code.at(0xC127);
+         game.DE(Emlyn.ENTITIES);
+         code.at(0xC12D);
+         boolean owns = ball.owner() == index;
+         code.at(0xC131);
+         return owns;
+      });
+   }
+
+   /** $BFB4: este (IY) se barre contra victim (IX). Es falta si victim es el dueno rival, no se barre, la pelota esta adentro y en juego; si no, empujon. */
+   private boolean tackle(Player victim) {
+      code.at(0xBFB4);
+      game.geometry.copyA();
+      code.at(0xBFB7);
+      game.geometry.copyB();
+      code.at(0xBFBA);
+      game.geometry.measureDirection();
+      code.at(0xBFBD);
+      if (ownsBall(0xC124))
+         return pushFrom(0xBFC2, victim);
+      code.jump(0xBFC0, 0xBFC5);
+      code.at(0xBFC5);
+      if (victim.actionCode() == 11)
+         return pushFrom(0xBFCA, victim);
+      code.at(0xBFCC);
+      int team = identity();
+      code.at(0xBFCF);
+      if (((team ^ victim.identity()) & 0x80) == 0)
+         return pushFrom(0xBFD2, victim);
+      code.at(0xBFD5);
+      if (!victim.ownsBall(0xC120))
+         return pushFrom(0xBFD8, victim);
+      code.at(0xBFDA);
+      if (ball.outOfPlay())
+         return pushFrom(0xBFDE, victim);
+      code.at(0xBFE0);
+      if (game.match.state() != 0xC0)
+         return pushFrom(0xBFE5, victim);
+      return foul(victim);
+   }
+
+   private boolean pushFrom(int jump, Player other) {
+      if (jump != 0xBFC2)
+         code.jump(jump, 0xBFC2);
+      code.jump(0xBFC2, 0xC109);
+      return push(other);
+   }
+
+   /** $BFE7: falta: victim cae (accion 14 por 20 ciclos), la pelota queda muerta donde esta (BALL_OUT = BALL_OWNER = 0x81) y el ultimo toque es de este; decideRestart cobra tiro libre o penal. IX queda en la pelota. */
+   private boolean foul(Player victim) {
+      code.at(0xBFE7);
+      victim.action(Action.FOULED);
+      code.at(0xBFED);
+      victim.actionTimer(20);
+      code.at(0xBFF0);
+      ball.touchCooldown(20);
+      code.at(0xBFF3);
+      ball.asIX();
+      code.at(0xBFF7);
+      game.geometry.copyB();
+      code.at(0xBFFA);
+      int x = game.geometry.bX();
+      code.at(0xBFFD);
+      int y = game.geometry.bY();
+      code.at(0xC000);
+      game.wMem16(Emlyn.BALL_OUT_X, x, 0);
+      code.at(0xC003);
+      game.wMem(Emlyn.BALL_OUT_Y, y);
+      code.at(0xC008);
+      game.wMem(Emlyn.BALL_OUT, 0x81);
+      code.at(0xC00B);
+      ball.heldBy(0x81);
+      code.at(0xC00E);
+      ball.kickSound(0x81);
+      code.at(0xC011);
+      int fouler = identity();
+      code.at(0xC014);
+      ball.lastTouch(fouler);
+      code.exit(0xC017);
+      return true;
+   }
+
+   /** $C01A: el mas rapido pasa a ser IY. */
+   private boolean faster(Player other) {
+      code.at(0xC01A);
+      int mine = speed();
+      code.at(0xC01D);
+      if (mine >= other.speed()) {
+         code.jump(0xC020, 0xC025);
+         return bump(other);
+      }
+      return swapWith(0xC022, other).bump(this);
+   }
+
+   /** $C025: este (IY) choca con other (IX): si lo alcanza de atras toma su velocidad, si vienen de frente other queda parado; si este ya esquivaba con uno de los dos con la pelota, disputa; si no, esquiva a 45 grados o frena. Despues other queda un paso mas alla. */
+   private boolean bump(Player other) {
+      int toward;
+      while (true) {
+         code.at(0xC025);
+         int ticks = game.mem(Emlyn.TICKS);
+         code.at(0xC029);
+         game.geometry.copyB();
+         code.at(0xC02C);
+         int heading = other.direction();
+         code.at(0xC02F);
+         game.wMem(Emlyn.BEST_ANGLE, heading);
+         code.at(0xC032);
+         game.geometry.copyA();
+         code.at(0xC035);
+         heading = direction();
+         code.at(0xC038);
+         game.geometry.workDirection(heading);
+         code.at(0xC03B);
+         if (game.mem(Emlyn.TICKS) == ticks)
+            break;
+         code.jump(0xC03F, 0xC025);
+      }
+      code.at(0xC041);
+      toward = game.geometry.measureDirection();
+      code.at(0xC047);
+      if (toward != game.mem(Emlyn.WORK_DIRECTION))
+         code.jump(0xC048, 0xC05D);
+      else {
+         code.at(0xC04D);
+         if (toward == game.mem(Emlyn.BEST_ANGLE)) {
+            code.jump(0xC04E, 0xC0EF);
+            code.at(0xC0EF);
+            return shove(other, other.speed());
+         }
+         code.at(0xC053);
+         if ((toward ^ 0x40) == game.mem(Emlyn.BEST_ANGLE)) {
+            code.at(0xC056);
+            other.speed(0);
+            code.jump(0xC05A, 0xC0F2);
+            return shove(other, toward ^ 0x40);
+         }
+         code.jump(0xC054, 0xC05D);
+      }
+      code.at(0xC05D);
+      if (quickTurn() < 0x80) {
+         code.jump(0xC061, 0xC098);
+         return dodge(other);
+      }
+      code.at(0xC063);
+      if (ownsBall(0xC124))
+         code.jump(0xC066, 0xC06D);
+      else {
+         code.at(0xC068);
+         if (!other.ownsBall(0xC120)) {
+            code.jump(0xC06B, 0xC098);
+            return dodge(other);
+         }
+      }
+      code.at(0xC06D);
+      if (game.match.state() != 0xC0) {
+         code.jump(0xC072, 0xC098);
+         return dodge(other);
+      }
+      if (!sideBySide())
+         return push(other);
+      code.at(0xC08B);
+      if (code.call(0xB0AB, () -> other.challenge(this)))
+         code.jump(0xC08E, 0xC095);
+      else {
+         code.at(0xC092);
+         ball.setLoose();
+      }
+      code.jump(0xC095, 0xC109);
+      return push(other);
+   }
+
+   /** $C074: los dos corren en la misma direccion o a 45 grados; si no, el reloj queda en $C109. */
+   private boolean sideBySide() {
+      code.at(0xC074);
+      int heading = game.mem(Emlyn.WORK_DIRECTION);
+      code.at(0xC07A);
+      if (heading == game.mem(Emlyn.BEST_ANGLE)) {
+         code.jump(0xC07B, 0xC08B);
+         return true;
+      }
+      heading = heading + 0x10 & 0x70;
+      code.at(0xC081);
+      if (heading == game.mem(Emlyn.BEST_ANGLE)) {
+         code.jump(0xC082, 0xC08B);
+         return true;
+      }
+      heading = heading - 0x20 & 0x70;
+      code.at(0xC088);
+      if (heading == game.mem(Emlyn.BEST_ANGLE)) {
+         code.at(0xC089);
+         return true;
+      }
+      code.jump(0xC089, 0xC095);
+      code.jump(0xC095, 0xC109);
+      return false;
+   }
+
+   /** $C098: con velocidad 32 o mas, sin esquivar ya y con accion 0, gira 45 grados a un lado (el RL E de $C0B2 hace que decida el bit 7 del E que dejo la rutina anterior) y anota en ENTITY_QUICK_TURN su rumbo y una cuenta para volver; mas lento, frena. */
+   private boolean dodge(Player other) {
+      code.at(0xC098);
+      if (speed() < 0x20) {
+         code.jump(0xC09D, 0xC0E2);
+         code.jump(0xC0E4, 0xC0F2);
+         return shove(other, 0);
+      }
+      code.at(0xC09F);
+      if (quickTurn() >= 0x80) {
+         code.jump(0xC0A3, 0xC0DF);
+         code.jump(0xC0DF, 0xC109);
+         return push(other);
+      }
+      code.at(0xC0A5);
+      if (actionCode() != 0) {
+         code.jump(0xC0A9, 0xC0DF);
+         code.jump(0xC0DF, 0xC109);
+         return push(other);
+      }
+      code.at(0xC0AB);
+      int heading = game.mem(Emlyn.WORK_DIRECTION);
+      code.at(0xC0B1);
+      int angle = heading - game.geometry.direction();
+      boolean behind = angle < 0;
+      angle &= 0xFF;
+      int e = game.E();
+      game.E(e << 1 & 0xFF | (behind ? 1 : 0));
+      if (e >= 0x80) {
+         code.at(0xC0B7);
+         angle = -angle & 0xFF;
+      } else
+         code.jump(0xC0B4, 0xC0B8);
+      int turn = 0xF0;
+      if (angle < 0x40 != behind) {
+         turn = 0x10;
+         code.jump(0xC0BF, 0xC0C3);
+      }
+      code.at(0xC0C6);
+      heading = turn + game.mem(Emlyn.WORK_DIRECTION) & 0x70;
+      code.at(0xC0C9);
+      direction(heading);
+      code.at(0xC0CC);
+      int frame = animationFrame();
+      if (frame < 3)
+         code.jump(0xC0D3, 0xC0D7);
+      else if (frame > 3)
+         code.jump(0xC0D5, 0xC0D9);
+      int count = frame > 3 ? frame - 3 : frame + 2;
+      code.at(0xC0D9);
+      count |= game.mem(Emlyn.WORK_DIRECTION) | 0x80;
+      code.at(0xC0DC);
+      quickTurn(count);
+      code.jump(0xC0DF, 0xC109);
+      return push(other);
+   }
+
+   /** $C0F2: este toma esa velocidad; la mitad de las veces (bit 0 de R) el empujon sale 45 grados a un lado, al otro o derecho. */
+   private boolean shove(Player other, int speed) {
+      code.at(0xC0F2);
+      speed(speed);
+      int random;
+      while (true) {
+         code.at(0xC0F5);
+         random = game.R() & 0xFF;
+         if ((random & 1) != 0) {
+            code.jump(0xC0F8, 0xC109);
+            return push(other);
+         }
+         random = random >> 1 & 0x30;
+         if (random != 0x30)
+            break;
+         code.jump(0xC0FE, 0xC0F5);
+      }
+      code.at(0xC105);
+      int direction = random - 0x10 + game.geometry.direction() & 0x78;
+      code.at(0xC108);
+      game.geometry.direction(direction);
+      return push(other);
+   }
+
+   /** $C109: other queda un paso mas alla de este en DIRECTION_TO_TARGET. */
+   private boolean push(Player other) {
+      code.at(0xC10B);
+      game.A(1);
+      code.call(game::projectFromPositionA);
+      code.at(0xC10E);
+      int x = game.geometry.bX();
+      code.at(0xC111);
+      int y = game.geometry.bY();
+      code.at(0xC114);
+      other.xLow(x & 0xFF);
+      code.at(0xC117);
+      other.xHigh(x >> 8);
+      code.at(0xC11A);
+      other.y(y);
+      code.exit(0xC11D);
+      return true;
+   }
 }

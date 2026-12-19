@@ -150,6 +150,90 @@ class Match {
       }
    }
 
+   /** $BF2B: tarea 7: con la pelota en juego, cada par (IY de la 6 a la 1, IX las de numero menor) a 1 linea y 3 unidades choca; el primer choque que se resuelve termina la tarea. Siempre sigue en el paso del arbitro ($B710). IX, IY y B recorren como en el original. */
+   void collisions() {
+      code.enter(0xBF2B);
+      code.at(0xBF2B);
+      if ((state() & 0x80) == 0) {
+         code.exit(0xBF2F);
+         return;
+      }
+      code.at(0xBF32);
+      game.IY(Emlyn.ENTITIES + 6);
+      code.at(0xBF38);
+      game.wMem(Emlyn.SCRATCH_ENTITY, 5);
+      int left;
+      do {
+         code.at(0xBF3B);
+         int scratch = game.mem(Emlyn.SCRATCH_ENTITY);
+         code.at(0xBF3E);
+         game.B(scratch);
+         code.at(0xBF3F);
+         int b = scratch + 1 & 0xFF;
+         game.B(b);
+         code.at(0xBF40);
+         game.A(scratch);
+         code.call(game::entityIndexToIX);
+         do {
+            int gap = gap();
+            if (gap >= 0 && new Player(game, game.IY()).collide(new Player(game, game.IX()), gap))
+               return;
+            code.at(0xBF72);
+            game.IX(game.IX() - 1 & 0xFFFF);
+            nextB(b, 0xBF74, 0xBF43);
+            b = b - 1 & 0xFF;
+         } while (b != 0);
+         code.at(0xBF76);
+         game.IY(game.IY() - 1 & 0xFFFF);
+         code.at(0xBF7B);
+         left = game.mem(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
+         game.wMem(Emlyn.SCRATCH_ENTITY, left);
+         if (left < 0x80)
+            code.jump(0xBF7C, 0xBF3B);
+      } while (left < 0x80);
+      code.exit(0xBF7F);
+   }
+
+   /** $BF43: X de IY + 3 - X de IX - 6 (HL del original) si estan a 1 linea y a 3 unidades; -1 si no, con el reloj en $BF72. Relee TICKS porque la ISR mueve las posiciones. */
+   private int gap() {
+      code.at(0xBF43);
+      int dy = iy().y() + 1 & 0xFF;
+      code.at(0xBF47);
+      if ((dy - ix().y() & 0xFF) >= 3) {
+         code.jump(0xBF4C, 0xBF72);
+         return -1;
+      }
+      int first, second;
+      while (true) {
+         code.at(0xBF4E);
+         int ticks = game.mem(Emlyn.TICKS);
+         code.at(0xBF52);
+         first = iy().xLow();
+         code.at(0xBF55);
+         first |= iy().xHigh() << 8;
+         code.at(0xBF5B);
+         second = ix().xLow();
+         code.at(0xBF5E);
+         second |= ix().xHigh() << 8;
+         code.at(0xBF61);
+         if (game.mem(Emlyn.TICKS) == ticks)
+            break;
+         code.jump(0xBF65, 0xBF4E);
+      }
+      int ahead = (first + 3 & 0xFFFF) - second;
+      if (ahead < 0) {
+         code.jump(0xBF69, 0xBF72);
+         return -1;
+      }
+      game.DE(6);
+      if (ahead >= 6) {
+         code.at(0xBF70);
+         return -1;
+      }
+      code.jump(0xBF70, 0xBF82);
+      return ahead - 6 & 0xFFFF;
+   }
+
    private void nextEntity(int index, int decrementIX, int decrementB) {
       code.at(decrementIX);
       game.IX(Emlyn.ENTITIES + index - 1);
@@ -262,11 +346,11 @@ class Match {
    }
 
    private void nextB(int b, int djnz, int loop) {
-      if (b > 1)
+      if ((b - 1 & 0xFF) != 0)
          code.jump(djnz, loop);
       else
          code.at(djnz);
-      game.B(b - 1);
+      game.B(b - 1 & 0xFF);
    }
 
    /** $D46B: el perseguidor del equipo ATTACKING_SIDE en CHOSEN_ENTITY. El poseedor, si es de ese equipo; si no, 1 de cada 8 ticks el mas cercano a POSITION_B entre los libres (en una reanudacion se queda el que estaba), y los otros ticks POSSESSION_LEADER. El elegido recibe el mando de su equipo si hace falta. */

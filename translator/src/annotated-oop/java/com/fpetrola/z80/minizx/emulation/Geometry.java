@@ -34,8 +34,9 @@ class Geometry {
       game.code.call(game::approximateDistance);
    }
 
-   void measureDirection() {
+   int measureDirection() {
       game.code.call(game::directionToTarget);
+      return game.A();
    }
 
    int fineDirection() {
