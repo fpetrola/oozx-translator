@@ -576,3 +576,77 @@ Se reusó: `support`, `place`, `unfreeze`, `mark`, `markTarget`, `formation` des
 2. **`Ai` pasó de 1.000 líneas**: si se parte, la parte de reanudación (`keepDistance`, `giveBack`, `leaveArea`, `stepOut`, `walkOut`, `human`, `takeOver`) es el candidato.
 3. **La formación** (`$B641`, y `$B4AC` que la llama) y `$B69F`: rutinas que vuelven, llamadas de afuera.
 4. **`$93CB_2`/`$93CB_20`**: quedan mientras el fuzz del arquero entre por ellos y el pegamento llegue a `$D6E3`/`$D244` desde roles del juego (se van con el punto 1 si el fuzz pasa a entrar por `dispatch`).
+
+# Sexta pasada: los roles del que saca y el fin del pegamento del turno
+
+Fecha: 2026-12-19. Lo hizo Opus, sin commitear, sobre la misma copia.
+
+## Resultado
+
+| Pedido | Estado |
+|---|---|
+| Partir la reanudación de `Ai` | Hecho, movida pura: `Restart` (`human`, `takeOver`, `leaveArea`, `stepOut`, `walkOut`, `keepDistance`, `giveBack`); `Ai` y `Chaser` la llaman por `game.restart`. V-tanda y fuzz iguales antes de seguir |
+| Lateral `$C9F9` (estado 5) | Hecho: `Restart.throwIn`, `runToBall` (`$CA03`), `atSpot` (`$D3E0`), `wait` (`$CAB2`), `aim`, `kick` |
+| Corner `$CA80` (6) y `$CAA6` (7) | Hecho: `Restart.toCorner`, `aimCorner` (comparten `aim` y `kick` con el lateral) |
+| Saque de arco `$CBF3` (8) y `$CC6C` (9) | Hecho: `Restart.placeBall` (reusa `Ai.targetSelf`), `goalKick` |
+| Tiro libre `$CB58` (11) | Hecho: `Restart.freeKick`, `aimFreeKick` (`$CBB2`). **No verificado por la grabación**: r4 nunca lo corre; solo el fuzz contra el turno emulado |
+| Penal `$D2EB` (12) | Hecho: `Restart.penalty`, `toPenaltySpot` (`$D2FD`), `chooseShot` (`$D34F`), `nextPenaltyPhase` (`$D346`), y `$CF8E` adentro de `chooseShot`. **No verificado por la grabación**, igual que `$CB58` |
+| `$CA60` (vuelta al juego) | Hecho: `Restart.resumePlay`; la llaman `kick`, `penalty` y `Ai.conclude` |
+| `switch($93CB_36)` y el pegamento del turno | Borrados: el turno entero entra por `ai.dispatch()`; `Ai.conclude(salida)` conduce (`$B42A`, `$B4AF`, `$B4B2`, `$B4BB`, `$B521`, `$D6E3`, `$CA60`). Lo único que queda del arquero en el pegamento es el que tiene la pelota después de `$93CB_11`: `ai.conclude(new Keeper(this, IY()).holdBall())` |
+| Adaptadores `$93CB_2`/`$93CB_20` | Borrados. El fuzz del arquero (`-Dkeeper`, nuevo) entra por el turno (`assignSupportRoles` con el arquero de turno), ya no por nombre |
+| `$B641`/`$B69F` | No: `$B641` lo llaman también `assignPlayerToEntity`, `targetFormationPosition` y `resetPlacedEntity` (juego), y `$B69F` seis rutinas del juego |
+| `oop-vtanda.sh` con los rangos extendidos (`ranges5` + `C9F9-CAD4`, `CBF3-CC7D`, `CB58-CBF2`, `D2EB-D395`) | PASS: cuadro 71451, `EMULATED 0`, memoria distinta en 0 cuadros, T-states distintos en 0 |
+| Registros sueltos distintos | 6.124 cuadros (antes 6.112): los roles nuevos dejan E, D y F sueltos donde el juego los dejaba con basura de las rutinas; `live.py` los da muertos |
+| `live.py` | todas las salidas nuevas muertas (`$B42A`, `$B4AF`, `$B4B2`, `$B521`, `$CA60`); el único vivo es A hacia `$BACE`/`$BADC`, `$B6FA`, `$BE3B`, `$CFB3`, `$D422`, que Java pone. Desaparecieron las dos entradas `C777 JP (HL)` |
+| Fuzz | ver Verificación: 0 diferencias salvo estados fuera de la tabla, cobertura completa de los 279 puntos nuevos |
+
+**Por qué `Restart` y no `Ai`**: son las jugadas de reanudación que comparten los roles de `Ai`, `Chaser` y los roles del que saca; con estos últimos `Ai` habría pasado las 1.400 líneas, y no usan nada de `Ai` salvo `targetSelf` y `unfreeze`.
+
+## El oráculo para `$CB58` y `$D2EB`
+
+La fuente anotada no tiene `$CB58` ni `$D2EB` (su `$93CB_36` hacía `jump(HL())` y caía en "no translated routine"), así que el fuzz de siempre no tiene contra qué comparar. `OopFuzz -DemulateTurn` (nuevo, clase `EmulatedTurn`): el juego de referencia corre el turno (`dispatchByEntityState`, desde `$C760` hasta volver a `$B42A`) en un `OOZ80` puro, instrucción por instrucción, con la memoria del juego, sumando los T-states del reloj del emulador y copiando los registros de vuelta. Se validó con 3.000 corridas contra la referencia traducida: iguales salvo `$CB58`/`$D2EB` (que la referencia no tiene) y un estado fuera de la tabla `$C778`. Con `-DemulateTurn`, ningún estado salta afuera de la tabla (el emulador correría lo que encuentre; la traducción se detiene): el fuzz los limita a 0-12.
+
+**`$D340` no es `RST 28`.** El desensamblado que usé arrancaba mal alineado y daba `RST 28` en `$D340`; el primer intento lo dejó como `untranslated`. El emulador mostró que el código nunca ejecuta `$D340`: es el desplazamiento del `JR C` de `$D33F`, y lo que sigue es `$D341 LD (92DB),A` (el canal 0 de `SOUND_TRIGGERS` con lo esperado, entre 75 y 99 ticks) y `JR D330`. Se tradujo así.
+
+**Bug del oráculo**: el reloj del emulador se da vuelta (20 bits); `tstates` sumaba la diferencia negativa. Se arregló con `floorMod`.
+
+**Cobertura del tiro libre**: el azar de `-Dtaker` casi nunca deja al que saca parado detrás de la pelota mirando hacia su compañero. `takerState` ahora, la mitad de las veces en el estado 11, lo deja quieto a 4 o menos de la pelota, mirando sobre X, sin humanos, con el compañero que elige `$CDF9` (`$929B`) a 100 en X; y en el 12, la mitad de las veces en el punto del penal. `-DtakerState=N` fija el estado.
+
+## Verificación
+
+- V-tanda: PASS (arriba), corrida al final sobre la copia final.
+- Fuzz del que saca (`-Dtaker -DemulateTurn`), 20.000 por JVM: semillas 50-54 y, con `-DswapAt` en los 279 puntos, 60-62: 0 diferencias. Estado 11 (semillas 72, 80, 81, 83) y 12 (80): 0 diferencias; juntas cubren 135 de 135 de `$CB58-$CBF0`, `$D2EB-$D393`; cada semilla sola de `-Dtaker` cubre 144 de 144 de `$C9F9-$CAD4`, `$CBF3-$CC7D`.
+- Antes del oráculo, la parte de los estados 5-9 se fuzzeó contra la referencia traducida: semillas 10-14, 20-22, 30-34 y `swapAt` 40-42, 0 diferencias.
+- Regresión (`reg7.sh`, 20.000 cada uno): `-Dtask`, `-Dslot=7`, `-Droles`, `-Dball` (y `from=9E36`, `A594`), `keeperTryToSave`, y con `-DemulateTurn` `-Dslot=6`, `-Dchaser`, `-Dsupport`, `-Drestart` (con y sin `swapAt`), `-Dkeeper`: 0 diferencias. El modo arquero cubre 312 de 314 de `$D244-$D29C`, `$D6E3-$D95C` (el adaptador viejo, 293).
+- Mutantes: `muts6.sh` (22, estados 5-9 y el arquero) y `muts7.sh` (26, tiro libre y penal). En `muts6`, 20 de 22 detectados; los 2 vivos, en la bitácora. En `muts7`, 24 de 26: `fkWindow` (`< 0x38` contra `< 0x37`, el borde exacto de la ventana de tiro al arco) y `fkLockout` (`KICKER_LOCKOUT` 0xFF contra 0xFE: en un turno solo se mira si es distinto de 0) siguen vivos. Los raros: `fkZone` 3, `fkRbit` 4, `fkReadyIgnored` 5, `pnWaitEdge` 2 diferencias.
+- Las únicas diferencias de la regresión: una en `-Dsupport` semilla 10 y una en `-Drestart` semilla 10, las dos un estado escrito a mitad de corrida fuera de la tabla (`$C777` salta a `$FDC7`/`$7FE6`; la referencia emulada corre basura hasta el límite de 3M). Y `-Dkeeper` sin `-DemulateTurn` difiere en todas las corridas que llegan a `$CB58`/`$D2EB` (la referencia traducida no los tiene: 96 y 88 de 184 en 3.000).
+- `live.py`: arriba.
+
+## Bitácora
+
+- **El primer recorte del pegamento rompió llaves**: `c5/cases.py` sacó tres `case` juntos. Se rehízo uno por uno con `javac` entre medio (`c6/prune.sh`, `cases1.py`), después `labels.py` (44 etiquetas sin uso) y `dead.py` (28 métodos de bloque, de `testThrowInTakerOwnsBall` a `$93CB_58`, y el `resumePlay` del juego).
+- **El oráculo, tres intentos**: con `goOnFrom` (híbrido) discrepaba en SP y R; la clase anónima daba `IllegalAccessError` (se carga primero por prefijo); sobraban 13 T-states (no hay que ejecutar la instrucción de parada).
+- **Dos mutantes vivos de `muts6`** (`belowEdge`, `cornerNoRotate`): el primero porque el fuzz no generaba Y de pelota en el borde (se agregaron 0x7F, 0x80; `belowEdge2` lo cubre); el segundo era código equivalente (`quadrant >> 7` es siempre 0 con cuadrantes 0-3) y se simplificó.
+- **Herramientas**: `OopFuzz.java` (`-Dtaker`, `-DtakerState`, `-Dkeeper`, `-Dshow`, `-DemulateTurn`; `ENTRIES` sin los adaptadores), creció 117 líneas. Scratchpad: `c6/` (`glue1.py`, `prune.sh`, `cases1.py`, `labels.py`, `cost.py`: tabla de costos desde los bytes, igual a `oop-costs.py` donde hay anotación), `fz6.sh`, `fz7.sh`, `reg6.sh`, `reg7.sh`, `muts6.sh`, `muts7.sh`, `cov7.py`, `allpcs6.txt`, `allpcs7.txt`, `ranges6`, `ranges7`.
+
+## Las clases
+
+| Clase | Antes | Después | Qué cambió |
+|---|---|---|---|
+| `Emlyn` | 33.469 | 32.553 | sin `$93CB_36`, `$93CB_2`, `$93CB_20`, 28 métodos de bloque, 44 etiquetas y el pegamento; campo `restart` |
+| `Ai` | 1.099 | 951 | sin la reanudación; `dispatch` conduce, `conclude` nuevo |
+| `Restart` | — | 682 | lo movido (unas 150) y los siete roles del que saca y `$CA60` |
+| `Chaser` | 957 | 956 | llama a `game.restart` |
+| `Z80Code` | 115 | 119 | tablas `C9F9`, `CBF3`, `CB58`, `D2EB` |
+| Total de la copia | 39.807 | 39.428 | |
+
+Neto: **−379 líneas** en la copia, con siete roles más en Java.
+
+Se reusó: `Entity`, `Geometry` (`copyA`, `copyB`, `measureDirection`, `attackedGoalAsB`, `direction`, `workDirection`), `Ball` (`asIX`, `owner`, `heldBy`, `direction`), `Match.entityInTurn`, `Ai.targetSelf`, `Ai.unfreeze`, `Ai.mark`, `Keeper.holdBall`, `Emlyn.drive`, `Restart.human`, el reloj `Z80Code` sin cambios, y las rutinas del juego vía `code.call` (`$CDF9`, `$BACE`, `$BE3B`, `$D3EC`, `$D3E0`, `$CAD5`, `$ADF0`, `$CB08`, `$CFB3`, `$CAF0`, `$B6EF`, `$B6FA`).
+
+## Lo que queda
+
+1. **`$CB58` y `$D2EB` sin grabación**: verificados solo contra el turno emulado; si aparece una grabación con tiro libre o penal, pasarla por la V-tanda.
+2. **`$B641`/`$B69F`**: siguen en el juego (llamadores del juego, ver arriba); pasan cuando pasen `assignPlayerToEntity`, `targetFormationPosition` y `resetPlacedEntity`.
+3. **El arquero con la pelota después de `$93CB_11`**: la única entrada del turno que no viene de `dispatch`; se va cuando `$93CB_11` (la atajada, `$BBBC`) pase a `Keeper`.
+4. `$D82F`/`$D830` (arquero) siguen sin cubrir por el fuzz.
