@@ -15,6 +15,10 @@ class Match {
       return game.mem(Emlyn.MATCH_STATE);
    }
 
+   boolean penalty() {
+      return state() == 0xCC;
+   }
+
    void keeperHoldsBall() {
       game.wMem(Emlyn.MATCH_STATE, 0xCA);
    }
@@ -109,6 +113,40 @@ class Match {
             code.at(start + 7);
             game.wMem(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
          }
+      }
+   }
+
+   /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */
+   void contestBall() {
+      code.enter(0xAE63);
+      code.at(0xAE63);
+      if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) != 0) {
+         code.exit(0xAE69);
+         return;
+      }
+      code.jump(0xAE67, 0xAE6C);
+      code.at(0xAE6C);
+      if ((state() & 0x80) == 0) {
+         code.jump(0xAE70, 0xAE69);
+         code.exit(0xAE69);
+         return;
+      }
+      code.at(0xAE74);
+      game.wMem(Emlyn.SCRATCH_ENTITY, 6);
+      code.at(0xAE77);
+      game.IX(Emlyn.ENTITIES + 6);
+      while (new Player(game, game.IX()).contestBall()) {
+         code.at(0xAFEA);
+         game.IX(game.IX() - 1 & 0xFFFF);
+         code.at(0xAFEC);
+         int left = game.mem(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
+         code.at(0xAFF0);
+         game.wMem(Emlyn.SCRATCH_ENTITY, left);
+         if (left >= 0x80) {
+            code.exit(0xAFF6);
+            return;
+         }
+         code.jump(0xAFF3, 0xAE7B);
       }
    }
 
