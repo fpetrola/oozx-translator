@@ -53,6 +53,14 @@ class Match {
       game.wMem(Emlyn.CAMERA_LEAD, identity);
    }
 
+   /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */
+   void readQuitKey() {
+      code.at(0x9A44);
+      int keys = game.in(0xFBFE, 0x9A44);
+      code.at(0x9A4A);
+      game.wMem(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
+   }
+
    /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
    void keeperTriesToSave() {
       code.enter(0xBBBC);

@@ -155,6 +155,17 @@ class Camera {
       }
    }
 
+   /** $9A4D: CAMERA_X_PHASE = los 2 bits bajos de CAMERA_X y CAMERA_X_BYTE = CAMERA_X / 4, lo que usa el dibujo de la cancha. */
+   int split() {
+      code.at(0x9A4D);
+      int x = x();
+      code.at(0x9A53);
+      game.wMem(Emlyn.CAMERA_X_PHASE, x & 3);
+      code.at(0x9A60);
+      game.wMem(Emlyn.CAMERA_X_BYTE, x >> 2 & 0xFF);
+      return x;
+   }
+
    private int x() {
       return game.mem16(Emlyn.CAMERA_X, 0);
    }
