@@ -21,8 +21,17 @@ public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
    final Match match = new Match(this);
+   final Ai ai = new Ai(this);
    final Camera camera = new Camera(this);
    final Geometry geometry = new Geometry(this);
+
+   Entity ix() {
+      return new Entity(this, IX());
+   }
+
+   Entity iy() {
+      return new Entity(this, IY());
+   }
    // ---- Constantes del piloto de teclado/control (direccion original en hexadecimal en cada una) ----
    // Puerto 0xFE: teclado de la ULA; el byte alto de la direccion elige la semifila. @abstraccion Teclado
    static final int PORT_KEYBOARD = 254;
@@ -451,9 +460,9 @@ public class Emlyn extends MiniZX {
    static final int DECISION_STAMPS = 64286;
    // $FB2A: 12 bytes, vueltas entre decisiones: perseguidores segun el nivel, apoyo 5, 6 y 7, marcas 6. @abstraccion IA.Turno (1 accesos)
    static final int DECISION_PERIODS = 64298;
-   // $D16D: operando del CP de testSkillLuck, escrito por Match.decides (codigo automodificado). @abstraccion IA.Nivel (2 accesos)
+   // $D16D: operando del CP de Chaser.luck, escrito por Ai.decides (codigo automodificado). @abstraccion IA.Nivel (2 accesos)
    static final int SKILL_LUCK_LIMIT = 53613;
-   // $D0C3: operando del CP de randomPushAhead, escrito por Match.decides (codigo automodificado). @abstraccion IA.Nivel (2 accesos)
+   // $D0C3: operando del CP de Chaser.pushAhead, escrito por Ai.decides (codigo automodificado). @abstraccion IA.Nivel (2 accesos)
    static final int PUSH_AHEAD_CHANCE = 53443;
    // $C743: operando de LD A,n: indice del periodo de la entidad en turno (codigo automodificado). @abstraccion IA.Turno (2 accesos)
    static final int PERIOD_INDEX_OPERAND = 51011;
@@ -11189,7 +11198,6 @@ public class Emlyn extends MiniZX {
                                     label1852: {
                                        label1851: {
                                           label1850: {
-                                             label1849: {
                                                 label1848: {
                                                    label1847: {
                                                       label1846: {
@@ -11212,7 +11220,6 @@ public class Emlyn extends MiniZX {
                                                                      label1804: {
                                                                         label1929: {
                                                                            label1802: {
-                                                                              label2080: {
                                                                                  label1799: {
                                                                                     label1798: {
                                                                                        label1931: {
@@ -11598,7 +11605,7 @@ public class Emlyn extends MiniZX {
                                                                                                    pc(50823, 1, 7);
                                                                                                    if(flag(64, true)) {
                                                                                                       tstates(5);
-                                                                                                      int decision = match.decides();
+                                                                                                      int decision = ai.decides();
                                                                                                       if(decision == 0xC760) {
                                                                                                          break label1673;
                                                                                                       }
@@ -11717,43 +11724,19 @@ public class Emlyn extends MiniZX {
                                                                                                 break label1845;
                                                                                              }
                                                                                           case 4:
-                                                                                             label1454:
-                                                                                             switch($93CB_10(shared, sharedReferences)) {
+                                                                                             int chase = new Chaser(this).play();
+                                                                                             if(chase == 0xC7B4) { entry = 10; break label1843; }
+                                                                                             if(chase == 0xB42A) { break label1853; }
+                                                                                             if(chase == 0xB4AF) { entry = 2; break label1843; }
+                                                                                             if(chase == 0xB4B2) { entry = 3; break label1843; }
+                                                                                             if(chase == 0xB4BB) { entry = 4; break label1843; }
+                                                                                             switch($93CB_10(shared, sharedReferences)) {   // $CCE4, en una reanudacion
                                                                                              case 0:
                                                                                              default:
                                                                                                 entry = 16;
                                                                                                 break label1843;
                                                                                              case 1:
                                                                                                 return;
-                                                                                             case 2:
-                                                                                                entry = 10;
-                                                                                                break label1843;
-                                                                                             case 3:
-                                                                                                break;
-                                                                                             case 4:
-                                                                                                pc(52767, 1, 7);
-                                                                                                if(flag(64, true)) {
-                                                                                                   tstates(5);
-                                                                                                   break label1849;
-                                                                                                }
-
-                                                                                                switch($93CB_6(shared, sharedReferences)) {
-                                                                                                case 0:
-                                                                                                default:
-                                                                                                   break label1454;
-                                                                                                case 1:
-                                                                                                   return;
-                                                                                                case 2:
-                                                                                                   break label1849;
-                                                                                                case 3:
-                                                                                                   var214 = 8;
-                                                                                                   break label1843;
-                                                                                                case 4:
-                                                                                                   entry = 4;
-                                                                                                   break label1843;
-                                                                                                case 5:
-                                                                                                   break label1853;
-                                                                                                }
                                                                                              case 5:
                                                                                                 entry = 11;
                                                                                                 break label1843;
@@ -11910,56 +11893,6 @@ public class Emlyn extends MiniZX {
                                                                                                 var214 = 7;
                                                                                                 break label1843;
                                                                                              }
-
-                                                                                             switch($93CB_3(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1616;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                break label1853;
-                                                                                             case 3:
-                                                                                                break label1849;
-                                                                                             case 4:
-                                                                                                entry = 2;
-                                                                                                break label1843;
-                                                                                             case 5:
-                                                                                                break label2080;
-                                                                                             case 6:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 7:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 8:
-                                                                                                entry = 3;
-                                                                                                break label1843;
-                                                                                             case 9:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 10:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 11:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 12:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 13:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 14:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 15:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 16:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             }
                                                                                           case 5:
                                                                                              entry = 12;
                                                                                              break label1843;
@@ -12075,9 +12008,6 @@ public class Emlyn extends MiniZX {
                                                                                     }
 
                                                                                     switch($93CB_20(shared, sharedReferences)) {
-                                                                                    case 0:
-                                                                                    default:
-                                                                                       break label2080;
                                                                                     case 1:
                                                                                        return;
                                                                                     case 2:
@@ -12088,6 +12018,7 @@ public class Emlyn extends MiniZX {
                                                                                     case 4:
                                                                                        break label1848;
                                                                                     case 5:
+                                                                                    default:
                                                                                        entry = 2;
                                                                                        break label1843;
                                                                                     }
@@ -12110,17 +12041,6 @@ public class Emlyn extends MiniZX {
                                                                                     entry = 3;
                                                                                     break label1843;
                                                                                  }
-                                                                              }
-
-                                                                              switch($93CB_31(shared, sharedReferences)) {
-                                                                              case 0:
-                                                                              default:
-                                                                                 break label2079;
-                                                                              case 1:
-                                                                                 return;
-                                                                              case 2:
-                                                                                 break label1853;
-                                                                              }
                                                                            }
 
                                                                            // ENTITY_STATE 9: corre a patear el saque de arco
@@ -12597,7 +12517,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                                                            shared[2] = 0;
                                                                                                                                                                                                                            break;
                                                                                                                                                                                                                         }
-                                                                                                                                                                                                                        int marking = match.mark(A());
+                                                                                                                                                                                                                        int marking = ai.mark(A());
                                                                                                                                                                                                                         if(marking == 0xC7B4) {
                                                                                                                                                                                                                            break label1205;
                                                                                                                                                                                                                         }
@@ -12664,7 +12584,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                                                                                             break label1202;
                                                                                                                                                                                                          }
 
-                                                                                                                                                                                                         match.markTarget();
+                                                                                                                                                                                                         ai.markTarget();
                                                                                                                                                                                                          break label1206;
                                                                                                                                                                                                       }
 
@@ -12909,10 +12829,6 @@ public class Emlyn extends MiniZX {
 
                                                 resumePlay();
                                                 break label1853;
-                                             }
-
-                                             holdHeading();
-                                             break label1853;
                                           }
 
                                           formatClockMinutes();
@@ -28249,7 +28165,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA
    public void assignSupportRoles() {
       code.enter(0xC614);
-      match.assignRoles();
+      ai.assignRoles();
    }
 
    // $C673: jugador en turno: POSITION_B = la pelota y sigue con la entidad ROUND_ROBIN_ENTITY.
@@ -28345,7 +28261,7 @@ public class Emlyn extends MiniZX {
       pc(50879, 1, 12);
    }
 
-   // $C760: IX = pelota; con el bit 7 de ENTITY_STATE va a marcar (Match.mark); si no, salta por la tabla $C778.
+   // $C760: IX = pelota; con el bit 7 de ENTITY_STATE va a marcar (Ai.mark); si no, salta por la tabla $C778.
    // Evidencia: 12.042 corridas en r4.
    // @abstraccion IA.Turno
    public void dispatchByEntityState() {
@@ -29948,41 +29864,6 @@ public class Emlyn extends MiniZX {
       pc(52396, 1, 10);
    }
 
-   // $CCC7: con OPTION_PRACTISE el rival del primer equipo se queda parado.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion IA.Perseguidor
-   public void testChaserPractiseOpponent() {
-      pc(52423, 1, 17);
-      teamIndexFromFirstTeam();
-   }
-
-   // $CCCD: estado 1: con la pelota decide que hacer con ella (carryBallDecision); sin ella, la busca.
-   // @abstraccion IA.Perseguidor
-   public void testChaserOwnsBall() {
-      pc(52429, 1, 13);
-      A(mem(BALL_OWNER, 52429));
-      pc(52432, 1, 4);
-      E(A());
-      pc(52433, 1, 13);
-      A(mem(ROUND_ROBIN_ENTITY, 52433));
-      pc(52436, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $CCD8: en juego abierto persigue (chaseBall); en una reanudacion se ubica.
-   // Evidencia: 4.487 turnos sin pelota en r4, 4.214 en juego abierto.
-   // @abstraccion IA.Perseguidor
-   public void testChaserInOpenPlay() {
-      pc(52440, 1, 13);
-      A(mem(MATCH_STATE, 52440));
-      pc(52443, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
    // $CCE4: reanudacion: saque de arco y arquero con la pelota, fuera del area; penal, fuera del area y de la medialuna.
    // @abstraccion IA.Perseguidor
    public void chaserBehaviourInRestart() {
@@ -30021,7 +29902,7 @@ public class Emlyn extends MiniZX {
       A(alu("xor", var2, var1));
    }
 
-   // $CD05: su equipo no saca: se aleja de la pelota (corner, tiro libre) y marca al lider rival (Match.mark con POSSESSION_LEADER).
+   // $CD05: su equipo no saca: se aleja de la pelota (corner, tiro libre) y marca al lider rival (Ai.mark con POSSESSION_LEADER).
    // Evidencia: 123 corridas en r4.
    // @abstraccion IA.Perseguidor
    public void defendingChaserInRestart() {
@@ -30348,587 +30229,6 @@ public class Emlyn extends MiniZX {
       copyEntityIXPosition();
    }
 
-   // $CE1B: perseguidor en juego abierto: si esta en una accion temporizada o con el disparo apretado mantiene el rumbo; si no, planea la intercepcion.
-   // @abstraccion IA.Perseguidor
-   public void chaseBall() {
-      pc(52763, 2, 19);
-      A(mem(IY() + ENTITY_ACTION_TIMER, 52763));
-      pc(52766, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CE21: disparo apretado.
-   // @abstraccion IA.Perseguidor
-   public void testChaserFirePressed() {
-      pc(52769, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 52769));
-      pc(52772, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 16);
-   }
-
-   // $CE28: joystick = la direccion en que ya mira, sin disparo. Es tambien como suelta el disparo para que salga la patada.
-   // @abstraccion IA.Perseguidor
-   public void holdHeading() {
-      pc(52776, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 52776));
-      pc(52779, 1, 17);
-      push(52782);
-      int var1 = SP();
-      directionToJoystickBits();
-      if(!returned(var1)) {
-         pc(52782, 2, 19);
-         int var2 = IY() + ENTITY_JOYSTICK;
-         int var3 = A();
-         wMem(var2, var3, 52782);
-         pc(52785, 1, 10);
-      }
-   }
-
-   // $CE34: va a donde va a estar la pelota: adelanta la posicion de la pelota por su rumbo (projectPositionBAlongHeading) una cantidad que crece con la distancia: 1,5 x distancia / 8, la mitad si la pelota va a menos de 192 y un cuarto a menos de 64, tope 15.
-   // Guarda la direccion a la pelota en DIRECTION_TO_BALL_OPERAND. Evidencia: 4.067 corridas en r4.
-   // @abstraccion IA.Perseguidor
-   public void planInterception() {
-      pc(52788, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 52788));
-      pc(52791, 1, 13);
-      int var1 = A();
-      wMem(WORK_DIRECTION, var1, 52791);
-      pc(52794, 1, 17);
-      push(52797);
-      int var2 = SP();
-      copyEntityIYPosition();
-      if(!returned(var2)) {
-         pc(52797, 1, 17);
-         push(52800);
-         int var3 = SP();
-         directionToTarget();
-         if(!returned(var3)) {
-            pc(52800, 1, 13);
-            int var4 = A();
-            wMem(DIRECTION_TO_BALL_OPERAND, var4, 52800);
-            pc(52803, 1, 17);
-            push(52806);
-            int var5 = SP();
-            approximateDistance();
-            if(!returned(var5)) {
-               pc(52806, 1, 7);
-               E(15);
-               pc(52808, 1, 13);
-               A(mem(37474, 52808));
-               pc(52811, 1, 4);
-               int var6 = A();
-               int var7 = A();
-               A(alu("and", var7, var6));
-            }
-         }
-      }
-   }
-
-   // $CE4E: adelanto por distancia.
-   // @abstraccion IA.Perseguidor
-   public void leadFromDistance() {
-      pc(52814, 1, 13);
-      A(mem(DISTANCE, 52814));
-      pc(52817, 1, 4);
-      D(A());
-      pc(52818, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(52820, 1, 4);
-      int var2 = D();
-      int var3 = A();
-      A(alu("add", var3, var2));
-   }
-
-   // $CE57: divide por 8 y compara la velocidad de la pelota con 192.
-   // @abstraccion IA.Perseguidor
-   public void scaleLeadByBallSpeed() {
-      pc(52823, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(52825, 2, 8);
-      int var2 = A();
-      A(alu("srl", var2));
-      pc(52827, 2, 8);
-      int var3 = A();
-      A(alu("srl", var3));
-      pc(52829, 1, 4);
-      E(A());
-      pc(52830, 1, 13);
-      A(mem(BALL_SPEED, 52830));
-      pc(52833, 1, 7);
-      int var4 = A();
-      alu("cp", var4, 192);
-   }
-
-   // $CE65: pelota lenta: la mitad.
-   // @abstraccion IA.Perseguidor
-   public void halveLeadForSlowBall() {
-      pc(52837, 2, 8);
-      int var1 = E();
-      E(alu("srl", var1));
-      pc(52839, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 64);
-   }
-
-   // $CE6D: tope 15.
-   // @abstraccion IA.Perseguidor
-   public void capLead() {
-      pc(52845, 1, 4);
-      A(E());
-      pc(52846, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 16);
-   }
-
-   // $CE74: POSITION_B = pelota adelantada.
-   // @abstraccion IA.Perseguidor
-   public void projectBallAhead() {
-      pc(52852, 2, 14);
-      IX(37730);
-      pc(52856, 1, 17);
-      push(52859);
-      int var1 = SP();
-      projectPositionBAlongHeading();
-      if(!returned(var1)) {
-         pc(52859, 1, 13);
-         A(mem(37474, 52859));
-         pc(52862, 1, 4);
-         int var2 = A();
-         int var3 = A();
-         A(alu("and", var3, var2));
-      }
-   }
-
-   // $CE81: altura de la pelota (classifyBallHeight): alta, va a testHighBallComing.
-   // @abstraccion IA.Perseguidor
-   public void testBallHeightForChallenge() {
-      pc(52865, 1, 17);
-      push(52868);
-      int var1 = SP();
-      classifyBallHeight();
-      if(!returned(var1)) {
-         pc(52868, 1, 13);
-         int var2 = A();
-         wMem(37495, var2, 52868);
-      }
-   }
-
-   // $CE8A: a 20 o mas del punto solo corre hacia el.
-   // @abstraccion IA.Perseguidor
-   public void testCloseToInterception() {
-      pc(52874, 1, 13);
-      A(mem(DISTANCE, 52874));
-      pc(52877, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 20);
-   }
-
-   // $CE91: cerca: tiene que estar mirando hacia el punto.
-   // @abstraccion IA.Perseguidor
-   public void testFacingInterception() {
-      pc(52881, 1, 13);
-      int var1 = A();
-      wMem(SCRATCH_VALUE, var1, 52881);
-      pc(52884, 1, 17);
-      push(52887);
-      int var2 = SP();
-      directionToTarget();
-      if(!returned(var2)) {
-         pc(52887, 1, 4);
-         E(A());
-         pc(52888, 1, 13);
-         A(mem(WORK_DIRECTION, 52888));
-         pc(52891, 1, 4);
-         int var3 = E();
-         int var4 = A();
-         alu("cp", var4, var3);
-      }
-   }
-
-   // $CE9F: vuelve a medir la distancia.
-   // INCIERTO: para que la mide dos veces.
-   // @abstraccion IA.Perseguidor
-   public void testDistanceUnchanged() {
-      pc(52895, 1, 17);
-      push(52898);
-      int var1 = SP();
-      approximateDistance();
-      if(!returned(var1)) {
-         pc(52898, 1, 13);
-         A(mem(SCRATCH_VALUE, 52898));
-         pc(52901, 1, 4);
-         E(A());
-         pc(52902, 1, 13);
-         A(mem(DISTANCE, 52902));
-         pc(52905, 1, 4);
-         int var2 = E();
-         int var3 = A();
-         A(alu("sub", var3, var2));
-      }
-   }
-
-   // $CEB0: la pelota tiene poseedor.
-   // @abstraccion IA.Perseguidor
-   public void testBallHasOwner() {
-      pc(52912, 1, 13);
-      A(mem(BALL_OWNER, 52912));
-      pc(52915, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
-   // $CEB6: no se le tira a un companero.
-   // INCIERTO: lee la identidad con IX = pelota, que cae en ENTITY_CONTROL de la entidad 0: parece un error del juego (lo que compara es si la entidad 0 la maneja un humano).
-   // @abstraccion IA.Perseguidor
-   public void testOwnerIsRival() {
-      pc(52918, 2, 19);
-      A(mem(IX() + ENTITY_IDENTITY, 52918));
-      pc(52921, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 52921);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $CEBF: con BALL_TOUCH_COOLDOWN 2 o mas no.
-   // @abstraccion IA.Perseguidor
-   public void testTouchCooldownForChallenge() {
-      pc(52927, 1, 13);
-      A(mem(BALL_TOUCH_COOLDOWN, 52927));
-      pc(52930, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 2);
-   }
-
-   // $CEC6: si la pelota va en la misma direccion que el, la corre.
-   // @abstraccion IA.Perseguidor
-   public void testBallNotRunningAway() {
-      pc(52934, 1, 13);
-      A(mem(BALL_DIRECTION, 52934));
-      pc(52937, 1, 4);
-      E(A());
-      pc(52938, 1, 13);
-      A(mem(WORK_DIRECTION, 52938));
-      pc(52941, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $CED0: pelota baja.
-   // @abstraccion IA.Perseguidor
-   public void testLowBallForSlide() {
-      pc(52944, 1, 13);
-      A(mem(37495, 52944));
-      pc(52947, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CED7: si viene justo de frente no se barre: la espera.
-   // @abstraccion IA.Perseguidor
-   public void testBallNotHeadOn() {
-      pc(52951, 1, 13);
-      A(mem(WORK_DIRECTION, 52951));
-      pc(52954, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(52955, 1, 7);
-      int var3 = A();
-      alu("cp", var3, 64);
-   }
-
-   // $CEE1: corre hacia el punto de intercepcion.
-   // @abstraccion IA.Perseguidor
-   public void steerToInterception() {
-      pc(52961, 1, 17);
-      push(52964);
-      int var1 = SP();
-      directionToTarget();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $CEE7: pelota a media altura: aprieta el disparo solo mirando hacia el centro de la cancha.
-   // INCIERTO: la intencion del rango de direcciones (segun este en la mitad de arriba o de abajo). 10 corridas en r4.
-   // @abstraccion IA.Perseguidor
-   public void testVolleyFacing() {
-      pc(52967, 1, 13);
-      A(mem(POSITION_A + 2, 52967));
-      pc(52970, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 114);
-      pc(52972, 1, 13);
-      A(mem(WORK_DIRECTION, 52972));
-   }
-
-   // $CF03: barrida: con velocidad 64 o mas...
-   // @abstraccion IA.Perseguidor
-   public void testSpeedForSlide() {
-      pc(52995, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 52995));
-      pc(52998, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 64);
-   }
-
-   // $CF0A: ...y la pelota a 80 o mas.
-   // @abstraccion IA.Perseguidor
-   public void testBallFastForSlide() {
-      pc(53002, 1, 13);
-      A(mem(BALL_SPEED, 53002));
-      pc(53005, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 80);
-   }
-
-   // $CF11: joystick = 0x11 (disparo y arriba): al soltarlo queda la orden y la tarea 2 elige barrida, accion 12 o salto por la altura de la pelota.
-   // Regla: el perseguidor aprieta el disparo sin tener la pelota en tres casos: pelota baja que no viene de frente ni se le escapa (barrida), a media altura, o alta que viene hacia el a menos de 40. Evidencia: 38 corridas en r4.
-   // @abstraccion IA.Perseguidor
-   public void pressFireToChallenge() {
-      pc(53009, 2, 19);
-      wMem(IY() + ENTITY_JOYSTICK, 17, 53009);
-      pc(53013, 1, 10);
-   }
-
-   // $CF18: pelota alta: salta solo si viene hacia el (la direccion de la pelota es la contraria a DIRECTION_TO_BALL_OPERAND).
-   // Evidencia: 403 corridas en r4, 58 con la pelota viniendo.
-   // @abstraccion IA.Perseguidor
-   public void testHighBallComing() {
-      pc(53016, 1, 7);
-      A(mem(DIRECTION_TO_BALL_OPERAND, 53016));
-      pc(53018, 1, 7);
-      int var1 = A();
-      A(alu("xor", var1, 64));
-      pc(53020, 1, 4);
-      E(A());
-      pc(53021, 1, 13);
-      A(mem(BALL_DIRECTION, 53021));
-      pc(53024, 1, 4);
-      int var2 = E();
-      int var3 = A();
-      alu("cp", var3, var2);
-   }
-
-   // $CF23: y la mira de frente (menos de 47 de diferencia).
-   // @abstraccion IA.Perseguidor
-   public void testFacingHighBall() {
-      pc(53027, 1, 4);
-      A(E());
-      pc(53028, 1, 7);
-      int var1 = A();
-      A(alu("xor", var1, 64));
-      pc(53030, 2, 19);
-      int var2 = mem(IY() + ENTITY_DIRECTION, 53030);
-      int var3 = A();
-      A(alu("sub", var3, var2));
-   }
-
-   // $CF30: y esta a menos de 40.
-   // @abstraccion IA.Perseguidor
-   public void testHighBallInJumpRange() {
-      pc(53040, 1, 13);
-      A(mem(DISTANCE, 53040));
-      pc(53043, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 40);
-   }
-
-   // $CF39: el jugador de la computadora que lleva la pelota. Si esta cargando una patada espera el fin de la carga y suelta el disparo.
-   // Reglas, por zona de la camara vista desde su equipo (CAMERA_ZONE: 0 = su fondo, 4 = el fondo rival):
-   // zona 0: despeja. Si mira justo hacia el campo rival y va a 48 o mas, patea para adelante con potencia 24; si no, corre hacia el arco rival.
-   // zona 4: remata. Apunta al centro del arco con 10 de potencia de mas (tope 28) y patea cuando mira a menos de 45 grados del arco; mientras tanto gira hacia el.
-   // zonas 1 a 3: si ya eligio destinatario (PASS_TARGET) gira hacia el y le pasa adelantando el pase. Si no, busca un pase al adelantado (estado 2): tiene que estar mas adelante, pasar testSkillLuck, salir el bit 0 de R y no tener un rival en la linea. Sin pase: con un rival de frente y cerca gambetea o prueba pasar a los estados 2, 3 y 4; sin rival, empuja la pelota adelante cada tanto o sigue corriendo al arco.
-   // Evidencia: 508 turnos con pelota en r4; zona 0 2 veces (1 despeje), zona 4 21, zonas 1 a 3 269; 38 destinatarios elegidos.
-   // @abstraccion IA.Poseedor
-   public void carryBallDecision() {
-      pc(53049, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 53049));
-      pc(53052, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 16));
-   }
-
-   // $CF40: carga de la patada: mientras ENTITY_ACTION_TIMER no llega a 0 mantiene el disparo; despues holdHeading lo suelta.
-   // Evidencia: 156 esperas y 25 sueltas en r4.
-   // @abstraccion IA.Poseedor
-   public void testKickWindUpDone() {
-      pc(53056, 2, 19);
-      A(mem(IY() + ENTITY_ACTION_TIMER, 53056));
-      pc(53059, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CF4A: si esta esquivando (bit 7 de ENTITY_QUICK_TURN) o en una gambeta, la termina.
-   // @abstraccion IA.Poseedor
-   public void testCarrierDodging() {
-      pc(53066, 2, 19);
-      A(mem(IY() + ENTITY_QUICK_TURN, 53066));
-      pc(53069, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
-   // $CF50: ENTITY_SIDESTEP distinto de 0.
-   // @abstraccion IA.Poseedor
-   public void testSidestepHeld() {
-      pc(53072, 2, 19);
-      A(mem(IY() + ENTITY_SIDESTEP, 53072));
-      pc(53075, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CF56: ENTITY_SIDESTEP = 0 y joystick = 0.
-   // @abstraccion IA.Poseedor
-   public void endSidestep() {
-      pc(53078, 1, 7);
-      A(0);
-      pc(53080, 2, 19);
-      int var1 = IY() + ENTITY_SIDESTEP;
-      int var2 = A();
-      wMem(var1, var2, 53080);
-      pc(53083, 2, 19);
-      int var3 = IY() + ENTITY_JOYSTICK;
-      int var4 = A();
-      wMem(var3, var4, 53083);
-   }
-
-   // $CF61: con una accion en curso no decide.
-   // @abstraccion IA.Poseedor
-   public void testCarrierIdle() {
-      pc(53089, 2, 19);
-      A(mem(IY() + ENTITY_ACTION, 53089));
-      pc(53092, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CF67: classifyCameraZone: reparte por CAMERA_ZONE.
-   // @abstraccion IA.Poseedor
-   public void chooseCarrierPlanByZone() {
-      pc(53095, 1, 17);
-      push(53098);
-      int var1 = SP();
-      classifyCameraZone();
-      if(!returned(var1)) {
-         pc(53098, 1, 13);
-         A(mem(CAMERA_ZONE, 53098));
-         pc(53101, 1, 4);
-         int var2 = A();
-         int var3 = A();
-         A(alu("and", var3, var2));
-      }
-   }
-
-   // $CF70: zona 0: direccion de ataque 0x20 o 0x60.
-   // @abstraccion IA.Poseedor
-   public void testFacingUpfieldToClear() {
-      pc(53104, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 53104));
-      pc(53107, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(53108, 1, 7);
-      A(32);
-   }
-
-   // $CF7A: mira justo hacia ahi.
-   // @abstraccion IA.Poseedor
-   public void testCarrierFacesUpfield() {
-      pc(53114, 2, 19);
-      int var1 = mem(IY() + ENTITY_DIRECTION, 53114);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $CF7F: despeje: COMPUTER_KICK_DIRECTION = hacia adelante; con velocidad 48 o mas, potencia 24.
-   // Evidencia: 1 corrida en r4, en el tercer partido.
-   // @abstraccion IA.Poseedor
-   public void clearUpfield() {
-      pc(53119, 1, 13);
-      int var1 = A();
-      wMem(COMPUTER_KICK_DIRECTION, var1, 53119);
-      pc(53122, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 53122));
-      pc(53125, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 48);
-   }
-
-   // $CF8E: corre hacia el arco rival (loadAttackedGoalPosition).
-   // Evidencia: 182 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void runAtGoal() {
-      pc(53134, 1, 17);
-      push(53137);
-      int var1 = SP();
-      loadAttackedGoalPosition();
-      if(!returned(var1)) {
-         pc(53137, 1, 10);
-      }
-   }
-
-   // $CF94: zonas 1 a 4.
-   // @abstraccion IA.Poseedor
-   public void planInAttackingZones() {
-      pc(53140, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 53140));
-      pc(53143, 1, 13);
-      int var1 = A();
-      wMem(WORK_DIRECTION, var1, 53143);
-      pc(53146, 1, 17);
-      push(53149);
-      int var2 = SP();
-      copyEntityIYPosition();
-      if(!returned(var2)) {
-         pc(53149, 1, 13);
-         A(mem(CAMERA_ZONE, 53149));
-         pc(53152, 1, 7);
-         int var3 = A();
-         alu("cp", var3, 4);
-      }
-   }
-
-   // $CFA4: zona 4: POSITION_B = arco rival; direccion y potencia por aimKickAtPositionB.
-   // Evidencia: 21 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void aimShotAtGoal() {
-      pc(53156, 1, 17);
-      push(53159);
-      int var1 = SP();
-      loadAttackedGoalPosition();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $CFAA: 10 de potencia de mas para el remate.
-   // @abstraccion IA.Poseedor
-   public void boostShotPower() {
-      pc(53162, 1, 17);
-      push(53165);
-      int var1 = SP();
-      addTenToKickPower();
-      if(!returned(var1)) {
-         pc(53165, 1, 13);
-         int var2 = A();
-         wMem(COMPUTER_KICK_POWER, var2, 53165);
-         pc(53168, 1, 10);
-      }
-   }
-
    // $CFB3: A + 10, tope 28.
    // @abstraccion IA.Poseedor
    public void addTenToKickPower() {
@@ -30946,483 +30246,6 @@ public class Emlyn extends MiniZX {
          A(28);
          pc(53178, 1, 10);
       }
-   }
-
-   // $CFBB: bit 7 de PASS_TARGET: ya hay destinatario.
-   // @abstraccion IA.Poseedor
-   public void testPassTargetChosen() {
-      pc(53179, 1, 13);
-      A(mem(PASS_TARGET, 53179));
-      pc(53182, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $CFC2: POSITION_B = destinatario; adelanto = distancia / 16 (tope 15) en la direccion en que corre; aimKickAtLedTarget.
-   // Evidencia: 46 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void aimPassAtTarget() {
-      pc(53186, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-      pc(53188, 1, 17);
-      push(53191);
-      int var2 = SP();
-      entityIndexToIX();
-      if(!returned(var2)) {
-         pc(53191, 1, 17);
-         push(53194);
-         int var3 = SP();
-         copyEntityIXPosition();
-         if(!returned(var3)) {
-            pc(53194, 1, 17);
-            push(53197);
-            int var4 = SP();
-            positionDeltaAndQuadrant();
-            if(!returned(var4)) {
-               pc(53197, 1, 17);
-               push(53200);
-               int var5 = SP();
-               approximateDistance();
-               if(!returned(var5)) {
-                  pc(53200, 1, 13);
-                  A(mem(37474, 53200));
-                  pc(53203, 1, 4);
-                  int var6 = A();
-                  int var7 = A();
-                  A(alu("and", var7, var6));
-               }
-            }
-         }
-      }
-   }
-
-   // $CFD6: adelanto por distancia.
-   // @abstraccion IA.Poseedor
-   public void leadFromPassDistance() {
-      pc(53206, 1, 13);
-      A(mem(DISTANCE, 53206));
-      pc(53209, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(53211, 2, 8);
-      int var2 = A();
-      A(alu("srl", var2));
-      pc(53213, 2, 8);
-      int var3 = A();
-      A(alu("srl", var3));
-      pc(53215, 2, 8);
-      int var4 = A();
-      A(alu("srl", var4));
-      pc(53217, 1, 7);
-      int var5 = A();
-      alu("cp", var5, 16);
-   }
-
-   // $CFEA: patea solo si mira a menos de 45 grados de COMPUTER_KICK_DIRECTION; si no, sigue girando hacia el destino.
-   // @abstraccion IA.Poseedor
-   public void testFacingKickDirection() {
-      pc(53226, 1, 13);
-      A(mem(COMPUTER_KICK_DIRECTION, 53226));
-      pc(53229, 2, 19);
-      int var1 = mem(IY() + ENTITY_DIRECTION, 53229);
-      int var2 = A();
-      A(alu("sub", var2, var1));
-   }
-
-   // $CFF9: PASS_TARGET = 0 y patea con la potencia ya calculada (chooseKickType).
-   // Evidencia: 56 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void kickAsAimed() {
-      pc(53241, 1, 7);
-      A(0);
-      pc(53243, 1, 13);
-      int var1 = A();
-      wMem(PASS_TARGET, var1, 53243);
-      pc(53246, 1, 10);
-   }
-
-   // $D001: busca al companero con ENTITY_STATE 2 (el adelantado).
-   // @abstraccion IA.Poseedor
-   public void findForwardPassTarget() {
-      pc(53249, 1, 7);
-      A(2);
-      pc(53251, 1, 17);
-      push(53254);
-      int var1 = SP();
-      findTeammateWithRole();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $D009: tiene que estar mas adelante que el en X, segun hacia donde ataca su equipo.
-   // @abstraccion IA.Poseedor
-   public void testForwardMateAhead() {
-      pc(53257, 1, 17);
-      push(53260);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(53260, 1, 16);
-         HL(mem16(POSITION_A, 53260));
-         pc(53263, 2, 20);
-         DE(mem16(POSITION_B, 53263));
-         pc(53267, 1, 4);
-         int var2 = A();
-         int var3 = A();
-         A(alu("and", var3, var2));
-         pc(53268, 2, 15);
-         int var4 = DE();
-         int var5 = HL();
-         HL(alu("sbc16", var5, var4));
-         pc(53270, 1, 11);
-         push(AF());
-         pc(53271, 1, 13);
-         A(mem(LAST_TOUCH_IDENTITY, 53271));
-         pc(53274, 1, 4);
-         int var6 = A();
-         A(alu("rlca", var6));
-      }
-   }
-
-   // $D02A: bit 0 de R: la mitad de las veces no pasa.
-   // @abstraccion IA.Poseedor
-   public void coinFlipForPass() {
-      pc(53290, 2, 9);
-      A(ldAR());
-      pc(53292, 1, 4);
-      int var1 = A();
-      A(alu("rrca", var1));
-   }
-
-   // $D034: PASS_TARGET = entidad + 0x80.
-   // Evidencia: 38 corridas en r4 (35 con nivel 10, 3 con nivel 1).
-   // @abstraccion IA.Poseedor
-   public void choosePassTarget() {
-      pc(53300, 1, 13);
-      A(mem(SCRATCH_ENTITY, 53300));
-      pc(53303, 1, 7);
-      int var1 = A();
-      A(alu("or", var1, 128));
-      pc(53305, 1, 13);
-      int var2 = A();
-      wMem(PASS_TARGET, var2, 53305);
-      pc(53308, 1, 10);
-   }
-
-   // $D03F: busca la entidad con ENTITY_STATE = A; deja el numero en SCRATCH_ENTITY. Negativo = no hay o es del otro equipo.
-   // @abstraccion IA.Poseedor
-   public void findTeammateWithRole() {
-      pc(53311, 1, 7);
-      B(6);
-      pc(53313, 2, 14);
-      IX(37729);
-
-      do {
-         pc(53317, 2, 19);
-         int var1 = mem(IX() + ENTITY_STATE, 53317);
-         int var2 = A();
-         alu("cp", var2, var1);
-         pc(53320, 1, 7);
-         if(!flag(64, true)) {
-            pc(53322, 1, 4);
-            A(B());
-            pc(53323, 1, 13);
-            int var3 = A();
-            wMem(SCRATCH_ENTITY, var3, 53323);
-            pc(53326, 1, 13);
-            A(mem(LAST_TOUCH_IDENTITY, 53326));
-            pc(53329, 2, 19);
-            int var4 = mem(IX() + ENTITY_IDENTITY, 53329);
-            int var5 = A();
-            A(alu("xor", var5, var4));
-            pc(53332, 1, 7);
-            int var6 = A();
-            A(alu("and", var6, 128));
-            pc(53334, 1, 10);
-            return;
-         }
-
-         tstates(5);
-         pc(53335, 2, 10);
-         IX(dec16(IX()));
-         pc(53337, 1, 4);
-         int var7 = B();
-         B(alu("dec", var7));
-         pc(53338, 1, 10);
-      } while(flag(128, true));
-
-      pc(53341, 1, 10);
-   }
-
-   // $D05E: sin pase: busca al rival mas cercano que lo enfrenta.
-   // @abstraccion IA.Poseedor
-   public void findRivalInFront() {
-      pc(53342, 1, 7);
-      B(7);
-      pc(53344, 1, 7);
-      A(255);
-      pc(53346, 1, 13);
-      int var1 = A();
-      wMem(37484, var1, 53346);
-      pc(53349, 1, 13);
-      int var2 = A();
-      wMem(CHOSEN_ENTITY, var2, 53349);
-      pc(53352, 2, 14);
-      IX(37729);
-   }
-
-   // $D06C: es del otro equipo.
-   // @abstraccion IA.Poseedor
-   public void testRivalTeam() {
-      pc(53356, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 53356));
-      pc(53359, 2, 19);
-      int var1 = mem(IX() + ENTITY_IDENTITY, 53359);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $D075: el rival mira justo hacia el (su direccion es la contraria a la que va de mi a el).
-   // @abstraccion IA.Poseedor
-   public void testRivalHeadOn() {
-      pc(53365, 1, 17);
-      push(53368);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(53368, 1, 17);
-         push(53371);
-         int var2 = SP();
-         directionToTarget();
-         if(!returned(var2)) {
-            pc(53371, 1, 7);
-            int var3 = A();
-            A(alu("xor", var3, 64));
-            pc(53373, 2, 19);
-            int var4 = mem(IX() + ENTITY_DIRECTION, 53373);
-            int var5 = A();
-            alu("cp", var5, var4);
-         }
-      }
-   }
-
-   // $D082: a menos de 14 lineas.
-   // @abstraccion IA.Poseedor
-   public void testRivalCloseInY() {
-      pc(53378, 1, 13);
-      A(mem(DELTA_Y, 53378));
-      pc(53381, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 14);
-   }
-
-   // $D089: y a menos de 256 en X...
-   // @abstraccion IA.Poseedor
-   public void testRivalDeltaXHigh() {
-      pc(53385, 1, 13);
-      A(mem(37486, 53385));
-      pc(53388, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $D08F: ...menos de 22 unidades.
-   // @abstraccion IA.Poseedor
-   public void testRivalCloseInX() {
-      pc(53391, 1, 13);
-      A(mem(DELTA_X, 53391));
-      pc(53394, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 22);
-   }
-
-   // $D096: el mas cercano.
-   // @abstraccion IA.Poseedor
-   public void testRivalNearest() {
-      pc(53398, 1, 17);
-      push(53401);
-      int var1 = SP();
-      approximateDistance();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $D09B: CHOSEN_ENTITY = rival.
-   // Evidencia: 30 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void storeRivalInFront() {
-      pc(53403, 1, 4);
-      A(B());
-      pc(53404, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(53405, 1, 13);
-      int var2 = A();
-      wMem(CHOSEN_ENTITY, var2, 53405);
-   }
-
-   // $D0A4: hay rival de frente.
-   // @abstraccion IA.Poseedor
-   public void testRivalFound() {
-      pc(53412, 1, 13);
-      A(mem(CHOSEN_ENTITY, 53412));
-      pc(53415, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $D0AB: sin rival de frente: si mira justo hacia el campo rival puede empujar la pelota.
-   // @abstraccion IA.Poseedor
-   public void testFacingGoalToPushAhead() {
-      pc(53419, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 53419));
-      pc(53422, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(53423, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 53423));
-   }
-
-   // $D0BF: R x 2 menor que PUSH_AHEAD_CHANCE (10 en el nivel 1, 64 en el 10).
-   // @abstraccion IA.Nivel
-   public void randomPushAhead() {
-      pc(53439, 2, 9);
-      A(ldAR());
-      pc(53441, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(53442, 1, 7);
-      int var2 = mem(PUSH_AHEAD_CHANCE, 53442);
-      int var3 = A();
-      alu("cp", var3, var2);
-   }
-
-   // $D0C6: con velocidad 32 o mas.
-   // @abstraccion IA.Poseedor
-   public void testSpeedToPushAhead() {
-      pc(53446, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 53446));
-      pc(53449, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 32);
-   }
-
-   // $D0CD: patada hacia adelante con potencia 1: se adelanta la pelota para correrla.
-   // Evidencia: 42 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void pushBallAhead() {
-      pc(53453, 2, 19);
-      A(mem(IY() + ENTITY_DIRECTION, 53453));
-      pc(53456, 1, 13);
-      int var1 = A();
-      wMem(COMPUTER_KICK_DIRECTION, var1, 53456);
-      pc(53459, 1, 7);
-      A(1);
-      pc(53461, 1, 10);
-   }
-
-   // $D0DD: gambeta: con velocidad 64 o mas.
-   // @abstraccion IA.Poseedor
-   public void testSpeedToSidestep() {
-      pc(53469, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 53469));
-      pc(53472, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 64);
-   }
-
-   // $D0E4: y el rival dentro de SIDESTEP_RANGE (en X)...
-   // @abstraccion IA.Poseedor
-   public void testRivalWithinSidestepRange() {
-      pc(53476, 1, 17);
-      push(53479);
-      int var1 = SP();
-      positionDeltaAndQuadrant();
-      if(!returned(var1)) {
-         pc(53479, 2, 19);
-         A(mem(IY() + ENTITY_DIRECTION, 53479));
-         pc(53482, 1, 4);
-         int var2 = A();
-         A(alu("rrca", var2));
-         pc(53483, 1, 4);
-         int var3 = A();
-         A(alu("rrca", var3));
-         pc(53484, 1, 4);
-         int var4 = A();
-         A(alu("rrca", var4));
-         pc(53485, 1, 7);
-         int var5 = A();
-         A(alu("and", var5, 6));
-         pc(53487, 1, 4);
-         E(A());
-         pc(53488, 1, 7);
-         D(0);
-         pc(53490, 1, 10);
-         HL(SIDESTEP_RANGE);
-         pc(53493, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         pc(53494, 1, 13);
-         A(mem(DELTA_X, 53494));
-         pc(53497, 1, 7);
-         int var8 = mem(HL(), 53497);
-         int var9 = A();
-         alu("cp", var9, var8);
-      }
-   }
-
-   // $D0FC: ...y en Y.
-   // @abstraccion IA.Poseedor
-   public void testRivalWithinSidestepY() {
-      pc(53500, 1, 13);
-      A(mem(DELTA_Y, 53500));
-      pc(53503, 1, 6);
-      HL(inc16(HL()));
-      pc(53504, 1, 7);
-      int var1 = mem(HL(), 53504);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $D103: lado al azar (bit 0 de R).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion IA.Poseedor
-   public void randomSidestepSide() {
-      pc(53507, 2, 9);
-      A(ldAR());
-      pc(53509, 1, 4);
-      int var1 = A();
-      A(alu("rrca", var1));
-      pc(53510, 1, 7);
-      A(32);
-   }
-
-   // $D10C: gambeta: joystick a 90 grados de su rumbo, guardado en ENTITY_SIDESTEP hasta el turno siguiente.
-   // INCIERTO: no corrio en r4 (19 veces llego a la prueba de distancia y ninguna la paso).
-   // @abstraccion IA.Poseedor
-   public void sidestep() {
-      pc(53516, 2, 19);
-      int var1 = mem(IY() + ENTITY_DIRECTION, 53516);
-      int var2 = A();
-      A(alu("add", var2, var1));
-      pc(53519, 1, 17);
-      directionToJoystickBits();
-      pc(53522, 2, 19);
-      int var3 = IY() + ENTITY_JOYSTICK;
-      int var4 = A();
-      wMem(var3, var4, 53522);
-      pc(53525, 2, 19);
-      int var5 = IY() + ENTITY_SIDESTEP;
-      int var6 = A();
-      wMem(var5, var6, 53525);
-      pc(53528, 1, 10);
    }
 
    // $D11B: convierte una direccion (A = 0x00..0x70, de a 0x10) en bits de joystick con la tabla DIRECTION_TO_JOYSTICK.
@@ -31459,102 +30282,6 @@ public class Emlyn extends MiniZX {
       pc(53544, 1, 7);
       A(mem(HL(), 53544));
       pc(53545, 1, 10);
-   }
-
-   // $D137: rival de frente: prueba el pase al estado 2 si no tiene un rival en la linea (testPassLaneBlocked).
-   // @abstraccion IA.Poseedor
-   public void tryPassToAdvancedSupporter() {
-      pc(53559, 1, 7);
-      A(2);
-      pc(53561, 1, 17);
-      push(53564);
-      int var1 = SP();
-      findTeammateWithRole();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $D144: despues al estado 3.
-   // @abstraccion IA.Poseedor
-   public void tryPassToSquareSupporter() {
-      pc(53572, 1, 7);
-      A(3);
-      pc(53574, 1, 17);
-      push(53577);
-      int var1 = SP();
-      findTeammateWithRole();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $D151: despues al estado 4.
-   // Evidencia: 17, 8 y 6 corridas en r4; 9 pases elegidos por este camino.
-   // @abstraccion IA.Poseedor
-   public void tryPassToTrailingSupporter() {
-      pc(53585, 1, 7);
-      A(4);
-      pc(53587, 1, 17);
-      push(53590);
-      int var1 = SP();
-      findTeammateWithRole();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $D164: sorteo del nivel: A = R x 2. Sale bien (sin carry) si A es menor que la velocidad del jugador, o si esta entre 0x80 y SKILL_LUCK_LIMIT (0x90 en el nivel 1, 0xD0 en el 10).
-   // Es la puerta del pase adelante, de la gambeta y del pase con rival de frente. Evidencia: 127 a favor y 83 en contra en r4.
-   // @abstraccion IA.Nivel
-   public void testSkillLuck() {
-      label19: {
-         pc(53604, 2, 9);
-         A(ldAR());
-         pc(53606, 1, 4);
-         int var1 = A();
-         A(alu("rlca", var1));
-         pc(53607, 2, 19);
-         int var2 = mem(IY() + ENTITY_SPEED, 53607);
-         int var3 = A();
-         alu("cp", var3, var2);
-         pc(53610, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-         } else {
-            pc(53612, 1, 7);
-            int var4 = mem(SKILL_LUCK_LIMIT, 53612);
-            int var5 = A();
-            alu("cp", var5, var4);
-            pc(53614, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               break label19;
-            }
-
-            pc(53616, 1, 7);
-            int var6 = A();
-            alu("cp", var6, 128);
-            pc(53618, 1, 7);
-            if(!flag(1, true)) {
-               break label19;
-            }
-
-            tstates(5);
-         }
-
-         pc(53622, 1, 4);
-         int var8 = A();
-         int var9 = A();
-         A(alu("and", var9, var8));
-         pc(53623, 1, 10);
-         return;
-      }
-
-      pc(53620, 1, 4);
-      int var7 = A();
-      alu("scf", var7);
-      pc(53621, 1, 10);
    }
 
    // $D188: fase 0xFF: espera el fin del salto.
@@ -31778,133 +30505,6 @@ public class Emlyn extends MiniZX {
       pc(53791, 1, 17);
       loadAttackedGoalPosition();
       pc(53794, 1, 10);
-   }
-
-   // $D29D: patada de la computadora: COMPUTER_KICK_POWER = A y elige el tipo.
-   // @abstraccion IA.Poseedor
-   public void startComputerKick() {
-      pc(53917, 1, 13);
-      int var1 = A();
-      wMem(COMPUTER_KICK_POWER, var1, 53917);
-   }
-
-   // $D2A0: KICK_TYPE: con la pelota en el aire 1 (rasante); si no, 2 bits de R: 0 media altura, 1 rasante, 2 o 3 de globo.
-   // Evidencia en r4: 14 a media altura, 16 rasantes, 28 de globo.
-   // @abstraccion IA.Poseedor
-   public void chooseKickType() {
-      pc(53920, 1, 13);
-      A(mem(BALL_HEIGHT, 53920));
-      pc(53923, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(53924, 1, 7);
-      A(1);
-   }
-
-   // $D2AA: 3 pasa a 2.
-   // @abstraccion IA.Poseedor
-   public void capKickType() {
-      pc(53930, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 3));
-      pc(53932, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 3);
-   }
-
-   // $D2B2: guarda KICK_TYPE y calcula la carga.
-   // @abstraccion IA.Poseedor
-   public void storeKickTypeAndWindUp() {
-      pc(53938, 1, 13);
-      int var1 = A();
-      wMem(KICK_TYPE, var1, 53938);
-      pc(53941, 1, 13);
-      A(mem(OPTION_GAME_MODE, 53941));
-      pc(53944, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 3);
-      pc(53946, 1, 7);
-      A(10);
-   }
-
-   // $D2BE: nivel (10 en demostracion).
-   // @abstraccion IA.Nivel
-   public void loadSkillForWindUp() {
-      pc(53950, 1, 13);
-      A(mem(OPTION_SKILL_LEVEL, 53950));
-   }
-
-   // $D2C1: la computadora carga la patada igual que un humano: arranca KICK_POWER en nivel - 1 y mantiene el disparo los ciclos que faltan (3 de potencia por ciclo) hasta COMPUTER_KICK_POWER.
-   // Regla: con mas nivel la carga es mas corta. Si la potencia pedida no supera nivel - 1 patea en el acto.
-   // @abstraccion IA.Nivel
-   public void computeWindUp() {
-      pc(53953, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(53954, 1, 4);
-      E(A());
-      pc(53955, 1, 13);
-      A(mem(COMPUTER_KICK_POWER, 53955));
-      pc(53958, 1, 4);
-      int var2 = E();
-      int var3 = A();
-      A(alu("sub", var3, var2));
-   }
-
-   // $D2CB: cuenta de ciclos.
-   // @abstraccion IA.Poseedor
-   public void beginWindUpCount() {
-      pc(53963, 1, 7);
-      D(255);
-      pc(53965, 1, 7);
-      int var1 = A();
-      A(alu("add", var1, 2));
-   }
-
-   // $D2CF: un ciclo cada 3 de potencia.
-   // @abstraccion IA.Poseedor
-   public void windUpCountStep() {
-      pc(53967, 1, 4);
-      int var1 = D();
-      D(alu("inc", var1));
-      pc(53968, 1, 7);
-      int var2 = A();
-      A(alu("sub", var2, 3));
-   }
-
-   // $D2D4: ENTITY_ACTION_TIMER = ciclos y joystick = 0x10 (disparo).
-   // Evidencia: 27 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void holdFireForWindUp() {
-      pc(53972, 2, 19);
-      int var1 = IY() + ENTITY_ACTION_TIMER;
-      int var2 = D();
-      wMem(var1, var2, 53972);
-      pc(53975, 2, 19);
-      wMem(IY() + ENTITY_JOYSTICK, 16, 53975);
-      pc(53979, 1, 4);
-      A(E());
-      pc(53980, 1, 12);
-   }
-
-   // $D2DE: joystick = 0 y KICK_POWER = COMPUTER_KICK_POWER.
-   // Evidencia: 72 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void kickAtOnce() {
-      pc(53982, 2, 19);
-      wMem(IY() + ENTITY_JOYSTICK, 0, 53982);
-      pc(53986, 1, 13);
-      A(mem(COMPUTER_KICK_POWER, 53986));
-   }
-
-   // $D2E5: guarda KICK_POWER y termina el turno.
-   // @abstraccion IA.Poseedor
-   public void storeComputerKickPower() {
-      pc(53989, 1, 13);
-      int var1 = A();
-      wMem(KICK_POWER, var1, 53989);
-      pc(53992, 1, 10);
    }
 
    // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
@@ -35142,496 +33742,6 @@ public class Emlyn extends MiniZX {
       };
    }
 
-   private int $93CB_3(int[] var1, Object[] var2) {
-      label361: {
-         pc(53054, 1, 7);
-         if(!flag(64, false)) {
-            testKickWindUpDone();
-            pc(53060, 1, 10);
-            if(!flag(64, true)) {
-               pc(53063, 1, 10);
-               return 3;
-            }
-         } else {
-            label333: {
-               tstates(5);
-               testCarrierDodging();
-               pc(53070, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  testSidestepHeld();
-                  pc(53076, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     testCarrierIdle();
-                     pc(53093, 1, 7);
-                     if(!flag(64, true)) {
-                        label343: {
-                           label362: {
-                              chooseCarrierPlanByZone();
-                              pc(53102, 1, 7);
-                              if(flag(64, true)) {
-                                 label363: {
-                                    tstates(5);
-                                    planInAttackingZones();
-                                    pc(53154, 1, 7);
-                                    if(!flag(64, true)) {
-                                       aimShotAtGoal();
-                                       pc(53159, 1, 17);
-                                       push(53162);
-                                       int var152 = SP();
-                                       aimKickAtPositionB();
-                                       if(unwinding()) {
-                                          var1[1] = var152 + 2;
-                                          return 6;
-                                       }
-
-                                       if(returned(var152)) {
-                                          return 1;
-                                       }
-
-                                       boostShotPower();
-                                       break label362;
-                                    }
-
-                                    tstates(5);
-                                    testPassTargetChosen();
-                                    pc(53183, 1, 10);
-                                    if(flag(128, true)) {
-                                       label348: {
-                                          findForwardPassTarget();
-                                          pc(53254, 1, 10);
-                                          if(!flag(128, false)) {
-                                             label349: {
-                                                testForwardMateAhead();
-                                                pc(53275, 1, 7);
-                                                if(flag(1, false)) {
-                                                   tstates(5);
-                                                   pc(53282, 1, 10);
-                                                   AF(pop());
-                                                   pc(53283, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                      break label349;
-                                                   }
-                                                } else {
-                                                   pc(53277, 1, 10);
-                                                   AF(pop());
-                                                   pc(53278, 1, 7);
-                                                   if(flag(1, true)) {
-                                                      tstates(5);
-                                                      break label349;
-                                                   }
-
-                                                   pc(53280, 1, 12);
-                                                }
-
-                                                pc(53285, 1, 17);
-                                                push(53288);
-                                                int var157 = SP();
-                                                testSkillLuck();
-                                                if(unwinding()) {
-                                                   var1[1] = var157 + 2;
-                                                   return 9;
-                                                }
-
-                                                if(returned(var157)) {
-                                                   return 1;
-                                                }
-
-                                                pc(53288, 1, 7);
-                                                if(flag(1, false)) {
-                                                   tstates(5);
-                                                } else {
-                                                   coinFlipForPass();
-                                                   pc(53293, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                   } else {
-                                                      pc(53295, 1, 17);
-                                                      push(53298);
-                                                      int var158 = SP();
-                                                      testPassLaneBlocked();
-                                                      if(unwinding()) {
-                                                         var1[1] = var158 + 2;
-                                                         return 10;
-                                                      }
-
-                                                      if(returned(var158)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53298, 1, 7);
-                                                      if(!flag(64, true)) {
-                                                         break label348;
-                                                      }
-
-                                                      tstates(5);
-                                                   }
-                                                }
-                                             }
-                                          }
-
-                                          findRivalInFront();
-
-                                          while(true) {
-                                             testRivalTeam();
-                                             pc(53362, 1, 10);
-                                             if(!flag(128, true)) {
-                                                testRivalHeadOn();
-                                                pc(53376, 1, 7);
-                                                if(flag(64, true)) {
-                                                   tstates(5);
-                                                } else {
-                                                   testRivalCloseInY();
-                                                   pc(53383, 1, 7);
-                                                   if(flag(1, true)) {
-                                                      tstates(5);
-                                                   } else {
-                                                      testRivalDeltaXHigh();
-                                                      pc(53389, 1, 7);
-                                                      if(flag(64, true)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testRivalCloseInX();
-                                                         pc(53396, 1, 7);
-                                                         if(flag(1, true)) {
-                                                            tstates(5);
-                                                         } else {
-                                                            testRivalNearest();
-                                                            pc(53401, 1, 7);
-                                                            if(flag(1, false)) {
-                                                               tstates(5);
-                                                            } else {
-                                                               storeRivalInFront();
-                                                            }
-                                                         }
-                                                      }
-                                                   }
-                                                }
-                                             }
-
-                                             pc(53408, 2, 10);
-                                             IX(dec16(IX()));
-                                             pc(53410, 1, 8);
-                                             B(B() - 1 & 255);
-                                             if(B() == 0) {
-                                                label352: {
-                                                   testRivalFound();
-                                                   pc(53416, 1, 10);
-                                                   if(flag(128, true)) {
-                                                      pc(53464, 1, 17);
-                                                      push(53467);
-                                                      int var159 = SP();
-                                                      testSkillLuck();
-                                                      if(unwinding()) {
-                                                         var1[1] = var159 + 2;
-                                                         return 12;
-                                                      }
-
-                                                      if(returned(var159)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53467, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testSpeedToSidestep();
-                                                         pc(53474, 1, 7);
-                                                         if(flag(1, false)) {
-                                                            tstates(5);
-                                                         } else {
-                                                            testRivalWithinSidestepRange();
-                                                            pc(53498, 1, 7);
-                                                            if(flag(1, true)) {
-                                                               tstates(5);
-                                                            } else {
-                                                               testRivalWithinSidestepY();
-                                                               pc(53505, 1, 7);
-                                                               if(!flag(1, true)) {
-                                                                  randomSidestepSide();
-                                                                  pc(53512, 1, 7);
-                                                                  if(flag(1, false)) {
-                                                                     tstates(5);
-                                                                  } else {
-                                                                     pc(53514, 1, 7);
-                                                                     A(224);
-                                                                  }
-
-                                                                  sidestep();
-                                                                  return 2;
-                                                               }
-
-                                                               tstates(5);
-                                                            }
-                                                         }
-                                                      }
-
-                                                      pc(53554, 1, 17);
-                                                      push(53557);
-                                                      int var160 = SP();
-                                                      testSkillLuck();
-                                                      if(unwinding()) {
-                                                         var1[1] = var160 + 2;
-                                                         return 13;
-                                                      }
-
-                                                      if(returned(var160)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53557, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         tryPassToAdvancedSupporter();
-                                                         pc(53564, 1, 10);
-                                                         if(!flag(128, false)) {
-                                                            pc(53567, 1, 17);
-                                                            push(53570);
-                                                            int var163 = SP();
-                                                            testPassLaneBlocked();
-                                                            if(unwinding()) {
-                                                               var1[1] = var163 + 2;
-                                                               return 14;
-                                                            }
-
-                                                            if(returned(var163)) {
-                                                               return 1;
-                                                            }
-
-                                                            pc(53570, 1, 7);
-                                                            if(flag(64, false)) {
-                                                               tstates(5);
-                                                               break label352;
-                                                            }
-
-                                                            tryPassToSquareSupporter();
-                                                            pc(53577, 1, 10);
-                                                            if(!flag(128, false)) {
-                                                               pc(53580, 1, 17);
-                                                               push(53583);
-                                                               int var164 = SP();
-                                                               testPassLaneBlocked();
-                                                               if(unwinding()) {
-                                                                  var1[1] = var164 + 2;
-                                                                  return 15;
-                                                               }
-
-                                                               if(returned(var164)) {
-                                                                  return 1;
-                                                               }
-
-                                                               pc(53583, 1, 7);
-                                                               if(flag(64, false)) {
-                                                                  tstates(5);
-                                                                  break label352;
-                                                               }
-
-                                                               tryPassToTrailingSupporter();
-                                                               pc(53590, 1, 10);
-                                                               if(!flag(128, false)) {
-                                                                  pc(53593, 1, 17);
-                                                                  push(53596);
-                                                                  int var165 = SP();
-                                                                  testPassLaneBlocked();
-                                                                  if(unwinding()) {
-                                                                     var1[1] = var165 + 2;
-                                                                     return 16;
-                                                                  }
-
-                                                                  if(returned(var165)) {
-                                                                     return 1;
-                                                                  }
-
-                                                                  pc(53596, 1, 7);
-                                                                  if(!flag(64, true)) {
-                                                                     break label352;
-                                                                  }
-
-                                                                  tstates(5);
-                                                               }
-                                                            }
-                                                         }
-                                                      }
-
-                                                      pc(53601, 1, 10);
-                                                   }
-
-                                                   label357: {
-                                                      testFacingGoalToPushAhead();
-                                                      pc(53426, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                         pc(53435, 1, 7);
-                                                         int var162 = A();
-                                                         alu("cp", var162, 96);
-                                                         pc(53437, 1, 7);
-                                                         if(flag(64, true)) {
-                                                            tstates(5);
-                                                            break label357;
-                                                         }
-                                                      } else {
-                                                         pc(53428, 1, 7);
-                                                         int var161 = A();
-                                                         alu("cp", var161, 32);
-                                                         pc(53430, 1, 7);
-                                                         if(!flag(64, false)) {
-                                                            break label357;
-                                                         }
-
-                                                         tstates(5);
-                                                      }
-
-                                                      randomPushAhead();
-                                                      if(unwinding()) {
-                                                         var1[1] = var1[0];
-                                                         return 11;
-                                                      }
-
-                                                      pc(53444, 1, 7);
-                                                      if(flag(1, true)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testSpeedToPushAhead();
-                                                         pc(53451, 1, 7);
-                                                         if(!flag(1, false)) {
-                                                            pushBallAhead();
-                                                            break label343;
-                                                         }
-
-                                                         tstates(5);
-                                                      }
-                                                   }
-
-                                                   pc(53432, 1, 10);
-                                                   break label363;
-                                                }
-
-                                                pc(53598, 1, 10);
-                                                break;
-                                             }
-
-                                             tstates(5);
-                                          }
-                                       }
-
-                                       choosePassTarget();
-                                    }
-
-                                    label247: {
-                                       aimPassAtTarget();
-                                       pc(53204, 1, 7);
-                                       if(flag(64, true)) {
-                                          tstates(5);
-                                       } else {
-                                          leadFromPassDistance();
-                                          pc(53219, 1, 7);
-                                          if(flag(1, false)) {
-                                             tstates(5);
-                                             break label247;
-                                          }
-                                       }
-
-                                       pc(53221, 1, 7);
-                                       A(15);
-                                    }
-
-                                    pc(53223, 1, 17);
-                                    push(53226);
-                                    int var156 = SP();
-                                    aimKickAtLedTarget();
-                                    if(unwinding()) {
-                                       var1[1] = var156 + 2;
-                                       return 7;
-                                    }
-
-                                    if(returned(var156)) {
-                                       return 1;
-                                    }
-                                    break label362;
-                                 }
-                              } else {
-                                 testFacingUpfieldToClear();
-                                 pc(53110, 1, 7);
-                                 if(flag(1, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(53112, 1, 7);
-                                    A(96);
-                                 }
-
-                                 testCarrierFacesUpfield();
-                                 pc(53117, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                 } else {
-                                    clearUpfield();
-                                    pc(53127, 1, 7);
-                                    if(!flag(1, false)) {
-                                       pc(53129, 1, 7);
-                                       A(24);
-                                       pc(53131, 1, 10);
-                                       break label343;
-                                    }
-
-                                    tstates(5);
-                                 }
-                              }
-
-                              runAtGoal();
-                              return 4;
-                           }
-
-                           testFacingKickDirection();
-                           pc(53232, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                           } else {
-                              pc(53234, 1, 4);
-                              int var153 = A();
-                              A(alu("cpl", var153));
-                              pc(53235, 1, 4);
-                              int var154 = A();
-                              A(alu("inc", var154));
-                           }
-
-                           pc(53236, 1, 7);
-                           int var155 = A();
-                           alu("cp", var155, 32);
-                           pc(53238, 1, 10);
-                           if(flag(1, true)) {
-                              return 8;
-                           }
-
-                           kickAsAimed();
-                           break label361;
-                        }
-
-                        startComputerKick();
-                        break label361;
-                     }
-
-                     tstates(5);
-                     break label333;
-                  }
-               }
-
-               endSidestep();
-            }
-
-            pc(53086, 1, 10);
-         }
-
-         return 2;
-      }
-
-      chooseKickType();
-      return 5;
-   }
-
    private int $93CB_4(int[] var1, Object[] var2) {
       label249: {
          label288: {
@@ -36334,233 +34444,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_6(int[] var1, Object[] var2) {
-      testChaserFirePressed();
-      pc(52774, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         planInterception();
-         pc(52812, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            leadFromDistance();
-            pc(52821, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               scaleLeadByBallSpeed();
-               pc(52835, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  halveLeadForSlowBall();
-                  pc(52841, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(52843, 2, 8);
-                     int var144 = E();
-                     E(alu("srl", var144));
-                  }
-               }
-
-               capLead();
-               pc(52848, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(52850, 1, 7);
-                  A(15);
-               }
-            }
-         }
-
-         label159: {
-            label147: {
-               projectBallAhead();
-               pc(52863, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  testBallHeightForChallenge();
-                  pc(52871, 1, 10);
-                  if(flag(64, false)) {
-                     testHighBallComing();
-                     if(unwinding()) {
-                        var1[1] = var1[0];
-                        return 3;
-                     }
-
-                     pc(53025, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                     } else {
-                        testFacingHighBall();
-                        pc(53033, 1, 7);
-                        if(flag(1, true)) {
-                           tstates(5);
-                        } else {
-                           pc(53035, 1, 4);
-                           int var150 = A();
-                           A(alu("cpl", var150));
-                        }
-
-                        pc(53036, 1, 7);
-                        int var151 = A();
-                        alu("cp", var151, 47);
-                        pc(53038, 1, 7);
-                        if(flag(1, true)) {
-                           tstates(5);
-                        } else {
-                           testHighBallInJumpRange();
-                           pc(53045, 1, 7);
-                           if(flag(1, false)) {
-                              tstates(5);
-                              break label159;
-                           }
-
-                           pc(53047, 1, 12);
-                        }
-                     }
-                     break label147;
-                  }
-
-                  testCloseToInterception();
-                  pc(52879, 1, 7);
-                  if(!flag(1, true)) {
-                     testFacingInterception();
-                     pc(52892, 1, 10);
-                     if(flag(64, true)) {
-                        return 4;
-                     }
-
-                     testDistanceUnchanged();
-                     pc(52906, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        pc(52908, 1, 7);
-                        int var145 = A();
-                        alu("cp", var145, 4);
-                        pc(52910, 1, 7);
-                        if(flag(1, true)) {
-                           tstates(5);
-                        } else {
-                           testBallHasOwner();
-                           pc(52916, 1, 7);
-                           if(flag(1, false)) {
-                              tstates(5);
-                           } else {
-                              testOwnerIsRival();
-                              pc(52924, 1, 10);
-                              if(flag(128, true)) {
-                                 break label147;
-                              }
-                           }
-
-                           testTouchCooldownForChallenge();
-                           pc(52932, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                           } else {
-                              testBallNotRunningAway();
-                              pc(52942, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                              } else {
-                                 testLowBallForSlide();
-                                 pc(52948, 1, 10);
-                                 if(flag(128, true)) {
-                                    testVolleyFacing();
-                                    pc(52975, 1, 7);
-                                    if(flag(1, true)) {
-                                       tstates(5);
-                                       pc(52987, 1, 7);
-                                       int var148 = A();
-                                       alu("cp", var148, 48);
-                                       pc(52989, 1, 7);
-                                       if(flag(1, false)) {
-                                          tstates(5);
-                                       } else {
-                                          pc(52991, 1, 7);
-                                          int var149 = A();
-                                          alu("cp", var149, 96);
-                                          pc(52993, 1, 7);
-                                          if(flag(1, false)) {
-                                             tstates(5);
-                                             break label147;
-                                          }
-                                       }
-                                    } else {
-                                       pc(52977, 1, 7);
-                                       int var146 = A();
-                                       alu("cp", var146, 32);
-                                       pc(52979, 1, 7);
-                                       if(flag(1, false)) {
-                                          tstates(5);
-                                          break label147;
-                                       }
-
-                                       pc(52981, 1, 7);
-                                       int var147 = A();
-                                       alu("cp", var147, 112);
-                                       pc(52983, 1, 7);
-                                       if(flag(1, true)) {
-                                          tstates(5);
-                                          break label147;
-                                       }
-
-                                       pc(52985, 1, 12);
-                                    }
-                                 } else {
-                                    testBallNotHeadOn();
-                                    pc(52957, 1, 7);
-                                    if(flag(64, false)) {
-                                       tstates(5);
-                                       break label147;
-                                    }
-
-                                    pc(52959, 1, 12);
-                                 }
-
-                                 testSpeedForSlide();
-                                 pc(53000, 1, 7);
-                                 if(flag(1, false)) {
-                                    tstates(5);
-                                 } else {
-                                    testBallFastForSlide();
-                                    pc(53007, 1, 7);
-                                    if(!flag(1, false)) {
-                                       break label159;
-                                    }
-
-                                    tstates(5);
-                                 }
-                              }
-                           }
-                        }
-                     }
-                     break label147;
-                  }
-
-                  tstates(5);
-               }
-
-               steerToInterception();
-            }
-
-            pc(52964, 1, 10);
-            return 4;
-         }
-
-         pressFireToChallenge();
-         return 5;
-      } else {
-         return 2;
-      }
-   }
-
    private int $93CB_8(int[] var1, Object[] var2) {
       // tarea 3 (periodo 12): cartel de abajo
       pc(49758, 1, 13);
@@ -36864,128 +34747,91 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_10(int[] var1, Object[] var2) {
-      // ENTITY_STATE 1: el que va a la pelota de su equipo (perseguidor). Con la pelota: carryBallDecision; sin ella: chaseBall
-      pc(52417, 1, 13);
-      A(mem(OPTION_PRACTISE, 52417));
-      pc(52420, 1, 4);
-      int var123 = A();
-      int var124 = A();
-      A(alu("and", var124, var123));
-      pc(52421, 1, 7);
-      if(flag(64, false)) {
+      // $CCE4: el perseguidor en una reanudacion (A = MATCH_STATE & 0x0F); el resto del perseguidor esta en Chaser
+      chaserBehaviourInRestart();
+      pc(52459, 1, 7);
+      if(flag(1, false)) {
          tstates(5);
       } else {
-         testChaserPractiseOpponent();
-         pc(52426, 1, 10);
-         if(flag(64, true)) {
-            return 2;
+         pc(52461, 1, 7);
+         int var126 = A();
+         alu("cp", var126, 11);
+         pc(52463, 1, 10);
+         if(flag(1, false)) {
+            return 5;
          }
       }
 
-      testChaserOwnsBall();
-      pc(52437, 1, 10);
-      if(flag(64, false)) {
-         carryBallDecision();
-         return 3;
-      } else {
-         testChaserInOpenPlay();
-         pc(52444, 1, 10);
-         if(!flag(128, true)) {
-            pc(52447, 1, 7);
-            int var125 = A();
-            A(alu("and", var125, 15));
-            pc(52449, 1, 10);
-            if(!flag(64, false)) {
-               chaserBehaviourInRestart();
-               pc(52459, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(52461, 1, 7);
-                  int var126 = A();
-                  alu("cp", var126, 11);
-                  pc(52463, 1, 10);
-                  if(flag(1, false)) {
-                     return 5;
-                  }
-               }
+      pc(52466, 1, 7);
+      int var127 = A();
+      alu("cp", var127, 12);
+      pc(52468, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
+         testChaserTeamTakesRestart();
+         pc(52482, 1, 10);
+         if(flag(128, true)) {
+            attackingChaserInRestart();
+            return 7;
+         }
 
-               pc(52466, 1, 7);
-               int var127 = A();
-               alu("cp", var127, 12);
-               pc(52468, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-                  testChaserTeamTakesRestart();
-                  pc(52482, 1, 10);
-                  if(flag(128, true)) {
-                     attackingChaserInRestart();
-                     return 7;
-                  }
+         defendingChaserInRestart();
+         pc(52488, 1, 7);
+         if(flag(1, false)) {
+            tstates(5);
+            return 8;
+         }
 
-                  defendingChaserInRestart();
-                  pc(52488, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                     return 8;
-                  }
-
-                  pc(52490, 1, 7);
-                  int var128 = A();
-                  alu("cp", var128, 8);
-                  pc(52492, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     pc(52494, 1, 7);
-                     int var129 = A();
-                     alu("cp", var129, 11);
-                     pc(52496, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                        return 9;
-                     }
-                  }
-
-                  pc(52498, 1, 17);
-                  push(52501);
-                  int var130 = SP();
-                  keepDistanceFromRestartBall();
-                  if(unwinding()) {
-                     var1[1] = var130 + 2;
-                     int[] var131 = new int[]{51513, 51631};
-                     int var132 = ownAddress(var1[0], var1[1], var131);
-                     if(var132 != 51513) {
-                        if(var132 != 51631) {
-                           int[] var133 = new int[]{52501};
-                           if(ownAddress(var1[0], var1[1], var133) == -1) {
-                              return 13;
-                           }
-
-                           return 12;
-                        }
-
-                        return 11;
-                     }
-
-                     return 10;
-                  }
-
-                  if(returned(var130)) {
-                     return 1;
-                  }
-
-                  return 14;
-               }
-
-               chaserLeavesBoxForPenalty();
-               return 6;
+         pc(52490, 1, 7);
+         int var128 = A();
+         alu("cp", var128, 8);
+         pc(52492, 1, 7);
+         if(flag(1, false)) {
+            tstates(5);
+         } else {
+            pc(52494, 1, 7);
+            int var129 = A();
+            alu("cp", var129, 11);
+            pc(52496, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               return 9;
             }
          }
 
-         chaseBall();
-         return 4;
+         pc(52498, 1, 17);
+         push(52501);
+         int var130 = SP();
+         keepDistanceFromRestartBall();
+         if(unwinding()) {
+            var1[1] = var130 + 2;
+            int[] var131 = new int[]{51513, 51631};
+            int var132 = ownAddress(var1[0], var1[1], var131);
+            if(var132 != 51513) {
+               if(var132 != 51631) {
+                  int[] var133 = new int[]{52501};
+                  if(ownAddress(var1[0], var1[1], var133) == -1) {
+                     return 13;
+                  }
+
+                  return 12;
+               }
+
+               return 11;
+            }
+
+            return 10;
+         }
+
+         if(returned(var130)) {
+            return 1;
+         }
+
+         return 14;
       }
+
+      chaserLeavesBoxForPenalty();
+      return 6;
    }
 
    private int $93CB_11(int[] var1, Object[] var2) {
@@ -38094,64 +35940,6 @@ public class Emlyn extends MiniZX {
             }
          }
       }
-   }
-
-   private int $93CB_31(int[] var1, Object[] var2) {
-      pc(53926, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(53928, 2, 9);
-         A(ldAR());
-      }
-
-      capKickType();
-      pc(53934, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(53936, 1, 7);
-         A(2);
-      }
-
-      storeKickTypeAndWindUp();
-      pc(53948, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         loadSkillForWindUp();
-      }
-
-      label42: {
-         computeWindUp();
-         pc(53959, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-         } else {
-            pc(53961, 1, 7);
-            if(!flag(64, false)) {
-               beginWindUpCount();
-
-               while(true) {
-                  windUpCountStep();
-                  pc(53970, 1, 7);
-                  if(!flag(1, true)) {
-                     holdFireForWindUp();
-                     break label42;
-                  }
-
-                  tstates(5);
-               }
-            }
-
-            tstates(5);
-         }
-
-         kickAtOnce();
-      }
-
-      storeComputerKickPower();
-      return 2;
    }
 
    private int $93CB_32(int[] var1, Object[] var2) {

@@ -878,7 +878,7 @@ class Ball extends Entity {
          game.A(owner);
          code.call(game::entityIndexToIX);
          code.at(0xA576);
-         if (new Entity(game, game.IX()).state() == 10) {
+         if (game.ix().state() == 10) {
             code.jump(0xA57B, 0xA594);
             return;
          }
