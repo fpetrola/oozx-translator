@@ -72,12 +72,20 @@ class Entity {
       return get(Emlyn.ENTITY_STATE);
    }
 
+   void state(int state) {
+      set(Emlyn.ENTITY_STATE, state);
+   }
+
    int joystick() {
       return get(Emlyn.ENTITY_JOYSTICK);
    }
 
    int control() {
       return get(Emlyn.ENTITY_CONTROL);
+   }
+
+   void control(int control) {
+      set(Emlyn.ENTITY_CONTROL, control);
    }
 
    boolean frozen() {
@@ -141,7 +149,7 @@ class Entity {
    }
 
    void becomeKeeperWithBall() {
-      set(Emlyn.ENTITY_STATE, 10);
+      state(10);
    }
 
    /** El resto del juego recibe "la entidad" en IY (o IX): asi se la pasa quien llama a sus rutinas. */
