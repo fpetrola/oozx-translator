@@ -53,12 +53,11 @@ class Chaser extends Entity {
     * ubica junto al arco rival (CORNER_SLOT_OFFSETS); el resto se ofrece en un puesto libre alrededor de la salida.
     */
    private int restart(int type) {
-      Ai ai = game.ai;
       code.at(0xCCE5);
       geometry.copyA();
       if (type >= 8 && type < 0x0B) {
          code.jump(0xCCEF, 0xC911);
-         return ai.leaveArea();
+         return game.restart.leaveArea();
       }
       if (type < 8)
          code.jump(0xCCEB, 0xCCF2);
@@ -66,7 +65,7 @@ class Chaser extends Entity {
          code.at(0xCCF6);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xCCF9, 0xC914);
-         return ai.stepOut();
+         return game.restart.stepOut();
       }
       code.jump(0xCCF4, 0xCCFC);
       code.at(0xCCFC);
@@ -85,14 +84,14 @@ class Chaser extends Entity {
          code.jump(0xCD10, 0xCD15);
       if (away) {
          code.at(0xCD12);
-         int exit = ai.keepDistance(0xCD15);
+         int exit = game.restart.keepDistance(0xCD15);
          if (exit != 0)
             return exit;
       }
       code.at(0xCD15);
       int leader = game.mem(Emlyn.POSSESSION_LEADER);
       code.jump(0xCD18, 0xC794);
-      return ai.mark(leader);
+      return game.ai.mark(leader);
    }
 
    /** $CD1B: su equipo saca. */
