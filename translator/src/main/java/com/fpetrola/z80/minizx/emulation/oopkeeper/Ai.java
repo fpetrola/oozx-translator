@@ -1,6 +1,6 @@
 package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
-/** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2) y la marca ($C794). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
+/** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
    private final Emlyn game;
    private final Z80Code code;
@@ -113,10 +113,7 @@ class Ai {
       code.enter(0xC794);
       code.at(0xC794);
       game.wMem(Emlyn.MARKED_ENTITY_OPERAND, marked);
-      code.at(0xC797);
-      int joystick = marker.joystick();
-      code.at(0xC79A);
-      if ((joystick | marker.get(Emlyn.ENTITY_FIRE_HELD)) >= 0x10) {
+      if (firePressed(marker, 0xC797)) {
          code.at(0xC7A3);
          marker.releaseJoystick();
          return code.jump(0xC7A6, 0xB42A);
@@ -140,6 +137,141 @@ class Ai {
          return code.jump(0xC7C1, 0xC7CE);
       code.at(0xC7C1);
       return code.jump(0xC7C3, 0xC83B);
+   }
+
+   /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
+   private boolean firePressed(Entity entity, int at) {
+      code.at(at);
+      int joystick = entity.joystick();
+      code.at(at + 3);
+      return (joystick | entity.get(Emlyn.ENTITY_FIRE_HELD)) >= 0x10;
+   }
+
+   /**
+    * $C843: el apoyo en IY (estados 2, 3 y 4) con offset = su corrimiento en X respecto del lider (+35, 0, -35), que queda en WORK_DIRECTION. Con el disparo
+    * apretado lo suelta y termina ($B42A); en las reanudaciones de MATCH_STATE 0xC6 o mas sigue el juego en $C861 con A = MATCH_STATE; si no, se ubica.
+    */
+   int support(int offset) {
+      Entity supporter = game.iy();
+      code.enter(0xC843);
+      code.at(0xC843);
+      game.wMem(Emlyn.WORK_DIRECTION, offset);
+      if (firePressed(supporter, 0xC846)) {
+         code.at(0xC850);
+         supporter.releaseJoystick();
+         return code.jump(0xC854, 0xB42A);
+      }
+      code.jump(0xC84E, 0xC857);
+      code.at(0xC857);
+      game.geometry.copyA();
+      code.at(0xC85A);
+      int state = game.match.state();
+      if (state >= 0xC6) {
+         code.at(0xC85F);
+         game.A(state);
+         return 0xC861;
+      }
+      code.jump(0xC85F, 0xC885);
+      return place();
+   }
+
+   /**
+    * $C885: pasada la linea inclinada a 19 del fondo (testBeyondSlantedLine) vuelve hacia adentro; si no, POSITION_B = el lider (POSSESSION_LEADER) mas el
+    * corrimiento (con el signo cambiado para el equipo con el bit 7, sin bajar de 0), a su propia Y o, el estado 3, a SQUARE_SUPPORT_Y (operando de $C900 que
+    * escribe $C9F1). Sigue en $C90A.
+    */
+   int place() {
+      Entity supporter = game.iy();
+      Geometry geometry = game.geometry;
+      code.enter(0xC885);
+      code.at(0xC885);
+      game.push(game.IY());
+      code.at(0xC887);
+      game.IX(game.pop());
+      code.at(0xC889);
+      geometry.copyB();
+      code.at(0xC88E);
+      game.A(0x13);
+      code.call(game::testBeyondSlantedLine);
+      if (game.flag(1, false))
+         return escape(supporter);
+      code.jump(0xC891, 0xC8CB);
+      code.at(0xC8CB);
+      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      code.at(0xC8CE);
+      game.A(leader);
+      code.call(game::entityIndexToIX);
+      code.at(0xC8D1);
+      geometry.copyB();
+      code.at(0xC8D6);
+      int offset = (byte) game.mem(Emlyn.WORK_DIRECTION);
+      if (offset >= 0)
+         code.jump(0xC8DB, 0xC8DF);
+      code.at(0xC8DF);
+      if (supporter.identity() >= 0x80)
+         offset = ~offset;
+      else
+         code.jump(0xC8E3, 0xC8EB);
+      code.at(0xC8EB);
+      int x = geometry.bX() + offset & 0xFFFF;
+      if (x < 0x8000)
+         code.jump(0xC8F1, 0xC8F6);
+      else {
+         code.at(0xC8F3);
+         x = 0;
+      }
+      code.at(0xC8F6);
+      geometry.bX(x);
+      code.at(0xC8F9);
+      int y;
+      if (supporter.state() == 3) {
+         code.at(0xC900);
+         y = game.mem(Emlyn.SQUARE_SUPPORT_Y);
+         code.jump(0xC902, 0xC907);
+      } else {
+         code.jump(0xC8FE, 0xC904);
+         code.at(0xC904);
+         y = geometry.aY();
+      }
+      code.at(0xC907);
+      geometry.bY(y);
+      return unfreeze();
+   }
+
+   /** $C893: cerca del fondo vuelve a Y 0x9F si esta arriba de 0x48, o entre 0x48 y 0x9F mirando abajo (rumbo 0x30 a 0x6F); si no, a 0x48. La X baja segun el extremo de la cancha a la vista. */
+   private int escape(Entity supporter) {
+      code.at(0xC893);
+      int y = game.geometry.bY();
+      boolean down = y < 0x48;
+      if (down)
+         code.jump(0xC898, 0xC8A7);
+      else if (y >= 0x9F)
+         code.jump(0xC89C, 0xC8B5);
+      else {
+         code.at(0xC89E);
+         down = (supporter.direction() - 0x30 & 0xFF) < 0x40;
+         if (!down)
+            code.jump(0xC8A5, 0xC8B5);
+      }
+      code.at(down ? 0xC8A9 : 0xC8B7);
+      boolean right = game.match.rightEndInView();
+      if (down)
+         code.jump(right ? 0xC8AF : 0xC8B3, 0xC8C1);
+      else if (right)
+         code.jump(0xC8BD, 0xC8C1);
+      code.at(0xC8C1);
+      game.geometry.bXLow(down ? right ? 0x41 : 0x34 : right ? 0x26 : 0x4F);
+      code.at(0xC8C5);
+      game.geometry.bY(down ? 0x9F : 0x48);
+      return code.jump(0xC8C8, 0xB4B2);
+   }
+
+   /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */
+   int unfreeze() {
+      code.enter(0xC90A);
+      code.at(0xC90A);
+      game.iy().set(Emlyn.ENTITY_FROZEN, 0);
+      return code.jump(0xC90E, 0xB4B2);
    }
 
    /** $C7EE: el que marca (IY) se para al costado del marcado (MARKED_ENTITY_OPERAND, escrito en $C794): POSITION_B = el marcado + MARK_OFFSETS[direccion del marcado hacia la pelota, o hacia el arco propio en la zona 0]. Sigue en la conduccion ($B4AF). */
