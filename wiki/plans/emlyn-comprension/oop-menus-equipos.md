@@ -213,3 +213,80 @@ Neto: **−456 líneas**. Se reusó: el reloj de `Z80Code`, `MenuText` (posició
 | `$62A3` | `changeOption`: quién maneja cada equipo (enum de tipo de control) | depende de `drawMenuItemValue` |
 | `drawMenuItemValue`, `$5E2F`, `$5ECD`, `$72AC` | valores de los renglones y lectura de teclado/joystick | leen puertos; con los alternativos |
 | `$7218/$721D` | texto en línea | las diferencias del fuzz sin explicar |
+
+# Tercera pasada
+
+## Resultado
+
+| Control | Resultado |
+|---|---|
+| `oop-vtanda.sh` con los rangos nuevos | PASS: cuadro 71451, emulado 0, memoria 0 cuadros, T-states 0 |
+| Registros sueltos | 8.513, los mismos que antes: ningún cuadro nuevo |
+| Fuzz en JVM nuevas | 0 diferencias de memoria, estricto, lecturas, T-states, SP ni salida; cobertura 261 de 266 (las 5 que faltan las corre r4) |
+| Mutantes | 18 de 18 detectados (uno equivalente reemplazado, ver abajo) |
+| Regresión (`prepareMatch` con y sin equipos, `handleMatchResult`, `menuStart`, controles, texto, liga, `-Dball`, `-Dtask`, `-Droles`) | 0 diferencias |
+| `live.py` | todos los vivos de las salidas nuevas los pone exactos el original o Java |
+
+## Alcance
+
+Convertido:
+
+- `changeOption` (`$62A3-$62D6`), el si / no (`$6137-$613F`) y `adjustValueWhileHeld` (`$62E7-$62FB`): `Menu.changeOption`, `toggle`, `adjustWhileHeld`.
+- `showPlayersScreen` (`$640A-$642F`, `$648E`, `$64A2-$64AB`): `Squad.showPlayers`.
+- La pantalla del plantel como pantalla en curso (`$67B3`, con `$63FE`) y su dibujo (`$67B6-$67F4`): `Squad.editScreenAsCurrent`, `editScreen`.
+- `editTeam` y todo su bucle (`$683D-$6843`, `$6849-$690F`, `$67F7-$6835`, `$6836-$683C`, `$698A-$69F8`): `Squad.editTeam`, `edit`, `skill`, `playerName`, `teamName`, `editName`, `lineup`, `place`, `leave`, `teamBackup`, `squadBackup`, `onPlayerRows`.
+- Quién maneja cada equipo: `$6431-$6437` como `Squad.managerName`, que usan `showPlayers`, la edición del nombre (`$68EE`) y `Match.humanManaged` (antes tenía su copia).
+
+No convertido (sigue como `code.call` al juego): `inputName` (`$693C`, lee el teclado de la ROM), el dibujo de las barras y columnas (`$6743`, `$6761`, `$6767`), `drawListColumn` (`$645D`, el `CALL (IX)`), `confirmChoice`, `drawMenuItemValue`, `adjustValueWithControls`, los números de la formación (`$6975`, `$6982`) y la lectura de controles (`$5ECD`, `$5F62`, `$5F65`, `$72AC`).
+
+## Las clases
+
+- **`Squad`** (existente): las pantallas del plantel editan los planteles, que son suyos; `blockOf` (`$6262`/`$6265`) y la fila 2 ya estaban ahí.
+- **`Menu`**: `changeOption` es la rutina de los renglones de OPTIONS, que el motor de páginas despacha; `poll`, `fire` y `limits` (`$5FFF`, generalizado de `tabLimits`) pasan a ser de paquete para el bucle de edición.
+- **`Z80Code.inline`**: `CALL $7218`/`$721D` (texto en línea): la rutina del juego saca su retorno y vuelve con `JP (HL)` después del texto; el cursor sigue en HL.
+
+## Lo que el código deja ver
+
+- El bucle de edición devuelve por dónde sigue (`LIMITS` `$6859`, `CURSOR` `$6862`, `POLL` `$6865` o `DONE`): un `switch` en `editTeam` reemplaza los 800 renglones de etiquetas de la traducción.
+- `$6836` sale de dos niveles: si el cursor no está en las filas de jugadores, `POP HL; JR $6865` descarta el retorno de su llamador. En Java es `onPlayerRows` devolviendo `false`.
+- Las habilidades son 2 bits por campo en un byte (SPD `0x40`, DEF `0x10`, ATT `0x04`): cada disparo resta un paso y saltea el valor 3 (`$68BF`).
+- La formación es un intercambio con un número "en la mano" (`$5C2B`): con cambios limitados (`$5C31` bit 0, la entrada de cambios en el partido, `SUBSTITUTIONS_ONLY` `$6A27` = 1) solo se saca un titular y solo se pone uno del banco, descontando `$5C32`; deshacer lo repone de la opción `$7D59`.
+- `CURRENT_SCREEN` vuelve a `$5CC0` al salir por un `JP (HL)` a la misma dirección que guarda.
+
+## Verificación
+
+1. `oop-vtanda.sh` con los rangos de `ranges.py`: PASS, 8.513 sueltos.
+2. Fuzz (`OopFuzz`, cada tanda en JVM nueva por `slot.sh`, `-Dstrict`, `-Dcode=@starts.txt`). Cambios en la herramienta: `-DbelowSP=n` (no compara los n bytes debajo del SP final: con `-Dkeys` la interrupción empuja ahí a otra profundidad, porque la traducción empuja los retornos de las llamadas que la reescritura salta) y `-DsingleKeys` (la mitad de las teclas, una sola y por hasta 64 lecturas).
+   - `showPlayersScreen` 20.000 con `-Dregs` (semilla 51) y 20.000 con los nombres al azar (`-Drandom=7602-76C1`, semilla 57); `showEditTeamScreen` 20.000 con `-Dregs`: 0 diferencias.
+   - `changeOption` 5.000 `-Dkeys -Dregs` (semilla 52): 5 diferencias, todas cortes a 3M lecturas dentro de la letra del menú (`$5DC2`, `$5E13`) o de `$22B0` de la ROM, con memoria, estricto, lecturas y T-states iguales: son A-L sueltos de la primera pasada; 5.000 `-DsingleKeys` (53): 0.
+   - `adjustValueWhileHeld` 5.000 (54): 0. `editTeam` 2.000 (43), 5.000 (55) con `-Drandom=5C2B-5C2B,5C31-5C32,6A27-6A27`, 300 × 15M lecturas con `-DsingleKeys` (56): 0.
+   - Cobertura (unión): 261 de 266. Faltan `$6908-$690E`, lo que sigue a `inputName`: la ROM traducida no registra teclas nuevas al azar (`$5D0C` espera el bit 5 de `FLAGS`), así que el fuzz nunca termina un nombre. r4 sí lo corre (edita un nombre).
+3. Mutantes (300 a 1.000 corridas): 18 de 18. Descriptor si / no (40 de 1.000), complemento (197), 12 cuadros (977), paso de DEF (22), saltear el 3 (109), banco 12 (8), dar 0 al sacar del banco (2, el más débil), deshacer los cambios (11), columna de las barras (300 de 300), límite del cursor (178), nombre de quien maneja (300), filas de jugadores (25), columna del nombre (7), posición del nombre del que maneja (3), fila de impresión (300), poner en la celda lo de la mano (191), bit de cambios limitados (124), redibujo `FF` (259). Uno equivalente: `index << 3 & 0x7F` en `managerName` no cambia nada con 8 equipos; se reemplazó por el equipo de al lado, que solo se ve con nombres distintos (`-Drandom=7682-76C1`).
+   - Regresión en JVM nuevas: `prepareMatch` 5.000 con los rangos de la primera pasada y 5.000 con `-Dteams` (cubre `humanManaged`, 14 de 14), `handleMatchResult` 20.000, `menuStart` 2.000 × 1M, `swapControlsScreen` 5.000, `unpackTextToBuffer`, `packTextFromBuffer`, `updateLeagueTable`, `-Dball`, `-Dtask`, `-Droles` 20.000: 0 diferencias.
+4. Lo que r4 no corre (copia de `Z80Code.at` que marca cada instrucción): 73 de 266, deshacer (`$67FF-$6816`), el paso de ATT (`$689C`), el nombre de jugador (`$68D2-$68DE`), el nombre del equipo (`$68E5-$68EC`) y toda la formación (`$698A-$69F8`). Todo lo cubre el fuzz.
+
+## Líneas
+
+| | Antes | Después |
+|---|---|---|
+| `Emlyn.java` | 27.786 | 26.509 |
+| `Squad.java` | 412 | 1.009 |
+| `Menu.java` | 554 | 656 |
+| `Match.java` | 628 | 625 |
+| `Z80Code.java` | 190 | 210 |
+| Total de la copia | 37.464 | 36.903 |
+
+Neto: **−561 líneas**. Se reusó: `Squad.blockOf` (planteles y habilidades), `Menu.poll`/`fire`/`limits`, `MenuText.setPosition`/`labelAt`/`word`/`normal`, el patrón de `$6515` de `Competition`, `game.ldir`, y `managerName` reemplaza la copia de `Match.humanManaged`.
+
+## Lo que queda en el juego
+
+| Tramo | Qué es |
+|---|---|
+| `$693C-$6981` | `inputName` y sus ayudantes (teclado de la ROM) |
+| `$6743-$6790` | barras de habilidad y columnas del plantel |
+| `$645D` | `drawListColumn` (`CALL (IX)` a 6 rutinas) |
+| `drawMenuItemValue`, `$6115`, `$6246` | valores de los renglones, ajuste con los controles, descriptores |
+| `$5E2F`, `$5ECD`, `$72AC` | lectura de teclado / joystick |
+| `$6C27`, `$71B6` | `confirmChoice`, temporada empezada |
+| `$7218/$721D` | texto en línea (se llama, no se convirtió) |
+| `$6407`, `$6474`, `$62D7-$62E4` | entradas que la traducción no tiene (r4 no las corre) |
