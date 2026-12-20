@@ -18,8 +18,6 @@ class Camera {
    void follow(Ball ball) {
       if (game.match.state(0xA594).cameraFollowsBall())
          aim(ball);
-      else
-         code.jump(0xA599, 0xA618);
       step();
    }
 
@@ -33,26 +31,23 @@ class Camera {
       x |= ball.xHigh() << 8;
       code.at(0xA5A8);
       int offset = x - x() & 0xFFFF;
-      if (offset >= 0x8000) {
-         code.jump(0xA5B0, 0xA5F3);
+      if (code.branch(0xA5B0, offset >= 0x8000)) {
          target(ball, 0xA5F3, 62);
          return;
       }
-      if (offset >= 0x100) {
-         code.jump(0xA5B3, 0xA5EC);
+      if (code.branch(0xA5B3, offset >= 0x100)) {
          target(ball, 0xA5EC, 49);
          return;
       }
-      if ((lead & 0x40) != 0)
-         code.jump(0xA5B8, 0xA5C1);
-      else if ((lead & 0x80) != 0) {
-         code.jump(0xA5BB, 0xA5D1);
-         leadsLeft(ball, offset);
-         return;
-      } else if (offset >= 49) {
-         code.jump(0xA5BF, 0xA5EC);
-         target(ball, 0xA5EC, 49);
-         return;
+      if (!code.branch(0xA5B8, (lead & 0x40) != 0)) {
+         if (code.branch(0xA5BB, (lead & 0x80) != 0)) {
+            leadsLeft(ball, offset);
+            return;
+         }
+         if (offset >= 49) {
+            target(ball, 0xA5EC, 49);
+            return;
+         }
       }
       if (offset < 35) {
          code.at(0xA5C7);
@@ -60,25 +55,21 @@ class Camera {
          target(ball, 0xA5CA, 35);
          return;
       }
-      code.jump(0xA5C3, 0xA60E);
-      if ((lead & 0x40) != 0) {
-         code.jump(0xA610, 0xA5D5);
+      if (code.branch(0xA610, (lead & 0x40) != 0))
          leadsRight(ball, offset);
-      } else
+      else
          hold();
    }
 
    private void leadsLeft(Ball ball, int offset) {
-      if (offset < 63) {
-         code.jump(0xA5D3, 0xA5F3);
+      if (offset < 63)
          target(ball, 0xA5F3, 62);
-      } else
+      else
          leadsRight(ball, offset);
    }
 
    private void leadsRight(Ball ball, int offset) {
       if (offset < 77) {
-         code.jump(0xA5D7, 0xA612);
          hold();
          return;
       }
@@ -91,22 +82,17 @@ class Camera {
    private void target(Ball ball, int read, int distance) {
       code.at(read);
       int low = ball.xLow() - distance;
-      if (read != 0xA5F3)
-         code.jump(read + 5, 0xA5F8);
       code.at(0xA5F8);
       game.wMem(Emlyn.CAMERA_TARGET_X, low & 0xFF);
       code.at(0xA5FB);
       int high = ball.xHigh() - (low < 0 ? 1 : 0) & 0xFF;
-      if (high < 0x80)
-         code.jump(0xA602, 0xA609);
-      else {
+      if (!code.branch(0xA602, high < 0x80)) {
          code.at(0xA606);
          game.wMem(Emlyn.CAMERA_TARGET_X, 0);
          high = 0;
       }
       code.at(0xA609);
       game.wMem(Emlyn.CAMERA_TARGET_X + 1, high);
-      code.jump(0xA60C, 0xA618);
    }
 
    private void hold() {
@@ -122,19 +108,11 @@ class Camera {
       int target = game.mem16(Emlyn.CAMERA_TARGET_X, 0);
       code.at(0xA61B);
       int distance = target - x();
-      if (distance >= 0x100)
-         code.jump(0xA628, 0xA62F);
-      else if (distance >= 0 && distance < 4)
-         code.jump(0xA62D, 0xA63E);
-      else if (distance < 0) {
-         code.jump(0xA625, 0xA633);
-         if (distance < -0x100)
-            code.jump(0xA635, 0xA63C);
-         else if (distance >= -3)
-            code.jump(0xA63A, 0xA63E);
-      }
-      if (distance >= 4)
-         code.jump(0xA631, 0xA63E);
+      if (code.branch(0xA625, distance < 0)) {
+         if (!code.branch(0xA635, distance < -0x100))
+            code.branch(0xA63A, distance >= -3);
+      } else if (!code.branch(0xA628, distance >= 0x100))
+         code.branch(0xA62D, distance < 4);
       code.at(0xA63E);
       int x = x() + Math.max(-3, Math.min(3, distance)) & 0xFFFF;
       code.at(0xA643);
@@ -143,14 +121,9 @@ class Camera {
          code.at(0xA64E);
          x(0);
          code.jump(0xA651, 0xA65F);
-      } else {
-         code.jump(0xA648, 0xA653);
-         if (x <= RIGHT_END)
-            code.jump(0xA659, 0xA65F);
-         else {
-            code.at(0xA65B);
-            x(RIGHT_END);
-         }
+      } else if (!code.branch(0xA659, x <= RIGHT_END)) {
+         code.at(0xA65B);
+         x(RIGHT_END);
       }
    }
 

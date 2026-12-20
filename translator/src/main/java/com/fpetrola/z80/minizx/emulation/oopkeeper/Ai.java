@@ -23,15 +23,12 @@ class Ai {
       if (role.isMarker()) {
          code.at(0xC6FB);
          index = game.match.entityInTurn() + 5 & 0xFF;
-         code.jump(0xC700, 0xC739);
       } else {
-         code.jump(0xC6F8, 0xC702);
          code.at(0xC702);
          if (!role.before(Entity.Role.THROW_IN))
             return code.jump(0xC704, 0xC760);
          code.at(0xC706);
-         if (!role.equals(Entity.Role.CHASER)) {
-            code.jump(0xC708, 0xC739);
+         if (code.branch(0xC708, !role.equals(Entity.Role.CHASER))) {
             index = role.code();
          } else
             return chaserDecides();
@@ -40,10 +37,8 @@ class Ai {
       game.wMem(Emlyn.PERIOD_INDEX_OPERAND, index);
       code.at(0xC73C);
       code.call(game::classifyCameraZone);
-      if (game.flag(64, true)) {
-         code.jump(0xC73F, 0xC83B);
+      if (code.branch(0xC73F, game.flag(64, true)))
          return formation();
-      }
       code.at(0xC742);
       return periodElapsed(game.mem(Emlyn.PERIOD_INDEX_OPERAND));
    }
@@ -56,9 +51,7 @@ class Ai {
          return code.jump(0xC70D, 0xC760);
       code.at(0xC712);
       int level = 10;
-      if (game.mem(Emlyn.OPTION_GAME_MODE) == 3)
-         code.jump(0xC717, 0xC71D);
-      else {
+      if (!code.branch(0xC717, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
          code.at(0xC719);
          level = game.mem(Emlyn.OPTION_SKILL_LEVEL);
       }
@@ -116,7 +109,6 @@ class Ai {
       game.ball.asIX();
       Entity.Role state = game.iy().role(0xC764);
       if (state.isMarker()) {
-         code.jump(0xC768, 0xC792);
          code.at(0xC792);
          conclude(mark(state.marked()));
          return;
@@ -174,26 +166,20 @@ class Ai {
       int dy = geometry.deltaY();
       code.at(0xC9D9);
       int y = geometry.aY();
-      if (dy >= 0x21)
-         code.jump(0xC9DC, 0xC9F1);
-      else {
+      if (!code.branch(0xC9DC, dy >= 0x21)) {
          code.at(0xC9DF);
          int other = geometry.bY();
          boolean down = other < y;
-         if (!down)
-            code.jump(0xC9E3, 0xC9EB);
+         code.branch(0xC9E3, !down);
          while (true) {
             if (down) {
                other = other + 0x32 & 0xFF;
-               if (other < 0xA6) {
-                  code.jump(0xC9E9, 0xC9F1);
+               if (code.branch(0xC9E9, other < 0xA6))
                   break;
-               }
             }
             other = other - 0x32 & 0xFF;
-            if (other >= 0x41)
+            if (!code.branch(0xC9EF, other < 0x41))
                break;
-            code.jump(0xC9EF, 0xC9E5);
             down = true;
          }
          y = other;
@@ -215,25 +201,19 @@ class Ai {
          marker.releaseJoystick();
          return code.jump(0xC7A6, 0xB42A);
       }
-      code.jump(0xC79F, 0xC7A9);
       code.at(0xC7A9);
-      if (game.mem(Emlyn.OPTION_PRACTISE) == 0)
-         code.jump(0xC7AD, 0xC7BE);
-      else {
+      if (!code.branch(0xC7AD, game.mem(Emlyn.OPTION_PRACTISE) == 0)) {
          code.at(0xC7AF);
          code.call(game::teamIndexFromFirstTeam);
          if (game.flag(64, true)) {
             code.at(0xC7B2);
             return standStill();
          }
-         code.jump(0xC7B2, 0xC7BE);
       }
       code.at(0xC7BE);
       code.call(game::classifyCameraZone);
-      if (game.flag(64, false)) {
-         code.jump(0xC7C1, 0xC7CE);
+      if (code.branch(0xC7C1, game.flag(64, false)))
          return markInRestart();
-      }
       code.at(0xC7C1);
       code.jump(0xC7C3, 0xC83B);
       return formation();
@@ -242,24 +222,17 @@ class Ai {
    /** $C7CE: en juego, corner (0xC6, 0xC7) y tiro libre (0xCB) se para al costado del marcado, en los tres ultimos alejandose antes de la pelota (keepDistance); en el saque de arco (0xC8 a 0xCA) un humano sale del area y el resto vuelve a la formacion; en el penal sale del area y de la medialuna. */
    private int markInRestart() {
       Match.State state = game.match.state(0xC7CE);
-      if (state.before(Match.State.PLACE_BALL)) {
-         code.jump(0xC7D3, 0xC7E4);
-         if (state.before(Match.State.CORNER)) {
-            code.jump(0xC7E6, 0xC7EE);
+      if (code.branch(0xC7D3, state.before(Match.State.PLACE_BALL))) {
+         if (code.branch(0xC7E6, state.before(Match.State.CORNER)))
             return markTarget();
-         }
-      } else if (state.before(Match.State.FREE_KICK)) {
-         code.jump(0xC7D9, 0xC7C6);
+      } else if (code.branch(0xC7D9, state.before(Match.State.FREE_KICK))) {
          if (game.restart.human(0xC7C6)) {
             code.jump(0xC7CB, 0xC911);
             return game.restart.leaveArea();
          }
-         code.jump(0xC7C9, 0xC7C3);
          code.jump(0xC7C3, 0xC83B);
          return formation();
-      } else if (state.equals(Match.State.FREE_KICK))
-         code.jump(0xC7D7, 0xC7E8);
-      else {
+      } else if (!code.branch(0xC7D7, state.equals(Match.State.FREE_KICK))) {
          code.at(0xC7DB);
          game.geometry.copyA();
          code.at(0xC7DE);
@@ -320,7 +293,6 @@ class Ai {
          supporter.releaseJoystick();
          return code.jump(0xC854, 0xB42A);
       }
-      code.jump(0xC84E, 0xC857);
       code.at(0xC857);
       game.geometry.copyA();
       Match.State state = game.match.state(0xC85A);
@@ -334,9 +306,7 @@ class Ai {
    private int supportInRestart(Match.State state) {
       boolean freeKick = state.equals(Match.State.FREE_KICK);
       if (state.before(Match.State.PLACE_BALL) || freeKick) {
-         if (freeKick) {
-            code.jump(0xC863, 0xC872);
-            code.jump(0xC879, 0xC865);
+         if (code.branch(0xC863, freeKick)) {
          }
          code.at(0xC865);
          game.ball.asIX();
@@ -350,20 +320,14 @@ class Ai {
          return place();
       }
       code.jump(0xC863, 0xC872);
-      if (state.before(Match.State.KEEPER_HOLDS_BALL)) {
-         code.jump(0xC874, 0xC911);
+      if (code.branch(0xC874, state.before(Match.State.KEEPER_HOLDS_BALL)))
          return game.restart.leaveArea();
-      }
-      if (!state.equals(Match.State.PENALTY)) {
-         code.jump(0xC87D, 0xC885);
+      if (code.branch(0xC87D, !state.equals(Match.State.PENALTY)))
          return place();
-      }
       code.at(0xC87F);
       code.call(game::testInsideAreaOrArc);
-      if (game.flag(1, false)) {
-         code.jump(0xC882, 0xC916);
+      if (code.branch(0xC882, game.flag(1, false)))
          return game.restart.walkOut();
-      }
       code.at(0xC882);
       return place();
    }
@@ -383,7 +347,6 @@ class Ai {
       code.call(game::testBeyondSlantedLine);
       if (game.flag(1, false))
          return escape(supporter);
-      code.jump(0xC891, 0xC8CB);
       code.at(0xC8CB);
       int leader = game.mem(Emlyn.POSSESSION_LEADER);
       code.at(0xC8CE);
@@ -393,17 +356,12 @@ class Ai {
       geometry.copyB();
       code.at(0xC8D6);
       int offset = (byte) game.mem(Emlyn.WORK_DIRECTION);
-      if (offset >= 0)
-         code.jump(0xC8DB, 0xC8DF);
-      if (supporter.identity(0xC8DF).isLeft())
+      code.branch(0xC8DB, offset >= 0);
+      if (!code.branch(0xC8E3, !supporter.identity(0xC8DF).isLeft()))
          offset = ~offset;
-      else
-         code.jump(0xC8E3, 0xC8EB);
       code.at(0xC8EB);
       int x = geometry.bX() + offset & 0xFFFF;
-      if (x < 0x8000)
-         code.jump(0xC8F1, 0xC8F6);
-      else {
+      if (!code.branch(0xC8F1, x < 0x8000)) {
          code.at(0xC8F3);
          x = 0;
       }
@@ -413,9 +371,7 @@ class Ai {
       if (supporter.role(0xC8F9).equals(Entity.Role.SUPPORT_SIDE)) {
          code.at(0xC900);
          y = game.mem(Emlyn.SQUARE_SUPPORT_Y);
-         code.jump(0xC902, 0xC907);
       } else {
-         code.jump(0xC8FE, 0xC904);
          code.at(0xC904);
          y = geometry.aY();
       }
@@ -431,20 +387,17 @@ class Ai {
       boolean down = y < 0x48;
       if (down)
          code.jump(0xC898, 0xC8A7);
-      else if (y >= 0x9F)
-         code.jump(0xC89C, 0xC8B5);
-      else {
+      else if (!code.branch(0xC89C, y >= 0x9F)) {
          code.at(0xC89E);
          down = (supporter.direction() - 0x30 & 0xFF) < 0x40;
-         if (!down)
-            code.jump(0xC8A5, 0xC8B5);
+         code.branch(0xC8A5, !down);
       }
       code.at(down ? 0xC8A9 : 0xC8B7);
       boolean right = game.match.rightEndInView();
       if (down)
          code.jump(right ? 0xC8AF : 0xC8B3, 0xC8C1);
-      else if (right)
-         code.jump(0xC8BD, 0xC8C1);
+      else
+         code.branch(0xC8BD, right);
       code.at(0xC8C1);
       game.geometry.bXLow(down ? right ? 0x41 : 0x34 : right ? 0x26 : 0x4F);
       code.at(0xC8C5);
@@ -476,9 +429,7 @@ class Ai {
       code.at(0xC7F8);
       game.IY(game.pop());
       code.at(0xC7FA);
-      if (game.mem(Emlyn.CAMERA_ZONE) != 0)
-         code.jump(0xC7FE, 0xC803);
-      else {
+      if (!code.branch(0xC7FE, game.mem(Emlyn.CAMERA_ZONE) != 0)) {
          code.at(0xC800);
          geometry.ownGoalAsB();
       }
@@ -495,8 +446,7 @@ class Ai {
       geometry.bY(y);
       code.at(0xC81B);
       int dx = (byte) game.mem(offset + 1);
-      if (dx >= 0)
-         code.jump(0xC81E, 0xC821);
+      code.branch(0xC81E, dx >= 0);
       code.at(0xC821);
       int x = geometry.aX();
       code.at(0xC825);
@@ -555,9 +505,7 @@ class Ai {
    private Void markOrSupport(int attacker) {
       code.at(0xC6C1);
       Entity.Role role = Entity.Role.marking(attacker);
-      if (attacker != 7)
-         code.jump(0xC6C3, 0xC6EC);
-      else
+      if (!code.branch(0xC6C3, attacker != 7))
          role = supportSlot();
       game.ix().role(0xC6EE, role);
       code.exit(0xC6F1);
@@ -571,14 +519,9 @@ class Ai {
       game.IY(Emlyn.ENTITIES + 6);
       for (int b = 7; b > 0; b--) {
          Entity.Identity me = game.ix().identity(0xC6CB);
-         if (me.equals(game.iy().identity(0xC6CE)))
-            code.jump(0xC6D1, 0xC6E0);
-         else {
-            if (!me.sameTeam(game.iy().identity(0xC6D3)))
-               code.jump(0xC6D6, 0xC6E0);
-            else {
-               if (game.iy().role(0xC6D9).equals(Entity.Role.SUPPORT_SIDE)) {
-                  code.jump(0xC6DE, 0xC6E8);
+         if (!code.branch(0xC6D1, me.equals(game.iy().identity(0xC6CE)))) {
+            if (!code.branch(0xC6D6, !me.sameTeam(game.iy().identity(0xC6D3)))) {
+               if (code.branch(0xC6DE, game.iy().role(0xC6D9).equals(Entity.Role.SUPPORT_SIDE))) {
                   code.jump(0xC6EA, 0xC6EE);
                   return Entity.Role.SUPPORT_BEHIND;
                }
@@ -600,42 +543,28 @@ class Ai {
       game.wMem(Emlyn.MIN_DISTANCE + 1, 0xFF);
       code.at(0xD473);
       int owner = game.mem(Emlyn.BALL_OWNER);
-      if (owner >= 0x80) {
-         code.jump(0xD477, 0xD4C1);
+      if (code.branch(0xD477, owner >= 0x80))
          return reelect();
-      }
       code.at(0xD47A);
       game.A(owner);
       code.call(game::entityIndexToIY);
-      if (rival(0xD47D, 0xD480, game.iy())) {
-         code.jump(0xD483, 0xD4C1);
+      if (code.branch(0xD483, rival(0xD47D, 0xD480, game.iy())))
          return reelect();
-      }
       Entity.Role role = game.iy().role(0xD486);
-      if (role.equals(Entity.Role.CHASER)) {
-         code.jump(0xD48B, 0xD4B4);
+      if (code.branch(0xD48B, role.equals(Entity.Role.CHASER)))
          return ownerChases();
-      }
-      if (Entity.Role.CHASER.before(role)) {
-         code.jump(0xD48D, 0xD4C1);
+      if (code.branch(0xD48D, Entity.Role.CHASER.before(role)))
          return reelect();
-      }
       game.iy().role(0xD48F, Entity.Role.CHASER);
       code.at(0xD493);
       game.B(7);
       code.at(0xD495);
       game.IX(Emlyn.ENTITIES + 6);
       for (int b = 7; b > 0; b--) {
-         if (rival(0xD499, 0xD49C, game.ix()))
-            code.jump(0xD49F, 0xD4BB);
-         else {
+         if (!code.branch(0xD49F, rival(0xD499, 0xD49C, game.ix()))) {
             code.at(0xD4A2);
-            if ((game.mem(Emlyn.BALL_OWNER) + 1 & 0xFF) == b)
-               code.jump(0xD4A7, 0xD4BB);
-            else {
-               if (!game.ix().role(0xD4A9).equals(Entity.Role.CHASER))
-                  code.jump(0xD4AE, 0xD4BB);
-               else {
+            if (!code.branch(0xD4A7, (game.mem(Emlyn.BALL_OWNER) + 1 & 0xFF) == b)) {
+               if (!code.branch(0xD4AE, !game.ix().role(0xD4A9).equals(Entity.Role.CHASER))) {
                   game.ix().role(0xD4B0, Entity.Role.FREE);
                   return ownerChases();
                }
@@ -673,9 +602,8 @@ class Ai {
       code.at(0xD4C7);
       game.wMem(Emlyn.SCRATCH_VALUE, side >> 7 & 1);
       code.at(0xD4CA);
-      if ((game.mem(Emlyn.TICKS) & 7) != 0)
+      if (!code.branch(0xD4CF, (game.mem(Emlyn.TICKS) & 7) == 0))
          return keepLeader();
-      code.jump(0xD4CF, 0xD4D8);
       code.at(0xD4D8);
       game.IY(Emlyn.ENTITIES + 6);
       code.at(0xD4DC);
@@ -683,18 +611,13 @@ class Ai {
       nearestFree();
       code.at(0xD531);
       int chosen = game.mem(Emlyn.CHOSEN_ENTITY);
-      if (chosen >= 0x80) {
-         code.jump(0xD535, 0xD4D1);
+      if (code.branch(0xD535, chosen >= 0x80))
          return keepLeader();
-      }
       code.at(0xD538);
       game.A(chosen);
       code.call(game::entityIndexToIX);
-      if (game.ix().role(0xD53B).equals(Entity.Role.PENALTY))
-         code.jump(0xD540, 0xD546);
-      else {
+      if (!code.branch(0xD540, game.ix().role(0xD53B).equals(Entity.Role.PENALTY)))
          game.ix().role(0xD542, Entity.Role.CHASER);
-      }
       if (!game.ix().control(0xD546).isUncontrolled()) {
          code.exit(0xD54B);
          return null;
@@ -706,18 +629,13 @@ class Ai {
    private void nearestFree() {
       for (int b = 7; b > 0; b--) {
          Entity entity = game.iy();
-         if (rival(0xD4DE, 0xD4E1, entity))
-            code.jump(0xD4E4, 0xD52D);
-         else {
+         if (!code.branch(0xD4E4, rival(0xD4DE, 0xD4E1, entity))) {
             Entity.Role role = entity.role(0xD4E7);
             boolean chasing = role.equals(Entity.Role.CHASER);
-            if (chasing)
-               code.jump(0xD4EC, 0xD4F2);
-            else {
+            if (!code.branch(0xD4EC, chasing)) {
                code.at(0xD4EE);
                chasing = role.equals(Entity.Role.PENALTY);
-               if (!chasing)
-                  code.jump(0xD4F0, 0xD505);
+               code.branch(0xD4F0, !chasing);
             }
             if (chasing) {
                if (!game.match.state(0xD4F2).taker().equals(Entity.Role.FREE)) {
@@ -731,9 +649,7 @@ class Ai {
                role = Entity.Role.FREE;
             }
             code.at(0xD505);
-            if (!role.equals(Entity.Role.FREE))
-               code.jump(0xD506, 0xD52D);
-            else
+            if (!code.branch(0xD506, !role.equals(Entity.Role.FREE)))
                tryNearest(entity, b - 1);
          }
          code.at(0xD52D);
@@ -745,30 +661,22 @@ class Ai {
    /** $D508: si no acaba de patear, no es el arquero y esta mas cerca de POSITION_B que la mejor hasta ahora, pasa a ser la elegida. */
    private void tryNearest(Entity entity, int index) {
       Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
-      if (!lastTouch.equals(entity.identity(0xD50B)))
-         code.jump(0xD50E, 0xD516);
-      else {
+      if (!code.branch(0xD50E, !lastTouch.equals(entity.identity(0xD50B)))) {
          code.at(0xD510);
-         if ((game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) != 0) {
-            code.jump(0xD514, 0xD52D);
+         if (code.branch(0xD514, (game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) != 0))
             return;
-         }
       }
       code.at(0xD516);
-      if (entity.isKeeper()) {
-         code.jump(0xD51B, 0xD52D);
+      if (code.branch(0xD51B, entity.isKeeper()))
          return;
-      }
       code.at(0xD51D);
       game.geometry.copyA();
       code.at(0xD520);
       game.geometry.measureDeltas();
       code.at(0xD523);
       game.geometry.measureDistance();
-      if (game.flag(1, false)) {
-         code.jump(0xD526, 0xD52D);
+      if (code.branch(0xD526, game.flag(1, false)))
          return;
-      }
       code.at(0xD52A);
       game.wMem(Emlyn.CHOSEN_ENTITY, index);
    }
@@ -777,8 +685,7 @@ class Ai {
    private Void handOverControl() {
       code.at(0xD54C);
       int team = game.mem(Emlyn.SCRATCH_VALUE);
-      if (team == 0)
-         code.jump(0xD553, 0xD556);
+      code.branch(0xD553, team == 0);
       int cooldown = Emlyn.SWITCH_COOLDOWNS + (team == 0 ? 0 : 1);
       code.at(0xD556);
       if (game.mem(cooldown) != 0) {
@@ -792,15 +699,12 @@ class Ai {
       boolean always = mode == 3;
       if (always)
          code.jump(0xD560, 0xD571);
-      else if (mode == 1)
-         code.jump(0xD564, 0xD5A6);
-      else {
+      else if (!code.branch(0xD564, mode == 1)) {
          code.at(0xD566);
          int side = game.mem(Emlyn.ATTACKING_SIDE);
          code.at(0xD56A);
          always = ((game.mem(Emlyn.FIRST_TEAM_SIDE) ^ side) & 0x80) != 0;
-         if (!always)
-            code.jump(0xD56E, 0xD5A6);
+         code.branch(0xD56E, !always);
       }
       if (always) {
          code.at(0xD571);
@@ -811,7 +715,6 @@ class Ai {
             code.exit(0xD5AC);
             return null;
          }
-         code.jump(0xD5AA, 0xD573);
       }
       code.at(0xD573);
       game.IY(Emlyn.ENTITIES + 6);
@@ -819,14 +722,8 @@ class Ai {
       game.B(7);
       for (int b = 7; b > 0; b--) {
          code.at(0xD579);
-         if ((game.mem(Emlyn.CHOSEN_ENTITY) + 1 & 0xFF) == b)
-            code.jump(0xD57E, 0xD5A1);
-         else if (rival(0xD580, 0xD583, game.iy()))
-            code.jump(0xD586, 0xD5A1);
-         else {
-            if (game.iy().control(0xD589).isUncontrolled())
-               code.jump(0xD58E, 0xD5A1);
-            else {
+         if (!code.branch(0xD57E, (game.mem(Emlyn.CHOSEN_ENTITY) + 1 & 0xFF) == b) && !code.branch(0xD586, rival(0xD580, 0xD583, game.iy()))) {
+            if (!code.branch(0xD58E, game.iy().control(0xD589).isUncontrolled())) {
                code.at(0xD590);
                game.A(game.mem(Emlyn.CHOSEN_ENTITY));
                code.at(0xD593);
@@ -859,15 +756,9 @@ class Ai {
       code.at(0xD5BF);
       game.wMem(Emlyn.CHOSEN_ENTITY, 7);
       for (int b = 7; b > 0; b--) {
-         if (!game.iy().role(0xD5C2).equals(Entity.Role.FREE))
-            code.jump(0xD5C6, 0xD5FC);
-         else {
+         if (!code.branch(0xD5C6, !game.iy().role(0xD5C2).equals(Entity.Role.FREE))) {
             Entity.Identity side = game.match.team(0xD5C8, Emlyn.ATTACKING_SIDE), identity = game.iy().identity(0xD5CB);
-            if (!side.sameTeam(identity))
-               code.jump(0xD5CE, 0xD5FC);
-            else if (side.number() == identity.number())
-               code.jump(0xD5D3, 0xD5FC);
-            else
+            if (!code.branch(0xD5CE, !side.sameTeam(identity)) && !code.branch(0xD5D3, side.number() == identity.number()))
                tryAhead(b - 1);
          }
          code.at(0xD5FC);
@@ -894,16 +785,12 @@ class Ai {
       code.at(0xD5E2);
       game.push(0);
       boolean leftward = game.ball.lastTouch(0xD5E3).isLeft();
-      if (leftward)
-         code.jump(0xD5E7, 0xD5EE);
       code.at(leftward ? 0xD5EE : 0xD5E9);
       game.pop();
       if (leftward != behind) {
          code.jump(leftward ? 0xD5EF : 0xD5EA, 0xD5FC);
          return;
       }
-      if (!leftward)
-         code.jump(0xD5EC, 0xD5F1);
       code.at(0xD5F1);
       x = game.geometry.aX();
       code.at(0xD5F4);

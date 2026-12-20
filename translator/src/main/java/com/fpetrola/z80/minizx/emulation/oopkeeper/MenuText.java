@@ -59,7 +59,6 @@ class MenuText {
             game.HL(hl);
             game.C(c);
             game.A(game.alu("cp", ' ', game.mem(hl)));
-            code.jump(0x63D2, 0x63BF);
             code.jump(0x63BF, 0x5CF6);
             printText(-1);
             return;
@@ -74,9 +73,7 @@ class MenuText {
          game.HL(hl);
          game.C(c);
          game.alu("dec", c + 1 & 0xFF);
-         if (c != 0)
-            code.jump(0x63D9, 0x63CF);
-         else {
+         if (!code.branch(0x63D9, c != 0)) {
             code.at(0x63D9);
             code.exit(0x63DB);
             return;
@@ -115,18 +112,14 @@ class MenuText {
          code.at(0x63E9);
          int letter = game.mem(hl);
          code.at(0x63EA);
-         if (letter == END_MARK) {
-            code.jump(0x63EC, 0x63F8);
+         if (code.branch(0x63EC, letter == END_MARK))
             break;
-         }
          code.at(0x63EE);
          hl = hl + 1 & 0xFFFF;
          code.at(0x63EF);
          letter &= game.mem(hl);
          code.at(0x63F0);
-         if ((letter & 0x40) == 0)
-            code.jump(0x63F2, 0x63E9);
-         else {
+         if (!code.branch(0x63F2, (letter & 0x40) == 0)) {
             code.at(0x63F4);
             game.wMem(hl, game.mem(hl) | 0x20);
             code.jump(0x63F6, 0x63E9);
@@ -602,10 +595,8 @@ class MenuText {
          code.at(0x6383);
          boolean found = letter == game.mem(entry);
          code.at(0x6384);
-         if (found) {
-            code.jump(0x6385, 0x6389);
+         if (code.branch(0x6385, found))
             break;
-         }
          code.at(0x6385);
          if (--left != 0)
             code.jump(0x6387, 0x6383);
@@ -633,27 +624,21 @@ class MenuText {
       code.at(0x5D29);
       int column = game.mem(Emlyn.MENU_PRINT_POS), row = game.mem(Emlyn.MENU_PRINT_POS + 1);
       code.at(0x5D2D);
-      if (ch == 0x0D) {
-         code.jump(0x5D2F, 0x5D40);
+      if (code.branch(0x5D2F, ch == 0x0D)) {
          row = newLine(row);
          column = 0;
       } else if (ch == 0x08) {
-         code.jump(0x5D33, 0x5D56);
          code.at(0x5D57);
          game.A(game.alu("sub", column, 1));
-         if (column > 0) {
-            code.jump(0x5D59, 0x5D4B);
+         if (code.branch(0x5D59, column > 0))
             column--;
-         } else
-            code.jump(0x5D5B, 0x5D4C);
       } else {
          code.at(0x5D35);
          code.jump(0x5D36, 0x5DAD);
          drawGlyph(ch, row, column);
          code.at(0x5D3C);
          game.A(game.alu("cp", column + 1 & 0xFF, COLUMNS));
-         if ((column + 1 & 0xFF) < COLUMNS) {
-            code.jump(0x5D3E, 0x5D4B);
+         if (code.branch(0x5D3E, (column + 1 & 0xFF) < COLUMNS)) {
             column = column + 1 & 0xFF;
          } else {
             code.at(0x5D3E);
@@ -677,10 +662,8 @@ class MenuText {
       code.at(0x5D44);
       int next = row + 1 & 0xFF;
       game.A(game.alu("cp", next, ROWS));
-      if (next >= ROWS) {
-         code.jump(0x5D46, 0x5D4C);
+      if (code.branch(0x5D46, next >= ROWS))
          return row;
-      }
       code.at(0x5D48);
       code.jump(0x5D49, 0x5D4C);
       return next;
@@ -696,16 +679,12 @@ class MenuText {
          code.at(0x5DC1);
          game.wMem(Emlyn.GLYPH_BUFFER + 2 * line + 1, 0);
          code.at(0x5DC3);
-         if (line < 7)
-            code.jump(0x5DC4, 0x5DBF);
-         else
+         if (!code.branch(0x5DC4, line < 7))
             code.at(0x5DC4);
       }
       code.at(0x5DCB);
       int mask = 0xFF03;
-      if ((game.mem(INVERSE) & 1) == 0)
-         code.jump(0x5DCF, 0x5DD2);
-      else {
+      if (!code.branch(0x5DCF, (game.mem(INVERSE) & 1) == 0)) {
          code.at(0x5DD1);
          mask = 0xFFFF;
       }
@@ -721,9 +700,7 @@ class MenuText {
       code.tail(game::romPixelAddress, 0x5DDC);
       int screen = game.HL(), shift = game.A();
       code.at(0x5DDC);
-      if (shift == 0)
-         code.jump(0x5DDD, 0x5DEB);
-      else {
+      if (!code.branch(0x5DDD, shift == 0)) {
          code.at(0x5DE0);
          if ((shift & 2) != 0) {
             code.jump(0x5DE2, 0x5D8A);
@@ -814,9 +791,7 @@ class MenuText {
       code.at(0x5CEE);
       game.wMem(attribute, value);
       code.at(0x5CEF);
-      if (one)
-         code.jump(0x5CF0, 0x5CF3);
-      else {
+      if (!code.branch(0x5CF0, one)) {
          code.at(0x5CF2);
          game.wMem(attribute + 1 & 0xFFFF, value);
       }

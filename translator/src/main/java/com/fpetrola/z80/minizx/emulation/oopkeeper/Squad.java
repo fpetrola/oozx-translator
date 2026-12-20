@@ -86,9 +86,7 @@ class Squad {
       for (int left = team; ; ) {
          code.at(0x626F);
          base = base + 0xD0 & 0xFFFF;
-         if (--left != 0)
-            code.jump(0x6270, 0x626E);
-         else {
+         if (!code.branch(0x6270, --left != 0)) {
             code.at(0x6272);
             code.jump(0x6273, back);
             return base;
@@ -104,7 +102,6 @@ class Squad {
          code.at(0x6D24);
          int names = word(NAMES);
          code.jump(0x6D27, 0x6434);
-         code.jump(0x6437, 0x5D7F);
          code.jump(0x5D86, 0x6D2A);
          code.at(0x6D2A);
          code.jump(0x6D2C, 0x633F);
@@ -124,9 +121,7 @@ class Squad {
          code.jump(0x5D86, 0x6D3F);
          code.at(0x6D3F);
          exx(skill, ARRAYS_END, 0x0010);
-         if (individualSkills(0x6D40))
-            code.jump(0x6D43, 0x6D46);
-         else {
+         if (!code.branch(0x6D43, individualSkills(0x6D40))) {
             code.at(0x6D45);
             value = 0;
          }
@@ -149,8 +144,7 @@ class Squad {
       code.at(0x6D10);
       for (int player = 0; ; player++) {
          code.at(0x6D12);
-         if (game.mem(lineup + player & 0xFFFF) == position) {
-            code.jump(0x6D13, 0x6D19);
+         if (code.branch(0x6D13, game.mem(lineup + player & 0xFFFF) == position)) {
             code.at(0x6D1A);
             code.jump(0x6D1B, call + 3);
             return player & 0xFF;
@@ -235,9 +229,7 @@ class Squad {
    private int apply(Each each, int match, int squad, int value) {
       switch (each) {
          case FITNESS_OR_FULL -> {
-            if (individualSkills(0x6D85))
-               code.jump(0x6D88, 0x6D8C);
-            else {
+            if (!code.branch(0x6D88, individualSkills(0x6D85))) {
                code.at(0x6D8A);
                value = FULL_ENERGY;
             }
@@ -300,7 +292,6 @@ class Squad {
          case FITNESS_BACK -> {
             code.at(0x6D55);
             game.IX(Each.COPY_BACK.routine);
-            code.jump(0x6D59, 0x6D5F);
             code.at(0x6D5F);
             forEachPlayer(FITNESS, Each.COPY_BACK, game.HL(), teams & 0xFF, back);
          }
@@ -358,7 +349,6 @@ class Squad {
          code.at(0x70BD);
          if (game.mem(hl) == 0)
             break;
-         code.jump(0x70BE, 0x70BC);
       }
       code.at(0x70BE);
       code.at(0x70C0);
@@ -447,7 +437,6 @@ class Squad {
       managerName(0x6429, team);
       code.at(0x642C);
       code.call(game::printPackedName);
-      code.jump(0x642F, 0x648E);
       code.at(0x648E);
       code.inline(game::printInlineTextAt);
       code.at(0x64A2);
@@ -525,7 +514,6 @@ class Squad {
       }
       code.at(0x6841);
       game.A(game.alu("xor", 0, 0));
-      code.jump(0x6842, 0x6849);
       code.at(0x6849);
       game.wMem(SUBSTITUTIONS_ONLY, 0);
       code.at(0x684C);
@@ -571,54 +559,40 @@ class Squad {
       code.at(0x6865);
       Menu.Cursor cursor = code.call(0x5F89, game.menu::poll);
       code.at(0x6868);
-      if (!code.call(0x5F79, game.menu::fire)) {
-         code.jump(0x686B, 0x6865);
+      if (code.branch(0x686B, !code.call(0x5F79, game.menu::fire)))
          return POLL;
-      }
       int row = cursor.row(), column = cursor.column();
       code.at(0x686E);
       game.A(game.alu("and", row, row));
-      if (row == 0) {
-         code.jump(0x686F, 0x67F7);
+      if (code.branch(0x686F, row == 0))
          return leave();
-      }
       code.at(0x6871);
       int substitutionsOnly = game.mem(SUBSTITUTIONS_ONLY);
       code.at(0x6874);
       game.A(game.alu("and", substitutionsOnly, substitutionsOnly));
-      if (substitutionsOnly != 0) {
-         code.jump(0x6875, 0x698A);
+      if (code.branch(0x6875, substitutionsOnly != 0))
          return lineup(row);
-      }
       code.at(0x6879);
       game.A(row);
       game.alu("cp", row, 2);
-      if (row == 2) {
-         code.jump(0x687B, 0x68E0);
+      if (code.branch(0x687B, row == 2))
          return teamName(column);
-      }
       if (!onPlayerRows(0x687D, row))
          return POLL;
       code.at(0x6881);
       game.A(column);
       game.alu("cp", column, 0x0D);
-      if (column < 0x0D) {
-         code.jump(0x6883, 0x68D2);
+      if (code.branch(0x6883, column < 0x0D))
          return playerName(row);
-      }
       code.at(0x6885);
       game.alu("cp", column, 0x12);
-      if (column < 0x12) {
-         code.jump(0x6887, 0x698A);
+      if (code.branch(0x6887, column < 0x12))
          return lineup(row);
-      }
       code.at(0x688B);
       game.A(row);
       game.alu("cp", row, FIRST_PLAYER_ROW);
-      if (row == FIRST_PLAYER_ROW) {
-         code.jump(0x688D, 0x6865);
+      if (code.branch(0x688D, row == FIRST_PLAYER_ROW))
          return POLL;
-      }
       return skill(row, column);
    }
 
@@ -646,17 +620,13 @@ class Squad {
       game.C(step);
       code.at(0x6892);
       game.alu("cp", column, 0x16);
-      if (column < 0x16)
-         code.jump(0x6894, 0x689E);
-      else {
+      if (!code.branch(0x6894, column < 0x16)) {
          code.at(0x6896);
          step = 0x10;
          game.C(step);
          code.at(0x6898);
          game.alu("cp", column, 0x1A);
-         if (column < 0x1A)
-            code.jump(0x689A, 0x689E);
-         else {
+         if (!code.branch(0x689A, column < 0x1A)) {
             code.at(0x689C);
             step = 4;
             game.C(step);
@@ -691,9 +661,8 @@ class Squad {
          code.at(0x68C1);
          a = game.alu("and", game.alu("sub", a, step), mask);
          game.alu("cp", a, mask);
-         if (a != mask)
+         if (!code.branch(0x68C2, a == mask))
             break;
-         code.jump(0x68C2, 0x68BF);
       }
       code.at(0x68C4);
       a = game.alu("and", game.alu("xor", a, game.mem(cell)), mask);
@@ -709,7 +678,6 @@ class Squad {
          code.call(game::pollControlsKeepingCursor);
          if (!game.flag(64, true))
             break;
-         code.jump(0x68CE, 0x68CB);
       }
       code.at(0x68CE);
       code.jump(0x68D0, 0x6862);
@@ -748,7 +716,6 @@ class Squad {
          code.jump(0x68EC, 0x68F9);
          return editName();
       }
-      code.jump(0x68E3, 0x68EE);
       code.at(0x68EE);
       int team = game.mem(Emlyn.SELECTED_TEAM);
       managerName(0x68F1, team);
@@ -788,7 +755,6 @@ class Squad {
       game.B(game.C());
       code.at(0x690B);
       code.call(game::packTextFromBuffer);
-      code.jump(0x690E, 0x68D0);
       code.jump(0x68D0, 0x6862);
       return CURSOR;
    }
@@ -798,10 +764,8 @@ class Squad {
    private int lineup(int row) {
       if (!onPlayerRows(0x698A, row))
          return POLL;
-      if (row == FIRST_PLAYER_ROW) {
-         code.jump(0x698D, 0x6865);
+      if (code.branch(0x698D, row == FIRST_PLAYER_ROW))
          return POLL;
-      }
       code.at(0x6990);
       code.call(game::xorCursorKeepingRegisters);
       code.at(0x6995);
@@ -836,10 +800,8 @@ class Squad {
             int held = game.mem(iy(HELD));
             code.at(0x69B6);
             game.A(game.alu("and", held, held));
-            if (held == 0) {
-               code.jump(0x69B7, 0x6859);
+            if (code.branch(0x69B7, held == 0))
                return LIMITS;
-            }
             code.at(0x69BA);
             int attribute = iy(-26);
             game.wMem(attribute, game.mem(attribute) & ~1);
@@ -869,19 +831,15 @@ class Squad {
       code.at(0x69D0);
       int rules = game.mem(iy(LIMITED));
       game.bit(0, rules);
-      if ((rules & 1) == 0)
-         code.jump(0x69D4, 0x69F0);
-      else {
+      if (!code.branch(0x69D4, (rules & 1) == 0)) {
          code.at(0x69D6);
          game.C(number);
          code.at(0x69D7);
          int left = game.mem(iy(SUBSTITUTIONS_LEFT));
          code.at(0x69DA);
          game.A(game.alu("and", left, left));
-         if (left == 0) {
-            code.jump(0x69DB, 0x69A1);
+         if (code.branch(0x69DB, left == 0))
             return;
-         }
          code.at(0x69DE);
          game.alu("and", held, held);
          code.at(0x69DF);
@@ -889,19 +847,15 @@ class Squad {
          if (held == 0) {
             code.at(0x69E2);
             game.alu("cp", number, BENCH);
-            if (number >= BENCH) {
-               code.jump(0x69E4, 0x69A1);
+            if (code.branch(0x69E4, number >= BENCH))
                return;
-            }
             code.jump(0x69E6, 0x69F0);
          } else {
             code.jump(0x69E0, 0x69E8);
             code.at(0x69E8);
             game.alu("cp", number, BENCH);
-            if (number < BENCH) {
-               code.jump(0x69EA, 0x69A1);
+            if (code.branch(0x69EA, number < BENCH))
                return;
-            }
             code.at(0x69EC);
             give = game.alu("xor", 0, 0);
             game.A(give);
@@ -934,9 +888,7 @@ class Squad {
          return LIMITS;
       }
       code.jump(0x67FD, 0x6804);
-      if (game.flag(64, true))
-         code.jump(0x6804, 0x6819);
-      else {
+      if (!code.branch(0x6804, game.flag(64, true))) {
          code.at(0x6804);
          teamBackup(0x6806);
          code.at(0x6809);
@@ -985,7 +937,6 @@ class Squad {
       code.jump(0x6827, 0x6262);
       game.HL(blockOf(Emlyn.SQUADS, 0x682A));
       game.A(0);
-      code.jump(0x682A, 0x6832);
       code.at(0x6832);
       game.BC(BLOCK);
       code.jump(0x6835, call + 3);
