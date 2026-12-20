@@ -11,16 +11,41 @@ class Match {
       code = game.code;
    }
 
-   int state() {
-      return game.mem(Emlyn.MATCH_STATE);
+   /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
+   record State(int code) {
+      static final State KICKOFF = new State(0), BACK_TO_CENTRE = new State(2), GOAL_PAUSE = new State(3), GOAL_CELEBRATION = new State(4), PLAY = new State(0xC0),
+            CORNER = restart(Entity.Role.CORNER), CORNER_AIM = restart(Entity.Role.CORNER_AIM), PLACE_BALL = restart(Entity.Role.PLACE_BALL), GOAL_KICK = restart(Entity.Role.GOAL_KICK),
+            KEEPER_HOLDS_BALL = restart(Entity.Role.KEEPER_WITH_BALL), FREE_KICK = restart(Entity.Role.FREE_KICK), PENALTY = restart(Entity.Role.PENALTY);
+
+      static State restart(Entity.Role taker) {
+         return new State(PLAY.code | taker.code());
+      }
+
+      boolean contested() {
+         return (code & 0x80) != 0;
+      }
+
+      boolean cameraFollowsBall() {
+         return (code & 0x40) != 0;
+      }
+
+      Entity.Role taker() {
+         return new Entity.Role(code & 0x0F);
+      }
+
+      boolean before(State other) {
+         return code < other.code;
+      }
    }
 
-   boolean penalty() {
-      return state() == 0xCC;
+   State state(int at) {
+      code.at(at);
+      return new State(game.mem(Emlyn.MATCH_STATE));
    }
 
-   void keeperHoldsBall() {
-      game.wMem(Emlyn.MATCH_STATE, 0xCA);
+   void state(int at, State state) {
+      code.at(at);
+      game.wMem(Emlyn.MATCH_STATE, state.code());
    }
 
    boolean rightEndInView() {
@@ -133,8 +158,7 @@ class Match {
          return;
       }
       code.jump(0xAE67, 0xAE6C);
-      code.at(0xAE6C);
-      if ((state() & 0x80) == 0) {
+      if (!state(0xAE6C).contested()) {
          code.jump(0xAE70, 0xAE69);
          code.exit(0xAE69);
          return;
@@ -161,8 +185,7 @@ class Match {
    /** $BF2B: tarea 7: con la pelota en juego, cada par (IY de la 6 a la 1, IX las de numero menor) a 1 linea y 3 unidades choca; el primer choque que se resuelve termina la tarea. Siempre sigue en el paso del arbitro ($B710). IX, IY y B recorren como en el original. */
    void collisions() {
       code.enter(0xBF2B);
-      code.at(0xBF2B);
-      if ((state() & 0x80) == 0) {
+      if (!state(0xBF2B).contested()) {
          code.exit(0xBF2F);
          return;
       }

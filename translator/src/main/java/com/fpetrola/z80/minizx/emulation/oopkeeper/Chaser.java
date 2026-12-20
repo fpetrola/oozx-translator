@@ -34,17 +34,16 @@ class Chaser extends Entity {
          code.jump(0xCCD5, 0xCF39);
          return carry();
       }
-      code.at(0xCCD8);
-      int state = game.match.state();
-      if (state < 0x80) {
+      Match.State state = game.match.state(0xCCD8);
+      if (!state.contested()) {
          code.jump(0xCCDC, 0xCE1B);
          return chase();
       }
-      if ((state & 0x0F) == 0) {
+      if (state.taker().equals(Role.FREE)) {
          code.jump(0xCCE1, 0xCE1B);
          return chase();
       }
-      return restart(state & 0x0F);
+      return restart(state.taker());
    }
 
    /**
@@ -52,16 +51,16 @@ class Chaser extends Entity {
     * saca el rival: en corner, tiro libre (6, 7) y lateral (0x0B) se aleja de la pelota (keepDistance) y marca al lider. Si saca su equipo: corner y tiro libre se
     * ubica junto al arco rival (CORNER_SLOT_OFFSETS); el resto se ofrece en un puesto libre alrededor de la salida.
     */
-   private int restart(int type) {
+   private int restart(Role type) {
       code.at(0xCCE5);
       geometry.copyA();
-      if (type >= 8 && type < 0x0B) {
+      if (!type.before(Role.PLACE_BALL) && type.before(Role.FREE_KICK)) {
          code.jump(0xCCEF, 0xC911);
          return game.restart.leaveArea();
       }
-      if (type < 8)
+      if (type.before(Role.PLACE_BALL))
          code.jump(0xCCEB, 0xCCF2);
-      if (type == 0x0C) {
+      if (type.equals(Role.PENALTY)) {
          code.at(0xCCF6);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xCCF9, 0xC914);
@@ -75,10 +74,10 @@ class Chaser extends Entity {
          code.jump(0xCD02, 0xCD1B);
          return offer(type);
       }
-      boolean away = type == 0x0B || type == 6 || type == 7;
-      if (type < 6)
+      boolean away = type.isCorner() || type.equals(Role.FREE_KICK);
+      if (type.before(Role.CORNER))
          code.jump(0xCD08, 0xCD15);
-      else if (type < 8)
+      else if (type.before(Role.PLACE_BALL))
          code.jump(0xCD0C, 0xCD12);
       else if (!away)
          code.jump(0xCD10, 0xCD15);
@@ -95,12 +94,12 @@ class Chaser extends Entity {
    }
 
    /** $CD1B: su equipo saca. */
-   private int offer(int type) {
-      if (type == 6 || type == 7) {
+   private int offer(Role type) {
+      if (type.isCorner()) {
          code.jump(0xCD22, 0xCDA0);
          return nearAttackedGoal();
       }
-      if (type >= 0x0B)
+      if (!type.before(Role.FREE_KICK))
          code.jump(0xCD1E, 0xCD24);
       code.at(0xCD24);
       code.call(game::classifyCameraZone);
@@ -179,8 +178,7 @@ class Chaser extends Entity {
    /** $CD49: en el lateral (0xCB) sortea RECEIVER_SLOT hasta uno de su lado (4 o mas para el equipo sin el bit 7, menos de 4 para el otro). Deja el cursor en $CD67, con el puesto leido. */
    private void slotForThrowIn() {
       while (true) {
-         code.at(0xCD49);
-         if (game.match.state() != 0xCB) {
+         if (!game.match.state(0xCD49).equals(Match.State.FREE_KICK)) {
             code.jump(0xCD4E, 0xCD67);
             break;
          }
@@ -250,8 +248,7 @@ class Chaser extends Entity {
          code.jump(0xCE1F, 0xCE28);
          return holdHeading();
       }
-      code.at(0xCE21);
-      if (joystick() < 0x10) {
+      if (!joystick(0xCE21).isFire()) {
          code.jump(0xCE26, 0xCE34);
          return intercept();
       }
@@ -467,8 +464,7 @@ class Chaser extends Entity {
     * en la propia despeja hacia arriba si ya mira para alla y va rapido, si no corre al arco; en el area rival remata; en el resto pasa o empuja.
     */
    private int carry() {
-      code.at(0xCF39);
-      if ((joystick() & 0x10) == 0)
+      if (!joystick(0xCF39).hasFireBit())
          code.jump(0xCF3E, 0xCF4A);
       else {
          code.at(0xCF40);
@@ -610,7 +606,7 @@ class Chaser extends Entity {
    /** $D001: el apoyo adelantado del mismo equipo, si esta adelante, con suerte, 1 de cada 2 y con el camino libre, es el destino del pase. */
    private int forwardPass() {
       code.at(0xD001);
-      if (findRole(0xD003, 2))
+      if (findRole(0xD003, Role.SUPPORT_AHEAD))
          return rivalInFront(0xD006);
       code.at(0xD009);
       geometry.copyB();
@@ -653,7 +649,7 @@ class Chaser extends Entity {
    }
 
    /** CALL $D03F con A = role en la instruccion call: IX en la entidad (6 a 0) con ese ENTITY_STATE y su numero en SCRATCH_ENTITY. Devuelve el signo (M): no la hay o es del otro equipo. */
-   private boolean findRole(int call, int role) {
+   private boolean findRole(int call, Role role) {
       code.at(call);
       return code.call(0xD03F, () -> {
          code.at(0xD03F);
@@ -661,8 +657,7 @@ class Chaser extends Entity {
          code.at(0xD041);
          game.IX(Emlyn.ENTITIES + 6);
          for (int b = 6; ; b--) {
-            code.at(0xD045);
-            if (game.ix().state() == role) {
+            if (game.ix().role(0xD045).equals(role)) {
                code.at(0xD04B);
                game.wMem(Emlyn.SCRATCH_ENTITY, b);
                code.at(0xD04E);
@@ -834,7 +829,7 @@ class Chaser extends Entity {
          return pushAhead(0xD135);
       for (int role = 2; role <= 4; role++) {
          int at = 0xD137 + (role - 2) * 13;
-         if (findRole(at + 2, role))
+         if (findRole(at + 2, new Role(role)))
             return pushAhead(at + 5);
          code.at(at + 8);
          code.call(game::testPassLaneBlocked);

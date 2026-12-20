@@ -121,8 +121,7 @@ class Ball extends Entity {
 
    /** $A17B, INCIERTO (no corrio en r4): con la pelota suelta en el penal, el humano que patea carga la patada antes de tocarla. */
    private void penaltyCharge() {
-      code.at(0xA17B);
-      if (!game.match.penalty()) {
+      if (!game.match.state(0xA17B).equals(Match.State.PENALTY)) {
          toPitchRules(0xA180);
          return;
       }
@@ -137,8 +136,7 @@ class Ball extends Entity {
          code.at(0xA18F);
          kicker = new Entity(game, kicker.base - 1);
          kicker.asIX();
-         code.at(0xA191);
-         if (kicker.state() == 12)
+         if (kicker.role(0xA191).equals(Role.PENALTY))
             break;
          code.jump(0xA194, 0xA18F);
       }
@@ -190,8 +188,7 @@ class Ball extends Entity {
       holder.speed(speed);
       code.at(0xA1DC);
       speed(speed);
-      code.at(0xA1DF);
-      if (holder.state() == 9)
+      if (holder.role(0xA1DF).equals(Role.GOAL_KICK))
          code.jump(0xA1E4, 0xA1F4);
       else {
          code.at(0xA1E6);
@@ -261,8 +258,7 @@ class Ball extends Entity {
          return;
       }
       code.jump(0xA257, 0xA261);
-      code.at(0xA261);
-      if ((holder.joystick() & 0x10) == 0) {
+      if (!holder.joystick(0xA261).hasFireBit()) {
          code.jump(0xA266, 0xA2A4);
          kick(holder);
          return;
@@ -289,8 +285,7 @@ class Ball extends Entity {
 
    /** $A20B: celda de KICK_CLASS_BY_RELATIVE_DIRECTION para el joystick de la entidad. */
    private int kickClass(Entity kicker) {
-      code.at(0xA20B);
-      return kickClass(kicker, kicker.joystick());
+      return kickClass(kicker, kicker.joystick(0xA20B).bits());
    }
 
    /** $A20E: celda de KICK_CLASS_BY_RELATIVE_DIRECTION para esos bits de control relativos a donde mira la entidad (la fila 8 sin direccion). */
@@ -345,8 +340,7 @@ class Ball extends Entity {
          code.jump(0xA2A1, 0xA3AC);
          return;
       }
-      code.at(0xA2AB);
-      if (!game.match.penalty())
+      if (!game.match.state(0xA2AB).equals(Match.State.PENALTY))
          code.jump(0xA2B0, 0xA2B9);
       else {
          code.at(0xA2B2);
@@ -750,13 +744,12 @@ class Ball extends Entity {
 
    /** $A4BF: despues del gol (MATCH_STATE 3 a 0x7F) queda encerrada en la red y su techo la devuelve hacia abajo. */
    private void stayInsideNet() {
-      code.at(0xA4BF);
-      int state = game.mem(Emlyn.MATCH_STATE);
-      if (state >= 0x80) {
+      Match.State state = game.match.state(0xA4BF);
+      if (state.contested()) {
          code.jump(0xA4C3, 0xA527);
          return;
       }
-      if (state < 3) {
+      if (state.before(Match.State.GOAL_PAUSE)) {
          code.jump(0xA4C8, 0xA527);
          return;
       }
@@ -861,11 +854,10 @@ class Ball extends Entity {
 
    /** $A561: el giro del dibujo avanza con la velocidad; no gira en los saques ni en manos del arquero. */
    private void spin() {
-      code.at(0xA561);
-      int state = game.mem(Emlyn.MATCH_STATE);
-      if (state < 3)
+      Match.State state = game.match.state(0xA561);
+      if (state.before(Match.State.GOAL_PAUSE))
          code.jump(0xA566, 0xA56C);
-      else if (state < 5) {
+      else if (!Match.State.GOAL_CELEBRATION.before(state)) {
          code.jump(0xA56A, 0xA594);
          return;
       }
@@ -877,8 +869,7 @@ class Ball extends Entity {
          code.at(0xA573);
          game.A(owner);
          code.call(game::entityIndexToIX);
-         code.at(0xA576);
-         if (game.ix().state() == 10) {
+         if (game.ix().role(0xA576).equals(Role.KEEPER_WITH_BALL)) {
             code.jump(0xA57B, 0xA594);
             return;
          }

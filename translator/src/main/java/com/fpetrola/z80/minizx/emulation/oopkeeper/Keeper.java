@@ -101,14 +101,12 @@ class Keeper extends Entity {
       releaseJoystick();
       code.at(0xBC2B);
       ball.clearKickPower();
-      code.at(0xBC2E);
-      becomeKeeperWithBall();
+      role(0xBC2E, Role.KEEPER_WITH_BALL);
       code.at(0xBC32);
       int me = game.mem(Emlyn.SCRATCH_ENTITY);
       code.at(0xBC35);
       ball.heldBy(me);
-      code.at(0xBC3A);
-      match.keeperHoldsBall();
+      match.state(0xBC3A, Match.State.KEEPER_HOLDS_BALL);
       code.jump(0xBC3D, 0xBC9D);
       touchedBall();
    }
@@ -263,9 +261,7 @@ class Keeper extends Entity {
       code.jump(0xD72C, 0xD740);
       if (action == Action.JUMP)
          return endTurn(0xD742, 0xD703);
-      code.at(0xD744);
-      int state = match.state();
-      if (ballInDispute(state))
+      if (ballInDispute(match.state(0xD744)))
          return watchBall();
       code.at(0xD755);
       action(Action.RUN);
@@ -329,13 +325,13 @@ class Keeper extends Entity {
    }
 
    /** En juego, salvo saque de arco y arquero con la pelota (reanudaciones 8 a 10). */
-   private boolean ballInDispute(int matchState) {
-      if ((matchState & 0x80) == 0)
+   private boolean ballInDispute(Match.State state) {
+      if (!state.contested())
          return no(0xD748, 0xD755);
-      int restart = matchState & 15;
-      if (restart >= 11)
+      Role restart = state.taker();
+      if (!restart.before(Role.FREE_KICK))
          return !no(0xD74F, 0xD75C);
-      return restart < 8 && !no(0xD753, 0xD75C);
+      return restart.before(Role.PLACE_BALL) && !no(0xD753, 0xD75C);
    }
 
    private int watchBall() {
@@ -351,8 +347,7 @@ class Keeper extends Entity {
          code.jump(0xD77C, 0xD8BA);
          return takePosition();
       }
-      code.at(0xD77F);
-      if ((match.state() & 15) != 0)
+      if (!match.state(0xD77F).taker().equals(Role.FREE))
          return keepPosition(0xD784);
       code.at(0xD786);
       if (computerControlled())

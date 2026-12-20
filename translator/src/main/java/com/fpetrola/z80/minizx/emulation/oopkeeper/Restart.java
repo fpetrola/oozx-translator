@@ -136,14 +136,12 @@ class Restart {
       int out = game.mem(Emlyn.BALL_OUT);
       code.at(0xCA65);
       game.wMem(Emlyn.BALL_OUT, out >> 1);
-      code.at(0xCA6A);
-      game.wMem(Emlyn.MATCH_STATE, 0xC0);
+      game.match.state(0xCA6A, Match.State.PLAY);
       code.at(0xCA6D);
       game.wMem(Emlyn.KICKER_LOCKOUT, 0xC0);
       code.at(0xCA72);
       game.wMem(Emlyn.TIMER_START, 0);
-      code.at(0xCA75);
-      game.iy().state(0);
+      game.iy().role(0xCA75, Entity.Role.FREE);
       code.at(0xCA7A);
       game.wMem(Emlyn.BALL_TOUCH_COOLDOWN, 5);
       return code.jump(0xCA7D, 0xB42A);
@@ -165,10 +163,8 @@ class Restart {
       code.at(0xCA97);
       if (!atSpot())
          return code.jump(0xCA9A, 0xB4B2);
-      code.at(0xCA9F);
-      game.wMem(Emlyn.MATCH_STATE, 0xC7);
-      code.at(0xCAA2);
-      taker.state(7);
+      game.match.state(0xCA9F, Match.State.CORNER_AIM);
+      taker.role(0xCAA2, Entity.Role.CORNER_AIM);
       return aimCorner();
    }
 
@@ -236,8 +232,7 @@ class Restart {
          taker.releaseJoystick();
          code.at(0xCC38);
          game.ball.speed(0);
-         code.at(0xCC3B);
-         if (game.match.state() != 0xC8)
+         if (!game.match.state(0xCC3B).equals(Match.State.PLACE_BALL))
             return code.jump(0xCC40, 0xB42A);
       } else
          code.jump(0xCC07, 0xCC43);
@@ -259,10 +254,8 @@ class Restart {
       code.at(0xCC5C);
       if (!atSpot())
          return code.jump(0xCC5F, 0xB4B2);
-      code.at(0xCC64);
-      game.wMem(Emlyn.MATCH_STATE, 0xC9);
-      code.at(0xCC69);
-      taker.state(9);
+      game.match.state(0xCC64, Match.State.GOAL_KICK);
+      taker.role(0xCC69, Entity.Role.GOAL_KICK);
       return goalKick();
    }
 
