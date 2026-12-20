@@ -251,7 +251,7 @@ class Match {
 
    private static final int FRIENDLY_ARRANGED = 0x5C34, MATCH_STARTED = 0x5C31, SIDES = 0x5C30, KICKOFF = 0x5C32, KICKOFF_OPTION = 0x7D59, COMPUTER = 0x5C6C;
    private static final int MODES = 0x5C7B, TWO_HUMANS_TOGETHER = 0x7D55, KICK_DIRECTIONS = 0x7FE0, OPTION_COUNT = 11, NAME_LETTERS = 15;
-   private static final int ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, FULL_ENERGY = 99, MATCH_GOALS = 0x7F9E, WEEK_PLAYED = 0x7D5A, CURRENT_SCREEN = 0x5C2C;
+   private static final int ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, FULL_ENERGY = 99, MATCH_GOALS = 0x7F9E, WEEK_PLAYED = 0x7D5A, CURRENT_SCREEN = 0x5C2C, LINEUP = 0x8F;
 
    /**
     * $6E5C, prepareMatch: arma el partido del menu. Los dos equipos salen del partido arreglado (nibble alto el local); los que maneja un humano dan HUMAN_TEAMS, el modo
@@ -416,7 +416,7 @@ class Match {
       code.call(game::updateLeagueTable);
       game.BC(goals);
       code.at(0x6E48);
-      code.call(game::storeResultInFixture);
+      code.call(0x6FB1, game.competition::storeResult);
       code.jump(0x6E4B, 0x6FE5);
       code.jump(0x6FE8, 0x700C);
       game.squad.forBothTeams(Squad.Step.MATCHES, 0x6E4E);
@@ -561,5 +561,68 @@ class Match {
       game.B(0);
       code.jump(0x6223, 0x6EC5);
       return 10 * b & 0xFF;
+   }
+
+   /** $6F24, showLineupsScreen: la pantalla previa al partido: el titulo, los 11 nombres de cada equipo (de PLAYER_RECORDS, en las columnas 4 y 23) y el partido abajo. */
+   void showLineups() {
+      code.enter(0x6F24);
+      code.at(0x6F24);
+      code.call(game::clearMenuScreen);
+      code.at(0x6F27);
+      game.DE(0x0208);
+      game.text.setPosition(0x6F2A, 0x0208);
+      code.at(0x6F2D);
+      code.call(game::printMatchTitle);
+      code.at(0x6F38);
+      game.B(4);
+      game.HL(Emlyn.PLAYER_RECORDS);
+      game.DE(Emlyn.PLAYER_RECORDS + LINEUP);
+      game.push(Emlyn.PLAYER_RECORDS + LINEUP);
+      code.at(0x6F39);
+      code.call(0x6F56, () -> lineupColumn(4));
+      code.at(0x6F3D);
+      game.HL(game.pop());
+      game.B(0x17);
+      code.at(0x6F3F);
+      code.call(0x6F56, () -> lineupColumn(0x17));
+      code.at(0x6F42);
+      code.call(game::currentFixturePointer);
+      code.at(0x6F45);
+      int teams = game.mem(game.HL());
+      code.at(0x6F46);
+      int swapped = game.mem(game.IY() - 10 & 0xFFFF) & 0x80;
+      if (swapped == 0)
+         code.jump(0x6F4A, 0x6F50);
+      else {
+         code.at(0x6F4F);
+         teams = teams >> 4 | teams << 4 & 0xF0;
+      }
+      code.at(0x6F50);
+      game.A(teams);
+      game.DE(0x1303);
+      code.jump(0x6F53, 0x65D4);
+      game.drawFixtureLineAtPosition();
+   }
+
+   /** $6F56: la columna b de 11 nombres de 12 letras desde HL, por drawListColumn con printLineupName. */
+   private Void lineupColumn(int b) {
+      code.at(0x6F5C);
+      game.DE(0x0700 | b);
+      game.BC(0x0B0C);
+      game.IX(0x6F63);
+      code.jump(0x6F60, 0x645D);
+      game.drawListColumn();
+      return null;
+   }
+
+   /** $6F63, printLineupName: imprime C letras desde HL y deja HL en el nombre siguiente (salta un byte). */
+   void printLineupName() {
+      code.enter(0x6F63);
+      code.jump(0x6F63, 0x5CF5);
+      game.text.textFromHL(0x6F66);
+      code.at(0x6F67);
+      game.exHLDE();
+      game.HL(game.HL() + 1 & 0xFFFF);
+      code.exit(0x6F68);
    }
 }

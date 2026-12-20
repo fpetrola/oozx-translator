@@ -119,3 +119,97 @@ Se reusó: el reloj `Z80Code` entero (`enter`, `at`, `jump`, `djnz`, `call`, `ex
 | `$7174-$71A0` | controles (teclas, joystick) | ídem; además lee puertos |
 | `$7081-$709B` | `storeResultInFixture` | chico, queda en `code.call`; va con el fixture |
 | `$5DA8` | `setMenuPrintPosition` como entrada | dos instrucciones; adentro se cobra como `MenuText.setPosition` |
+
+# Segunda pasada
+
+## Resultado
+
+| Control | Resultado |
+|---|---|
+| `oop-vtanda.sh` con los rangos nuevos | PASS: cuadro 71451, emulado 0, memoria 0 cuadros, T-states 0 |
+| Registros sueltos | 8.513 (antes 8.511): +2, los dos cuadros 2922-2923, `E` a mitad de `$5D9E` (`loadWordFromHL`) |
+| Fuzz en JVM nuevas | 0 diferencias en todas las entradas nuevas; cobertura completa (202/202 menú, 81/81 resultado y semana, 36/36 controles, 31/31 formación) |
+| Mutantes | 17 de 19 detectados; los 2 que no, explicados abajo |
+| Regresión (`-Dball`, `from`, `-Dtask`, `-Droles`, `-Ddraw`, texto, liga) | 0 diferencias |
+| `live.py` | sin vivos nuevos que Java no ponga |
+
+## Alcance
+
+Convertido:
+
+- El motor de páginas `$5F79-$6006` y `$6027-$6114`: `menuStart`, la barra de pestañas, `pollMenuCursor`, `testFireJustPressed`, `setTabBarCursorLimits`, el bucle de página (`$603C`), `drawMenuPage` (`$608A`), el pintado de renglón (`$6101`) y el salto por `$162C` a la rutina del renglón o a `CURRENT_SCREEN`.
+- Atributos del menú `$5CCC-$5CDC` y `setMenuPrintPosition` (`$5DA8`) como entrada propia; `wordAtHLPlus2A` (`$5D99`) y `loadWordFromHL` (`$5D9E`).
+- `storeResultInFixture` (en `$6FB1`, no en `$7081`) con la semana siguiente (`$6BAE-$6BF7`) y los ganadores de la copa (`$7081-$709B`).
+- La pantalla de formación `$6F24-$6F68` y la de controles `$7156-$7161`, `$7174-$71B5`.
+
+No convertido: `showPlayersScreen` y `editTeam`/`editTeamLoop` (`$6407-$64AD`, `$67B3-$6865`), quién maneja cada equipo (`changeOption`, `$62A3`), `drawMenuItemValue` y las rutinas de lectura de teclado/joystick (`$5E2F`, `$5ECD`, `$72AC`). Los trampolines de texto en línea `$7218/$721D` se convirtieron y se volvieron atrás (ver Bitácora).
+
+## Las clases
+
+- **`Menu`** (nueva). No va en `MenuText` porque `MenuText` es imprimir y empaquetar texto; `Menu` es páginas, cursor y despacho. `record Cursor(row, previous, column)`, `enum Routine` (las rutinas que `$162C` alcanza y la traducción tiene como método, con su dirección; las demás van por `game.jump`).
+- **`MenuText`**: `labelAt`, `textFromHL`, `padTo` (`$6027`), `word` (`$5D99`), `loadWordFromHL`, `setPosition` como entrada, los atributos `normal`/`highlight`/`setAttribute`/`clearInverse`; `readWord` lo comparten `loadWord` y `loadWordFromHL`.
+- **`Competition`**: `storeResult`, `nextWeek`, `winners`, `winner`.
+- **`Match`**: `showLineups`, `lineupColumn`, `printLineupName`.
+- **`Z80Code`**: `callTaken` y `callOrDrop` (una rutina llamada que no vuelve o desenrolla la pila); `call(Runnable)` usa `callOrDrop`.
+
+## Lo que el código deja ver
+
+- El menú es un intérprete de tablas: cada página es un descriptor (`MENU_PAGE_DESCRIPTORS`) con la geometría de los renglones (`$6103`) y una tabla de rutinas (`MENU_PAGE_HANDLERS`); elegir un renglón es `JP (HL)` por la ROM (`$162C`). La pantalla en curso (`CURRENT_SCREEN`) es una dirección de retorno guardada (`$63FE`: `POP HL`, la guarda y salta), no un número de pantalla.
+- Algunas rutinas de renglón no vuelven (entran a otra pantalla, o `LD SP` en `editTeam`): de ahí `callOrDrop` y el chequeo de `unwinding()` después de cada despacho.
+- `drawMenuItemValue` puede volver con los registros alternativos: el bucle de dibujo relee `B`, `C`, `D` y `E` después de llamarla.
+- Los controles son dos tablas de 10 bytes (teclas en `$7FCA` y nombres en `$7D6C`); Espacio intercambia las mitades.
+- Al terminar una semana de copa (`$0D`, `$10`) se arman los cruces con los ganadores (nibble alto/bajo del partido, gana el de más goles).
+
+## Registros sueltos: prueba de vida
+
+`live.py` sobre todos los rangos, con `jp=162C=631C/637C`:
+
+- Los despachos por `$162C`: vivos `H`/`L` y lo que use la rutina destino; Java pone `HL`, `A`, `B` y `DE` justo ahí, con los mismos valores.
+- `CALL $5F4E`: vivos `B`, `C`, `D`, `E`; Java los pone exactos.
+- `$5F8C CALL $5E2F`: `B` vivo; ni el original ni Java lo tocan desde `pollMenuControls`.
+- `$5F89 CALL $5ECD`: `E` vivo (por el `CALL $7FF4`, código fuera del análisis); tampoco lo toca ninguno de los dos antes de la llamada.
+- Las demás salidas de los rangos nuevos: muertas o `->rw`.
+- Los 2 cuadros sueltos nuevos (2922-2923) son `E` en un cuadro que corta dentro de `$5D9E`; en el cuadro siguiente vuelve a coincidir.
+
+## Verificación
+
+1. `oop-vtanda.sh` con los rangos de `Z80Code` (`ranges.py`): PASS en cada tramo y al final, 8.513 sueltos.
+2. Fuzz (`OopFuzz`, cada tanda en JVM nueva por `slot.sh`, `-Dstrict`, `-Dcode=@starts.txt`). Modos nuevos: `-Dkeys` (teclas al azar por media fila, `IM 1` y `EI`, un `HALT` cierra el cuadro, estado inicial del menú al azar incluyendo el disparo `$5C7F`), `-DmaxFetches`, `-Dweeks` (semana y copa), `-Dcode` (saca las corridas donde el juego pisó código).
+   - `menuStart`: 5.000 × 1M lecturas (semillas 21 y 23) y 1.000 × 5M: 0 diferencias, 202/202.
+   - `handleMatchResult -Dteams -Dweeks -DemulateTurn -Dstop=5F84`: 20.000, 0 diferencias, 81/81.
+   - `swapControlsScreen` 5.000 (36/36), `showLineupsScreen` 5.000 (31/31): 0 diferencias.
+   - Entradas sueltas: `testFireJustPressed`, `wordAtHLPlus2A`, `loadWordFromHL` 20.000; `pollMenuCursor` 5.000; `setTabBarCursorLimits`, `setMenuPrintPosition`, los cuatro de atributo, `printLineupName` 2.000: 0 diferencias.
+   - Regresión, semilla 12, imagen del cuadro 18614: `-Dball`, `from=9E36`, `A594`, `A65F`, `-Dtask`, `-Dtask -Dslot=7`, `-Droles` 20.000 y `-Ddraw -Dfrom=9689` 2.000; menú: `unpackTextToBuffer`, `packTextFromBuffer` (con los rangos de la primera pasada), `prepareMatch`, `recoverSquadsFitness`, `updateLeagueTable`: 0 diferencias.
+3. Mutantes (300 a 3.000 corridas): 17 de 19 detectados: cursor anterior, redibujo `FF` (3 de 300 con 5M lecturas), último renglón, atributo de resaltado, letras de los controles (11 de 1.000), columna de relleno, índice de palabra, `ATTR_P`, límites de la barra, orden del disparo, empate de copa (126 de 3.000), goles (1 de 3.000), semana de copa (3 de 3.000), orden del fixture, columna de formación, Espacio, orden de `LAST_KEY`. No detectados: el orden de la escritura de la fila en `$6070` (solo se ve si la interrupción cae entre las dos y la ISR no lee esa dirección) y `HL` = `$5C09` en el bucle de teclas de controles (`HL` muere en `$71A2` o en `$72AC`; solo se ve cortando dentro del bucle: el error real de esa clase lo encontró la tanda con 3M lecturas, no el mutante con 1.000).
+4. Lo que r4 nunca corre (copia de `Z80Code.at` que marca cada instrucción cobrada, lockstep entero): 98 de 350 instrucciones convertidas: `$6BAE-$6BF6`, `$6FB1-$6FE2`, `$7081-$709B` (r4 juega solo amistosos), `$7156-$7161` y `$71A2-$71B4` (nunca se aprieta Espacio en controles). Todo lo cubre el fuzz.
+
+## Bitácora
+
+- **Errores encontrados por el fuzz**: el disparo (`$5F7A`, era `mem*2|mem` sin `& 0xFF`); los registros del bucle de dibujo después de `drawMenuItemValue`; en controles, `HL` y `DE`/`BC` se ponían después del `at()` de la instrucción siguiente (visible solo al cortar por lecturas en el bucle de espera).
+- **Arreglos del fuzz**: `-Dkeys` necesita `=true`; el `HALT` no recibía interrupción; con la página o la fila al azar el juego escribe sobre su código (`-Dcode`); el disparo `$5C7F` quedaba fijo. Una corrida de `packTextFromBuffer` sin los rangos de la primera pasada daba 170 diferencias también con la copia de `HEAD`: eran las opciones, no el código.
+- **`$7218/$721D`** (texto en línea): pasaban `oop-vtanda` pero el fuzz con la pila al azar daba 3-4 diferencias de pantalla; no era pedido, se volvió atrás.
+- **Tiempo**: de ~19:04 a ~21:10.
+- **Herramientas tocadas**: `OopFuzz.java` (modos de arriba; el original en el scratch). `live.py`, `oop-costs.py`, `oop-vtanda.sh` sin cambios.
+
+## Líneas
+
+| | Antes | Después |
+|---|---|---|
+| `Emlyn.java` | 29.177 | 27.786 |
+| `Menu.java` | — | 554 |
+| `MenuText.java` | 724 | 826 |
+| `Competition.java` | 132 | 325 |
+| `Match.java` | 565 | 628 |
+| `Z80Code.java` | 167 | 190 |
+| Total de la copia | 37.920 | 37.464 |
+
+Neto: **−456 líneas**. Se reusó: el reloj de `Z80Code`, `MenuText` (posición, etiquetas, texto, palabras) desde `Menu` y `Match`, `Competition.loadWord`/`fixtureOfWeek`, `game.alu` para las banderas y las rutinas de dibujo de listas del juego (`drawListColumn`, `drawFixtureLineAtPosition`) por cola.
+
+## Lo que queda
+
+| Tramo | Qué es | Por qué no |
+|---|---|---|
+| `$6407-$64AD`, `$67B3-$6865` | `showPlayersScreen`, `editTeam`/`editTeamLoop` | grandes (800 líneas) y con `LD SP`; el próximo, ya con `Menu` debajo |
+| `$62A3` | `changeOption`: quién maneja cada equipo (enum de tipo de control) | depende de `drawMenuItemValue` |
+| `drawMenuItemValue`, `$5E2F`, `$5ECD`, `$72AC` | valores de los renglones y lectura de teclado/joystick | leen puertos; con los alternativos |
+| `$7218/$721D` | texto en línea | las diferencias del fuzz sin explicar |
