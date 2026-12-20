@@ -12,8 +12,9 @@ class Player extends Entity {
       ball = game.ball;
    }
 
-   private int fireHeld() {
-      return get(Emlyn.ENTITY_FIRE_HELD);
+   private Joystick fireHeld(int at) {
+      code.at(at);
+      return new Joystick(get(Emlyn.ENTITY_FIRE_HELD));
    }
 
    private int quickTurn() {
@@ -80,8 +81,7 @@ class Player extends Entity {
 
    /** $9E78: soltar el disparo retenido sin la pelota deja una orden con la direccion pedida, si no habia otra. */
    private void keepOrder() {
-      code.at(0x9E78);
-      if (fireHeld() < 0x10) {
+      if (!fireHeld(0x9E78).isFire()) {
          code.jump(0x9E7D, 0x9E97);
          return;
       }
@@ -95,14 +95,13 @@ class Player extends Entity {
          code.jump(0x9E89, 0x9E97);
          return;
       }
-      code.at(0x9E8B);
-      int joystick = joystick();
-      if (joystick >= 0x10) {
+      Joystick joystick = joystick(0x9E8B);
+      if (joystick.isFire()) {
          code.jump(0x9E90, 0x9E97);
          return;
       }
       code.at(0x9E94);
-      set(Emlyn.ENTITY_ORDER, joystick | 0x80);
+      set(Emlyn.ENTITY_ORDER, joystick.bits() | 0x80);
    }
 
    /** $9E97: la espera entre giros baja de a 3 y el temporizador de la accion de a 1. */
@@ -150,8 +149,7 @@ class Player extends Entity {
          set(Emlyn.ENTITY_FIRE_HELD, 0);
       } else
          code.jump(0x9EBC, 0x9ECA);
-      code.at(0x9ECA);
-      if (fireHeld() == 0) {
+      if (fireHeld(0x9ECA).isIdle()) {
          code.jump(0x9ECE, 0x9F00);
          steerWithoutFire();
       } else
@@ -160,31 +158,27 @@ class Player extends Entity {
 
    /** $9ECA: con el disparo retenido no gira; lo suelta si el joystick se suelta, cambia de direccion o apunta al rumbo. */
    private void keepFireHeld() {
-      code.at(0x9ED0);
-      int joystick = joystick();
-      if (joystick == 0) {
+      Joystick joystick = joystick(0x9ED0);
+      if (joystick.isIdle()) {
          code.jump(0x9ED4, 0x9EDC);
          holdFire(0);
          return;
       }
-      if (joystick >= 0x10) {
+      if (joystick.isFire()) {
          code.jump(0x9EDA, 0x9EDE);
-         holdFire(joystick);
+         holdFire(joystick.bits());
          return;
       }
       code.jump(0x9ED8, 0x9EE4);
-      code.at(0x9EE4);
-      int held = fireHeld() & 0x0F;
-      code.at(0x9EE9);
-      if (held != joystick()) {
+      int held = fireHeld(0x9EE4).directions();
+      if (held != joystick(0x9EE9).bits()) {
          code.jump(0x9EEC, 0x9EDC);
          holdFire(0);
          return;
       }
-      code.at(0x9EEE);
-      joystick = joystick();
+      joystick = joystick(0x9EEE);
       code.at(0x9EF7);
-      int wanted = joystickDirection(joystick);
+      int wanted = joystickDirection(joystick.bits());
       code.at(0x9EF8);
       if (wanted == direction()) {
          code.jump(0x9EFB, 0x9EDC);
@@ -201,11 +195,10 @@ class Player extends Entity {
 
    /** $9F00: apretar el disparo lo retiene; si no, sigue el paso al costado en curso o gira y acelera hacia el joystick. */
    private void steerWithoutFire() {
-      code.at(0x9F00);
-      int joystick = joystick();
-      if (joystick >= 0x10) {
+      Joystick joystick = joystick(0x9F00);
+      if (joystick.isFire()) {
          code.jump(0x9F05, 0x9EDE);
-         holdFire(joystick);
+         holdFire(joystick.bits());
          return;
       }
       code.at(0x9F07);
@@ -218,8 +211,7 @@ class Player extends Entity {
       if (quickTurn == 0)
          code.jump(0x9F36, 0x9F58);
       else {
-         code.at(0x9F3B);
-         if (joystick() == 0) {
+         if (joystick(0x9F3B).isIdle()) {
             startQuickTurn(quickTurn & 0x70);
             return;
          }
@@ -275,9 +267,8 @@ class Player extends Entity {
 
    /** $9F58: sin joystick sigue corriendo a 16 o mas y si no frena; con joystick el angulo al rumbo decide: 0 acelera, 45 gira un paso, 90 paso al costado, 135 y 180 frenan y parado gira. */
    private void steerWithJoystick() {
-      code.at(0x9F58);
-      int joystick = joystick();
-      if (joystick == 0) {
+      Joystick joystick = joystick(0x9F58);
+      if (joystick.isIdle()) {
          code.at(0x9F5F);
          if (speed() < 0x10) {
             code.jump(0x9F64, 0x9FB4);
@@ -288,7 +279,7 @@ class Player extends Entity {
       }
       code.jump(0x9F5D, 0x9F69);
       code.at(0x9F6F);
-      int wanted = joystickDirection(joystick);
+      int wanted = joystickDirection(joystick.bits());
       code.at(0x9F70);
       int angle = wanted - direction();
       if (angle >= 0)
@@ -378,10 +369,9 @@ class Player extends Entity {
          turnAfterCooldown();
          return;
       }
-      code.at(0x9FE1);
-      int joystick = joystick();
+      Joystick joystick = joystick(0x9FE1);
       code.at(0x9FEA);
-      taps |= joystickDirection(joystick);
+      taps |= joystickDirection(joystick.bits());
       code.at(0x9FEB);
       quickTurn(taps);
       code.jump(0x9FEE, 0xA048);
@@ -404,10 +394,9 @@ class Player extends Entity {
    private void turnToJoystick() {
       code.at(0xA004);
       quickTurn(0);
-      code.at(0xA008);
-      int joystick = joystick();
+      Joystick joystick = joystick(0xA008);
       code.at(0xA011);
-      turn(joystickDirection(joystick));
+      turn(joystickDirection(joystick.bits()));
    }
 
    /** $A012: un paso de 45 grados hacia el rumbo pedido, por el lado mas corto (la media vuelta exacta elige lado con R), y 16 menos de velocidad. */
@@ -455,11 +444,10 @@ class Player extends Entity {
 
    /** $A0FB: los fondos inclinados X = (187 - Y) / 2 y X = 518 + Y / 2 lo frenan, salvo del estado 5 en adelante (sin la marca del bit 7). */
    private void stayOnPitch() {
-      code.at(0xA0FB);
-      int state = state();
-      if ((state & 0x80) != 0)
+      Role role = role(0xA0FB);
+      if (role.isMarker())
          code.jump(0xA0FF, 0xA106);
-      else if (state >= 5) {
+      else if (!role.before(Role.THROW_IN)) {
          code.jump(0xA104, 0xA13F);
          return;
       }
@@ -539,19 +527,17 @@ class Player extends Entity {
          if (last == identity())
             return skip(0xAE94);
       }
-      code.at(0xAE96);
-      int restart = game.match.state() & 0x0F;
-      if (restart == 0)
+      Role restart = game.match.state(0xAE96).taker();
+      if (restart.equals(Role.FREE))
          code.jump(0xAE9B, 0xAEB5);
       else {
-         code.at(0xAE9D);
-         if (restart != state())
+         if (!restart.equals(role(0xAE9D)))
             return skip(0xAEA0);
-         if (restart == 8)
+         if (restart.equals(Role.PLACE_BALL))
             return skip(0xAEA4);
-         if (restart == 0x0B)
+         if (restart.equals(Role.FREE_KICK))
             return skip(0xAEA8);
-         if (restart != 0x0C) {
+         if (!restart.equals(Role.PENALTY)) {
             code.jump(0xAEAC, 0xAEBC);
             return reachBall();
          }
@@ -774,8 +760,7 @@ class Player extends Entity {
       if (owner == index)
          code.jump(0xAF9E, 0xAFB5);
       else {
-         code.at(0xAFA0);
-         if (game.match.penalty())
+         if (game.match.state(0xAFA0).equals(Match.State.PENALTY))
             code.jump(0xAFA7, 0xAFAC);
          else {
             code.at(0xAFA9);
@@ -843,8 +828,7 @@ class Player extends Entity {
          code.jump(0xB007, 0xAFEA);
          return true;
       }
-      code.at(0xB009);
-      int controls = joystick() & 0x0F;
+      int controls = joystick(0xB009).directions();
       code.at(0xB015);
       int heading = joystickDirection(controls);
       if (heading < 0x80)
@@ -1100,8 +1084,7 @@ class Player extends Entity {
       code.at(0xBFDA);
       if (ball.outOfPlay())
          return pushFrom(0xBFDE, victim);
-      code.at(0xBFE0);
-      if (game.match.state() != 0xC0)
+      if (!game.match.state(0xBFE0).equals(Match.State.PLAY))
          return pushFrom(0xBFE5, victim);
       return foul(victim);
    }
@@ -1218,8 +1201,7 @@ class Player extends Entity {
             return dodge(other);
          }
       }
-      code.at(0xC06D);
-      if (game.match.state() != 0xC0) {
+      if (!game.match.state(0xC06D).equals(Match.State.PLAY)) {
          code.jump(0xC072, 0xC098);
          return dodge(other);
       }

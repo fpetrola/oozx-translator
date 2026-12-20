@@ -31,8 +31,7 @@ class Driver extends Entity {
          code.at(0xB4B8);
          geometry.measureDirection();
       }
-      code.at(0xB4BB);
-      if (state() == 7) {
+      if (role(0xB4BB).equals(Role.CORNER_AIM)) {
          code.jump(0xB4C0, 0xB4E4);
          onArrival();
          return;
@@ -59,9 +58,8 @@ class Driver extends Entity {
 
    /** $B4E4: en juego, o si la tiene el de turno, llego. En una reanudacion sigue girando hacia el destino el perseguidor del saque del medio, los estados 5, 6, 7, 9 y 10, y los de 12 en adelante con BALL_PLACED 2 o mas. */
    private void onArrival() {
-      code.at(0xB4E4);
-      int match = game.match.state();
-      if (match < 0x80) {
+      Match.State match = game.match.state(0xB4E4);
+      if (!match.contested()) {
          code.jump(0xB4E8, 0xB521);
          arrived();
          return;
@@ -74,20 +72,18 @@ class Driver extends Entity {
          arrived();
          return;
       }
-      if ((match & 0x0F) != 0)
+      if (!match.taker().equals(Role.FREE))
          code.jump(0xB4F9, 0xB502);
       else {
-         code.at(0xB4FB);
-         if (state() == 1) {
+         if (role(0xB4FB).equals(Role.CHASER)) {
             code.jump(0xB500, 0xB51E);
             turn(0xB51E);
             return;
          }
       }
-      code.at(0xB502);
-      int state = state();
-      int stopAt = state >= 0x80 ? 0xB506 : state < 5 ? 0xB50B : state == 8 ? 0xB50F : state == 0x0B ? 0xB513 : 0;
-      if (stopAt == 0 && state < 0x0B) {
+      Role role = role(0xB502);
+      int stopAt = role.isMarker() ? 0xB506 : role.before(Role.THROW_IN) ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
+      if (stopAt == 0 && role.before(Role.FREE_KICK)) {
          code.jump(0xB515, 0xB51E);
          turn(0xB51E);
          return;
@@ -109,13 +105,11 @@ class Driver extends Entity {
     * tiene que mirar: antes del saque (MATCH_STATE 0 y 2) al arco rival, los estados 5, 7 y 10 o mas al destino, el resto a la pelota.
     */
    private void arrived() {
-      code.at(0xB521);
-      int restart = game.match.state() & 0x0F;
-      if (restart == 0)
+      Role restart = game.match.state(0xB521).taker();
+      if (restart.equals(Role.FREE))
          code.jump(0xB526, 0xB542);
       else {
-         code.at(0xB528);
-         if (restart != state())
+         if (!restart.equals(role(0xB528)))
             code.jump(0xB52B, 0xB542);
          else {
             code.at(0xB52D);
@@ -148,9 +142,7 @@ class Driver extends Entity {
       code.jump(0xB547, 0xB553);
       code.at(0xB553);
       speed(0);
-      code.at(0xB557);
-      int match = game.match.state();
-      int facing = facing(match);
+      int facing = facing(game.match.state(0xB557));
       code.at(0xB58B);
       geometry.direction(facing);
       code.at(0xB58E);
@@ -168,18 +160,19 @@ class Driver extends Entity {
       stick(0);
    }
 
-   private int facing(int match) {
-      if (match == 0 || match == 2) {
-         code.jump(match == 0 ? 0xB55B : 0xB55F, 0xB581);
+   private int facing(Match.State match) {
+      boolean kickoff = match.equals(Match.State.KICKOFF);
+      if (kickoff || match.equals(Match.State.BACK_TO_CENTRE)) {
+         code.jump(kickoff ? 0xB55B : 0xB55F, 0xB581);
          code.at(0xB581);
          boolean leftward = identity() >= 0x80;
          if (!leftward)
             code.jump(0xB587, 0xB58B);
          return leftward ? 0x60 : 0x20;
       }
-      code.at(0xB561);
-      int state = state();
-      if (state != 7 && state < 0x0A && state != 5) {
+      Role role = role(0xB561);
+      boolean aiming = role.equals(Role.CORNER_AIM), throwIn = role.equals(Role.THROW_IN);
+      if (!aiming && role.before(Role.KEEPER_WITH_BALL) && !throwIn) {
          code.jump(0xB56E, 0xB575);
          code.at(0xB575);
          game.ball.asIX();
@@ -190,8 +183,8 @@ class Driver extends Entity {
          code.jump(0xB57F, 0xB58B);
          return facing;
       }
-      if (state != 5)
-         code.jump(state == 7 ? 0xB566 : 0xB56A, 0xB570);
+      if (!throwIn)
+         code.jump(aiming ? 0xB566 : 0xB56A, 0xB570);
       code.at(0xB570);
       int facing = geometry.direction();
       code.jump(0xB573, 0xB58B);
@@ -212,16 +205,15 @@ class Driver extends Entity {
     */
    private void turn(int from) {
       code.jump(from, 0xB5A5);
-      code.at(0xB5A5);
-      int state = state();
+      Role role = role(0xB5A5);
       boolean gradual;
-      if (state == 0) {
+      if (role.equals(Role.FREE)) {
          code.at(0xB5AB);
          gradual = game.mem(Emlyn.KEEPER_STANCE) != 0;
          code.jump(gradual ? 0xB5B1 : 0xB5AF, gradual ? 0xB5D1 : 0xB601);
       } else {
          code.jump(0xB5A9, 0xB5B3);
-         gradual = gradualChaser(state);
+         gradual = gradualChaser(role);
       }
       int heading = gradual ? gradualHeading() : -1;
       if (heading < 0) {
@@ -267,8 +259,8 @@ class Driver extends Entity {
    }
 
    /** $B5B3: el perseguidor gira de a poco en modo 1 o 3, en el equipo del primer jugador o con nivel 7 o mas. */
-   private boolean gradualChaser(int state) {
-      if (state != 1) {
+   private boolean gradualChaser(Role role) {
+      if (!role.equals(Role.CHASER)) {
          code.jump(0xB5B4, 0xB601);
          return false;
       }

@@ -10,6 +10,51 @@ class Entity {
       }
    }
 
+   /** ENTITY_JOYSTICK: direcciones en los 4 bits bajos (indice de JOYSTICK_TO_DIRECTION) y disparo en el bit 4; el juego lo prueba con CP $10 o con BIT 4. */
+   record Joystick(int bits) {
+      boolean isIdle() {
+         return bits == 0;
+      }
+
+      boolean isFire() {
+         return bits >= 0x10;
+      }
+
+      boolean hasFireBit() {
+         return (bits & 0x10) != 0;
+      }
+
+      int directions() {
+         return bits & 0x0F;
+      }
+   }
+
+   /** ENTITY_STATE: el rol, indice de la tabla $C778; con el bit 7 marca a la entidad de los otros 7 bits. Los 5 a 12 son reanudaciones (el nibble bajo de MATCH_STATE). */
+   record Role(int code) {
+      static final Role FREE = new Role(0), CHASER = new Role(1), SUPPORT_AHEAD = new Role(2), SUPPORT_SIDE = new Role(3), SUPPORT_BEHIND = new Role(4), THROW_IN = new Role(5), CORNER = new Role(6),
+            CORNER_AIM = new Role(7), PLACE_BALL = new Role(8), GOAL_KICK = new Role(9), KEEPER_WITH_BALL = new Role(10), FREE_KICK = new Role(11), PENALTY = new Role(12);
+
+      static Role marking(int entity) {
+         return new Role(entity | 0x80);
+      }
+
+      boolean isMarker() {
+         return code >= 0x80;
+      }
+
+      int marked() {
+         return code & 0x7F;
+      }
+
+      boolean isCorner() {
+         return equals(CORNER) || equals(CORNER_AIM);
+      }
+
+      boolean before(Role other) {
+         return code < other.code;
+      }
+   }
+
    final Emlyn game;
    final Z80Code code;
    final int base;
@@ -68,16 +113,19 @@ class Entity {
       set(Emlyn.ENTITY_HEIGHT, height);
    }
 
-   int state() {
-      return get(Emlyn.ENTITY_STATE);
+   Role role(int at) {
+      code.at(at);
+      return new Role(get(Emlyn.ENTITY_STATE));
    }
 
-   void state(int state) {
-      set(Emlyn.ENTITY_STATE, state);
+   void role(int at, Role role) {
+      code.at(at);
+      set(Emlyn.ENTITY_STATE, role.code());
    }
 
-   int joystick() {
-      return get(Emlyn.ENTITY_JOYSTICK);
+   Joystick joystick(int at) {
+      code.at(at);
+      return new Joystick(get(Emlyn.ENTITY_JOYSTICK));
    }
 
    int control() {
@@ -146,10 +194,6 @@ class Entity {
 
    void releaseJoystick() {
       set(Emlyn.ENTITY_JOYSTICK, 0);
-   }
-
-   void becomeKeeperWithBall() {
-      state(10);
    }
 
    /** El resto del juego recibe "la entidad" en IY (o IX): asi se la pasa quien llama a sus rutinas. */

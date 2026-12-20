@@ -16,8 +16,7 @@ class Camera {
    }
 
    void follow(Ball ball) {
-      code.at(0xA594);
-      if ((game.mem(Emlyn.MATCH_STATE) & 0x40) != 0)
+      if (game.match.state(0xA594).cameraFollowsBall())
          aim(ball);
       else
          code.jump(0xA599, 0xA618);
