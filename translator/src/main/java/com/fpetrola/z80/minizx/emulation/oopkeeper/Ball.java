@@ -52,7 +52,7 @@ class Ball extends Entity {
 
    void lastTouch(int at, Identity identity) {
       code.at(at);
-      game.wMem(Emlyn.LAST_TOUCH_IDENTITY, identity.code());
+      identity.store(game, Emlyn.LAST_TOUCH_IDENTITY);
    }
 
    void kickSound(int volume) {
@@ -268,9 +268,9 @@ class Ball extends Entity {
    private int kickClass(Entity kicker, Joystick controls) {
       code.at(0xA211);
       int row = 8;
-      if (!code.branch(0xA213, controls.directions() == 0)) {
-         code.at(0xA21A);
-         int wanted = joystickDirection(controls.directions());
+      Joystick directions = controls.directionsOnly();
+      if (!code.branch(0xA213, directions.isIdle())) {
+         int wanted = directions.direction(game, 0xA21A);
          code.at(0xA21B);
          row = (wanted - kicker.direction() & 0x70) >> 4;
       }

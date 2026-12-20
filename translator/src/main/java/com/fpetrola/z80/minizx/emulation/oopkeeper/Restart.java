@@ -223,9 +223,9 @@ class Restart {
             return code.jump(0xCC40, 0xB42A);
       } else
          code.jump(0xCC07, 0xCC43);
-      int lead = game.ball.lastTouch(0xCC43).code();
+      Entity.Identity lead = game.ball.lastTouch(0xCC43);
       code.at(0xCC46);
-      game.wMem(Emlyn.CAMERA_LEAD, lead);
+      game.match.cameraLead(lead);
       code.at(0xCC49);
       int out = game.mem(Emlyn.BALL_OUT);
       code.at(0xCC4E);
@@ -270,9 +270,9 @@ class Restart {
          return placeBall();
       code.at(0xCB5F);
       code.call(game::aimAtHumanTeammateOrLeader);
-      int identity = taker.identity(0xCB62).code();
+      Entity.Identity identity = taker.identity(0xCB62);
       code.at(0xCB65);
-      game.wMem(Emlyn.CAMERA_LEAD, identity);
+      game.match.cameraLead(identity);
       code.at(0xCB6A);
       game.A(7);
       code.call(game::entityIndexToIY);
@@ -441,9 +441,9 @@ class Restart {
          game.geometry.attackedGoalAsB();
          return code.jump(0xCF91, 0xB4AF);
       }
-      int identity = taker.identity(0xD359).code();
+      Entity.Identity identity = taker.identity(0xD359);
       code.at(0xD35C);
-      game.wMem(Emlyn.LAST_KICKER_IDENTITY, identity);
+      identity.store(game, Emlyn.LAST_KICKER_IDENTITY);
       code.at(0xD35F);
       if (!code.branch(0xD363, game.mem(Emlyn.KICK_POWER) != 0)) {
          code.at(0xD365);
