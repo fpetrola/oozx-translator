@@ -87,11 +87,15 @@ class MenuText {
    /** $63DC: printPackedLabel en la posicion de la palabra de HL. */
    void printPackedLabelAt() {
       code.enter(0x63DC);
+      labelAt(-1);
+   }
+
+   void labelAt(int back) {
       int hl = game.HL(), position = loadWord(0x63DC, hl);
       game.HL(hl + 2 & 0xFFFF);
       game.DE(position);
       setPosition(0x63DF, position);
-      label(-1);
+      label(back);
    }
 
    /** $63E2: un rotulo de hasta 60 letras hasta el '!', en minusculas salvo la primera de cada palabra; deja HL despues del texto empaquetado. */
@@ -100,7 +104,7 @@ class MenuText {
       label(-1);
    }
 
-   private void label(int back) {
+   void label(int back) {
       code.at(0x63E2);
       game.C(0x3C);
       code.jump(0x63E4, 0x63C2);
@@ -187,7 +191,7 @@ class MenuText {
    }
 
    /** CALL $5DA8 en call: MENU_PRINT_POS = position (DE). */
-   private void setPosition(int call, int position) {
+   void setPosition(int call, int position) {
       code.jump(call, 0x5DA8);
       code.at(0x5DA8);
       game.wMem(Emlyn.MENU_PRINT_POS, position & 0xFF);
@@ -198,11 +202,16 @@ class MenuText {
    /** $5CF5: printMenuText con el texto en HL. */
    void printTextFromHL() {
       code.enter(0x5CF5);
+      textFromHL(-1);
+   }
+
+   /** $5CF5 con el cursor en ella. */
+   void textFromHL(int back) {
       code.at(0x5CF5);
       int hl = game.HL();
       game.HL(game.DE());
       game.DE(hl);
-      printText(-1);
+      printText(back);
    }
 
    /** $5CF6: BC caracteres desde DE. */
@@ -211,7 +220,7 @@ class MenuText {
       printText(-1);
    }
 
-   private void printText(int back) {
+   void printText(int back) {
       int bc = game.BC(), de = game.DE();
       for (; ; ) {
          code.at(0x5CF8);
@@ -239,7 +248,7 @@ class MenuText {
       space(-1);
    }
 
-   private void space(int back) {
+   void space(int back) {
       code.at(0x5D1A);
       code.jump(0x5D1C, 0x5D24);
       print(' ', back);
@@ -324,7 +333,8 @@ class MenuText {
       ret(0x5D66, back);
    }
 
-   private void digits(int value, int back) {
+   /** $5D01 con el cursor en ella; devuelve las decenas. */
+   int digits(int value, int back) {
       code.at(0x5D01);
       int tens = '/';
       for (; ; ) {
@@ -346,6 +356,7 @@ class MenuText {
       game.D(units);
       game.E(tens & 0xFF);
       ret(0x5D0B, back);
+      return tens & 0xFF;
    }
 
    /** $633F con B letras. */
@@ -462,14 +473,105 @@ class MenuText {
          code.jump(address, back);
    }
 
+   /** $5CCC: el atributo normal (0x0F); como entrada con back -1. */
+   void normal(int back) {
+      code.at(0x5CCC);
+      code.jump(0x5CCE, 0x5CD2);
+      attribute(0x0F, back);
+   }
+
+   /** $5CD0: el atributo resaltado (0x39). */
+   void highlight() {
+      code.enter(0x5CD0);
+      code.at(0x5CD0);
+      attribute(0x39, -1);
+   }
+
+   /** $5CD2: A como atributo del menu (MENU_ATTR y el ATTR_P de la ROM) y apaga el bit 0 de NO_ATTRIBUTES. */
+   void setAttribute() {
+      code.enter(0x5CD2);
+      attribute(game.A(), -1);
+   }
+
+   private void attribute(int value, int back) {
+      game.A(value);
+      code.at(0x5CD2);
+      game.wMem(ATTR_P, value);
+      code.at(0x5CD5);
+      game.wMem(Emlyn.MENU_ATTR, value);
+      clearInverse(back);
+   }
+
+   /** $5CD8 con el cursor en ella. */
+   void clearInverse(int back) {
+      code.at(0x5CD8);
+      int cell = game.IY() + 84 & 0xFFFF;
+      game.wMem(cell, game.mem(cell) & ~1);
+      ret(0x5CDC, back);
+   }
+
+   /** $5DA8 como entrada. */
+   void setPosition() {
+      code.enter(0x5DA8);
+      code.at(0x5DA8);
+      game.wMem(Emlyn.MENU_PRINT_POS, game.E());
+      game.wMem(Emlyn.MENU_PRINT_POS + 1, game.D());
+      code.at(0x5DAC);
+   }
+
+   /** $6027 con el cursor en ella: espacios hasta la columna column. */
+   void padTo(int column, int back) {
+      for (; ; ) {
+         code.at(0x6027);
+         int at = game.mem(Emlyn.MENU_PRINT_POS);
+         code.at(0x602A);
+         game.A(game.alu("cp", at, column));
+         if (at >= column) {
+            ret(0x602B, back);
+            return;
+         }
+         code.at(0x602B);
+         code.jump(0x602C, 0x5D1A);
+         space(0x602F);
+         code.jump(0x602F, 0x6027);
+      }
+   }
+
+   /** $5D99 como entrada: la palabra A de la tabla HL. */
+   void wordAtHL() {
+      code.enter(0x5D99);
+      word(game.HL(), game.A(), -1);
+   }
+
+   /** $5D99 con el cursor en ella: la palabra index de table; deja DE = la palabra y HL despues de ella. */
+   int word(int table, int index, int back) {
+      code.at(0x5D9D);
+      int address = game.alu("add16", game.alu("add16", table, index), index), word = readWord(address, back);
+      game.DE(word);
+      game.HL(address + 2 & 0xFFFF);
+      return word;
+   }
+
+   /** $5D9E como entrada. */
+   void loadWordFromHL() {
+      code.enter(0x5D9E);
+      int address = game.HL();
+      game.DE(readWord(address, -1));
+      game.HL(address + 2 & 0xFFFF);
+   }
+
    /** CALL $5D9E en call: la palabra en address. */
-   private int loadWord(int call, int address) {
+   int loadWord(int call, int address) {
       code.jump(call, 0x5D9E);
+      return readWord(address, call + 3);
+   }
+
+   private int readWord(int address, int back) {
       code.at(0x5D9E);
       int low = game.mem(address);
       code.at(0x5DA0);
       int high = game.mem(address + 1 & 0xFFFF);
-      code.jump(0x5DA2, call + 3);
+      ret(0x5DA2, back);
       return high << 8 | low;
    }
 
@@ -517,7 +619,7 @@ class MenuText {
       return 0x1F - left;
    }
 
-   private static final int GLYPH_MASK = 0xDB68, SHIFTED_BYTES = 0x21, INVERSE = 0x5C91, NO_ATTRIBUTES = 0x5C8E, COLUMNS = 42, ROWS = 24;
+   private static final int GLYPH_MASK = 0xDB68, SHIFTED_BYTES = 0x21, INVERSE = 0x5C91, NO_ATTRIBUTES = 0x5C8E, ATTR_P = 0x5C8D, COLUMNS = 42, ROWS = 24;
 
    /** $5D24, printMenuChar: A en la posicion del menu (MENU_PRINT_POS: columna, fila) con la letra de 6 pixeles; 13 baja de renglon y 8 retrocede. Conserva BC, DE, HL e IX. */
    void printChar() {

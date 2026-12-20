@@ -80,6 +80,16 @@ class Z80Code {
       region(0x7414, 1107, 1107, 1105, 1106, 1106, 2108, 1110);
       region(0x5DA3, 1107, 1106, 1107, 1106, 1110);
       region(0x162C, 1104);
+      region(0x6F24, 3117, 3110, 3117, 3117, 2107, 3110, 3110, 1111, 3117, 1110, 2107, 3117, 3117, 1107, 4220, 2107, 1104, 1104, 1104, 1104, 3110, 3110, 2107, 1104, 3110, 4214, 3110, 3117, 1104, 1106, 1110);
+      region(0x7156, 2107, 1107, 1107, 1107, 1104, 1107, 1106, 1106, 2108, 1110);
+      region(0x7174, 3110, 3117, 3110, 3117, 3110, 3110, 1111, 3117, 4219, 1110, 3117, 3110, 1107, 2110, 2107, 2107, 3117, 1105, 2112, 3110, 3110, 3117, 3110, 3110, 3117, 2112);
+      region(0x6FB1, 4220, 2107, 1104, 1104, 1104, 3116, 1106, 1107, 1106, 1107, 1106, 3113, 2107, 2107, 1104, 1104, 1105, 3116, 1107, 1104, 3116, 2107, 1104, 1104, 2107, 1104, 3110, 1104, 3116, 3110);
+      region(0x6BAE, 1104, 3117, 2107, 3110, 1111, 2107, 2107, 2107, 2107, 3117, 1110, 1107, 3113, 1106, 3116, 1110);
+      region(0x6BD3, 3116, 1110, 3110, 3117, 1111, 3117, 1104, 1110, 3110, 1107, 1106, 1106, 1106, 1107, 2112, 3110, 3117, 3110, 2112);
+      region(0x7081, 1107, 1106, 3117, 1104, 1104, 1104, 3110, 1110, 3117, 1104, 3117, 3117, 1104, 2107, 1104, 1110);
+      region(0x5CCC, 2107, 2112, 2107, 3113, 3113, 4223, 1110);
+      region(0x5F79, 1111, 3116, 1104, 1104, 1104, 1110, 2107, 1110, 3117, 2112, 3117, 3117, 3117, 4220, 1104, 1104, 4220, 1104, 1110, 3117, 1104, 2107, 1104, 2107, 3117, 3117, 3110, 3117, 3117, 2112, 1104, 3117, 1104, 2107, 1104, 2107, 1104, 1104, 2107, 1104, 2107, 2107, 1111, 1111, 3110, 1104, 3117, 1104, 1104, 2107, 3117, 1110, 1110, 2108, 3117, 2107, 1104, 3113, 3117, 3117, 3116, 3117, 3117, 2112, 3110, 3110, 3116, 4220, 1110);
+      region(0x6027, 3113, 1104, 1105, 3117, 2112, 1111, 3117, 1110, 3117, 3117, 3117, 1104, 1104, 2107, 1104, 2107, 3117, 1104, 2107, 3117, 1104, 1104, 2107, 3117, 1105, 2112, 3117, 2107, 3117, 1104, 3113, 3110, 3117, 1104, 1104, 3113, 1104, 3117, 1104, 3117, 3116, 1104, 1104, 3110, 3117, 4219, 3110, 3110, 3117, 3117, 1104, 1107, 1106, 1107, 1106, 1107, 1106, 2107, 1111, 1111, 1104, 3117, 2107, 3117, 3117, 3117, 1110, 1110, 3117, 2107, 3117, 3117, 3117, 1104, 2108, 1104, 1104, 3117, 2107, 3117, 1104, 1104, 1104, 1104, 1111, 1111, 2107, 3117, 2108, 2107, 3117, 3116, 2107, 3116, 1110, 1110, 3113, 2107, 2107, 2107, 1104, 1104, 1104, 1104, 1104, 2107, 1104, 1104, 3116, 1104, 4220, 1110, 1111, 3110, 1104, 1104, 1104, 1104, 1104, 3117, 1104, 1104, 1104, 3110, 1110, 1110);
       region(0x5D78, 1110, 1111, 3117, 1119, 1104, 1111, 1104, 2107, 1111, 1107, 1110, 1110, 3117, 3117, 1104, 3110, 2107, 2215, 1106, 2108, 1110, 1104, 2107, 1111, 1111, 1107, 1106, 1107, 1106, 1110);
       region(0x5E29, 1111, 1111, 1111, 1111, 1111, 1110);
       region(0x631C, 1111, 3117);
@@ -123,6 +133,12 @@ class Z80Code {
       call(routine);
    }
 
+   /** CALL cc tomado, ya cobrado con at, a una subrutina tambien reescrita. */
+   <T> T callTaken(int routine, Supplier<T> body) {
+      game.tstates(7);
+      return call(routine, body);
+   }
+
    int jump(int address, int target) {
       exit(address);
       return cursor = target;
@@ -139,13 +155,18 @@ class Z80Code {
 
    /** CALL (ya cobrado con at) a una rutina del juego que sigue con registros: deja en la pila el retorno del original. */
    void call(Runnable routine) {
+      if (callOrDrop(routine))
+         throw new IllegalStateException("la rutina llamada desde %04X no volvio a su llamador".formatted(cursor));
+   }
+
+   /** Como call, para una rutina que puede descartar su retorno y volver con su RET al llamador de quien la llamo, o desenrollar la pila: true si lo hizo y el llamador tiene que salir. */
+   boolean callOrDrop(Runnable routine) {
       int back = cursor;
       game.push(back);
       int pushedAt = game.SP();
       routine.run();
-      if (game.unwinding() || game.returned(pushedAt))
-         throw new IllegalStateException("la rutina llamada desde %04X no volvio a su llamador".formatted(back));
       cursor = back;
+      return game.unwinding() || game.returned(pushedAt);
    }
 
    /** JP (ya cobrado con at) a una rutina del juego cuyo RET vuelve a back, que puso el CALL anterior. */
@@ -160,6 +181,8 @@ class Z80Code {
       game.push(back);
       cursor = routine;
       T result = body.get();
+      if (game.unwinding())
+         return result;
       game.pop();
       cursor = back;
       return result;

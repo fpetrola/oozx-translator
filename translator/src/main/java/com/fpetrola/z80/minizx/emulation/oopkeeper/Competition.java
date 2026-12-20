@@ -129,4 +129,197 @@ class Competition {
          code.jump(0x7071, back);
       return cell - 1 & 0xFFFF;
    }
+
+   /**
+    * $6FB1, storeResultInFixture: los goles (B y C, al reves si el bit 7 de (IY-10)) despues del byte del partido en CURRENT_FIXTURE. En copa un empate no avanza (se repite);
+    * si no, CURRENT_FIXTURE pasa al siguiente y el cuarto partido o la marca 0xFF empiezan la semana siguiente (nextWeek). Cobra su RET.
+    */
+   Void storeResult() {
+      int b = game.B(), c = game.C();
+      code.at(0x6FB1);
+      int swapped = game.mem(game.IY() - 10 & 0xFFFF) & 0x80;
+      if (swapped == 0)
+         code.jump(0x6FB5, 0x6FBA);
+      else {
+         code.at(0x6FB9);
+         game.A(b);
+         game.B(c);
+         game.C(b);
+         c = b;
+         b = game.B();
+      }
+      code.at(0x6FBA);
+      int fixture = word(Emlyn.CURRENT_FIXTURE);
+      code.at(0x6FBE);
+      game.wMem(fixture + 1 & 0xFFFF, c);
+      code.at(0x6FC0);
+      game.wMem(fixture + 2 & 0xFFFF, b);
+      fixture = fixture + 3 & 0xFFFF;
+      game.HL(fixture);
+      code.at(0x6FC2);
+      int cup = game.mem(Emlyn.COMPETITION_TYPE);
+      code.at(0x6FC5);
+      game.A(game.alu("and", cup, 4));
+      if ((cup & 4) == 0)
+         code.jump(0x6FC7, 0x6FCC);
+      else {
+         code.at(0x6FCA);
+         game.A(game.alu("cp", b, c));
+         if (b == c) {
+            code.exit(0x6FCB);
+            return null;
+         }
+      }
+      code.at(0x6FCC);
+      game.wMem(Emlyn.CURRENT_FIXTURE, fixture & 0xFF);
+      game.wMem(Emlyn.CURRENT_FIXTURE + 1, fixture >> 8);
+      code.at(0x6FCF);
+      int next = game.mem(fixture);
+      code.at(0x6FD0);
+      int a = game.alu("inc", next);
+      code.at(0x6FD1);
+      int week = game.mem(Emlyn.COMPETITION_WEEK), played = game.mem(Emlyn.COMPETITION_WEEK + 1);
+      if (a == 0)
+         code.jump(0x6FD4, 0x6FDA);
+      else {
+         code.at(0x6FD8);
+         a = game.alu("and", game.alu("inc", played), 3);
+      }
+      code.at(0x6FDA);
+      game.A(a);
+      game.HL(a << 8 | week);
+      if (a != 0) {
+         code.jump(0x6FDB, 0x6BD3);
+         code.at(0x6BD3);
+         game.wMem(Emlyn.COMPETITION_WEEK, week);
+         game.wMem(Emlyn.COMPETITION_WEEK + 1, a);
+         code.at(0x6BD6);
+         return null;
+      }
+      code.at(0x6FDE);
+      week = game.alu("inc", week);
+      game.L(week);
+      code.at(0x6FDF);
+      game.wMem(Emlyn.COMPETITION_WEEK, week);
+      game.wMem(Emlyn.COMPETITION_WEEK + 1, 0);
+      code.jump(0x6FE2, 0x6BAE);
+      nextWeek(week);
+      return null;
+   }
+
+   /** $6BAE: la semana week: su primer partido (fixtureOfWeek, o $6A17 si no hay); en la semana 13 y la 16 arma los cruces de la copa con los ganadores; recupera la forma y deja el tipo y CURRENT_FIXTURE. */
+   private void nextWeek(int week) {
+      code.at(0x6BAE);
+      game.A(week);
+      code.at(0x6BAF);
+      code.call(game::fixtureOfWeek);
+      int number = game.A(), first = game.HL();
+      if (game.flag(64, true))
+         code.jump(0x6BB2, 0x6BB7);
+      else {
+         code.at(0x6BB4);
+         first = 0x6A17;
+      }
+      code.at(0x6BB7);
+      game.push(first);
+      code.at(0x6BB8);
+      game.alu("cp", number, 0x0D);
+      if (number == 0x0D) {
+         code.jump(0x6BBA, 0x6BD7);
+         code.at(0x6BD7);
+         int semifinal = winners(0x6BDA, 0x7574);
+         code.at(0x6BDD);
+         game.push(game.AF());
+         int other = winners(0x6BDE, game.HL());
+         code.at(0x6BE2);
+         game.B(other);
+         game.AF(game.pop());
+         code.at(0x6BE6);
+         game.wMem(0x75CF, other);
+         code.at(0x6BEA);
+         game.HL(0x75D2);
+         game.wMem(0x75D2, semifinal);
+         code.jump(0x6BEB, 0x6BC0);
+      } else {
+         code.at(0x6BBC);
+         game.alu("cp", number, 0x10);
+         if (number == 0x10) {
+            code.jump(0x6BBE, 0x6BED);
+            code.at(0x6BED);
+            int last = winners(0x6BF0, 0x75CF);
+            code.at(0x6BF3);
+            game.HL(0x75F6);
+            code.jump(0x6BF6, 0x6BEA);
+            code.at(0x6BEA);
+            game.wMem(0x75F6, last);
+            code.jump(0x6BEB, 0x6BC0);
+         } else
+            code.at(0x6BBE);
+      }
+      code.at(0x6BC0);
+      code.call(game::recoverSquadsFitness);
+      code.at(0x6BC3);
+      int fixture = game.pop();
+      game.HL(fixture);
+      code.at(0x6BC4);
+      int type = game.mem(fixture);
+      code.at(0x6BC5);
+      game.A(type);
+      game.wMem(Emlyn.COMPETITION_TYPE, type);
+      fixture = fixture + 1 & 0xFFFF;
+      code.at(0x6BC9);
+      game.HL(fixture);
+      game.wMem(Emlyn.CURRENT_FIXTURE, fixture & 0xFF);
+      game.wMem(Emlyn.CURRENT_FIXTURE + 1, fixture >> 8);
+      code.at(0x6BCC);
+   }
+
+   /** CALL $708D en call: el cruce de los ganadores de los dos partidos jugados desde fixture (3 bytes cada uno): el primero en el nibble bajo; deja HL despues. */
+   private int winners(int call, int fixture) {
+      code.jump(call, 0x708D);
+      code.jump(0x708D, 0x7081);
+      int first = winner(fixture, 0x7090);
+      code.at(0x7090);
+      game.B(first);
+      code.jump(0x7091, 0x7081);
+      int second = winner(fixture + 3 & 0xFFFF, 0x7094);
+      code.jump(0x7094, 0x5C5D);
+      code.at(0x5C60);
+      int shifted = second << 4 & 0xFF;
+      code.jump(0x5C61, 0x7097);
+      code.at(0x709A);
+      int pair = game.alu("xor", game.alu("and", game.alu("xor", shifted, first), 0xF0), first);
+      game.A(pair);
+      code.jump(0x709B, call + 3);
+      return pair;
+   }
+
+   /** $7081 con el cursor en ella: el equipo que gano el partido de fixture (el byte del cruce; el nibble alto si gano el segundo, si no el byte entero); deja HL despues de los goles. */
+   private int winner(int fixture, int back) {
+      code.at(0x7081);
+      int teams = game.mem(fixture);
+      code.at(0x7082);
+      int goals = game.text.loadWord(0x7083, fixture + 1 & 0xFFFF);
+      game.C(teams);
+      game.DE(goals);
+      game.HL(fixture + 3 & 0xFFFF);
+      code.at(0x7087);
+      game.alu("cp", goals & 0xFF, goals >> 8);
+      code.at(0x7088);
+      int team = teams;
+      if ((goals & 0xFF) < goals >> 8) {
+         code.jump(0x7089, 0x6515);
+         code.at(0x6519);
+         team = game.alu("and", teams >> 4 | teams << 4 & 0xF0, 0x0F);
+         code.jump(0x651B, 0x708C);
+      } else
+         code.at(0x7089);
+      game.A(team);
+      code.jump(0x708C, back);
+      return team;
+   }
+
+   private int word(int address) {
+      return game.mem(address) | game.mem(address + 1) << 8;
+   }
 }
