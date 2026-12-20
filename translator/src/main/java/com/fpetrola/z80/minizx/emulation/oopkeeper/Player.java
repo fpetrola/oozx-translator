@@ -67,10 +67,6 @@ class Player extends Entity {
       return (acceleration >> 4 | acceleration << 4) & 0xFF;
    }
 
-   private int joystickDirection(int joystick) {
-      return game.mem(Emlyn.JOYSTICK_TO_DIRECTION + joystick);
-   }
-
    void physics() {
       takeHumanControls();
       keepOrder();
@@ -831,7 +827,7 @@ class Player extends Entity {
    /** $AFF9: una pelota alta que viene de frente (a menos de 48 de la direccion opuesta) le rebota hacia donde pide el joystick, o a la mitad de velocidad hacia atras al azar; en la cabeza sale hacia arriba. */
    private boolean bodyRebound() {
       code.at(0xAFF9);
-      int opposite = ball.direction() ^ 0x40;
+      int opposite = ball.direction() ^ HALF_TURN;
       code.at(0xAFFE);
       int angle = opposite - direction();
       if (angle >= 0)
@@ -1180,11 +1176,11 @@ class Player extends Entity {
             return shove(other, other.speed());
          }
          code.at(0xC053);
-         if ((toward ^ 0x40) == game.mem(Emlyn.BEST_ANGLE)) {
+         if ((toward ^ HALF_TURN) == game.mem(Emlyn.BEST_ANGLE)) {
             code.at(0xC056);
             other.speed(0);
             code.jump(0xC05A, 0xC0F2);
-            return shove(other, toward ^ 0x40);
+            return shove(other, toward ^ HALF_TURN);
          }
          code.jump(0xC054, 0xC05D);
       }

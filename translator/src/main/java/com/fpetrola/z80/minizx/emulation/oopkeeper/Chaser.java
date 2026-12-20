@@ -425,7 +425,7 @@ class Chaser extends Entity {
       code.at(0xCF18);
       int toBall = game.mem(Emlyn.DIRECTION_TO_BALL_OPERAND);
       code.at(0xCF1D);
-      if (game.mem(Emlyn.BALL_DIRECTION) != (toBall ^ 0x40))
+      if (game.mem(Emlyn.BALL_DIRECTION) != (toBall ^ HALF_TURN))
          return steer(0xCF21, 0xCEE4);
       code.at(0xCF26);
       int heading = direction();
@@ -501,7 +501,7 @@ class Chaser extends Entity {
       boolean leftward = game.ball.lastTouch(0xCF70).isLeft();
       if (!leftward)
          code.jump(0xCF76, 0xCF7A);
-      int upfield = leftward ? 0x60 : 0x20;
+      int upfield = leftward ? LEFT : RIGHT;
       code.at(0xCF7A);
       if (upfield != direction())
          return runAtGoal(0xCF7D);
@@ -708,7 +708,7 @@ class Chaser extends Entity {
       code.at(0xD078);
       int toRival = geometry.measureDirection();
       code.at(0xD07D);
-      if ((toRival ^ 0x40) != game.ix().direction())
+      if ((toRival ^ HALF_TURN) != game.ix().direction())
          return false;
       code.at(0xD082);
       if (geometry.deltaY() >= 0x0E)
@@ -743,9 +743,9 @@ class Chaser extends Entity {
       int heading = direction();
       if (leftward) {
          code.jump(0xD0B2, 0xD0BB);
-         if (heading != 0x60)
+         if (heading != LEFT)
             return runAtGoal(0xD0B8, 0xD0BD);
-      } else if (heading == 0x20)
+      } else if (heading == RIGHT)
          code.jump(0xD0B6, 0xD0BF);
       else
          return runAtGoal(0xD0B8);

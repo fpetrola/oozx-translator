@@ -133,7 +133,7 @@ class Driver extends Entity {
          code.at(0xB549);
          int heading = direction();
          code.at(0xB54E);
-         game.A(heading ^ 0x40);
+         game.A(heading ^ HALF_TURN);
          code.call(game::directionToJoystickBits);
          code.jump(0xB551, 0xB59F);
          stick(game.A());
@@ -167,7 +167,7 @@ class Driver extends Entity {
          boolean leftward = identity(0xB581).isLeft();
          if (!leftward)
             code.jump(0xB587, 0xB58B);
-         return leftward ? 0x60 : 0x20;
+         return leftward ? LEFT : RIGHT;
       }
       Role role = role(0xB561);
       boolean aiming = role.equals(Role.CORNER_AIM), throwIn = role.equals(Role.THROW_IN);

@@ -439,7 +439,7 @@ class Keeper extends Entity {
       code.at(0xD7DB);
       geometry.direction(toBall);
       code.at(0xD7E1);
-      if (ball.direction() != (toBall ^ 0x40)) {
+      if (ball.direction() != (toBall ^ HALF_TURN)) {
          code.jump(0xD7E5, 0xD847);
          return dive();
       }
@@ -474,9 +474,9 @@ class Keeper extends Entity {
    private int collectLowBall() {
       code.at(0xD81A);
       int heading = ball.direction();
-      if (heading == 0x60)
+      if (heading == LEFT)
          code.jump(0xD81F, 0xD825);
-      if (heading == 0x60 || heading == 0x20) {
+      if (heading == LEFT || heading == RIGHT) {
          code.at(0xD825);
          int ballY = ball.y();
          code.at(0xD829);
@@ -519,7 +519,7 @@ class Keeper extends Entity {
       code.at(0xD865);
       speed(0);
       code.at(0xD869);
-      int facing = (ball.direction() ^ 0x40) & 0x70;
+      int facing = (ball.direction() ^ HALF_TURN) & 0x70;
       code.at(0xD870);
       direction(facing);
       code.at(0xD873);
@@ -702,10 +702,10 @@ class Keeper extends Entity {
             match.startTimer();
          }
          code.at(0xD26D);
-         int upfield = 0x60;
+         int upfield = LEFT;
          if (!attacksLeft()) {
             code.jump(0xD273, 0xD277);
-            upfield = 0x20;
+            upfield = RIGHT;
          }
          code.at(0xD277);
          geometry.direction(upfield);
