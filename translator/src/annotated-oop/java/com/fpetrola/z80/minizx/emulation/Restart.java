@@ -313,7 +313,7 @@ class Restart {
       code.at(0xCB89);
       game.wMem(FREE_KICK_AIM_OPERAND, aim);
       code.at(0xCB8E);
-      game.ball.direction(aim ^ 0x40);
+      game.ball.direction(aim ^ Entity.HALF_TURN);
       code.at(0xCB93);
       game.A(1);
       code.call(game::projectPositionBAlongHeading);
@@ -445,8 +445,8 @@ class Restart {
       code.at(0xD30C);
       if (!atSpot())
          return code.jump(0xD30F, 0xB4B2);
-      int aim = game.ball.lastTouch(0xD312).isLeft() ? 0x60 : 0x20;
-      if (aim == 0x20)
+      int aim = game.ball.lastTouch(0xD312).isLeft() ? Entity.LEFT : Entity.RIGHT;
+      if (aim == Entity.RIGHT)
          code.jump(0xD318, 0xD31C);
       code.at(0xD31C);
       boolean facing = taker.direction() == aim;
@@ -592,7 +592,7 @@ class Restart {
       if (geometry.distanceLow() >= 0x41)
          return giveBack(entity, back, 0xC966);
       code.at(0xC968);
-      int away = geometry.direction() ^ 0x40;
+      int away = geometry.direction() ^ Entity.HALF_TURN;
       code.at(0xC96D);
       geometry.direction(away);
       code.at(0xC970);
@@ -628,7 +628,7 @@ class Restart {
          if (left)
             code.jump(0xC9A4, 0xC9A8);
          code.at(0xC9A8);
-         geometry.direction(left ? 0x20 : 0x60);
+         geometry.direction(left ? Entity.RIGHT : Entity.LEFT);
       } else
          code.jump(0xC99C, 0xC9AB);
       takeOver(0xC9AB);

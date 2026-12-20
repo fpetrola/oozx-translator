@@ -82,7 +82,19 @@ Los comentarios de `Ai` y `Chaser` que llamaban lateral a `0xCB` dicen ahora tir
 
 Neto de la pasada: **−2 líneas** (197 agregadas, 199 borradas); 80 `code.at` sueltos menos, 8 nuevos dentro de los accesores.
 
+## Tercera pasada: rumbos
+
+`Direction` no quedó como `record`: de unos 70 usos, casi todos son aritmética (ángulos `wanted - direction & 0x70`, filas de tablas `direction >> 3`, máscaras `0x78`/`0x38`, sumas de giros) y un tipo obligaba a `.code()` en cada uno, más líneas sin más claridad. Lo que sí era un valor con nombre son constantes en `Entity`: `RIGHT` (`0x20`), `LEFT` (`0x60`) y `HALF_TURN` (`0x40`, la vuelta que estaba como `^ 0x40` en 11 lugares), usadas en `Chaser`, `Driver`, `Keeper`, `Ball`, `Player` y `Restart`. La consulta de `JOYSTICK_TO_DIRECTION` pasó de `Player` a `Entity.joystickDirection` y la reusa `Ball.kickClass`.
+
+| Comprobación | Resultado |
+|---|---|
+| `oop-vtanda.sh` | PASS (8.513 cuadros sueltos) |
+| `OopFuzz`, 20.000 por JVM, semilla 13 | 0 diferencias en los 12 modos (con esta semilla tampoco aparece la de `-Drestart`) |
+| Mutantes | `LEFT = 0x70`: 89 (`-Dchaser`); `HALF_TURN = 0x60`: 65 (`-Dball -Dfrom=9E36`) |
+
+Neto: **+3 líneas** (30 agregadas, 27 borradas: las tres constantes con su comentario).
+
 ## Lo que falta
 
-- `Direction` (rumbos `0x00-0x70`, unos 70 usos, y la tabla `JOYSTICK_TO_DIRECTION`) sigue como entero.
-- `Squad`, `Competition`, `Menu`, `MenuText` y el resto de `Keeper` y `Restart` no se miraron.
+- Los rumbos siguen como enteros (ver la tercera pasada); otros giros con nombre posible (`0x20`/`0xE0` de `Keeper.deflect`, el ángulo `0x20` de `Player`) quedaron como están.
+- `Squad`, `Competition`, `Menu` y `MenuText`: no se tocaron. Sus enteros son sobre todo contadores de bucle, caracteres y posiciones de pantalla; los candidatos a tipo (reglas del torneo, `cup & 4`, `OPTION_INDIVIDUAL_SKILLS & 1`, números de equipo `0x0D`/`0x10`) piden leer antes qué significa cada bit.

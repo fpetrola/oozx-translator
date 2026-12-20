@@ -99,6 +99,9 @@ class Entity {
       }
    }
 
+   /** Rumbos de ENTITY_DIRECTION (de a 0x10, 0x00 arriba): hacia cada arco y media vuelta. */
+   static final int RIGHT = 0x20, LEFT = 0x60, HALF_TURN = 0x40;
+
    final Emlyn game;
    final Z80Code code;
    final int base;
@@ -144,6 +147,10 @@ class Entity {
 
    void action(Action action) {
       set(Emlyn.ENTITY_ACTION, action.ordinal());
+   }
+
+   int joystickDirection(int joystick) {
+      return game.mem(Emlyn.JOYSTICK_TO_DIRECTION + joystick);
    }
 
    int actionTimer() {

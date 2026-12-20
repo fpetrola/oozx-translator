@@ -295,7 +295,7 @@ class Ball extends Entity {
          code.jump(0xA213, 0xA225);
       else {
          code.at(0xA21A);
-         int wanted = game.mem(Emlyn.JOYSTICK_TO_DIRECTION + controls.directions());
+         int wanted = joystickDirection(controls.directions());
          code.at(0xA21B);
          row = (wanted - kicker.direction() & 0x70) >> 4;
       }
@@ -417,7 +417,7 @@ class Ball extends Entity {
       code.at(0xA315);
       int heading = direction();
       code.at(0xA31A);
-      direction(heading ^ 0x40);
+      direction(heading ^ HALF_TURN);
       code.at(0xA31D);
       int bits = kickType();
       code.at(0xA322);
