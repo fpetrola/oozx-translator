@@ -501,5 +501,6 @@ Lo aprendido:
 - **Pozos:** los arman la inicialización (tramos de 1–7 ejecuciones), los campos de la tabla escritos con `(IY-d)` y las temporales.
 - **Relaciones de valor** reconstruyen la cámara (X_BYTE = X>>2, persecución con pasos ≤3, destino = pelota − {62,49,35,77}) pero no mejoran el agrupamiento general. Sirven para explicar y proponer uniones.
 - **La vara y el programa a veces no coinciden:** la pelota es la entidad 7; aire, reloj y puntaje de MM se dibujan juntos.
-- **Sin resolver:** `CAMERA_LEAD` (necesita traza de registros en las lecturas); las variables raras (marcador, estado del partido, IA), que parecen unirse por eventos, no por valores. La medición por eventos está en curso.
+- **Eventos** (`zonas4/evento.py`): dos celdas van juntas si se escriben en los mismos tramos de 2 cuadros (Jaccard ≥0,3, ≥5 coincidencias), sin inicialización (PCs de ≤10 escrituras, tramos del percentil 99) y sin celdas escritas en >5 % de los tramos (único parámetro, ajustado en Emlyn). Base + evento + derivados + def-use: Emlyn 73 / **45** en sueltas (de 19); Manic Miner sin cambio (83/32), porque su estado se escribe en cada cuadro. Aparecen solos el toque de la pelota (`BALL_OWNER`, `KICK_*`, `LAST_TOUCH_IDENTITY`, `PASS_TARGET`), el tick del reloj y el tiro de la CPU. Gol, saque y `MATCH_STATE` no: son muy pocos.
+- **Sin resolver:** `CAMERA_LEAD` (necesita traza de registros en las lecturas); eventos muy raros (gol, saque), que piden otra medida (PMI con conteo exacto).
 - Documento de evidencia: `wiki/plans/emlyn-comprension/camara-relaciones.md`.
