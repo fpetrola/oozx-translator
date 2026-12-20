@@ -39,15 +39,11 @@ class Restart {
       code.at(0xC9FD);
       if (game.ball.owner() != turn)
          return runToBall();
-      code.jump(0xCA01, 0xCA0B);
       code.at(0xCA0B);
-      if (taker.get(Emlyn.ENTITY_ACTION) != 0)
-         code.jump(0xCA0F, 0xCA19);
-      else {
+      if (!code.branch(0xCA0F, taker.get(Emlyn.ENTITY_ACTION) != 0)) {
          code.at(0xCA11);
          if (!atSpot())
             return code.jump(0xCA16, 0xB4B2);
-         code.jump(0xCA14, 0xCA19);
       }
       code.at(0xCA19);
       geometry.copyA();
@@ -62,9 +58,7 @@ class Restart {
       code.at(0xCA37);
       boolean fromBelow = game.mem(Emlyn.BALL_OUT_Y) >= 0x80;
       int inward = 0x40;
-      if (!fromBelow)
-         code.jump(0xCA3D, 0xCA41);
-      else {
+      if (!code.branch(0xCA3D, !fromBelow)) {
          code.at(0xCA3F);
          inward = 0;
       }
@@ -151,15 +145,11 @@ class Restart {
    private int toCorner() {
       Entity taker = game.iy();
       code.at(0xCA80);
-      if (game.match.timerStarted()) {
-         code.jump(0xCA84, 0xCBF3);
+      if (code.branch(0xCA84, game.match.timerStarted()))
          return placeBall();
-      }
       code.at(0xCA90);
-      if (game.ball.owner() != taker.index()) {
-         code.jump(0xCA94, 0xCA03);
+      if (code.branch(0xCA94, game.ball.owner() != taker.index()))
          return runToBall();
-      }
       code.at(0xCA97);
       if (!atSpot())
          return code.jump(0xCA9A, 0xB4B2);
@@ -179,7 +169,6 @@ class Restart {
       game.geometry.direction(aim);
       if (!facing)
          return code.jump(0xCAB2, 0xB521);
-      code.jump(0xCAAF, 0xCAB5);
       code.at(0xCAB5);
       code.call(game::testRestartKickReady);
       code.at(0xCAB8);
@@ -199,7 +188,6 @@ class Restart {
          code.at(0xCBFA);
          if (taker.get(Emlyn.ENTITY_ACTION) != 0)
             return code.jump(0xCC00, 0xD6E3);
-         code.jump(0xCBFE, 0xCC03);
       } else
          code.jump(0xCBF8, 0xCC03);
       code.at(0xCC03);
@@ -211,7 +199,6 @@ class Restart {
             game.ai.targetSelf(0xCC10);
             return code.jump(0xCC17, 0xB4AF);
          }
-         code.jump(0xCC0E, 0xCC1A);
          code.at(0xCC1A);
          int y = game.mem(Emlyn.BALL_OUT_Y);
          code.at(0xCC1D);
@@ -279,10 +266,8 @@ class Restart {
       Entity taker = game.iy();
       Geometry geometry = game.geometry;
       code.at(0xCB58);
-      if (game.mem(Emlyn.BALL_PLACED) == 0) {
-         code.jump(0xCB5C, 0xCBF3);
+      if (code.branch(0xCB5C, game.mem(Emlyn.BALL_PLACED) == 0))
          return placeBall();
-      }
       code.at(0xCB5F);
       code.call(game::aimAtHumanTeammateOrLeader);
       int identity = taker.identity(0xCB62).code();
@@ -328,12 +313,9 @@ class Restart {
       code.at(0xCBA1);
       geometry.direction(aim);
       code.at(0xCBA4);
-      if (taker.direction() != aim)
-         code.jump(0xCBA7, 0xCBAF);
-      else {
+      if (!code.branch(0xCBA7, taker.direction() != aim)) {
          code.at(0xCBA9);
-         if (game.mem(Emlyn.RESTART_KICK_READY) != 0) {
-            code.jump(0xCBAD, 0xCBB2);
+         if (code.branch(0xCBAD, game.mem(Emlyn.RESTART_KICK_READY) != 0)) {
             aimFreeKick(taker);
             game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
             code.at(0xCBE7);
@@ -352,15 +334,11 @@ class Restart {
    /** $CBB2: la mitad de las veces (bit 0 de R), en la zona 4 de la camara, al arco ($D40B, $CB08, 10 de potencia mas) si queda a menos de 0x1A de su rumbo; si no, a quien tirarle ($CDF9, $CAF0). */
    private void aimFreeKick(Entity taker) {
       code.at(0xCBB2);
-      if ((game.R() & 1) != 0)
-         code.jump(0xCBB5, 0xCBD9);
-      else {
+      if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
          code.at(0xCBB7);
          code.call(game::classifyCameraZone);
          code.at(0xCBBA);
-         if (game.mem(Emlyn.CAMERA_ZONE) != 4)
-            code.jump(0xCBBF, 0xCBD9);
-         else {
+         if (!code.branch(0xCBBF, game.mem(Emlyn.CAMERA_ZONE) != 4)) {
             code.at(0xCBC1);
             game.geometry.attackedGoalAsB();
             code.at(0xCBC4);
@@ -372,10 +350,8 @@ class Restart {
             code.at(0xCBCD);
             int kick = game.mem(Emlyn.COMPUTER_KICK_DIRECTION);
             code.at(0xCBD0);
-            if ((kick - taker.direction() + 0x1A & 0xFF) < 0x38) {
-               code.jump(0xCBD7, 0xCBDF);
+            if (code.branch(0xCBD7, (kick - taker.direction() + 0x1A & 0xFF) < 0x38))
                return;
-            }
          }
       }
       code.at(0xCBD9);
@@ -394,14 +370,11 @@ class Restart {
       if (human(0xD2EB)) {
          code.at(0xD2F0);
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
-      } else
-         code.jump(0xD2EE, 0xD2F3);
+      }
       code.at(0xD2F3);
       int placed = game.mem(Emlyn.BALL_PLACED);
-      if (placed == 0) {
-         code.jump(0xD2F7, 0xCBF3);
+      if (code.branch(0xD2F7, placed == 0))
          return placeBall();
-      }
       if (placed == 1)
          return toPenaltySpot(taker);
       code.jump(0xD2FB, 0xD333);
@@ -409,10 +382,8 @@ class Restart {
          code.at(0xD338);
          game.A(0x64);
          code.call(game::testTimerElapsed);
-         if (game.flag(64, false)) {
-            code.jump(0xD33B, 0xD346);
+         if (code.branch(0xD33B, game.flag(64, false)))
             return nextPenaltyPhase();
-         }
          int waited = game.A();
          if (waited >= 0x4B) {
             code.at(0xD341);
@@ -425,7 +396,6 @@ class Restart {
       code.jump(0xD334, 0xD34C);
       if (placed == 3)
          return chooseShot(taker);
-      code.jump(0xD34D, 0xD38A);
       code.at(0xD38D);
       int turn = game.match.entityInTurn();
       code.at(0xD390);
@@ -438,16 +408,14 @@ class Restart {
    /** $D2FD: BALL_OUT_X = el punto del penal; parado ahi y mirando al arco suelta el joystick, pasa a la espera y arranca el temporizador ($B6EF). */
    private int toPenaltySpot(Entity taker) {
       boolean left = game.ball.lastTouch(0xD300).isLeft();
-      if (!left)
-         code.jump(0xD304, 0xD309);
+      code.branch(0xD304, !left);
       code.at(0xD309);
       game.wMem16(Emlyn.BALL_OUT_X, left ? 0x67 : 0x1FD, 0);
       code.at(0xD30C);
       if (!atSpot())
          return code.jump(0xD30F, 0xB4B2);
       int aim = game.ball.lastTouch(0xD312).isLeft() ? Entity.LEFT : Entity.RIGHT;
-      if (aim == Entity.RIGHT)
-         code.jump(0xD318, 0xD31C);
+      code.branch(0xD318, aim == Entity.RIGHT);
       code.at(0xD31C);
       boolean facing = taker.direction() == aim;
       code.at(0xD31F);
@@ -469,7 +437,6 @@ class Restart {
       int turn = game.match.entityInTurn();
       code.at(0xD355);
       if (game.ball.owner() != turn) {
-         code.jump(0xD356, 0xCF8E);
          code.at(0xCF8E);
          game.geometry.attackedGoalAsB();
          return code.jump(0xCF91, 0xB4AF);
@@ -478,9 +445,7 @@ class Restart {
       code.at(0xD35C);
       game.wMem(Emlyn.LAST_KICKER_IDENTITY, identity);
       code.at(0xD35F);
-      if (game.mem(Emlyn.KICK_POWER) != 0)
-         code.jump(0xD363, 0xD384);
-      else {
+      if (!code.branch(0xD363, game.mem(Emlyn.KICK_POWER) != 0)) {
          code.at(0xD365);
          int shot = PENALTY_KICKS + 3 * (game.R() & 7);
          code.at(0xD373);
@@ -546,10 +511,8 @@ class Restart {
 
    /** $C914: con el acarreo de la prueba de area que hizo el llamador. */
    int stepOut() {
-      if (game.flag(1, true)) {
-         code.jump(0xC914, 0xC90A);
+      if (code.branch(0xC914, game.flag(1, true)))
          return game.ai.unfreeze();
-      }
       return walkOut();
    }
 
@@ -557,11 +520,8 @@ class Restart {
    int walkOut() {
       code.at(0xC916);
       int step = 3;
-      if (game.match.rightEndInView()) {
-         code.jump(0xC91B, 0xC922);
+      if (code.branch(0xC91B, game.match.rightEndInView()))
          step = -3;
-      } else
-         code.jump(0xC920, 0xC925);
       code.at(0xC926);
       game.geometry.bX(game.HL() + step & 0xFFFF);
       takeOver(0xC929);
@@ -599,8 +559,7 @@ class Restart {
       int ballY = geometry.bY();
       code.at(0xC977);
       int margin;
-      if (geometry.aY() < ballY) {
-         code.jump(0xC97C, 0xC981);
+      if (code.branch(0xC97C, geometry.aY() < ballY)) {
          margin = ballY - 0x41 & 0xFF;
       } else
          margin = 0xA6 - ballY & 0xFF;
@@ -611,22 +570,18 @@ class Restart {
          game.HL(geometry.aX());
          code.at(0xC98D);
          code.call(game::compareWithPositionBX);
-         if (game.flag(1, false))
-            code.jump(0xC990, 0xC997);
-         else {
+         if (!code.branch(0xC990, game.flag(1, false))) {
             code.at(0xC994);
             geometry.direction(0x60);
          }
-      } else
-         code.jump(0xC983, 0xC997);
+      }
       code.at(0xC999);
       game.A(0x21);
       code.call(game::testBeyondSlantedLine);
       if (game.flag(1, false)) {
          code.at(0xC99E);
          boolean left = game.mem(Emlyn.POSITION_B + 1) == 0;
-         if (left)
-            code.jump(0xC9A4, 0xC9A8);
+         code.branch(0xC9A4, left);
          code.at(0xC9A8);
          geometry.direction(left ? Entity.RIGHT : Entity.LEFT);
       } else

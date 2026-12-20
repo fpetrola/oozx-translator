@@ -100,15 +100,13 @@ class Match {
          Keeper candidate = new Keeper(game, game.IY());
          code.at(0xBBC2);
          game.B(index);
-         if (candidate.isKeeper()) {
-            code.jump(0xBBC7, 0xBBCE);
+         if (code.branch(0xBBC7, candidate.isKeeper())) {
             candidate.tryToSave();
             return;
          }
          code.at(0xBBC9);
          game.IY(candidate.base - 1);
-         if (index > 0)
-            code.jump(0xBBCB, 0xBBC2);
+         code.branch(0xBBCB, index > 0);
       }
       code.at(0xBBCD);
    }
@@ -136,9 +134,7 @@ class Match {
       for (int index = 6; index >= 0; index--) {
          new Player(game, Emlyn.ENTITIES + index).physics();
          nextEntity(index, 0xA15A, 0xA15C);
-         if (index > 0)
-            code.jump(0xA15D, 0x9E59);
-         else
+         if (!code.branch(0xA15D, index > 0))
             code.at(0xA15D);
       }
       for (int team = 0; team < 2; team++) {
@@ -158,13 +154,11 @@ class Match {
    void contestBall() {
       code.enter(0xAE63);
       code.at(0xAE63);
-      if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) != 0) {
+      if (!code.branch(0xAE67, game.mem(Emlyn.BALL_TOUCH_COOLDOWN) == 0)) {
          code.exit(0xAE69);
          return;
       }
-      code.jump(0xAE67, 0xAE6C);
       if (!state(0xAE6C).contested()) {
-         code.jump(0xAE70, 0xAE69);
          code.exit(0xAE69);
          return;
       }
@@ -224,8 +218,7 @@ class Match {
          code.at(0xBF7B);
          left = game.mem(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
          game.wMem(Emlyn.SCRATCH_ENTITY, left);
-         if (left < 0x80)
-            code.jump(0xBF7C, 0xBF3B);
+         code.branch(0xBF7C, left < 0x80);
       } while (left < 0x80);
       code.exit(0xBF7F);
    }
@@ -235,10 +228,8 @@ class Match {
       code.at(0xBF43);
       int dy = game.iy().y() + 1 & 0xFF;
       code.at(0xBF47);
-      if ((dy - game.ix().y() & 0xFF) >= 3) {
-         code.jump(0xBF4C, 0xBF72);
+      if (code.branch(0xBF4C, (dy - game.ix().y() & 0xFF) >= 3))
          return -1;
-      }
       int first, second;
       while (true) {
          code.at(0xBF4E);
@@ -252,15 +243,12 @@ class Match {
          code.at(0xBF5E);
          second |= game.ix().xHigh() << 8;
          code.at(0xBF61);
-         if (game.mem(Emlyn.TICKS) == ticks)
+         if (!code.branch(0xBF65, game.mem(Emlyn.TICKS) != ticks))
             break;
-         code.jump(0xBF65, 0xBF4E);
       }
       int ahead = (first + 3 & 0xFFFF) - second;
-      if (ahead < 0) {
-         code.jump(0xBF69, 0xBF72);
+      if (code.branch(0xBF69, ahead < 0))
          return -1;
-      }
       game.DE(6);
       if (ahead >= 6) {
          code.at(0xBF70);
@@ -314,9 +302,7 @@ class Match {
       game.wMem(Emlyn.HUMAN_TEAMS, humans);
       int sides = humans, first = away, second = home;
       code.at(0x6E79);
-      if (humans != 2)
-         code.jump(0x6E7B, 0x6E82);
-      else {
+      if (!code.branch(0x6E7B, humans != 2)) {
          code.at(0x6E81);
          sides |= 0x80;
          first = home;
@@ -363,9 +349,7 @@ class Match {
       code.at(0x6EC7);
       int cup = game.mem(Emlyn.COMPETITION_TYPE) & 4;
       game.A(cup);
-      if (cup != 0)
-         code.jump(0x6ECC, 0x6ED1);
-      else {
+      if (!code.branch(0x6ECC, cup != 0)) {
          code.at(0x6ECE);
          game.wMem(Emlyn.OPTION_EXTRA_TIME, 0);
       }
@@ -392,15 +376,12 @@ class Match {
       int ended = game.mem(Emlyn.OPTION_PRACTISE) | game.E(), goals = game.BC();
       code.at(0x6E15);
       game.A(game.alu("add", ended, ended));
-      if ((ended & 0x80) != 0) {
-         code.jump(0x6E16, 0x6E53);
+      if (code.branch(0x6E16, (ended & 0x80) != 0)) {
          abandon();
          return;
       }
       code.at(0x6E19);
-      if (friendly(0x6E1A))
-         code.jump(0x6E1D, 0x6E2E);
-      else {
+      if (!code.branch(0x6E1D, friendly(0x6E1A))) {
          if (game.squad.individualSkills(0x6E1F)) {
             code.jump(0x6E22, 0x6FF8);
             code.at(0x6FFD);
@@ -425,13 +406,11 @@ class Match {
       if ((ended << 1 & 0xFF) != 0) {
          code.at(0x6E32);
          game.wMem(MATCH_STARTED, game.mem(MATCH_STARTED) | 1);
-         code.jump(0x6E36, 0x6E59);
          code.at(0x6E59);
          return;
       }
       code.jump(0x6E30, 0x6E38);
-      if (friendly(0x6E38)) {
-         code.jump(0x6E3B, 0x6E53);
+      if (code.branch(0x6E3B, friendly(0x6E38))) {
          abandon();
          return;
       }
@@ -454,7 +433,6 @@ class Match {
       game.wMem(WEEK_PLAYED, 0);
       code.at(0x7147);
       currentScreen(0x65B6, 0x6E51);
-      code.jump(0x6E51, 0x6E59);
       code.at(0x6E59);
    }
 
@@ -542,9 +520,7 @@ class Match {
       code.at(0x5D84);
       int mode = game.mem(MODES + index);
       code.jump(0x5D86, 0x6EE4);
-      if (mode != 2)
-         code.jump(0x6EE6, 0x6EEC);
-      else {
+      if (!code.branch(0x6EE6, mode != 2)) {
          code.at(0x6EEB);
          mode &= game.mem(TWO_HUMANS_TOGETHER);
       }
@@ -570,7 +546,6 @@ class Match {
          code.jump(0x621A, 0x6EC5);
          return length * 2 & 0xFF;
       }
-      code.jump(0x6217, 0x621B);
       code.at(0x621E);
       int b = length - 8 & 0xFF;
       for (int left = b; ; ) {
@@ -616,9 +591,7 @@ class Match {
       int teams = game.mem(game.HL());
       code.at(0x6F46);
       int swapped = game.mem(game.IY() - 10 & 0xFFFF) & 0x80;
-      if (swapped == 0)
-         code.jump(0x6F4A, 0x6F50);
-      else {
+      if (!code.branch(0x6F4A, swapped == 0)) {
          code.at(0x6F4F);
          teams = teams >> 4 | teams << 4 & 0xF0;
       }

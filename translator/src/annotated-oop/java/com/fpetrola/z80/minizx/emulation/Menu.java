@@ -46,7 +46,6 @@ class Menu {
       code.enter(0x5F84);
       code.at(0x5F84);
       code.call(game::resetMenuCursor);
-      code.jump(0x5F87, 0x5FEE);
       for (; ; ) {
          code.at(0x5FEE);
          int screen = word(Emlyn.CURRENT_SCREEN);
@@ -73,7 +72,6 @@ class Menu {
          text.labelAt(0x5FB3);
          code.at(0x5FB3);
          code.call(game::xorMenuCursorAtPosition);
-         code.jump(0x5FB6, 0x5F9E);
          for (; ; ) {
             code.at(0x5F9E);
             Cursor cursor = code.call(0x5F89, this::poll);
@@ -84,7 +82,6 @@ class Menu {
                code.at(0x5FA4);
                game.alu("cp", 0, cursor.previous());
                if (cursor.previous() != 0) {
-                  code.jump(0x5FA5, 0x5F9E);
                   continue;
                }
                code.at(0x5FA7);
@@ -95,7 +92,6 @@ class Menu {
             int tab = highlightTab(cursor.column());
             code.at(0x5FDF);
             if (!code.call(0x5F79, this::fire)) {
-               code.jump(0x5FE2, 0x5F9E);
                continue;
             }
             code.at(0x5FE5);
@@ -127,9 +123,7 @@ class Menu {
          game.A(game.alu("dec", b));
          game.E(NORMAL);
          game.alu("cp", index, tab);
-         if (index != tab)
-            code.jump(0x5FC7, 0x5FCB);
-         else {
+         if (!code.branch(0x5FC7, index != tab)) {
             code.at(0x5FC9);
             attribute = HIGHLIGHT;
          }
@@ -243,9 +237,7 @@ class Menu {
          int row = cursor.row();
          code.at(0x6040);
          game.A(game.alu("cp", row, cursor.previous()));
-         if (row == cursor.previous())
-            code.jump(0x6041, 0x604F);
-         else {
+         if (!code.branch(0x6041, row == cursor.previous())) {
             code.at(0x6044);
             game.B(cursor.previous());
             game.A(NORMAL);
@@ -266,13 +258,10 @@ class Menu {
                return null;
             }
             code.at(0x6056);
-            code.jump(0x6057, 0x603C);
             continue;
          }
-         code.jump(0x6051, 0x6059);
          code.at(0x6059);
          if (!code.call(0x5F79, this::fire)) {
-            code.jump(0x605C, 0x603C);
             continue;
          }
          code.at(0x605E);
@@ -431,9 +420,7 @@ class Menu {
       game.alu("cp", current, 1);
       code.at(0x60EB);
       int bottom = 0x16;
-      if (current != 1)
-         code.jump(0x60ED, 0x60F0);
-      else {
+      if (!code.branch(0x60ED, current != 1)) {
          code.at(0x60EF);
          bottom = game.alu("inc", bottom);
       }
@@ -519,9 +506,7 @@ class Menu {
                return;
             }
             code.at(0x719F);
-            code.jump(0x71A0, 0x7192);
          }
-         code.jump(0x719A, 0x71A2);
          code.at(0x71A5);
          swap(0x71A8, KEY_TABLES, KEY_TABLES + NAME_LETTERS);
          code.at(0x71AE);
@@ -564,8 +549,7 @@ class Menu {
       int kind = game.A();
       code.at(0x62A9);
       game.alu("cp", kind, 0x42);
-      if (kind < 0x42) {
-         code.jump(0x62AB, 0x6137);
+      if (code.branch(0x62AB, kind < 0x42)) {
          toggle();
          return;
       }
@@ -643,7 +627,6 @@ class Menu {
          game.DE(game.pop());
          if (!game.flag(64, true))
             break;
-         code.jump(0x62F9, 0x62E7);
       }
       code.at(0x62F9);
       code.at(0x62FB);

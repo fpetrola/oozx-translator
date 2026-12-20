@@ -18,10 +18,8 @@ class Competition {
    int row(int call, int team) {
       code.jump(call, 0x6259);
       code.at(0x625C);
-      code.jump(0x625F, 0x650F);
       code.jump(0x650F, 0x5C5D);
       code.jump(0x5C61, 0x6512);
-      code.jump(0x6512, 0x5D7F);
       code.jump(0x5D86, call + 3);
       return Emlyn.TEAM_LIST + (team * ROW & 0xFF) & 0xFFFF;
    }
@@ -46,7 +44,6 @@ class Competition {
       code.at(0x703A);
       int home = goals >> 8, away = goals & 0xFF;
       if (home == away) {
-         code.jump(0x703B, 0x7072);
          code.at(0x7073);
          code.jump(0x7076, 0x707B);
          draw(second, home, 0x7079);
@@ -55,9 +52,7 @@ class Competition {
          return;
       }
       int winner = first, loser = second, scored = away, conceded = home;
-      if (home < away)
-         code.jump(0x703D, 0x7043);
-      else {
+      if (!code.branch(0x703D, home < away)) {
          code.at(0x7042);
          winner = second;
          loser = first;
@@ -138,9 +133,7 @@ class Competition {
       int b = game.B(), c = game.C();
       code.at(0x6FB1);
       int swapped = game.mem(game.IY() - 10 & 0xFFFF) & 0x80;
-      if (swapped == 0)
-         code.jump(0x6FB5, 0x6FBA);
-      else {
+      if (!code.branch(0x6FB5, swapped == 0)) {
          code.at(0x6FB9);
          game.A(b);
          game.B(c);
@@ -160,9 +153,7 @@ class Competition {
       int cup = game.mem(Emlyn.COMPETITION_TYPE);
       code.at(0x6FC5);
       game.A(game.alu("and", cup, 4));
-      if ((cup & 4) == 0)
-         code.jump(0x6FC7, 0x6FCC);
-      else {
+      if (!code.branch(0x6FC7, (cup & 4) == 0)) {
          code.at(0x6FCA);
          game.A(game.alu("cp", b, c));
          if (b == c) {
@@ -179,9 +170,7 @@ class Competition {
       int a = game.alu("inc", next);
       code.at(0x6FD1);
       int week = game.mem(Emlyn.COMPETITION_WEEK), played = game.mem(Emlyn.COMPETITION_WEEK + 1);
-      if (a == 0)
-         code.jump(0x6FD4, 0x6FDA);
-      else {
+      if (!code.branch(0x6FD4, a == 0)) {
          code.at(0x6FD8);
          a = game.alu("and", game.alu("inc", played), 3);
       }
@@ -189,7 +178,6 @@ class Competition {
       game.A(a);
       game.HL(a << 8 | week);
       if (a != 0) {
-         code.jump(0x6FDB, 0x6BD3);
          code.at(0x6BD3);
          game.wMem(Emlyn.COMPETITION_WEEK, week);
          game.wMem(Emlyn.COMPETITION_WEEK + 1, a);
@@ -214,9 +202,7 @@ class Competition {
       code.at(0x6BAF);
       code.call(game::fixtureOfWeek);
       int number = game.A(), first = game.HL();
-      if (game.flag(64, true))
-         code.jump(0x6BB2, 0x6BB7);
-      else {
+      if (!code.branch(0x6BB2, game.flag(64, true))) {
          code.at(0x6BB4);
          first = 0x6A17;
       }
@@ -225,7 +211,6 @@ class Competition {
       code.at(0x6BB8);
       game.alu("cp", number, 0x0D);
       if (number == 0x0D) {
-         code.jump(0x6BBA, 0x6BD7);
          code.at(0x6BD7);
          int semifinal = winners(0x6BDA, 0x7574);
          code.at(0x6BDD);
@@ -239,17 +224,14 @@ class Competition {
          code.at(0x6BEA);
          game.HL(0x75D2);
          game.wMem(0x75D2, semifinal);
-         code.jump(0x6BEB, 0x6BC0);
       } else {
          code.at(0x6BBC);
          game.alu("cp", number, 0x10);
          if (number == 0x10) {
-            code.jump(0x6BBE, 0x6BED);
             code.at(0x6BED);
             int last = winners(0x6BF0, 0x75CF);
             code.at(0x6BF3);
             game.HL(0x75F6);
-            code.jump(0x6BF6, 0x6BEA);
             code.at(0x6BEA);
             game.wMem(0x75F6, last);
             code.jump(0x6BEB, 0x6BC0);

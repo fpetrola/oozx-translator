@@ -20,9 +20,7 @@ class Screen {
    void prepare(Camera camera, Match match) {
       code.enter(0xA65F);
       code.at(0xA65F);
-      if (game.mem(Emlyn.DRAW_ORDER_READY) == 0)
-         code.jump(0xA663, 0xA674);
-      else
+      if (!code.branch(0xA663, game.mem(Emlyn.DRAW_ORDER_READY) == 0))
          publishDrawOrder();
       game.IY(0x9361);
       game.A(4);
@@ -55,13 +53,11 @@ class Screen {
             }
             hl = ((hl >> 8) + 7 & 0xFF) << 8 | hl & 0xFF;
             hl = hl + 0xF920 & 0xFFFF;
-            if (row > 1)
-               code.jump(0x9711, 0x9698);
+            code.branch(0x9711, row > 1);
          }
          hl = ((hl >> 8) + 7 & 0xFF) << 8 | hl & 0xFF;
          if (--third == 0)
             break;
-         code.jump(0x971C, 0x9697);
       }
       code.at(0x971C);
       game.SP(sp);
@@ -76,10 +72,8 @@ class Screen {
       int mask = game.mem(Emlyn.HALFWAY_LINE_PIXELS + phase);
       code.at(0x972C);
       int column = (~game.mem(Emlyn.CAMERA_X_BYTE) & 0xFF) + 0x4D + (phase < 3 ? 1 : 0) & 0xFF;
-      if (column >= 0x1D) {
-         code.jump(0x9734, 0x9767);
+      if (code.branch(0x9734, column >= 0x1D))
          return;
-      }
       int l = column + 0x60 & 0xFF, h = 0, top = 0x48;
       for (int rows = 5; ; rows = 7) {
          for (int b = rows; b > 0; b--) {
@@ -120,7 +114,6 @@ class Screen {
       for (int phase = x & 3; phase > 0; phase--) {
          code.at(0x9A77);
          row += 0x20;
-         code.jump(0x9A78, 0x9A73);
       }
       code.jump(0x9A74, 0x9A7A);
       code.at(0x9A7A);
@@ -135,15 +128,13 @@ class Screen {
          code.at(0x9A84);
          int mark = game.mem(strip);
          strip = strip + 1 & 0xFFFF;
-         while (mark != 0) {
+         while (!code.branch(0x9A87, mark == 0)) {
             code.at(0x9A89);
             strip = strip + game.mem(strip) + 1 & 0xFFFF;
-            code.jump(0x9A8D, 0x9A84);
             code.at(0x9A84);
             mark = game.mem(strip);
             strip = strip + 1 & 0xFFFF;
          }
-         code.jump(0x9A87, 0x9A80);
       }
       code.jump(0x9A81, 0x9A8F);
       return strip;
@@ -153,9 +144,7 @@ class Screen {
    private void generateDiagonal() {
       code.at(0x9A95);
       boolean right = game.mem(Emlyn.CAMERA_X_BYTE) >= 0x46;
-      if (right)
-         code.jump(0x9A9C, 0x9AA3);
-      else
+      if (!code.branch(0x9A9C, right))
          code.at(0x9AA1);
       code.at(0x9AA4);
       game.wMem(ROTATE, right ? RRCA : RLCA);

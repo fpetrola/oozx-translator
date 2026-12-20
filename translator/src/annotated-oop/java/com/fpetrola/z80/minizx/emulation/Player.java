@@ -83,19 +83,13 @@ class Player extends Entity {
    /** $9E59: el humano que lo maneja (control 0x80/0x81, no congelado) le copia PLAYERn_CONTROLS. */
    private void takeHumanControls() {
       Control control = control(0x9E59);
-      if (!control.hasControl()) {
-         code.jump(0x9E5D, 0x9E78);
+      if (code.branch(0x9E5D, !control.hasControl()))
          return;
-      }
-      if (control.byComputer()) {
-         code.jump(0x9E63, 0x9E78);
+      if (code.branch(0x9E63, control.byComputer()))
          return;
-      }
       code.at(0x9E66);
-      if (frozen()) {
-         code.jump(0x9E6A, 0x9E78);
+      if (code.branch(0x9E6A, frozen()))
          return;
-      }
       code.at(0x9E74);
       int controls = game.mem(Emlyn.PLAYER1_CONTROLS + control.player());
       code.at(0x9E75);
@@ -104,24 +98,16 @@ class Player extends Entity {
 
    /** $9E78: soltar el disparo retenido sin la pelota deja una orden con la direccion pedida, si no habia otra. */
    private void keepOrder() {
-      if (!fireHeld(0x9E78).isFire()) {
-         code.jump(0x9E7D, 0x9E97);
+      if (code.branch(0x9E7D, !fireHeld(0x9E78).isFire()))
          return;
-      }
       code.at(0x9E7F);
-      if (ball.owner() == index()) {
-         code.jump(0x9E83, 0x9E97);
+      if (code.branch(0x9E83, ball.owner() == index()))
          return;
-      }
-      if (orderPending(0x9E85)) {
-         code.jump(0x9E89, 0x9E97);
+      if (code.branch(0x9E89, orderPending(0x9E85)))
          return;
-      }
       Joystick joystick = joystick(0x9E8B);
-      if (joystick.isFire()) {
-         code.jump(0x9E90, 0x9E97);
+      if (code.branch(0x9E90, joystick.isFire()))
          return;
-      }
       code.at(0x9E94);
       set(Emlyn.ENTITY_ORDER, joystick.bits() | 0x80);
    }
@@ -130,21 +116,15 @@ class Player extends Entity {
    private void countDown() {
       code.at(0x9E97);
       int wait = turnCooldown();
-      if (wait == 0)
-         code.jump(0x9E9B, 0x9EA6);
-      else {
+      if (!code.branch(0x9E9B, wait == 0)) {
          wait -= 3;
-         if (wait >= 0)
-            code.jump(0x9E9F, 0x9EA3);
-         else
+         if (!code.branch(0x9E9F, wait >= 0))
             wait = 0;
          code.at(0x9EA3);
          set(Emlyn.ENTITY_TURN_COOLDOWN, wait);
       }
       code.at(0x9EA6);
-      if (actionTimer() == 0)
-         code.jump(0x9EAA, 0x9EAF);
-      else {
+      if (!code.branch(0x9EAA, actionTimer() == 0)) {
          code.at(0x9EAC);
          actionTimer(actionTimer() - 1 & 0xFF);
       }
@@ -157,11 +137,9 @@ class Player extends Entity {
       if (action == Action.CELEBRATE)
          code.jump(0x9EB4, 0x9ECA);
       else if (action == Action.HEADER || action.atLeast(Action.CROUCH)) {
-         if (action == Action.HEADER)
-            code.jump(0x9EB8, 0x9EBE);
+         code.branch(0x9EB8, action == Action.HEADER);
          code.at(0x9EBE);
          if (actionTimer() != 0) {
-            code.jump(0x9EC2, 0x9EFD);
             code.jump(0x9EFD, 0xA048);
             return;
          }
@@ -171,8 +149,7 @@ class Player extends Entity {
          set(Emlyn.ENTITY_FIRE_HELD, 0);
       } else
          code.jump(0x9EBC, 0x9ECA);
-      if (fireHeld(0x9ECA).isIdle()) {
-         code.jump(0x9ECE, 0x9F00);
+      if (code.branch(0x9ECE, fireHeld(0x9ECA).isIdle())) {
          steerWithoutFire();
       } else
          keepFireHeld();
@@ -181,8 +158,7 @@ class Player extends Entity {
    /** $9ECA: con el disparo retenido no gira; lo suelta si el joystick se suelta, cambia de direccion o apunta al rumbo. */
    private void keepFireHeld() {
       Joystick joystick = joystick(0x9ED0);
-      if (joystick.isIdle()) {
-         code.jump(0x9ED4, 0x9EDC);
+      if (code.branch(0x9ED4, joystick.isIdle())) {
          holdFire(0);
          return;
       }
@@ -193,8 +169,7 @@ class Player extends Entity {
       }
       code.jump(0x9ED8, 0x9EE4);
       int held = fireHeld(0x9EE4).directions();
-      if (held != joystick(0x9EE9).bits()) {
-         code.jump(0x9EEC, 0x9EDC);
+      if (code.branch(0x9EEC, held != joystick(0x9EE9).bits())) {
          holdFire(0);
          return;
       }
@@ -202,8 +177,7 @@ class Player extends Entity {
       code.at(0x9EF7);
       int wanted = joystickDirection(joystick.bits());
       code.at(0x9EF8);
-      if (wanted == direction()) {
-         code.jump(0x9EFB, 0x9EDC);
+      if (code.branch(0x9EFB, wanted == direction())) {
          holdFire(0);
       } else
          code.jump(0x9EFD, 0xA048);
@@ -218,8 +192,7 @@ class Player extends Entity {
    /** $9F00: apretar el disparo lo retiene; si no, sigue el paso al costado en curso o gira y acelera hacia el joystick. */
    private void steerWithoutFire() {
       Joystick joystick = joystick(0x9F00);
-      if (joystick.isFire()) {
-         code.jump(0x9F05, 0x9EDE);
+      if (code.branch(0x9F05, joystick.isFire())) {
          holdFire(joystick.bits());
          return;
       }
@@ -229,9 +202,7 @@ class Player extends Entity {
          return;
       }
       code.jump(0x9F0B, 0x9F36);
-      if (quickTurn.equals(QuickTurn.NONE))
-         code.jump(0x9F36, 0x9F58);
-      else {
+      if (!code.branch(0x9F36, quickTurn.equals(QuickTurn.NONE))) {
          if (joystick(0x9F3B).isIdle()) {
             startQuickTurn(quickTurn.heading());
             return;
@@ -245,16 +216,11 @@ class Player extends Entity {
    private void endQuickTurn(int frame) {
       if (frame == 0)
          code.jump(0x9F10, 0x9F2E);
-      else if (frame >= 6)
-         code.jump(0x9F15, 0x9F2E);
-      else {
+      else if (!code.branch(0x9F15, frame >= 6)) {
          code.at(0x9F17);
-         if (speed() < 0x10)
-            code.jump(0x9F1C, 0x9F2E);
-         else {
+         if (!code.branch(0x9F1C, speed() < 0x10)) {
             code.at(0x9F1E);
             if (animationFrame() != frame) {
-               code.jump(0x9F24, 0x9F33);
                code.jump(0x9F33, 0xA048);
                return;
             }
@@ -271,10 +237,9 @@ class Player extends Entity {
    private void startQuickTurn(int toward) {
       code.at(0x9F41);
       int frame = animationFrame();
-      if (frame >= 3) {
+      if (code.branch(0x9F48, frame >= 3))
          frame -= 3;
-         code.jump(0x9F48, 0x9F4C);
-      } else
+      else
          frame += 3;
       code.at(0x9F4C);
       frame |= direction();
@@ -288,25 +253,19 @@ class Player extends Entity {
       Joystick joystick = joystick(0x9F58);
       if (joystick.isIdle()) {
          code.at(0x9F5F);
-         if (speed() < 0x10) {
-            code.jump(0x9F64, 0x9FB4);
+         if (code.branch(0x9F64, speed() < 0x10)) {
             brake();
          } else
             code.jump(0x9F66, 0xA048);
          return;
       }
-      code.jump(0x9F5D, 0x9F69);
       code.at(0x9F6F);
       int wanted = joystickDirection(joystick.bits());
       code.at(0x9F70);
       int angle = wanted - direction();
-      if (angle >= 0)
-         code.jump(0x9F73, 0x9F79);
-      else
+      if (!code.branch(0x9F73, angle >= 0))
          angle = -angle & 0x70;
-      if (angle < 0x50)
-         code.jump(0x9F7B, 0x9F80);
-      else
+      if (!code.branch(0x9F7B, angle < 0x50))
          angle = (angle ^ 0x7F) + 1 & 0xFF;
       if (angle == 0) {
          accelerate();
@@ -315,22 +274,19 @@ class Player extends Entity {
       code.jump(0x9F82, 0x9F9D);
       if (angle == 0x10) {
          code.at(0x9FA1);
-         if (turnCooldown() == 0) {
-            code.jump(0x9FA5, 0xA004);
+         if (code.branch(0x9FA5, turnCooldown() == 0)) {
             turnToJoystick();
          } else
             code.jump(0x9FA7, 0xA048);
          return;
       }
       code.jump(0x9F9F, 0x9FAA);
-      if (angle == 0x20) {
-         code.jump(0x9FAC, 0x9FD0);
+      if (code.branch(0x9FAC, angle == 0x20)) {
          sidestep();
          return;
       }
       code.at(0x9FAE);
-      if (speed() == 0) {
-         code.jump(0x9FB2, 0x9FF1);
+      if (code.branch(0x9FB2, speed() == 0)) {
          turnAfterCooldown();
       } else
          brake();
@@ -343,9 +299,7 @@ class Player extends Entity {
       int faster = game.mem(Emlyn.ACCELERATION_BY_FITNESS + row);
       code.at(0x9F93);
       faster = faster + speed() & 0xFF;
-      if (faster < 0x80)
-         code.jump(0x9F96, 0x9FCA);
-      else {
+      if (!code.branch(0x9F96, faster < 0x80)) {
          faster = 0x7F;
          code.jump(0x9F9B, 0x9FCA);
       }
@@ -359,9 +313,7 @@ class Player extends Entity {
       int slower = speed();
       code.at(0x9FC5);
       slower -= game.mem(Emlyn.BRAKING_BY_FITNESS + row);
-      if (slower >= 0)
-         code.jump(0x9FC6, 0x9FCA);
-      else
+      if (!code.branch(0x9FC6, slower >= 0))
          slower = 0;
       storeSpeed(slower);
    }
@@ -375,14 +327,12 @@ class Player extends Entity {
    /** $9FD0: a 32 o mas, un toque de 1 o 2 ciclos a 90 grados se cuenta en ENTITY_QUICK_TURN junto con la direccion pedida. */
    private void sidestep() {
       code.at(0x9FD0);
-      if (speed() < 0x20) {
-         code.jump(0x9FD5, 0x9FF1);
+      if (code.branch(0x9FD5, speed() < 0x20)) {
          turnAfterCooldown();
          return;
       }
       int taps = quickTurn(0x9FD7).count() + 1;
-      if (taps >= 3) {
-         code.jump(0x9FDF, 0x9FF1);
+      if (code.branch(0x9FDF, taps >= 3)) {
          turnAfterCooldown();
          return;
       }
@@ -396,10 +346,8 @@ class Player extends Entity {
    /** $9FF1: gira un paso hacia el joystick y empieza una espera que crece con el cansancio, si no habia una. */
    private void turnAfterCooldown() {
       code.at(0x9FF1);
-      if (turnCooldown() != 0) {
-         code.jump(0x9FF5, 0xA048);
+      if (code.branch(0x9FF5, turnCooldown() != 0))
          return;
-      }
       code.at(0x9FF8);
       int wait = fitnessRow() + 4 & 0xFF;
       code.at(0xA001);
@@ -420,8 +368,7 @@ class Player extends Entity {
       int difference = toward - direction();
       code.at(0xA015);
       game.push((difference & 0xFF) << 8);
-      if (difference >= 0)
-         code.jump(0xA016, 0xA01A);
+      code.branch(0xA016, difference >= 0);
       int angle = Math.abs(difference);
       boolean increase;
       if (angle == 0x40) {
@@ -429,29 +376,20 @@ class Player extends Entity {
          game.pop();
          code.at(0xA01F);
          increase = (game.R() & 1) == 0;
-         if (increase)
-            code.jump(0xA024, 0xA02E);
-         else
-            code.jump(0xA022, 0xA032);
+         code.branch(0xA022, !code.branch(0xA024, increase));
       } else {
-         code.jump(0xA01C, 0xA026);
          code.at(0xA028);
          game.pop();
          increase = difference < 0 != angle < 0x40;
-         if (!increase)
-            code.jump(0xA02C, 0xA032);
+         code.branch(0xA02C, !increase);
       }
-      if (increase)
-         code.jump(0xA030, 0xA034);
       code.at(0xA034);
       int heading = (increase ? 0x10 : 0xF0) + direction() & 0x70;
       code.at(0xA039);
       direction(heading);
       code.at(0xA03C);
       int slower = speed() - 0x10;
-      if (slower >= 0)
-         code.jump(0xA041, 0xA045);
-      else
+      if (!code.branch(0xA041, slower >= 0))
          slower = 0;
       code.at(0xA045);
       speed(slower);
@@ -460,22 +398,15 @@ class Player extends Entity {
    /** $A0FB: los fondos inclinados X = (187 - Y) / 2 y X = 518 + Y / 2 lo frenan, salvo del estado 5 en adelante (sin la marca del bit 7). */
    private void stayOnPitch() {
       Role role = role(0xA0FB);
-      if (role.isMarker())
-         code.jump(0xA0FF, 0xA106);
-      else if (!role.before(Role.THROW_IN)) {
-         code.jump(0xA104, 0xA13F);
+      if (!code.branch(0xA0FF, role.isMarker()) && code.branch(0xA104, !role.before(Role.THROW_IN)))
          return;
-      }
       code.at(0xA106);
       if (xHigh() == 0) {
-         code.jump(0xA10A, 0xA12B);
          code.at(0xA12D);
          int line = (0xBB - y() & 0xFF) >> 1;
          code.at(0xA132);
-         if (line < xLow()) {
-            code.jump(0xA135, 0xA13F);
+         if (code.branch(0xA135, line < xLow()))
             return;
-         }
          code.at(0xA138);
          xLow(line + 1);
       } else {
@@ -489,15 +420,12 @@ class Player extends Entity {
          x |= xHigh() << 8;
          code.at(0xA120);
          game.pop();
-         if (line >= x) {
-            code.jump(0xA121, 0xA13F);
+         if (code.branch(0xA121, line >= x))
             return;
-         }
          code.at(0xA123);
          xLow(line & 0xFF);
          code.at(0xA126);
          xHigh(line >> 8);
-         code.jump(0xA129, 0xA13B);
       }
       code.at(0xA13B);
       speed(0);
@@ -513,9 +441,7 @@ class Player extends Entity {
       int height = height();
       code.at(0xA14E);
       height = height + game.mem(Emlyn.HEIGHT_STEPS + 1 + phase) & 0xFF;
-      if (height < 0x80)
-         code.jump(0xA14F, 0xA157);
-      else {
+      if (!code.branch(0xA14F, height < 0x80)) {
          code.at(0xA153);
          jumpPhase(0x14);
          height = 0;
@@ -529,30 +455,23 @@ class Player extends Entity {
       code.at(0xAE7B);
       int owner = ball.owner();
       code.at(0xAE7F);
-      if (game.mem(Emlyn.SCRATCH_ENTITY) == owner)
+      if (!code.branch(0xAE83, game.mem(Emlyn.SCRATCH_ENTITY) != owner))
          return skip();
-      code.jump(0xAE83, 0xAE88);
       code.at(0xAE88);
-      if ((game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)
-         code.jump(0xAE8C, 0xAE96);
-      else {
+      if (!code.branch(0xAE8C, (game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
          if (ball.lastTouch(0xAE8E).equals(identity(0xAE91)))
             return skip(0xAE94);
       }
       Role restart = game.match.state(0xAE96).taker();
-      if (restart.equals(Role.FREE))
-         code.jump(0xAE9B, 0xAEB5);
-      else {
+      if (!code.branch(0xAE9B, restart.equals(Role.FREE))) {
          if (!restart.equals(role(0xAE9D)))
             return skip(0xAEA0);
          if (restart.equals(Role.PLACE_BALL))
             return skip(0xAEA4);
          if (restart.equals(Role.FREE_KICK))
             return skip(0xAEA8);
-         if (!restart.equals(Role.PENALTY)) {
-            code.jump(0xAEAC, 0xAEBC);
+         if (code.branch(0xAEAC, !restart.equals(Role.PENALTY)))
             return reachBall();
-         }
          code.at(0xAEAE);
          if (game.mem(Emlyn.BALL_PLACED) < 3)
             return skip(0xAEB3);
@@ -608,9 +527,7 @@ class Player extends Entity {
       Action action = action();
       if (action == Action.VOLLEY)
          code.jump(0xAECE, 0xAED7);
-      else if (action == Action.SLIDE)
-         code.jump(0xAED2, 0xAED7);
-      else {
+      else if (!code.branch(0xAED2, action == Action.SLIDE)) {
          code.jump(0xAED4, 0xAF67);
          return atFeet();
       }
@@ -622,35 +539,26 @@ class Player extends Entity {
       code.at(0xAED7);
       if (actionTimer() < 3) {
          code.at(0xAEDE);
-         if (ballAbove() < 6) {
-            code.jump(0xAEE3, 0xAF33);
+         if (code.branch(0xAEE3, ballAbove() < 6))
             return deflect();
-         }
          return skip(0xAEE5);
       }
-      code.jump(0xAEDC, 0xAEE7);
       code.at(0xAEE7);
-      if (action() == Action.VOLLEY) {
-         code.jump(0xAEEC, 0xAF23);
+      if (code.branch(0xAEEC, action() == Action.VOLLEY))
          return volley();
-      }
       code.at(0xAEEE);
       if (ballAbove() >= 6)
          return skip(0xAEF3);
-      if (!nearBall(0xAEF5, 0xB04B, 8)) {
-         code.jump(0xAEF8, 0xAF33);
+      if (code.branch(0xAEF8, !nearBall(0xAEF5, 0xB04B, 8)))
          return deflect();
-      }
       code.at(0xAEFC);
       game.wMem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND, 7);
       Boolean won = challengeOwner(0xAEFF);
       if (won == null)
          return possess(this, 3);
       Player owner = new Player(game, game.IY());
-      if (!won) {
-         code.jump(0xAF02, 0xAF79);
+      if (code.branch(0xAF02, !won))
          return ownerKeeps(owner);
-      }
       Identity mine = identity(0xAF04);
       if (mine.sameTeam(owner.identity(0xAF07)))
          return ignore(0xAF0A);
@@ -660,10 +568,8 @@ class Player extends Entity {
       if (heading == direction())
          return ignore(0xAF13);
       code.at(0xAF15);
-      if ((game.R() & 3) == 0) {
-         code.jump(0xAF19, 0xAF7D);
+      if (code.branch(0xAF19, (game.R() & 3) == 0))
          return possess(this, 5);
-      }
       code.at(0xAF1D);
       ball.setLoose();
       code.jump(0xAF20, 0xAF4E);
@@ -676,14 +582,10 @@ class Player extends Entity {
       int above = ballAbove();
       if (above >= 0x17)
          return ignore(0xAF28);
-      if (above < 0x0D) {
-         code.jump(0xAF2C, 0xAF33);
+      if (code.branch(0xAF2C, above < 0x0D))
          return deflect();
-      }
-      if (nearBall(0xAF2E, 0xB04B, 8)) {
-         code.jump(0xAF31, 0xAF4E);
+      if (code.branch(0xAF31, nearBall(0xAF2E, 0xB04B, 8)))
          return strike();
-      }
       return deflect();
    }
 
@@ -691,7 +593,6 @@ class Player extends Entity {
    private boolean deflect() {
       if (!nearBall(0xAF35, 0xB051, 0x10))
          return ignore();
-      code.jump(0xAF38, 0xAF3D);
       code.at(0xAF3D);
       int heading = ball.randomReboundDirection();
       code.at(0xAF40);
@@ -709,9 +610,7 @@ class Player extends Entity {
       code.at(0xAF4E);
       int least = speed() + 0x20 & 0xFF;
       code.at(0xAF54);
-      if (ball.speed() >= least)
-         code.jump(0xAF58, 0xAF5E);
-      else {
+      if (!code.branch(0xAF58, ball.speed() >= least)) {
          code.at(0xAF5B);
          ball.speed(least);
       }
@@ -725,22 +624,16 @@ class Player extends Entity {
 
    /** $AF67: al pie: debajo de 23 la toma, disputandola si tiene dueno; mas alta le rebota en el cuerpo. */
    private boolean atFeet() {
-      if (!nearBall(0xAF67, 0xB04F, 0)) {
-         code.jump(0xAF6A, 0xAFEA);
+      if (code.branch(0xAF6A, !nearBall(0xAF67, 0xB04F, 0)))
          return true;
-      }
       code.at(0xAF6C);
-      if (ballAbove() >= 0x17) {
-         code.jump(0xAF71, 0xAFF9);
+      if (code.branch(0xAF71, ballAbove() >= 0x17))
          return bodyRebound();
-      }
       Boolean won = challengeOwner(0xAF74);
       if (won == null)
          return possess(this, 3);
-      if (won) {
-         code.jump(0xAF77, 0xAF7D);
+      if (code.branch(0xAF77, won))
          return possess(this, 5);
-      }
       return ownerKeeps(new Player(game, game.IY()));
    }
 
@@ -755,8 +648,6 @@ class Player extends Entity {
 
    /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es de taker; un dueno nuevo empieza sin patada, pase ni bloqueo. */
    private boolean possess(Player taker, int cooldown) {
-      if (cooldown == 5)
-         code.jump(0xAF7F, 0xAF83);
       code.at(0xAF83);
       if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
          return end(0xAF87);
@@ -767,12 +658,8 @@ class Player extends Entity {
       int owner = ball.owner();
       code.at(0xAF9B);
       ball.heldBy(index);
-      if (owner == index)
-         code.jump(0xAF9E, 0xAFB5);
-      else {
-         if (game.match.state(0xAFA0).equals(Match.State.PENALTY))
-            code.jump(0xAFA7, 0xAFAC);
-         else {
+      if (!code.branch(0xAF9E, owner == index)) {
+         if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
             code.at(0xAFA9);
             ball.clearKickPower();
          }
@@ -805,14 +692,10 @@ class Player extends Entity {
       code.at(0xAFC2);
       boolean rightEnd = game.match.rightEndInView();
       code.at(0xAFC8);
-      if (rightEnd != attacksLeft())
-         code.jump(0xAFCB, 0xAFE3);
-      else {
+      if (!code.branch(0xAFCB, rightEnd != attacksLeft())) {
          int index = indexAsL(0xAFCE);
          code.at(0xAFD7);
-         if (ball.owner() == index)
-            code.jump(0xAFDB, 0xAFE3);
-         else {
+         if (!code.branch(0xAFDB, ball.owner() == index)) {
             code.at(0xAFDD);
             if (action() == Action.RUN)
                return end(0xAFE1);
@@ -830,18 +713,13 @@ class Player extends Entity {
       int opposite = ball.direction() ^ HALF_TURN;
       code.at(0xAFFE);
       int angle = opposite - direction();
-      if (angle >= 0)
-         code.jump(0xB001, 0xB005);
-      if (Math.abs(angle) >= 0x30) {
-         code.jump(0xB007, 0xAFEA);
+      code.branch(0xB001, angle >= 0);
+      if (code.branch(0xB007, Math.abs(angle) >= 0x30))
          return true;
-      }
       int controls = joystick(0xB009).directions();
       code.at(0xB015);
       int heading = joystickDirection(controls);
-      if (heading < 0x80)
-         code.jump(0xB017, 0xB025);
-      else {
+      if (!code.branch(0xB017, heading < 0x80)) {
          code.at(0xB01A);
          int slower = ball.speed() >> 1;
          code.at(0xB01F);
@@ -852,16 +730,12 @@ class Player extends Entity {
       code.at(0xB025);
       ball.direction(heading);
       code.at(0xB028);
-      if (ball.speed() >= 0x20)
-         code.jump(0xB02D, 0xB034);
-      else {
+      if (!code.branch(0xB02D, ball.speed() >= 0x20)) {
          code.at(0xB031);
          ball.speed(0x20);
       }
       code.at(0xB034);
-      if (ballAbove() < 0x1A)
-         code.jump(0xB039, 0xB040);
-      else {
+      if (!code.branch(0xB039, ballAbove() < 0x1A)) {
          code.at(0xB03D);
          ball.jumpPhase(0x0D);
       }
@@ -882,8 +756,6 @@ class Player extends Entity {
    private boolean nearBall(int call, int routine, int variant) {
       code.at(call);
       return code.call(routine, () -> {
-         if (routine == 0xB04B)
-            code.jump(0xB04D, 0xB051);
          code.at(0xB051);
          game.wMem(Emlyn.REACH_VARIANT_OPERAND, variant);
          code.at(0xB054);
@@ -905,8 +777,7 @@ class Player extends Entity {
             return away(0xB079);
          code.at(0xB07F);
          int offset = (byte) game.mem(Emlyn.REACH_X_OFFSETS + row);
-         if (offset >= 0)
-            code.jump(0xB082, 0xB085);
+         code.branch(0xB082, offset >= 0);
          code.at(0xB085);
          int x = game.geometry.bX() + offset;
          code.at(0xB08A);
@@ -994,34 +865,23 @@ class Player extends Entity {
    /** $BF82: choque de este jugador (IY) con other (IX). Si uno solo esquiva, ese pasa a IY; una barrida a 1 unidad puede ser falta; si no, el mas rapido pasa a IY. false: la barrida no alcanza y sigue el recorrido ($BF72). gap es el HL del original. */
    boolean collide(Player other, int gap) {
       boolean dodging = quickTurn(0xBF82).isActive();
-      if (dodging != other.quickTurn(0xBF85).isActive()) {
-         if (!quickTurn(0xBF8B).isActive()) {
-            code.jump(0xBF8F, 0xC022);
+      if (!code.branch(0xBF88, dodging == other.quickTurn(0xBF85).isActive())) {
+         if (code.branch(0xBF8F, !quickTurn(0xBF8B).isActive()))
             return swapWith(0xC022, other).bump(this);
-         }
          code.jump(0xBF92, 0xC025);
          return bump(other);
       }
-      code.jump(0xBF88, 0xBF95);
       code.at(0xBF97);
-      if (actionCode() == 11)
-         code.jump(0xBF9A, 0xBFA2);
-      else {
+      if (!code.branch(0xBF9A, actionCode() == 11)) {
          code.at(0xBF9C);
-         if (other.actionCode() != 11) {
-            code.jump(0xBF9F, 0xC01A);
+         if (code.branch(0xBF9F, other.actionCode() != 11))
             return faster(other);
-         }
       }
-      if ((gap + 4 & 0xFF) >= 2) {
-         code.jump(0xBFA8, 0xBF72);
+      if (code.branch(0xBFA8, (gap + 4 & 0xFF) >= 2))
          return false;
-      }
       code.at(0xBFAA);
-      if (actionCode() == 11) {
-         code.jump(0xBFAF, 0xBFB4);
+      if (code.branch(0xBFAF, actionCode() == 11))
          return tackle(other);
-      }
       return swapWith(0xBFB1, other).tackle(this);
    }
 
@@ -1048,8 +908,6 @@ class Player extends Entity {
       return code.call(routine, () -> {
          code.at(routine);
          game.push(base);
-         if (routine == 0xC120)
-            code.jump(0xC122, 0xC126);
          code.at(0xC126);
          int index = game.pop() - Emlyn.ENTITIES & 0xFF;
          code.at(0xC127);
@@ -1070,9 +928,8 @@ class Player extends Entity {
       code.at(0xBFBA);
       game.geometry.measureDirection();
       code.at(0xBFBD);
-      if (ownsBall(0xC124))
+      if (!code.branch(0xBFC0, !ownsBall(0xC124)))
          return pushFrom(0xBFC2, victim);
-      code.jump(0xBFC0, 0xBFC5);
       code.at(0xBFC5);
       if (victim.actionCode() == 11)
          return pushFrom(0xBFCA, victim);
@@ -1133,10 +990,8 @@ class Player extends Entity {
       code.at(0xC01A);
       int mine = speed();
       code.at(0xC01D);
-      if (mine >= other.speed()) {
-         code.jump(0xC020, 0xC025);
+      if (code.branch(0xC020, mine >= other.speed()))
          return bump(other);
-      }
       return swapWith(0xC022, other).bump(this);
    }
 
@@ -1161,17 +1016,13 @@ class Player extends Entity {
          code.at(0xC03B);
          if (game.mem(Emlyn.TICKS) == ticks)
             break;
-         code.jump(0xC03F, 0xC025);
       }
       code.at(0xC041);
       toward = game.geometry.measureDirection();
       code.at(0xC047);
-      if (toward != game.mem(Emlyn.WORK_DIRECTION))
-         code.jump(0xC048, 0xC05D);
-      else {
+      if (!code.branch(0xC048, toward != game.mem(Emlyn.WORK_DIRECTION))) {
          code.at(0xC04D);
          if (toward == game.mem(Emlyn.BEST_ANGLE)) {
-            code.jump(0xC04E, 0xC0EF);
             code.at(0xC0EF);
             return shove(other, other.speed());
          }
@@ -1184,30 +1035,20 @@ class Player extends Entity {
          }
          code.jump(0xC054, 0xC05D);
       }
-      if (!quickTurn(0xC05D).isActive()) {
-         code.jump(0xC061, 0xC098);
+      if (code.branch(0xC061, !quickTurn(0xC05D).isActive()))
          return dodge(other);
-      }
       code.at(0xC063);
-      if (ownsBall(0xC124))
-         code.jump(0xC066, 0xC06D);
-      else {
+      if (!code.branch(0xC066, ownsBall(0xC124))) {
          code.at(0xC068);
-         if (!other.ownsBall(0xC120)) {
-            code.jump(0xC06B, 0xC098);
+         if (code.branch(0xC06B, !other.ownsBall(0xC120)))
             return dodge(other);
-         }
       }
-      if (!game.match.state(0xC06D).equals(Match.State.PLAY)) {
-         code.jump(0xC072, 0xC098);
+      if (code.branch(0xC072, !game.match.state(0xC06D).equals(Match.State.PLAY)))
          return dodge(other);
-      }
       if (!sideBySide())
          return push(other);
       code.at(0xC08B);
-      if (code.call(0xB0AB, () -> other.challenge(this)))
-         code.jump(0xC08E, 0xC095);
-      else {
+      if (!code.branch(0xC08E, code.call(0xB0AB, () -> other.challenge(this)))) {
          code.at(0xC092);
          ball.setLoose();
       }
@@ -1220,23 +1061,18 @@ class Player extends Entity {
       code.at(0xC074);
       int heading = game.mem(Emlyn.WORK_DIRECTION);
       code.at(0xC07A);
-      if (heading == game.mem(Emlyn.BEST_ANGLE)) {
-         code.jump(0xC07B, 0xC08B);
+      if (code.branch(0xC07B, heading == game.mem(Emlyn.BEST_ANGLE)))
          return true;
-      }
       heading = heading + 0x10 & 0x70;
       code.at(0xC081);
-      if (heading == game.mem(Emlyn.BEST_ANGLE)) {
-         code.jump(0xC082, 0xC08B);
+      if (code.branch(0xC082, heading == game.mem(Emlyn.BEST_ANGLE)))
          return true;
-      }
       heading = heading - 0x20 & 0x70;
       code.at(0xC088);
       if (heading == game.mem(Emlyn.BEST_ANGLE)) {
          code.at(0xC089);
          return true;
       }
-      code.jump(0xC089, 0xC095);
       code.jump(0xC095, 0xC109);
       return false;
    }
@@ -1245,18 +1081,15 @@ class Player extends Entity {
    private boolean dodge(Player other) {
       code.at(0xC098);
       if (speed() < 0x20) {
-         code.jump(0xC09D, 0xC0E2);
          code.jump(0xC0E4, 0xC0F2);
          return shove(other, 0);
       }
-      if (quickTurn(0xC09F).isActive()) {
-         code.jump(0xC0A3, 0xC0DF);
+      if (code.branch(0xC0A3, quickTurn(0xC09F).isActive())) {
          code.jump(0xC0DF, 0xC109);
          return push(other);
       }
       code.at(0xC0A5);
       if (actionCode() != 0) {
-         code.jump(0xC0A9, 0xC0DF);
          code.jump(0xC0DF, 0xC109);
          return push(other);
       }
@@ -1274,20 +1107,16 @@ class Player extends Entity {
       } else
          code.jump(0xC0B4, 0xC0B8);
       int turn = 0xF0;
-      if (angle < 0x40 != behind) {
+      if (code.branch(0xC0BF, angle < 0x40 != behind))
          turn = 0x10;
-         code.jump(0xC0BF, 0xC0C3);
-      }
       code.at(0xC0C6);
       heading = turn + game.mem(Emlyn.WORK_DIRECTION) & 0x70;
       code.at(0xC0C9);
       direction(heading);
       code.at(0xC0CC);
       int frame = animationFrame();
-      if (frame < 3)
-         code.jump(0xC0D3, 0xC0D7);
-      else if (frame > 3)
-         code.jump(0xC0D5, 0xC0D9);
+      if (!code.branch(0xC0D3, frame < 3))
+         code.branch(0xC0D5, frame > 3);
       int count = frame > 3 ? frame - 3 : frame + 2;
       code.at(0xC0D9);
       count |= game.mem(Emlyn.WORK_DIRECTION);
@@ -1304,14 +1133,11 @@ class Player extends Entity {
       while (true) {
          code.at(0xC0F5);
          random = game.R() & 0xFF;
-         if ((random & 1) != 0) {
-            code.jump(0xC0F8, 0xC109);
+         if (code.branch(0xC0F8, (random & 1) != 0))
             return push(other);
-         }
          random = random >> 1 & 0x30;
-         if (random != 0x30)
+         if (!code.branch(0xC0FE, random == 0x30))
             break;
-         code.jump(0xC0FE, 0xC0F5);
       }
       code.at(0xC105);
       int direction = random - 0x10 + game.geometry.direction() & 0x78;

@@ -267,19 +267,15 @@ class Entity {
    void move() {
       code.at(0xA04B);
       int row = direction() & 0x18;
-      if (index() != 7)
-         code.jump(0xA055, 0xA05D);
-      else
+      if (!code.branch(0xA055, index() != 7))
          row = (row << 2) + 0x60 & 0xFF;
       code.at(0xA05E);
       row |= speed() >> 3 & 0x1E;
       code.at(0xA06A);
       row |= speedBank();
       code.at(0xA06E);
-      if ((direction() & 0x28) == 0x28)
+      if (!code.branch(0xA075, (direction() & 0x28) != 0x28))
          row ^= 0x40;
-      else
-         code.jump(0xA075, 0xA07B);
       moveY(word(0xA082, Emlyn.Y_STEP_TABLE + row));
       moveX(word(0xA0C6, Emlyn.X_STEP_TABLE + row));
    }
@@ -298,22 +294,15 @@ class Entity {
       y |= get(Emlyn.ENTITY_Y_FRACTION);
       code.at(0xA08B);
       int heading = direction() - 0x20 & 0xFF;
-      if (heading == 0) {
-         code.jump(0xA090, 0xA0BF);
+      if (code.branch(0xA090, heading == 0))
          return;
-      }
-      if (heading == 0x40) {
-         code.jump(0xA094, 0xA0BF);
+      if (code.branch(0xA094, heading == 0x40))
          return;
-      }
       int stepped, row;
-      if (heading < 0x40) {
-         code.jump(0xA096, 0xA0AD);
+      if (code.branch(0xA096, heading < 0x40)) {
          stepped = y + step;
          row = stepped >> 8 & 0xFF;
-         if (row < 0xA9)
-            code.jump(0xA0B1, 0xA0B9);
-         else {
+         if (!code.branch(0xA0B1, row < 0xA9)) {
             code.at(0xA0B3);
             speed(0);
             row = 0xA8;
@@ -321,9 +310,7 @@ class Entity {
       } else {
          stepped = y - step;
          boolean above = stepped < 0;
-         if (above)
-            code.jump(0xA09A, 0xA0A4);
-         else {
+         if (!code.branch(0xA09A, above)) {
             code.at(0xA09C);
             above = stepped >> 8 < game.mem(Emlyn.PITCH_TOP_LIMIT);
          }
@@ -350,26 +337,19 @@ class Entity {
       x |= xLow() << 8;
       code.at(0xA0CF);
       int heading = direction();
-      if (heading == 0) {
-         code.jump(0xA0D3, 0xA0F6);
+      if (code.branch(0xA0D3, heading == 0))
          return;
-      }
       code.at(0xA0D7);
       int high = xHigh();
-      if (heading == 0x40) {
-         code.jump(0xA0DA, 0xA0F6);
+      if (code.branch(0xA0DA, heading == 0x40))
          return;
-      }
-      if (heading < 0x40) {
-         code.jump(0xA0DC, 0xA0EA);
+      if (code.branch(0xA0DC, heading < 0x40)) {
          x += step;
          high = high + (x >> 16) & 0xFF;
       } else {
          x -= step;
          high -= x < 0 ? 1 : 0;
-         if (high >= 0)
-            code.jump(0xA0E2, 0xA0ED);
-         else {
+         if (!code.branch(0xA0E2, high >= 0)) {
             high = x = 0;
             code.jump(0xA0E8, 0xA0ED);
          }

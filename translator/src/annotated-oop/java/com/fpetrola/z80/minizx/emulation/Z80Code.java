@@ -1,5 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import java.util.BitSet;
 import java.util.function.Supplier;
 
 /**
@@ -10,7 +11,9 @@ import java.util.function.Supplier;
 class Z80Code {
    private final Emlyn game;
    private final int[] costs = new int[0x10000];
+   private final BitSet notTaken = new BitSet();
    private int cursor;
+   private boolean ran;
 
    Z80Code(Emlyn game) {
       this.game = game;
@@ -118,19 +121,105 @@ class Z80Code {
    }
 
    void enter(int address) {
-      cursor = address;
+      go(address);
    }
 
-   /** Corre las instrucciones originales desde el cursor hasta la de esa direccion inclusive; su efecto es lo que el llamador hace despues. */
+   private int go(int address) {
+      ran = false;
+      return cursor = address;
+   }
+
+   /**
+    * Corre las instrucciones originales desde el cursor hasta la de esa direccion inclusive; su efecto es lo que el llamador hace despues.
+    * Los saltos del camino se infieren: entre dos marcas no hay escrituras a memoria, asi que en un salto condicional solo puede seguir el lado que llega
+    * a la direccion sin pasar por una; si llegan los dos hace falta un branch. Un salto condicional marcado con at no se toma.
+    * Las marcas de branch no tomado se copian al empezar: la interrupcion puede correr codigo reescrito en el medio.
+    */
    void at(int address) {
-      int last = -1;
-      while (cursor <= address && costs[cursor] != 0) {
-         last = cursor;
-         game.pc(last, costs[last] / 100 % 10, costs[last] % 100);
-         cursor = last + costs[last] / 1000;
+      BitSet hints = (BitSet) notTaken.clone();
+      notTaken.clear();
+      if (ran)
+         hints.set(cursor);
+      int pc = ran ? next(cursor, address, hints) : cursor;
+      for (; pc != address; pc = next(pc, address, hints)) {
+         if (!quiet(pc))
+            throw new IllegalStateException("%04X no esta marcada camino a %04X".formatted(pc, address));
+         charge(pc);
       }
-      if (last != address)
-         throw new IllegalStateException("el codigo original no llega a %04X: quedo en %04X".formatted(address, cursor));
+      charge(address);
+      cursor = address;
+      ran = true;
+   }
+
+   private int resume() {
+      return ran ? cursor + costs[cursor] / 1000 : cursor;
+   }
+
+   private void charge(int pc) {
+      if (costs[pc] == 0)
+         throw new IllegalStateException("el codigo original no llega: quedo en %04X".formatted(pc));
+      game.pc(pc, costs[pc] / 100 % 10, costs[pc] % 100);
+   }
+
+   private int next(int pc, int address, BitSet hints) {
+      int op = game.mem(pc), fall = pc + costs[pc] / 1000;
+      if (unconditional(op))
+         return target(pc);
+      if (!conditional(op) || hints.get(pc))
+         return fall;
+      boolean jumps = reaches(target(pc), address, new BitSet()), falls = reaches(fall, address, new BitSet());
+      if (jumps == falls)
+         throw new IllegalStateException((jumps ? "dos caminos de %04X a %04X: falta un branch" : "de %04X no se llega a %04X").formatted(pc, address));
+      if (!jumps)
+         return fall;
+      game.tstates(op < 0x40 ? 5 : 0);
+      return target(pc);
+   }
+
+   private boolean reaches(int pc, int address, BitSet seen) {
+      for (; pc != address; pc += costs[pc] / 1000) {
+         if (costs[pc] == 0 || seen.get(pc) || !quiet(pc))
+            return false;
+         seen.set(pc);
+         int op = game.mem(pc);
+         if (unconditional(op))
+            return reaches(target(pc), address, seen);
+         if (conditional(op) && reaches(target(pc), address, seen))
+            return true;
+      }
+      return true;
+   }
+
+   private static boolean unconditional(int op) {
+      return op == 0x18 || op == 0xC3;
+   }
+
+   private static boolean conditional(int op) {
+      return op == 0x10 || (op & 0xE7) == 0x20 || (op & 0xC7) == 0xC2;
+   }
+
+   private int target(int pc) {
+      return game.mem(pc) < 0x40 ? pc + 2 + (byte) game.mem(pc + 1) & 0xFFFF : game.mem(pc + 1) | game.mem(pc + 2) << 8;
+   }
+
+   /** No escribe memoria fuera de la pila (que el lockstep no compara), ni usa puertos, ni sale por CALL, RET, RST o JP (HL): lo que puede correr entre dos marcas. */
+   private boolean quiet(int pc) {
+      int op = game.mem(pc), x = game.mem(pc + 1 & 0xFFFF);
+      return switch (op) {
+         case 0xCB -> (x & 7) != 6 || (x & 0xC0) == 0x40;
+         case 0xED -> x >= 0x40 && x < 0xC0 && (x >= 0x80 ? (x & 0xE7) == 0xA1 : (x & 7) == 2 || (x & 7) == 4 || (x & 7) == 6 || (x & 7) == 7 && x != 0x67 && x != 0x6F || (x & 0xCF) == 0x4B);
+         case 0xDD, 0xFD -> x == 0xCB ? (game.mem(pc + 3 & 0xFFFF) & 0xC0) == 0x40 : x != 0xE9 && plain(x);
+         default -> plain(op);
+      };
+   }
+
+   private static boolean plain(int op) {
+      if (op < 0x40)
+         return (op & 0xCF) != 0x02 && (op < 0x34 || op > 0x36);
+      if (op < 0xC0)
+         return op < 0x70 || op > 0x77;
+      int low = op & 7;
+      return low == 0 || low == 2 || low == 4 || low == 6 || (op & 0xCB) == 0xC1 || op == 0xE3 || op == 0xC3 || op == 0xEB || op == 0xD9 || op == 0xF3 || op == 0xFB || op == 0xF9;
    }
 
    /** La instruccion de esa direccion es un salto, CALL o RET que se toma y sale del codigo reescrito. */
@@ -153,8 +242,21 @@ class Z80Code {
    }
 
    int jump(int address, int target) {
+      int op = game.mem(address);
+      if ((unconditional(op) || conditional(op)) && target(address) != target)
+         throw new IllegalStateException("%04X no salta a %04X".formatted(address, target));
       exit(address);
-      return cursor = target;
+      return go(target);
+   }
+
+   /** Salto condicional: tomado lo cobra hasta ahi y sigue en su destino; no tomado, el camino que pase por ahi sigue de largo. */
+   boolean branch(int address, boolean taken) {
+      if (taken) {
+         exit(address);
+         go(target(address));
+      } else
+         notTaken.set(address);
+      return taken;
    }
 
    /** DJNZ con B = b antes de decrementar. */
@@ -174,37 +276,37 @@ class Z80Code {
 
    /** Como call, para una rutina que puede descartar su retorno y volver con su RET al llamador de quien la llamo, o desenrollar la pila: true si lo hizo y el llamador tiene que salir. */
    boolean callOrDrop(Runnable routine) {
-      int back = cursor;
+      int back = resume();
       game.push(back);
       int pushedAt = game.SP();
       routine.run();
-      cursor = back;
+      go(back);
       return game.unwinding() || game.returned(pushedAt);
    }
 
    /** CALL (ya cobrado con at) a una rutina del juego que lee lo que sigue al CALL (texto en linea) y vuelve con JP (HL) despues de eso. */
    void inline(Runnable routine) {
-      game.push(cursor);
+      game.push(resume());
       routine.run();
-      cursor = game.HL();
+      go(game.HL());
    }
 
    /** JP (ya cobrado con at) a una rutina del juego cuyo RET vuelve a back, que puso el CALL anterior. */
    void tail(Runnable routine, int back) {
-      cursor = back;
+      go(back);
       call(routine);
    }
 
    /** CALL (ya cobrado con at) a una subrutina tambien reescrita, que cobra su propio RET. */
    <T> T call(int routine, Supplier<T> body) {
-      int back = cursor;
+      int back = resume();
       game.push(back);
-      cursor = routine;
+      go(routine);
       T result = body.get();
       if (game.unwinding())
          return result;
       game.pop();
-      cursor = back;
+      go(back);
       return result;
    }
 }

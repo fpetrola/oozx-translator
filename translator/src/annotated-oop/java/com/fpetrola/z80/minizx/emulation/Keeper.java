@@ -34,17 +34,14 @@ class Keeper extends Entity {
       int ballHeight = ball.height();
       code.at(0xBBED);
       int above = ballHeight - height();
-      if (above >= 0)
-         code.jump(0xBBF0, 0xBBF4);
-      else
+      if (!code.branch(0xBBF0, above >= 0))
          above = 0;
       int reach = Emlyn.KEEPER_REACH_HEIGHTS + tableRow(action, Action.READY);
       if (above >= game.mem(reach)) {
          code.exit(0xBBF5);
          return;
       }
-      if (above < game.mem(reach + 1)) {
-         code.jump(0xBBF8, 0xBC63);
+      if (code.branch(0xBBF8, above < game.mem(reach + 1))) {
          blockWithBody();
       } else
          saveWithHands();
@@ -62,8 +59,7 @@ class Keeper extends Entity {
       code.at(0xBC03);
       geometry.direction(0);
       code.at(0xBC06);
-      if (code.call(0xBCAE, this::ballWithinReach)) {
-         code.jump(0xBC09, 0xBC16);
+      if (code.branch(0xBC09, code.call(0xBCAE, this::ballWithinReach))) {
          holdOrDeflect();
          return;
       }
@@ -87,12 +83,9 @@ class Keeper extends Entity {
       Action action = action();
       if (action == Action.CROUCH)
          code.jump(0xBC1B, 0xBC26);
-      else if (action.atLeast(Action.STRETCH))
-         code.jump(0xBC1F, 0xBC26);
-      else {
+      else if (!code.branch(0xBC1F, action.atLeast(Action.STRETCH))) {
          code.at(0xBC21);
-         if ((game.R() & 1) != 0) {
-            code.jump(0xBC24, 0xBC3F);
+         if (code.branch(0xBC24, (game.R() & 1) != 0)) {
             deflect();
             return;
          }
@@ -126,10 +119,8 @@ class Keeper extends Entity {
       code.jump(0xBC44, 0xBC52);
       code.at(0xBC54);
       int turn = 0xE0;
-      if ((action().ordinal() & 1) != 0) {
-         code.jump(0xBC59, 0xBC5D);
+      if (code.branch(0xBC59, (action().ordinal() & 1) != 0))
          turn = 0x20;
-      }
       code.at(0xBC5D);
       int direction = ball.direction() + turn;
       code.jump(0xBC61, 0xBC83);
@@ -163,10 +154,8 @@ class Keeper extends Entity {
       int speed = 32;
       if (slowed < 0)
          code.jump(0xBC8D, 0xBC93);
-      else if (slowed >= 32) {
-         code.jump(0xBC91, 0xBC95);
+      else if (code.branch(0xBC91, slowed >= 32))
          speed = slowed;
-      }
       code.at(0xBC95);
       ball.speed(speed);
       code.at(0xBC9A);
@@ -189,13 +178,9 @@ class Keeper extends Entity {
       geometry.copyA();
       code.at(0xBCB1);
       int row = action().ordinal() - Action.JUMP.ordinal();
-      if (row >= 0)
-         code.jump(0xBCB6, 0xBCBB);
-      else
+      if (!code.branch(0xBCB6, row >= 0))
          row = 0;
-      if (row != 7)
-         code.jump(0xBCBD, 0xBCC1);
-      else
+      if (!code.branch(0xBCBD, row != 7))
          row = 0;
       code.at(0xBCC2);
       int facing = direction();
@@ -205,8 +190,7 @@ class Keeper extends Entity {
       code.at(0xBCDE);
       game.push(point);
       int offsetX = (byte) game.mem(point);
-      if (offsetX >= 0)
-         code.jump(0xBCE2, 0xBCE5);
+      code.branch(0xBCE2, offsetX >= 0);
       code.at(0xBCE6);
       int pointX = geometry.aX() - (offsetX & 0xFFFF);
       code.at(0xBCEC);
@@ -297,12 +281,8 @@ class Keeper extends Entity {
          return endTurn(0xD715, 0xD703);
       code.at(0xD717);
       Action next = Action.RUN;
-      if (action() == Action.PUNT)
-         code.jump(0xD720, 0xD724);
-      else {
-         code.jump(0xD71C, 0xD722);
+      if (code.branch(0xD71C, !code.branch(0xD720, action() == Action.PUNT)))
          next = Action.READY;
-      }
       code.at(0xD724);
       action(next);
       return endTurn(0xD727);
@@ -323,8 +303,8 @@ class Keeper extends Entity {
 
    /** En juego, salvo saque de arco y arquero con la pelota (reanudaciones 8 a 10). */
    private boolean ballInDispute(Match.State state) {
-      if (!state.contested())
-         return no(0xD748, 0xD755);
+      if (code.branch(0xD748, !state.contested()))
+         return false;
       Role restart = state.taker();
       if (!restart.before(Role.FREE_KICK))
          return !no(0xD74F, 0xD75C);
@@ -336,24 +316,17 @@ class Keeper extends Entity {
       boolean rightEnd = match.rightEndInView();
       code.at(0xD760);
       Action stance = ballComesToGoal(rightEnd, ball.direction()) ? Action.READY : Action.RUN;
-      if (stance == Action.RUN)
-         code.jump(0xD774, 0xD778);
       code.at(0xD778);
       stance(stance);
-      if (stance == Action.RUN) {
-         code.jump(0xD77C, 0xD8BA);
+      if (code.branch(0xD77C, stance == Action.RUN))
          return takePosition();
-      }
       if (!match.state(0xD77F).taker().equals(Role.FREE))
          return keepPosition(0xD784);
       code.at(0xD786);
-      if (computerControlled())
-         code.jump(0xD789, 0xD7B7);
-      else {
+      if (!code.branch(0xD789, computerControlled())) {
          code.at(0xD78C);
          if (!match.autoGoalie())
             return reactOnFire();
-         code.jump(0xD790, 0xD7B7);
       }
       code.at(0xD7B7);
       geometry.copyA();
@@ -376,10 +349,8 @@ class Keeper extends Entity {
 
    /** Hacia el fondo que se ve: en el izquierdo rumbo 0 o de 0x50 en adelante; en el derecho menor que 0x40. */
    private boolean ballComesToGoal(boolean rightEnd, int heading) {
-      if (rightEnd) {
-         code.jump(0xD763, 0xD76E);
-         return heading < 0x40 && !no(0xD770, 0xD776);
-      }
+      if (code.branch(0xD763, rightEnd))
+         return code.branch(0xD770, heading < 0x40);
       if (heading == 0)
          return !no(0xD766, 0xD776);
       if (heading >= 0x50)
@@ -414,10 +385,8 @@ class Keeper extends Entity {
       code.call(game::testHumanFiresRestart);
       boolean nobodyFires = game.flag(128, false);
       ball.lastTouch(0xD7A0, lastTouch);
-      if (nobodyFires) {
-         code.jump(0xD7A3, 0xD8BA);
+      if (code.branch(0xD7A3, nobodyFires))
          return takePosition();
-      }
       code.at(0xD7A6);
       game.A(7);
       code.at(0xD7A8);
@@ -439,10 +408,8 @@ class Keeper extends Entity {
       code.at(0xD7DB);
       geometry.direction(toBall);
       code.at(0xD7E1);
-      if (ball.direction() != (toBall ^ HALF_TURN)) {
-         code.jump(0xD7E5, 0xD847);
+      if (code.branch(0xD7E5, ball.direction() != (toBall ^ HALF_TURN)))
          return dive();
-      }
       code.at(0xD7E7);
       int facing = geometry.direction() & 0x70;
       code.at(0xD7EC);
@@ -453,16 +420,13 @@ class Keeper extends Entity {
       boolean pastBounceTop = ball.jumpPhase() >= 20;
       code.at(0xD7F8);
       int height = ball.height();
-      if (pastBounceTop)
-         code.jump(0xD7FB, 0xD807);
+      code.branch(0xD7FB, pastBounceTop);
       if (height < (pastBounceTop ? 16 : 1)) {
          code.jump(pastBounceTop ? 0xD809 : 0xD7FF, 0xD81A);
          return collectLowBall();
       }
       if (height < (pastBounceTop ? 25 : 11))
          return endTurn(pastBounceTop ? 0xD80D : 0xD803, 0xD817);
-      if (!pastBounceTop)
-         code.jump(0xD805, 0xD80F);
       code.at(0xD80F);
       jumpPhase(14);
       code.at(0xD813);
@@ -474,19 +438,15 @@ class Keeper extends Entity {
    private int collectLowBall() {
       code.at(0xD81A);
       int heading = ball.direction();
-      if (heading == LEFT)
-         code.jump(0xD81F, 0xD825);
+      code.branch(0xD81F, heading == LEFT);
       if (heading == LEFT || heading == RIGHT) {
          code.at(0xD825);
          int ballY = ball.y();
          code.at(0xD829);
          int offLine = y() - ballY;
-         if (offLine >= 0)
-            code.jump(0xD82D, 0xD831);
-         if (Math.abs(offLine) >= 2) {
-            code.jump(0xD833, 0xD8BA);
+         code.branch(0xD82D, offLine >= 0);
+         if (code.branch(0xD833, Math.abs(offLine) >= 2))
             return takePosition();
-         }
       } else
          code.jump(0xD823, 0xD836);
       code.at(0xD836);
@@ -507,13 +467,11 @@ class Keeper extends Entity {
       int angle = geometry.direction() - heading;
       code.at(0xD84F);
       game.push(angle);
-      if (angle >= 0)
-         code.jump(0xD850, 0xD854);
+      code.branch(0xD850, angle >= 0);
       code.at(0xD858);
       game.pop();
       boolean firstSide = angle < 0 != Math.abs(angle) < 0x40;
-      if (firstSide)
-         code.jump(0xD85E, 0xD862);
+      code.branch(0xD85E, firstSide);
       code.at(0xD862);
       action(firstSide ? Action.DIVE : Action.DIVE_OTHER_SIDE);
       code.at(0xD865);
@@ -579,14 +537,11 @@ class Keeper extends Entity {
       geometry.measureDeltas();
       code.at(0xD8CE);
       boolean loose = ball.isLoose();
-      if (!loose)
-         code.jump(0xD8D2, 0xD8DD);
+      code.branch(0xD8D2, !loose);
       if (!(loose && ballCrosses()))
          shrinkOffsetByDistance();
       code.at(0xD8FE);
-      if (geometry.deltaY() <= 15)
-         code.jump(0xD8FF, 0xD902);
-      else {
+      if (!code.branch(0xD8FF, geometry.deltaY() <= 15)) {
          code.at(0xD901);
          geometry.deltaY(15);
       }
@@ -596,19 +551,14 @@ class Keeper extends Entity {
       int ballY = geometry.aY();
       code.at(0xD90A);
       int offset = geometry.deltaY();
-      if (ballY >= goalY)
-         code.jump(0xD90B, 0xD90F);
-      else
+      if (!code.branch(0xD90B, ballY >= goalY))
          offset = -offset;
       code.at(0xD911);
       geometry.bY(offset + goalY & 0xFF);
       code.at(0xD914);
       int advance = -offset - 1 + 13;
-      if (attacksLeft()) {
-         code.jump(0xD91A, 0xD921);
+      if (code.branch(0xD91A, attacksLeft()))
          advance = offset - 13;
-      } else
-         code.jump(0xD91F, 0xD923);
       code.at(0xD924);
       int goalX = geometry.bXLow();
       code.at(0xD92A);
@@ -645,17 +595,12 @@ class Keeper extends Entity {
       int dx = geometry.deltaX();
       code.at(0xD8E0);
       int halvings = (dx * 2 + geometry.deltaX()) * 4 >> 8 & 0xFF;
-      if (halvings == 0) {
-         code.jump(0xD8EB, 0xD8F9);
+      if (code.branch(0xD8EB, halvings == 0))
          return;
-      }
       code.at(0xD8ED);
       int offset = geometry.deltaY();
-      code.jump(0xD8F0, 0xD8F4);
-      for (int left = halvings; left > 1; left--) {
-         code.jump(0xD8F4, 0xD8F2);
+      for (int left = halvings; code.branch(0xD8F4, left > 1); left--)
          offset >>= 1;
-      }
       code.at(0xD8F6);
       geometry.deltaY(offset);
    }
@@ -683,16 +628,12 @@ class Keeper extends Entity {
    int holdBall() {
       code.enter(0xD244);
       code.at(0xD244);
-      if (action() == Action.PUNT)
-         code.jump(0xD249, 0xD290);
-      else {
+      if (!code.branch(0xD249, action() == Action.PUNT)) {
          if (busyOrInTheAir()) {
             return code.jump(0xD258, 0xD6E3);
          }
          code.at(0xD25B);
-         if (match.timerStarted())
-            code.jump(0xD25F, 0xD26D);
-         else {
+         if (!code.branch(0xD25F, match.timerStarted())) {
             code.at(0xD261);
             action(Action.RUN);
             Identity lastTouch = ball.lastTouch(0xD264);
@@ -703,10 +644,8 @@ class Keeper extends Entity {
          }
          code.at(0xD26D);
          int upfield = LEFT;
-         if (!attacksLeft()) {
-            code.jump(0xD273, 0xD277);
+         if (code.branch(0xD273, !attacksLeft()))
             upfield = RIGHT;
-         }
          code.at(0xD277);
          geometry.direction(upfield);
          code.at(0xD27A);

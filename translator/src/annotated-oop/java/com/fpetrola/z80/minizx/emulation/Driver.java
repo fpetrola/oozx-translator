@@ -31,16 +31,14 @@ class Driver extends Entity {
          code.at(0xB4B8);
          geometry.measureDirection();
       }
-      if (role(0xB4BB).equals(Role.CORNER_AIM)) {
-         code.jump(0xB4C0, 0xB4E4);
+      if (code.branch(0xB4C0, role(0xB4BB).equals(Role.CORNER_AIM))) {
          onArrival();
          return;
       }
       code.at(0xB4C2);
       geometry.measureDistance();
       code.at(0xB4C5);
-      if (geometry.distanceHigh() != 0) {
-         code.jump(0xB4C9, 0xB4E1);
+      if (code.branch(0xB4C9, geometry.distanceHigh() != 0)) {
          turn(0xB4E1);
          return;
       }
@@ -49,8 +47,7 @@ class Driver extends Entity {
       code.at(0xB4D5);
       int distance = geometry.distanceLow();
       code.at(0xB4DE);
-      if (distance < game.mem(Emlyn.STOPPING_DISTANCE_BY_SPEED + row)) {
-         code.jump(0xB4DF, 0xB4E4);
+      if (code.branch(0xB4DF, distance < game.mem(Emlyn.STOPPING_DISTANCE_BY_SPEED + row))) {
          onArrival();
       } else
          turn(0xB4E1);
@@ -59,32 +56,26 @@ class Driver extends Entity {
    /** $B4E4: en juego, o si la tiene el de turno, llego. En una reanudacion sigue girando hacia el destino el perseguidor del saque del medio, los estados 5, 6, 7, 9 y 10, y los de 12 en adelante con BALL_PLACED 2 o mas. */
    private void onArrival() {
       Match.State match = game.match.state(0xB4E4);
-      if (!match.contested()) {
-         code.jump(0xB4E8, 0xB521);
+      if (code.branch(0xB4E8, !match.contested())) {
          arrived();
          return;
       }
       code.at(0xB4EC);
       int inTurn = game.match.entityInTurn();
       code.at(0xB4F0);
-      if (game.mem(Emlyn.BALL_OWNER) == inTurn) {
-         code.jump(0xB4F4, 0xB521);
+      if (code.branch(0xB4F4, game.mem(Emlyn.BALL_OWNER) == inTurn)) {
          arrived();
          return;
       }
-      if (!match.taker().equals(Role.FREE))
-         code.jump(0xB4F9, 0xB502);
-      else {
-         if (role(0xB4FB).equals(Role.CHASER)) {
-            code.jump(0xB500, 0xB51E);
+      if (!code.branch(0xB4F9, !match.taker().equals(Role.FREE))) {
+         if (code.branch(0xB500, role(0xB4FB).equals(Role.CHASER))) {
             turn(0xB51E);
             return;
          }
       }
       Role role = role(0xB502);
       int stopAt = role.isMarker() ? 0xB506 : role.before(Role.THROW_IN) ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
-      if (stopAt == 0 && role.before(Role.FREE_KICK)) {
-         code.jump(0xB515, 0xB51E);
+      if (code.branch(0xB515, stopAt == 0 && role.before(Role.FREE_KICK))) {
          turn(0xB51E);
          return;
       }
@@ -106,22 +97,14 @@ class Driver extends Entity {
     */
    private void arrived() {
       Role restart = game.match.state(0xB521).taker();
-      if (restart.equals(Role.FREE))
-         code.jump(0xB526, 0xB542);
-      else {
-         if (!restart.equals(role(0xB528)))
-            code.jump(0xB52B, 0xB542);
-         else {
+      if (!code.branch(0xB526, restart.equals(Role.FREE))) {
+         if (!code.branch(0xB52B, !restart.equals(role(0xB528)))) {
             code.at(0xB52D);
             int low = geometry.distanceLow();
             code.at(0xB531);
-            if ((low | geometry.distanceHigh()) != 0)
-               code.jump(0xB535, 0xB542);
-            else {
+            if (!code.branch(0xB535, (low | geometry.distanceHigh()) != 0)) {
                code.at(0xB537);
-               if (speed() >= 0x30)
-                  code.jump(0xB53C, 0xB542);
-               else {
+               if (!code.branch(0xB53C, speed() >= 0x30)) {
                   code.at(0xB53E);
                   speed(0);
                }
@@ -139,7 +122,6 @@ class Driver extends Entity {
          stick(game.A());
          return;
       }
-      code.jump(0xB547, 0xB553);
       code.at(0xB553);
       speed(0);
       int facing = facing(game.match.state(0xB557));
@@ -151,9 +133,7 @@ class Driver extends Entity {
          return;
       }
       code.at(0xB593);
-      if (speed() >= 0x20)
-         code.jump(0xB59A, 0xB59F);
-      else {
+      if (!code.branch(0xB59A, speed() >= 0x20)) {
          code.at(0xB59C);
          speed(0);
       }
@@ -165,14 +145,12 @@ class Driver extends Entity {
       if (kickoff || match.equals(Match.State.BACK_TO_CENTRE)) {
          code.jump(kickoff ? 0xB55B : 0xB55F, 0xB581);
          boolean leftward = identity(0xB581).isLeft();
-         if (!leftward)
-            code.jump(0xB587, 0xB58B);
+         code.branch(0xB587, !leftward);
          return leftward ? LEFT : RIGHT;
       }
       Role role = role(0xB561);
       boolean aiming = role.equals(Role.CORNER_AIM), throwIn = role.equals(Role.THROW_IN);
       if (!aiming && role.before(Role.KEEPER_WITH_BALL) && !throwIn) {
-         code.jump(0xB56E, 0xB575);
          code.at(0xB575);
          game.ball.asIX();
          code.at(0xB579);
@@ -182,8 +160,8 @@ class Driver extends Entity {
          code.jump(0xB57F, 0xB58B);
          return facing;
       }
-      if (!throwIn)
-         code.jump(aiming ? 0xB566 : 0xB56A, 0xB570);
+      if (!code.branch(0xB566, aiming))
+         code.branch(0xB56A, !throwIn);
       code.at(0xB570);
       int facing = geometry.direction();
       code.jump(0xB573, 0xB58B);
@@ -225,14 +203,12 @@ class Driver extends Entity {
       code.at(0xB607);
       set(Emlyn.ENTITY_JOYSTICK, game.A());
       if (identity(0xB60A).isKeeper()) {
-         code.jump(0xB60F, 0xB5A2);
          code.jump(0xB5A2, 0xB42A);
          return;
       }
       code.at(0xB612);
       code.call(game::testEntityOutsideCamera);
       if (!game.flag(1, false)) {
-         code.jump(0xB615, 0xB62E);
          code.jump(0xB62E, 0xB42A);
          return;
       }
@@ -241,12 +217,9 @@ class Driver extends Entity {
       code.at(0xB61A);
       direction(target);
       code.at(0xB61D);
-      if (geometry.distanceHigh() != 0)
-         code.jump(0xB621, 0xB62A);
-      else {
+      if (!code.branch(0xB621, geometry.distanceHigh() != 0)) {
          code.at(0xB623);
          if (geometry.distanceLow() < 8) {
-            code.jump(0xB628, 0xB62E);
             code.jump(0xB62E, 0xB42A);
             return;
          }
@@ -258,10 +231,8 @@ class Driver extends Entity {
 
    /** $B5B3: el perseguidor gira de a poco en modo 1 o 3, en el equipo del primer jugador o con nivel 7 o mas. */
    private boolean gradualChaser(Role role) {
-      if (!role.equals(Role.CHASER)) {
-         code.jump(0xB5B4, 0xB601);
+      if (code.branch(0xB5B4, !role.equals(Role.CHASER)))
          return false;
-      }
       code.at(0xB5B6);
       int mode = game.mem(Emlyn.OPTION_GAME_MODE);
       if (mode == 3 || mode == 1) {
@@ -269,15 +240,11 @@ class Driver extends Entity {
          return true;
       }
       Identity first = game.match.team(0xB5C1, Emlyn.FIRST_TEAM_SIDE);
-      if (first.sameTeam(identity(0xB5C4))) {
-         code.jump(0xB5C8, 0xB5D1);
+      if (code.branch(0xB5C8, first.sameTeam(identity(0xB5C4))))
          return true;
-      }
       code.at(0xB5CA);
-      if (game.mem(Emlyn.OPTION_SKILL_LEVEL) < 7) {
-         code.jump(0xB5CF, 0xB601);
+      if (code.branch(0xB5CF, game.mem(Emlyn.OPTION_SKILL_LEVEL) < 7))
          return false;
-      }
       return true;
    }
 
@@ -289,14 +256,10 @@ class Driver extends Entity {
       int diff = geometry.direction() - work;
       boolean borrow = diff < 0;
       diff &= 0xFF;
-      if (borrow)
+      if (!code.branch(0xB5D9, !borrow))
          diff = -diff & 0xFF;
-      else
-         code.jump(0xB5D9, 0xB5DD);
-      if (diff < 0x20) {
-         code.jump(0xB5E1, 0xB601);
+      if (code.branch(0xB5E1, diff < 0x20))
          return -1;
-      }
       boolean left;
       if (diff == 0x40) {
          code.at(0xB5E7);
@@ -305,11 +268,8 @@ class Driver extends Entity {
       } else {
          code.jump(0xB5E5, 0xB5EE);
          left = diff < 0x40 != borrow;
-         if (!left)
-            code.jump(0xB5F1, 0xB5F7);
+         code.branch(0xB5F1, !left);
       }
-      if (left)
-         code.jump(0xB5F5, 0xB5F9);
       code.at(0xB5F9);
       int heading = game.mem(Emlyn.WORK_DIRECTION) + (left ? 0x10 : 0xF0) & 0x70;
       code.jump(0xB5FF, 0xB604);
