@@ -12,14 +12,10 @@ class Match {
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
-   record State(int code) {
-      static final State KICKOFF = new State(0), BACK_TO_CENTRE = new State(2), GOAL_PAUSE = new State(3), GOAL_CELEBRATION = new State(4), PLAY = new State(0xC0),
-            CORNER = restart(Entity.Role.CORNER), CORNER_AIM = restart(Entity.Role.CORNER_AIM), PLACE_BALL = restart(Entity.Role.PLACE_BALL), GOAL_KICK = restart(Entity.Role.GOAL_KICK),
-            KEEPER_HOLDS_BALL = restart(Entity.Role.KEEPER_WITH_BALL), FREE_KICK = restart(Entity.Role.FREE_KICK), PENALTY = restart(Entity.Role.PENALTY);
-
-      static State restart(Entity.Role taker) {
-         return new State(PLAY.code | taker.code());
-      }
+   record State(int code) implements Entity.Cell {
+      static final State KICKOFF = new State(0), BACK_TO_CENTRE = new State(2), GOAL_PAUSE = new State(3), GOAL_CELEBRATION = new State(4), PLAY = Entity.Role.FREE.restart(),
+            CORNER = Entity.Role.CORNER.restart(), CORNER_AIM = Entity.Role.CORNER_AIM.restart(), PLACE_BALL = Entity.Role.PLACE_BALL.restart(), GOAL_KICK = Entity.Role.GOAL_KICK.restart(),
+            KEEPER_HOLDS_BALL = Entity.Role.KEEPER_WITH_BALL.restart(), FREE_KICK = Entity.Role.FREE_KICK.restart(), PENALTY = Entity.Role.PENALTY.restart();
 
       boolean contested() {
          return (code & 0x80) != 0;
@@ -50,7 +46,7 @@ class Match {
 
    void state(int at, State state) {
       code.at(at);
-      game.wMem(Emlyn.MATCH_STATE, state.code());
+      state.store(game, Emlyn.MATCH_STATE);
    }
 
    boolean rightEndInView() {
@@ -79,8 +75,8 @@ class Match {
       return game.flag(1, false);
    }
 
-   void cameraLead(int identity) {
-      game.wMem(Emlyn.CAMERA_LEAD, identity);
+   void cameraLead(Entity.Identity identity) {
+      identity.store(game, Emlyn.CAMERA_LEAD);
    }
 
    /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */

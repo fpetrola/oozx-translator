@@ -12,13 +12,8 @@ class Player extends Entity {
       ball = game.ball;
    }
 
-   private Joystick fireHeld(int at) {
-      code.at(at);
-      return new Joystick(get(Emlyn.ENTITY_FIRE_HELD));
-   }
-
    /** ENTITY_QUICK_TURN, el paso al costado: activo (bit 7) guarda el rumbo al que vuelve y el cuadro de animacion en que vuelve; pendiente guarda los toques y el rumbo pedido. */
-   private record QuickTurn(int code) {
+   private record QuickTurn(int code) implements Cell {
       static final QuickTurn NONE = new QuickTurn(0);
 
       static QuickTurn active(int headingAndFrame) {
@@ -45,7 +40,7 @@ class Player extends Entity {
 
    private void quickTurn(int at, QuickTurn value) {
       code.at(at);
-      set(Emlyn.ENTITY_QUICK_TURN, value.code());
+      set(Emlyn.ENTITY_QUICK_TURN, value);
    }
 
    private boolean orderPending(int at) {
@@ -109,7 +104,7 @@ class Player extends Entity {
       if (code.branch(0x9E90, joystick.isFire()))
          return;
       code.at(0x9E94);
-      set(Emlyn.ENTITY_ORDER, joystick.bits() | 0x80);
+      set(Emlyn.ENTITY_ORDER, joystick.asOrder());
    }
 
    /** $9E97: la espera entre giros baja de a 3 y el temporizador de la accion de a 1. */
@@ -159,31 +154,30 @@ class Player extends Entity {
    private void keepFireHeld() {
       Joystick joystick = joystick(0x9ED0);
       if (code.branch(0x9ED4, joystick.isIdle())) {
-         holdFire(0);
+         holdFire(new Joystick(0));
          return;
       }
       if (joystick.isFire()) {
          code.jump(0x9EDA, 0x9EDE);
-         holdFire(joystick.bits());
+         holdFire(joystick);
          return;
       }
       code.jump(0x9ED8, 0x9EE4);
-      int held = fireHeld(0x9EE4).directions();
-      if (code.branch(0x9EEC, held != joystick(0x9EE9).bits())) {
-         holdFire(0);
+      Joystick held = fireHeld(0x9EE4).directionsOnly();
+      if (code.branch(0x9EEC, !held.equals(joystick(0x9EE9)))) {
+         holdFire(new Joystick(0));
          return;
       }
       joystick = joystick(0x9EEE);
-      code.at(0x9EF7);
-      int wanted = joystickDirection(joystick.bits());
+      int wanted = joystick.direction(game, 0x9EF7);
       code.at(0x9EF8);
       if (code.branch(0x9EFB, wanted == direction())) {
-         holdFire(0);
+         holdFire(new Joystick(0));
       } else
          code.jump(0x9EFD, 0xA048);
    }
 
-   private void holdFire(int joystick) {
+   private void holdFire(Joystick joystick) {
       code.at(0x9EDE);
       set(Emlyn.ENTITY_FIRE_HELD, joystick);
       code.jump(0x9EE1, 0xA048);
@@ -193,7 +187,7 @@ class Player extends Entity {
    private void steerWithoutFire() {
       Joystick joystick = joystick(0x9F00);
       if (code.branch(0x9F05, joystick.isFire())) {
-         holdFire(joystick.bits());
+         holdFire(joystick);
          return;
       }
       QuickTurn quickTurn = quickTurn(0x9F07);
@@ -259,8 +253,7 @@ class Player extends Entity {
             code.jump(0x9F66, 0xA048);
          return;
       }
-      code.at(0x9F6F);
-      int wanted = joystickDirection(joystick.bits());
+      int wanted = joystick.direction(game, 0x9F6F);
       code.at(0x9F70);
       int angle = wanted - direction();
       if (!code.branch(0x9F73, angle >= 0))
@@ -337,8 +330,7 @@ class Player extends Entity {
          return;
       }
       Joystick joystick = joystick(0x9FE1);
-      code.at(0x9FEA);
-      taps |= joystickDirection(joystick.bits());
+      taps |= joystick.direction(game, 0x9FEA);
       quickTurn(0x9FEB, new QuickTurn(taps));
       code.jump(0x9FEE, 0xA048);
    }
@@ -358,8 +350,7 @@ class Player extends Entity {
    private void turnToJoystick() {
       quickTurn(0xA004, QuickTurn.NONE);
       Joystick joystick = joystick(0xA008);
-      code.at(0xA011);
-      turn(joystickDirection(joystick.bits()));
+      turn(joystick.direction(game, 0xA011));
    }
 
    /** $A012: un paso de 45 grados hacia el rumbo pedido, por el lado mas corto (la media vuelta exacta elige lado con R), y 16 menos de velocidad. */
@@ -702,7 +693,7 @@ class Player extends Entity {
          }
       }
       code.at(0xAFE4);
-      game.wMem(Emlyn.LAST_KICKER_IDENTITY, toucher.code());
+      toucher.store(game, Emlyn.LAST_KICKER_IDENTITY);
       code.exit(0xAFE7);
       return false;
    }
@@ -716,9 +707,7 @@ class Player extends Entity {
       code.branch(0xB001, angle >= 0);
       if (code.branch(0xB007, Math.abs(angle) >= 0x30))
          return true;
-      int controls = joystick(0xB009).directions();
-      code.at(0xB015);
-      int heading = joystickDirection(controls);
+      int heading = joystick(0xB009).directionsOnly().direction(game, 0xB015);
       if (!code.branch(0xB017, heading < 0x80)) {
          code.at(0xB01A);
          int slower = ball.speed() >> 1;
@@ -820,10 +809,10 @@ class Player extends Entity {
 
    /** $B0AB: los dos pierden energia; gana (true) el que entra si el dueno esta casi parado, pierde si lo esta el; si no, (R & mascara) * 8 + aceleracion del dueno contra (R & 0xF0) / 2 + quite del que entra, y la mascara vuelve a 15. */
    boolean challenge(Player owner) {
-      game.A(owner.identity(0xB0AB).code());
+      owner.identity(0xB0AB).toA(game);
       code.at(0xB0AE);
       code.call(game::drainPlayerEnergy);
-      game.A(identity(0xB0B1).code());
+      identity(0xB0B1).toA(game);
       code.at(0xB0B4);
       code.call(game::drainPlayerEnergy);
       code.at(0xB0B7);

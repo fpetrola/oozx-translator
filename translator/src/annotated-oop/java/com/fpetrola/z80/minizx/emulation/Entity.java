@@ -11,26 +11,53 @@ class Entity {
    }
 
    /** ENTITY_JOYSTICK: direcciones en los 4 bits bajos (indice de JOYSTICK_TO_DIRECTION) y disparo en el bit 4; el juego lo prueba con CP $10 o con BIT 4. */
-   record Joystick(int bits) {
+   record Joystick(int code) implements Cell {
       boolean isIdle() {
-         return bits == 0;
+         return code == 0;
       }
 
       boolean isFire() {
-         return bits >= 0x10;
+         return code >= 0x10;
       }
 
       boolean hasFireBit() {
-         return (bits & 0x10) != 0;
+         return (code & 0x10) != 0;
       }
 
-      int directions() {
-         return bits & 0x0F;
+      Joystick directionsOnly() {
+         return new Joystick(code & 0x0F);
+      }
+
+      Joystick or(Joystick other) {
+         return new Joystick(code | other.code);
+      }
+
+      Joystick asOrder() {
+         return new Joystick(code | 0x80);
+      }
+
+      /** Rumbo de JOYSTICK_TO_DIRECTION para estos bits (LD A,(HL) en at). */
+      int direction(Emlyn game, int at) {
+         game.code.at(at);
+         return game.mem(Emlyn.JOYSTICK_TO_DIRECTION + code);
       }
    }
 
    /** ENTITY_STATE: el rol, indice de la tabla $C778; con el bit 7 marca a la entidad de los otros 7 bits. Los 5 a 12 son reanudaciones (el nibble bajo de MATCH_STATE). */
-   record Role(int code) {
+   /** Un byte del juego con nombre: solo el tipo lo interpreta; afuera se escribe a memoria o se carga en A. */
+   interface Cell {
+      int code();
+
+      default void store(Emlyn game, int address) {
+         game.wMem(address, code());
+      }
+
+      default void toA(Emlyn game) {
+         game.A(code());
+      }
+   }
+
+   record Role(int code) implements Cell {
       static final Role FREE = new Role(0), CHASER = new Role(1), SUPPORT_AHEAD = new Role(2), SUPPORT_SIDE = new Role(3), SUPPORT_BEHIND = new Role(4), THROW_IN = new Role(5), CORNER = new Role(6),
             CORNER_AIM = new Role(7), PLACE_BALL = new Role(8), GOAL_KICK = new Role(9), KEEPER_WITH_BALL = new Role(10), FREE_KICK = new Role(11), PENALTY = new Role(12);
 
@@ -53,10 +80,18 @@ class Entity {
       boolean before(Role other) {
          return code < other.code;
       }
+
+      int entryIn(int table) {
+         return table + 2 * code;
+      }
+
+      Match.State restart() {
+         return new Match.State(0xC0 | code);
+      }
    }
 
    /** ENTITY_IDENTITY, y con el mismo formato LAST_TOUCH_IDENTITY, ATTACKING_SIDE y FIRST_TEAM_SIDE: bit 7 el equipo que ataca hacia la izquierda, los otros 7 el numero (0 el arquero). */
-   record Identity(int code) {
+   record Identity(int code) implements Cell {
       boolean isLeft() {
          return code >= 0x80;
       }
@@ -69,13 +104,17 @@ class Entity {
          return number() == 0;
       }
 
+      int teamBit() {
+         return code & 0x80;
+      }
+
       boolean sameTeam(Identity other) {
          return ((code ^ other.code) & 0x80) == 0;
       }
    }
 
    /** ENTITY_CONTROL: bit 7 tiene el mando, bit 6 lo ejerce la computadora, los bits bajos cual jugador (PLAYERn_CONTROLS). */
-   record Control(int code) {
+   record Control(int code) implements Cell {
       static final Control NONE = new Control(0);
 
       boolean hasControl() {
@@ -120,6 +159,10 @@ class Entity {
       game.wMem(base + field, value);
    }
 
+   void set(int field, Cell value) {
+      value.store(game, base + field);
+   }
+
    int index() {
       return base - Emlyn.ENTITIES;
    }
@@ -149,10 +192,6 @@ class Entity {
       set(Emlyn.ENTITY_ACTION, action.ordinal());
    }
 
-   int joystickDirection(int joystick) {
-      return game.mem(Emlyn.JOYSTICK_TO_DIRECTION + joystick);
-   }
-
    int actionTimer() {
       return get(Emlyn.ENTITY_ACTION_TIMER);
    }
@@ -176,12 +215,17 @@ class Entity {
 
    void role(int at, Role role) {
       code.at(at);
-      set(Emlyn.ENTITY_STATE, role.code());
+      set(Emlyn.ENTITY_STATE, role);
    }
 
    Joystick joystick(int at) {
       code.at(at);
       return new Joystick(get(Emlyn.ENTITY_JOYSTICK));
+   }
+
+   Joystick fireHeld(int at) {
+      code.at(at);
+      return new Joystick(get(Emlyn.ENTITY_FIRE_HELD));
    }
 
    Control control(int at) {
@@ -191,7 +235,7 @@ class Entity {
 
    void control(int at, Control control) {
       code.at(at);
-      set(Emlyn.ENTITY_CONTROL, control.code());
+      set(Emlyn.ENTITY_CONTROL, control);
    }
 
    boolean frozen() {

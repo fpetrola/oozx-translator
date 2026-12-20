@@ -19,22 +19,20 @@ class Ai {
       if (role.equals(Entity.Role.FREE))
          return code.jump(0xC6F6, 0xC760);
       code.at(0xC6F6);
-      int index;
+      Entity.Role period = role;
       if (role.isMarker()) {
          code.at(0xC6FB);
-         index = game.match.entityInTurn() + 5 & 0xFF;
+         period = new Entity.Role(game.match.entityInTurn() + 5 & 0xFF);
       } else {
          code.at(0xC702);
          if (!role.before(Entity.Role.THROW_IN))
             return code.jump(0xC704, 0xC760);
          code.at(0xC706);
-         if (code.branch(0xC708, !role.equals(Entity.Role.CHASER))) {
-            index = role.code();
-         } else
+         if (!code.branch(0xC708, !role.equals(Entity.Role.CHASER)))
             return chaserDecides();
       }
       code.at(0xC739);
-      game.wMem(Emlyn.PERIOD_INDEX_OPERAND, index);
+      period.store(game, Emlyn.PERIOD_INDEX_OPERAND);
       code.at(0xC73C);
       code.call(game::classifyCameraZone);
       if (code.branch(0xC73F, game.flag(64, true)))
@@ -113,7 +111,7 @@ class Ai {
          conclude(mark(state.marked()));
          return;
       }
-      int entry = STATE_ROUTINES + 2 * state.code();
+      int entry = state.entryIn(STATE_ROUTINES);
       code.at(0xC773);
       int low = game.mem(entry);
       code.at(0xC775);
@@ -274,9 +272,7 @@ class Ai {
 
    /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
    private boolean firePressed(Entity entity, int at) {
-      int joystick = entity.joystick(at).bits();
-      code.at(at + 3);
-      return new Entity.Joystick(joystick | entity.get(Emlyn.ENTITY_FIRE_HELD)).isFire();
+      return entity.joystick(at).or(entity.fireHeld(at + 3)).isFire();
    }
 
    /**
@@ -744,7 +740,7 @@ class Ai {
 
    /** $D5AD: del equipo ATTACKING_SIDE, el libre (estado 0, no el arquero) mas adelantado hacia el arco del equipo LAST_TOUCH_IDENTITY; 7 si no hay. Deja IX en esa entidad. */
    private int mostAdvancedFreeTeammate() {
-      int start = game.ball.lastTouch(0xD5AD).code() & 0x80;
+      int start = game.ball.lastTouch(0xD5AD).teamBit();
       code.at(0xD5B2);
       game.wMem(Emlyn.MIN_DISTANCE + 1, start);
       code.at(0xD5B5);
