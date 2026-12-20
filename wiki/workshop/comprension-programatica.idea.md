@@ -479,3 +479,27 @@ Las cinco de la versión anterior siguen abiertas; cambia lo que se sabe de cada
 
 Umbrales elegidos a ojo y no barridos: base con menos del 5 % de los usos no cuenta como fila; hueco de 16 bytes;
 parecido de 0,9 entre rutinas y de 0,7 entre tajadas; tajadas de 256 cuadros; celda propia con 3 rutinas o menos.
+
+## Zonas de memoria: lo que se midió (2026-12-20)
+
+Scripts y trazas en `nightly/emlyn-tools/comprension/zonas2`, `zonas3`, `zonas4`. Varas: zonas de datos de Emlyn (por columna de la tabla de entidades, desde las constantes de la fuente anotada) y de Manic Miner (desde `mm.skool`). F = pureza/completitud combinadas; el ruido de Louvain es ±1.
+
+| Método | Emlyn general / sueltas | MM fina / gruesa |
+|---|---|---|
+| lift reproducido (`MemorySegments`: firma de escritores + contigüidad) | 61 / 17 | 85 / 54 |
+| Misma instrucción (direcciones de un PC, ≤64 celdas) | 71 / 13 | 40 / 2 |
+| lift + no cortar el rango de una instrucción ≤64 | 72 / 17 | 85 / 54 |
+| Dominador común / subárbol (versión fiel) | 33–61 | 58–82 |
+| Grafo combinado (CFG, dataflow tosco, tiempo, contexto) | 50 | 77 |
+| Tramo que escribe de corrido (solo escrituras directas, N≥10) | 32 / 40 | sin efecto |
+| Relaciones de valor por versión (derivados, persecución, pantalla, def-use) | 73–74 / 27–32 | 74 / 35 |
+
+Lo aprendido:
+- **Recomendación para lift:** contigüidad con mismo escritor + no cortar el rango de una instrucción de ≤64 celdas. El tope depende del juego.
+- **La unidad celda no alcanza.** Una celda puede ser dos variables en dos momentos del frame (`CAMERA_X_PHASE`: fase de la cámara, recalculada desde `CAMERA_X`, y fase de cada sprite en el bucle de dibujo; no se guarda ni restaura). Las versiones (celda, PC escritor) con sus lectores lo separan.
+- **Temporales:** versión con ≥95 % de lecturas en el mismo cuadro. 22 celdas temporales, 28 mixtas; coincide con 6 de 10 de Fable. Quitarlas limpia pozos pero no une.
+- **Pozos:** los arman la inicialización (tramos de 1–7 ejecuciones), los campos de la tabla escritos con `(IY-d)` y las temporales.
+- **Relaciones de valor** reconstruyen la cámara (X_BYTE = X>>2, persecución con pasos ≤3, destino = pelota − {62,49,35,77}) pero no mejoran el agrupamiento general. Sirven para explicar y proponer uniones.
+- **La vara y el programa a veces no coinciden:** la pelota es la entidad 7; aire, reloj y puntaje de MM se dibujan juntos.
+- **Sin resolver:** `CAMERA_LEAD` (necesita traza de registros en las lecturas); las variables raras (marcador, estado del partido, IA), que parecen unirse por eventos, no por valores. La medición por eventos está en curso.
+- Documento de evidencia: `wiki/plans/emlyn-comprension/camara-relaciones.md`.
