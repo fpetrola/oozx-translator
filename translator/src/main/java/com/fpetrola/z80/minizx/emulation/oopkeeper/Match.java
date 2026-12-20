@@ -38,6 +38,11 @@ class Match {
       }
    }
 
+   Entity.Identity team(int at, int cell) {
+      code.at(at);
+      return new Entity.Identity(game.mem(cell));
+   }
+
    State state(int at) {
       code.at(at);
       return new State(game.mem(Emlyn.MATCH_STATE));

@@ -236,8 +236,7 @@ class Restart {
             return code.jump(0xCC40, 0xB42A);
       } else
          code.jump(0xCC07, 0xCC43);
-      code.at(0xCC43);
-      int lead = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
+      int lead = game.ball.lastTouch(0xCC43).code();
       code.at(0xCC46);
       game.wMem(Emlyn.CAMERA_LEAD, lead);
       code.at(0xCC49);
@@ -286,8 +285,7 @@ class Restart {
       }
       code.at(0xCB5F);
       code.call(game::aimAtHumanTeammateOrLeader);
-      code.at(0xCB62);
-      int identity = taker.identity();
+      int identity = taker.identity(0xCB62).code();
       code.at(0xCB65);
       game.wMem(Emlyn.CAMERA_LEAD, identity);
       code.at(0xCB6A);
@@ -337,10 +335,7 @@ class Restart {
          if (game.mem(Emlyn.RESTART_KICK_READY) != 0) {
             code.jump(0xCBAD, 0xCBB2);
             aimFreeKick(taker);
-            code.at(0xCBDF);
-            int kicker = taker.identity();
-            code.at(0xCBE2);
-            game.wMem(Emlyn.LAST_TOUCH_IDENTITY, kicker);
+            game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
             code.at(0xCBE7);
             game.wMem(Emlyn.KICKER_LOCKOUT, 0xFF);
             code.at(0xCBEA);
@@ -442,8 +437,7 @@ class Restart {
 
    /** $D2FD: BALL_OUT_X = el punto del penal; parado ahi y mirando al arco suelta el joystick, pasa a la espera y arranca el temporizador ($B6EF). */
    private int toPenaltySpot(Entity taker) {
-      code.at(0xD300);
-      boolean left = game.mem(Emlyn.LAST_TOUCH_IDENTITY) >= 0x80;
+      boolean left = game.ball.lastTouch(0xD300).isLeft();
       if (!left)
          code.jump(0xD304, 0xD309);
       code.at(0xD309);
@@ -451,8 +445,7 @@ class Restart {
       code.at(0xD30C);
       if (!atSpot())
          return code.jump(0xD30F, 0xB4B2);
-      code.at(0xD312);
-      int aim = game.mem(Emlyn.LAST_TOUCH_IDENTITY) >= 0x80 ? 0x60 : 0x20;
+      int aim = game.ball.lastTouch(0xD312).isLeft() ? 0x60 : 0x20;
       if (aim == 0x20)
          code.jump(0xD318, 0xD31C);
       code.at(0xD31C);
@@ -481,8 +474,7 @@ class Restart {
          game.geometry.attackedGoalAsB();
          return code.jump(0xCF91, 0xB4AF);
       }
-      code.at(0xD359);
-      int identity = taker.identity();
+      int identity = taker.identity(0xD359).code();
       code.at(0xD35C);
       game.wMem(Emlyn.LAST_KICKER_IDENTITY, identity);
       code.at(0xD35F);
@@ -524,10 +516,9 @@ class Restart {
    boolean human(int at) {
       code.at(at);
       return code.call(0xC93C, () -> {
-         code.at(0xC93C);
-         int control = game.iy().control();
+         Entity.Control control = game.iy().control(0xC93C);
          code.at(0xC943);
-         return (control & 0xC0) == 0x80;
+         return control.isHuman();
       });
    }
 
@@ -587,10 +578,8 @@ class Restart {
       Geometry geometry = game.geometry;
       game.push(back);
       code.enter(0xC94C);
-      code.at(0xC94C);
-      int touch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
-      code.at(0xC94F);
-      if (((touch ^ entity.identity()) & 0x80) == 0)
+      Entity.Identity touch = game.ball.lastTouch(0xC94C);
+      if (touch.sameTeam(entity.identity(0xC94F)))
          return giveBack(entity, back, 0xC953);
       code.at(0xC955);
       geometry.measureDirection();

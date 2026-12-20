@@ -55,6 +55,50 @@ class Entity {
       }
    }
 
+   /** ENTITY_IDENTITY, y con el mismo formato LAST_TOUCH_IDENTITY, ATTACKING_SIDE y FIRST_TEAM_SIDE: bit 7 el equipo que ataca hacia la izquierda, los otros 7 el numero (0 el arquero). */
+   record Identity(int code) {
+      boolean isLeft() {
+         return code >= 0x80;
+      }
+
+      int number() {
+         return code & 0x7F;
+      }
+
+      boolean isKeeper() {
+         return number() == 0;
+      }
+
+      boolean sameTeam(Identity other) {
+         return ((code ^ other.code) & 0x80) == 0;
+      }
+   }
+
+   /** ENTITY_CONTROL: bit 7 tiene el mando, bit 6 lo ejerce la computadora, los bits bajos cual jugador (PLAYERn_CONTROLS). */
+   record Control(int code) {
+      static final Control NONE = new Control(0);
+
+      boolean hasControl() {
+         return code >= 0x80;
+      }
+
+      boolean byComputer() {
+         return (code & 0x40) != 0;
+      }
+
+      boolean isHuman() {
+         return (code & 0xC0) == 0x80;
+      }
+
+      boolean isUncontrolled() {
+         return (code & 0xC0) == 0;
+      }
+
+      int player() {
+         return code & 0x7F;
+      }
+   }
+
    final Emlyn game;
    final Z80Code code;
    final int base;
@@ -77,16 +121,21 @@ class Entity {
       return base - Emlyn.ENTITIES;
    }
 
-   int identity() {
-      return get(Emlyn.ENTITY_IDENTITY);
+   private Identity identity() {
+      return new Identity(get(Emlyn.ENTITY_IDENTITY));
+   }
+
+   Identity identity(int at) {
+      code.at(at);
+      return identity();
    }
 
    boolean isKeeper() {
-      return (identity() & 0x7F) == 0;
+      return identity().isKeeper();
    }
 
    boolean attacksLeft() {
-      return (identity() & 0x80) != 0;
+      return identity().isLeft();
    }
 
    Action action() {
@@ -128,12 +177,14 @@ class Entity {
       return new Joystick(get(Emlyn.ENTITY_JOYSTICK));
    }
 
-   int control() {
-      return get(Emlyn.ENTITY_CONTROL);
+   Control control(int at) {
+      code.at(at);
+      return new Control(get(Emlyn.ENTITY_CONTROL));
    }
 
-   void control(int control) {
-      set(Emlyn.ENTITY_CONTROL, control);
+   void control(int at, Control control) {
+      code.at(at);
+      set(Emlyn.ENTITY_CONTROL, control.code());
    }
 
    boolean frozen() {

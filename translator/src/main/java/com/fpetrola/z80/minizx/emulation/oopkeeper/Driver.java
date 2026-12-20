@@ -164,8 +164,7 @@ class Driver extends Entity {
       boolean kickoff = match.equals(Match.State.KICKOFF);
       if (kickoff || match.equals(Match.State.BACK_TO_CENTRE)) {
          code.jump(kickoff ? 0xB55B : 0xB55F, 0xB581);
-         code.at(0xB581);
-         boolean leftward = identity() >= 0x80;
+         boolean leftward = identity(0xB581).isLeft();
          if (!leftward)
             code.jump(0xB587, 0xB58B);
          return leftward ? 0x60 : 0x20;
@@ -225,8 +224,7 @@ class Driver extends Entity {
       code.call(game::directionToJoystickBits);
       code.at(0xB607);
       set(Emlyn.ENTITY_JOYSTICK, game.A());
-      code.at(0xB60A);
-      if ((identity() & 0x7F) == 0) {
+      if (identity(0xB60A).isKeeper()) {
          code.jump(0xB60F, 0xB5A2);
          code.jump(0xB5A2, 0xB42A);
          return;
@@ -270,10 +268,8 @@ class Driver extends Entity {
          code.jump(mode == 3 ? 0xB5BB : 0xB5BF, 0xB5D1);
          return true;
       }
-      code.at(0xB5C1);
-      int first = game.mem(Emlyn.FIRST_TEAM_SIDE);
-      code.at(0xB5C4);
-      if (((first ^ identity()) & 0x80) == 0) {
+      Identity first = game.match.team(0xB5C1, Emlyn.FIRST_TEAM_SIDE);
+      if (first.sameTeam(identity(0xB5C4))) {
          code.jump(0xB5C8, 0xB5D1);
          return true;
       }

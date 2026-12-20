@@ -175,10 +175,7 @@ class Keeper extends Entity {
    }
 
    private void touchedBall() {
-      code.at(0xBC9D);
-      int identity = identity();
-      code.at(0xBCA0);
-      ball.lastTouch(identity);
+      ball.lastTouch(0xBCA0, identity(0xBC9D));
       code.at(0xBCA5);
       ball.touchCooldown(5);
       code.at(0xBCAA);
@@ -411,17 +408,12 @@ class Keeper extends Entity {
 
    /** Sin arquero automatico se tira cuando un humano de su equipo aprieta el disparo: la rutina lo busca por LAST_TOUCH_IDENTITY, que se presta y se devuelve. */
    private int reactOnFire() {
-      code.at(0xD792);
-      int lastTouch = ball.lastTouch();
-      code.at(0xD796);
-      int identity = identity();
-      code.at(0xD799);
-      ball.lastTouch(identity);
+      Identity lastTouch = ball.lastTouch(0xD792);
+      ball.lastTouch(0xD799, identity(0xD796));
       code.at(0xD79C);
       code.call(game::testHumanFiresRestart);
       boolean nobodyFires = game.flag(128, false);
-      code.at(0xD7A0);
-      ball.lastTouch(lastTouch);
+      ball.lastTouch(0xD7A0, lastTouch);
       if (nobodyFires) {
          code.jump(0xD7A3, 0xD8BA);
          return takePosition();
@@ -703,10 +695,9 @@ class Keeper extends Entity {
          else {
             code.at(0xD261);
             action(Action.RUN);
-            code.at(0xD264);
-            int lastTouch = ball.lastTouch();
+            Identity lastTouch = ball.lastTouch(0xD264);
             code.at(0xD267);
-            match.cameraLead(lastTouch);
+            match.cameraLead(lastTouch.code());
             code.at(0xD26A);
             match.startTimer();
          }
