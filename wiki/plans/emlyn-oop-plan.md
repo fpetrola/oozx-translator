@@ -25,9 +25,15 @@ pasa entre medio es Java puro y el lockstep no lo ve.
 4. **Sacar `code.jump` de la lógica.** `Z80Code` infiere el camino cuando hay uno solo del cursor
    al siguiente `code.at`; donde dos caminos llegan con distinto costo, una sola marca
    `code.branch(addr, cond)` que cobra según el resultado y devuelve la condición.
+4b. **Comportamiento en los tipos.** Pedido por Fernando el 2026-12-20: los records de valor son datos
+   con nombre, pero el comportamiento sigue afuera (`.bits()` en 7 lugares, `| 0x80`, búsquedas en
+   tablas). Mover a cada tipo lo que se hace con él (`joystick.direction(at)`, `joystick.asOrder()`,
+   `role`, `identity`, `Match.State`), hasta que nadie fuera del tipo use su byte. Las cuentas puras se
+   mueven libres; lo que lee memoria recibe el PC de la instrucción; las decisiones que leen memoria
+   conservan el orden del Z80. Va después del paso 4.
 5. **Objetos dueños de su estado.** Campos en Java con escritura a memoria en la misma instrucción
    mientras quede código del juego que lea esas celdas. Con todo convertido, campos anotados con su
    dirección (`@At(0x9361)`) y un lockstep que compara la proyección de los objetos sobre esas
    direcciones en vez de la memoria real. Es el paso más grande; va al final.
 
-Pasos 3 y 4 se aplican sobre todo lo ya convertido; el 5 se decide al llegar.
+Pasos 3, 4 y 4b se aplican sobre todo lo ya convertido; el 5 se decide al llegar.

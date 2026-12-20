@@ -15,4 +15,5 @@
 | 2 | Menús y equipos | ✅ Commiteado (d04c850); quedan en el juego inputName, barras de habilidad, lectura de teclado y texto en línea |
 | 3 | Records y enums sobre los mismos bytes | ✅ Commiteado (89cd1ad, 55abf02, 3375b57); quedan bits de menús/torneo sin tipo |
 | 4 | Sacar `code.jump` de la lógica | 🔄 En implementación |
+| 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ⬜ Pendiente |
 | 5 | Objetos dueños de su estado (se decide al llegar) | ⬜ Pendiente |
