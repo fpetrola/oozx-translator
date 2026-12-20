@@ -9,7 +9,7 @@ import java.util.function.Consumer;
  */
 class Menu {
    private static final int CURSOR_ROWS = 0x5C3F, FIRE = 0x5C7F, TAB_COLUMNS = 0x5CA6, TAB_LABELS = 0x6007, ROW_GEOMETRY = 0x6103, REDRAW = 0x5C29;
-   private static final int NORMAL = 0x0F, HIGHLIGHT = 0x39, LAST_KEY = 0x5C08, KEY_TABLES = 0x7FCA, CONTROL_NAMES = 0x7D6C, NAME_LETTERS = 10;
+   private static final int NORMAL = 0x0F, HIGHLIGHT = 0x39, LAST_KEY = 0x5C08, KEY_TABLES = 0x7FCA, CONTROL_NAMES = 0x7D6C, NAME_LETTERS = 10, LIMITS = 0x6282;
    private final Emlyn game;
    private final Z80Code code;
    private final MenuText text;
@@ -156,14 +156,19 @@ class Menu {
 
    /** $5FF9: los limites del cursor en la barra de pestanas. */
    private Void tabLimits() {
+      return limits(0xADE6, 0x0202);
+   }
+
+   /** $5FFF: HL y DE a MENU_CURSOR_LIMITS. */
+   Void limits(int hl, int de) {
       code.at(0x5FFF);
-      game.HL(0xADE6);
-      game.DE(0x0202);
-      game.wMem(Emlyn.MENU_CURSOR_LIMITS, 0xE6);
-      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 1, 0xAD);
+      game.HL(hl);
+      game.DE(de);
+      game.wMem(Emlyn.MENU_CURSOR_LIMITS, hl & 0xFF);
+      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 1, hl >> 8);
       code.at(0x6002);
-      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 2, 2);
-      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 3, 2);
+      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 2, de & 0xFF);
+      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 3, de >> 8);
       code.at(0x6006);
       return null;
    }
@@ -175,7 +180,7 @@ class Menu {
    }
 
    /** $5F89: lee los controles, mueve el cursor y lo pasa a celda; guarda el renglon actual y el anterior en CURSOR_ROWS. Deja D, E, A = 0 y HL de cursorToCell. */
-   private Cursor poll() {
+   Cursor poll() {
       code.at(0x5F89);
       code.call(game::pollMenuControls);
       code.at(0x5F8C);
@@ -201,7 +206,7 @@ class Menu {
    }
 
    /** $5F79: el disparo se acaba de apretar (en FIRE el anterior en 0 y el actual en 1); deja A y las banderas de CP 1. */
-   private boolean fire() {
+   boolean fire() {
       code.at(0x5F79);
       game.push(game.HL());
       code.at(0x5F7A);
@@ -546,6 +551,103 @@ class Menu {
             break;
       }
       code.jump(0x7161, call + 3);
+   }
+
+   /** $62A3, changeOption: el renglon de OPTIONS segun su descriptor: un si / no (descriptor < 0x42) se invierte con el disparo; un numero se ajusta entre los limites
+    * de su tipo (la tabla $6282 por el nibble alto) mientras se mantengan los controles, entre dos textos en linea. */
+   void changeOption() {
+      code.enter(0x62A3);
+      code.at(0x62A3);
+      game.A(game.mem(Emlyn.MENU_PRINT_POS + 1));
+      code.at(0x62A6);
+      code.call(game::loadOptionDescriptor);
+      int kind = game.A();
+      code.at(0x62A9);
+      game.alu("cp", kind, 0x42);
+      if (kind < 0x42) {
+         code.jump(0x62AB, 0x6137);
+         toggle();
+         return;
+      }
+      code.at(0x62AE);
+      int type = game.alu("sub", kind, 0x40);
+      game.A(type);
+      code.at(0x62B0);
+      game.push(game.HL());
+      code.at(0x62B1);
+      game.push(game.AF());
+      code.at(0x62B2);
+      code.call(game::setValuePrintPosition);
+      code.at(0x62B5);
+      code.inline(game::printInlineText);
+      code.at(0x62BE);
+      game.AF(game.pop());
+      code.jump(0x62BF, 0x6515);
+      code.at(0x6519);
+      game.A(game.alu("and", type >> 4 | type << 4 & 0xF0, 0x0F));
+      code.jump(0x651B, 0x62C2);
+      code.at(0x62C2);
+      game.HL(LIMITS);
+      code.jump(0x62C5, 0x5D99);
+      text.word(LIMITS, game.A(), 0x62C8);
+      code.at(0x62C8);
+      game.HL(game.pop());
+      code.at(0x62C9);
+      code.call(0x62E7, this::adjustWhileHeld);
+      code.at(0x62CC);
+      code.inline(game::printInlineText);
+      code.exit(0x62D6);
+   }
+
+   /** $6137: con el disparo, invierte el byte de HL y lo redibuja. */
+   private void toggle() {
+      code.at(0x6137);
+      if (!code.call(0x5F79, this::fire)) {
+         code.exit(0x613A);
+         return;
+      }
+      code.at(0x613B);
+      int cell = game.HL(), value = game.alu("cpl", game.mem(cell));
+      code.at(0x613D);
+      game.wMem(cell, value);
+      game.A(value);
+      code.jump(0x613E, 0x616E);
+      game.drawMenuItemValue();
+   }
+
+   /** $62E7 como entrada. */
+   void adjustValue() {
+      code.enter(0x62E7);
+      adjustWhileHeld();
+   }
+
+   /** $62E7: ajusta el valor de HL entre los limites de DE con los controles y lo redibuja, cada 12 cuadros mientras se sigan apretando. */
+   private Void adjustWhileHeld() {
+      for (; ; ) {
+         code.at(0x62E7);
+         game.push(game.DE());
+         code.at(0x62E8);
+         game.push(game.HL());
+         code.at(0x62E9);
+         code.call(game::adjustValueWithControls);
+         code.at(0x62EC);
+         code.call(game::drawMenuItemValue);
+         code.at(0x62F1);
+         game.B(12);
+         code.call(game::waitFrames);
+         code.at(0x62F4);
+         code.call(game::pollControlsKeepingCursor);
+         code.at(0x62F7);
+         game.HL(game.pop());
+         code.at(0x62F8);
+         game.DE(game.pop());
+         if (!game.flag(64, true))
+            break;
+         code.jump(0x62F9, 0x62E7);
+      }
+      code.at(0x62F9);
+      code.at(0x62FB);
+      return null;
    }
 
    private int word(int address) {

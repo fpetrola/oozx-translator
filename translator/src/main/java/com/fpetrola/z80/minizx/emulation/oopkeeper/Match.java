@@ -471,10 +471,7 @@ class Match {
       code.jump(call, 0x6CF9);
       code.at(0x6CF9);
       game.exx();
-      code.jump(0x6CFA, 0x6431);
-      code.jump(0x6437, 0x5D7F);
-      code.jump(0x5D86, 0x6CFD);
-      int name = Emlyn.PLAYED_BY_NAMES + (team << 3 & 0xFF) & 0xFFFF, same = 0;
+      int name = game.squad.managerName(0x6CFA, team), same = 0;
       code.at(0x6D00);
       code.jump(0x6D02, 0x7414);
       for (; ; ) {

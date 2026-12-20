@@ -9,6 +9,8 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 class Squad {
    private static final int NAMES = 0x6A19, ARRAYS = 0x6A1B, FITNESS = 0x6A1D, MATCHES = 0x6A1F, GOALS = 0x6A21, LINEUP = 0x6A23, ARRAYS_END = 0x6A25, ARRAY_OPERAND = 0x6D6E;
    private static final int SECOND_RECORDS = 0x7F0F, ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, PLAYERS = 11, NAME_LENGTH = 12, FULL_ENERGY = 99;
+   private static final int SUBSTITUTIONS_ONLY = 0x6A27, BLOCK = 0xD0, FIRST_PLAYER_ROW = 5, BENCH = 12, SUBSTITUTIONS_OPTION = 0x7D59;
+   private static final int ROW = -27, REDRAW = -17, HELD = -15, LIMITED = -9, SUBSTITUTIONS_LEFT = -8, LIMITS = 0x6859, CURSOR = 0x6862, POLL = 0x6865, DONE = -1;
    private final Emlyn game;
    private final Z80Code code;
 
@@ -396,6 +398,601 @@ class Squad {
       game.HL(hl);
       game.BC(0x00C0);
       code.exit(0x70B2);
+   }
+
+   /** CALL $6431 en call: el nombre de quien maneja el equipo (PLAYED_BY_NAMES, 8 bytes por equipo; "COMPUTER" es la computadora). */
+   int managerName(int call, int team) {
+      code.jump(call, 0x6431);
+      return entry(Emlyn.PLAYED_BY_NAMES, team, call + 3);
+   }
+
+   /** $6434 hasta su RET a back: HL = base + 8 * index (de 8 bits) y A su primer byte. */
+   private int entry(int base, int index, int back) {
+      code.jump(0x6437, 0x5D7F);
+      int address = base + (index << 3 & 0xFF) & 0xFFFF;
+      code.at(0x5D84);
+      game.A(game.mem(address));
+      game.HL(address);
+      code.jump(0x5D86, back);
+      return address;
+   }
+
+   /** $640A, showPlayersScreen: los 16 nombres del plantel de SELECTED_TEAM, el nombre del equipo, "Played by:" con quien lo maneja, el titulo y el partido a jugar. */
+   void showPlayers() {
+      code.enter(0x640A);
+      players();
+   }
+
+   private Void players() {
+      code.at(0x640A);
+      code.call(game::clearMenuScreen);
+      code.jump(0x640D, 0x6262);
+      game.HL(blockOf(Emlyn.SQUADS, 0x6410));
+      game.A(0);
+      code.at(0x6413);
+      game.DE(0x0500);
+      game.BC(0x100C);
+      code.at(0x6416);
+      code.call(game::drawPackedColumn);
+      code.at(0x6419);
+      game.wMem(iy(ROW), 2);
+      code.at(0x641D);
+      code.call(game::locateTeamListEntry);
+      code.at(0x6420);
+      code.call(game::printPackedText);
+      code.at(0x6423);
+      code.call(game::printPlayedByLabel);
+      code.at(0x6426);
+      int team = game.mem(Emlyn.SELECTED_TEAM);
+      managerName(0x6429, team);
+      code.at(0x642C);
+      code.call(game::printPackedName);
+      code.jump(0x642F, 0x648E);
+      code.at(0x648E);
+      code.inline(game::printInlineTextAt);
+      code.at(0x64A2);
+      code.call(game::printMatchTitle);
+      code.at(0x64A5);
+      code.call(game::currentFixturePointer);
+      code.at(0x64A8);
+      code.call(game::drawFixtureIfSet);
+      code.jump(0x64AB, 0x5CCC);
+      game.text.normal(-1);
+      return null;
+   }
+
+   /** $67B6 como entrada. */
+   void showEditTeam() {
+      code.enter(0x67B6);
+      editScreen();
+   }
+
+   /** $67B6: showPlayers mas las columnas SPD DEF ATT (barras de 2 bits por habilidad, en el byte de SQUAD_SKILLS), FIT, MAT y GLS, y la formacion. */
+   private Void editScreen() {
+      code.at(0x67B6);
+      code.call(0x640A, this::players);
+      code.at(0x67B9);
+      code.call(game::setHighlightMenuAttribute);
+      code.at(0x67BC);
+      game.HL(0x6797);
+      code.jump(0x67BF, 0x63DC);
+      game.text.labelAt(0x67C2);
+      code.jump(0x67C2, 0x63DC);
+      game.text.labelAt(0x67C5);
+      code.at(0x67C8);
+      game.BC(0x0340);
+      game.E(0x12);
+      for (int b = 3; ; b--) {
+         code.at(0x67CA);
+         game.push(game.BC());
+         code.at(0x67CB);
+         code.call(game::drawSquadSkillColumn);
+         code.at(0x67CE);
+         game.BC(game.pop());
+         code.at(0x67D1);
+         game.C(game.alu("srl", game.alu("srl", game.C())));
+         code.djnz(b, 0x67D3, 0x67CA);
+         if (b == 1)
+            break;
+      }
+      code.at(0x67D5);
+      game.IX(0x6782);
+      code.at(0x67D9);
+      int column = Emlyn.SQUAD_FITNESS;
+      for (int call = 0x67DC; call <= 0x67E8; call += 6, column += 0x10) {
+         game.HL(column);
+         code.at(call);
+         code.call(game::drawSquadNumberColumn);
+         code.at(call + 3);
+      }
+      code.at(0x67F0);
+      game.HL(Emlyn.SQUAD_LINEUP);
+      game.E(0x0E);
+      game.IX(0x678D);
+      code.jump(0x67F4, 0x6761);
+      game.drawSquadNumberColumn();
+      return null;
+   }
+
+   /** $683D, editTeam: con la temporada sin empezar, la pantalla del plantel como pantalla en curso, una copia de TEAM_LIST y del plantel para deshacer, y el bucle de edicion. */
+   void editTeam() {
+      code.enter(0x683D);
+      code.at(0x683D);
+      code.call(game::testSeasonStarted);
+      if (game.flag(1, true)) {
+         code.exit(0x6840);
+         return;
+      }
+      code.at(0x6841);
+      game.A(game.alu("xor", 0, 0));
+      code.jump(0x6842, 0x6849);
+      code.at(0x6849);
+      game.wMem(SUBSTITUTIONS_ONLY, 0);
+      code.at(0x684C);
+      code.call(0x67B3, this::editScreenAsCurrent);
+      teamBackup(0x684F);
+      code.at(0x6852);
+      game.ldir(0x6852);
+      squadBackup(0x6854);
+      code.at(0x6857);
+      game.ldir(0x6857);
+      for (int next = LIMITS; next != DONE; )
+         next = switch (next) {
+            case LIMITS -> {
+               code.at(0x685F);
+               code.call(0x5FFF, () -> game.menu.limits(0xADB0, 0x0A02));
+               yield CURSOR;
+            }
+            case CURSOR -> {
+               code.at(0x6862);
+               code.call(game::xorMenuCursorAtPosition);
+               yield POLL;
+            }
+            default -> edit();
+         };
+   }
+
+   /** $67B3: la pantalla del plantel queda como CURRENT_SCREEN (el CALL $63FE saca su retorno, lo guarda y salta) y se dibuja. */
+   private Void editScreenAsCurrent() {
+      code.jump(0x67B3, 0x63FE);
+      code.at(0x63FF);
+      game.HL(0x67B6);
+      game.wMem(Emlyn.CURRENT_SCREEN, 0xB6);
+      game.wMem(Emlyn.CURRENT_SCREEN + 1, 0x67);
+      code.at(0x6402);
+      game.wMem(iy(REDRAW), 0xFF);
+      code.jump(0x6406, 0x67B6);
+      return editScreen();
+   }
+
+   /** $6865: espera el disparo en una celda y la edita; devuelve por donde sigue el bucle. Fila 0: salir; fila 2: el nombre del equipo o el de quien lo maneja;
+    * desde la 6, un jugador: su nombre, su puesto en la formacion o una de sus tres habilidades. Con SUBSTITUTIONS_ONLY, solo el puesto. */
+   private int edit() {
+      code.at(0x6865);
+      Menu.Cursor cursor = code.call(0x5F89, game.menu::poll);
+      code.at(0x6868);
+      if (!code.call(0x5F79, game.menu::fire)) {
+         code.jump(0x686B, 0x6865);
+         return POLL;
+      }
+      int row = cursor.row(), column = cursor.column();
+      code.at(0x686E);
+      game.A(game.alu("and", row, row));
+      if (row == 0) {
+         code.jump(0x686F, 0x67F7);
+         return leave();
+      }
+      code.at(0x6871);
+      int substitutionsOnly = game.mem(SUBSTITUTIONS_ONLY);
+      code.at(0x6874);
+      game.A(game.alu("and", substitutionsOnly, substitutionsOnly));
+      if (substitutionsOnly != 0) {
+         code.jump(0x6875, 0x698A);
+         return lineup(row);
+      }
+      code.at(0x6879);
+      game.A(row);
+      game.alu("cp", row, 2);
+      if (row == 2) {
+         code.jump(0x687B, 0x68E0);
+         return teamName(column);
+      }
+      if (!onPlayerRows(0x687D, row))
+         return POLL;
+      code.at(0x6881);
+      game.A(column);
+      game.alu("cp", column, 0x0D);
+      if (column < 0x0D) {
+         code.jump(0x6883, 0x68D2);
+         return playerName(row);
+      }
+      code.at(0x6885);
+      game.alu("cp", column, 0x12);
+      if (column < 0x12) {
+         code.jump(0x6887, 0x698A);
+         return lineup(row);
+      }
+      code.at(0x688B);
+      game.A(row);
+      game.alu("cp", row, FIRST_PLAYER_ROW);
+      if (row == FIRST_PLAYER_ROW) {
+         code.jump(0x688D, 0x6865);
+         return POLL;
+      }
+      return skill(row, column);
+   }
+
+   /** CALL $6836 en call: true si el cursor esta en las filas de los jugadores; si no, el original descarta el retorno y vuelve a $6865. */
+   private boolean onPlayerRows(int call, int row) {
+      code.jump(call, 0x6836);
+      code.at(0x6837);
+      game.A(row);
+      game.alu("cp", row, FIRST_PLAYER_ROW);
+      if (row >= FIRST_PLAYER_ROW) {
+         code.jump(0x6839, call + 3);
+         return true;
+      }
+      code.at(0x683A);
+      game.HL(call + 3);
+      code.jump(0x683B, 0x6865);
+      return false;
+   }
+
+   /** $688F: la habilidad de la columna (SPD, DEF o ATT: 2 bits de su byte en SQUAD_SKILLS) baja un paso, salteando el valor 3, y se redibuja su barra. */
+   private int skill(int row, int column) {
+      code.at(0x6890);
+      game.A(column);
+      int step = 0x40;
+      game.C(step);
+      code.at(0x6892);
+      game.alu("cp", column, 0x16);
+      if (column < 0x16)
+         code.jump(0x6894, 0x689E);
+      else {
+         code.at(0x6896);
+         step = 0x10;
+         game.C(step);
+         code.at(0x6898);
+         game.alu("cp", column, 0x1A);
+         if (column < 0x1A)
+            code.jump(0x689A, 0x689E);
+         else {
+            code.at(0x689C);
+            step = 4;
+            game.C(step);
+         }
+      }
+      code.at(0x689E);
+      code.call(game::xorCursorKeepingRegisters);
+      code.at(0x68A9);
+      int e = game.alu("add", game.alu("and", game.alu("sub", column, 2), 0xFC), 2);
+      game.A(e);
+      game.DE(row << 8 | e);
+      game.text.setPosition(0x68AA, row << 8 | e);
+      code.at(0x68AE);
+      game.B(row);
+      code.jump(0x68B1, 0x6265);
+      int skills = blockOf(Emlyn.SQUAD_SKILLS, 0x68B4);
+      code.at(0x68B5);
+      int player = game.alu("sub", row, FIRST_PLAYER_ROW);
+      game.A(player);
+      code.jump(0x68B7, 0x5D7F);
+      int cell = skills + player & 0xFFFF;
+      game.HL(cell);
+      code.at(0x5D84);
+      game.A(game.mem(cell));
+      code.jump(0x5D86, 0x68BA);
+      code.at(0x68BD);
+      int mask = step << 1 | step;
+      game.B(mask);
+      code.at(0x68BE);
+      int a = game.mem(cell);
+      for (; ; ) {
+         code.at(0x68C1);
+         a = game.alu("and", game.alu("sub", a, step), mask);
+         game.alu("cp", a, mask);
+         if (a != mask)
+            break;
+         code.jump(0x68C2, 0x68BF);
+      }
+      code.at(0x68C4);
+      a = game.alu("and", game.alu("xor", a, game.mem(cell)), mask);
+      code.at(0x68C6);
+      a = game.alu("xor", a, game.mem(cell));
+      code.at(0x68C7);
+      game.wMem(cell, a);
+      game.A(a);
+      code.at(0x68C8);
+      code.call(game::drawSkillBar);
+      for (; ; ) {
+         code.at(0x68CB);
+         code.call(game::pollControlsKeepingCursor);
+         if (!game.flag(64, true))
+            break;
+         code.jump(0x68CE, 0x68CB);
+      }
+      code.at(0x68CE);
+      code.jump(0x68D0, 0x6862);
+      return CURSOR;
+   }
+
+   /** $68D2: el nombre del jugador de la fila (8 bytes en SQUADS). */
+   private int playerName(int row) {
+      code.at(0x68D2);
+      game.D(row);
+      code.jump(0x68D3, 0x6262);
+      int names = blockOf(Emlyn.SQUADS, 0x68D6);
+      game.HL(names);
+      code.at(0x68D7);
+      int player = game.alu("sub", row, FIRST_PLAYER_ROW);
+      game.A(player);
+      code.jump(0x68D9, 0x6434);
+      entry(names, player, 0x68DC);
+      code.at(0x68DC);
+      game.E(0);
+      code.jump(0x68DE, 0x68F7);
+      return name();
+   }
+
+   /** $68E0: en la fila 2, el nombre del equipo (su renglon de TEAM_LIST, 15 letras) o el de quien lo maneja (desde la columna 0x12). */
+   private int teamName(int column) {
+      code.at(0x68E1);
+      game.A(column);
+      game.alu("cp", column, 0x12);
+      if (column < 0x12) {
+         code.at(0x68E5);
+         code.call(game::locateTeamListEntry);
+         code.at(0x68E9);
+         game.B(game.C());
+         game.DE(0x0200);
+         code.jump(0x68EC, 0x68F9);
+         return editName();
+      }
+      code.jump(0x68E3, 0x68EE);
+      code.at(0x68EE);
+      int team = game.mem(Emlyn.SELECTED_TEAM);
+      managerName(0x68F1, team);
+      code.at(0x68F4);
+      game.DE(0x021B);
+      return name();
+   }
+
+   /** $68F7: un nombre de 12 letras. */
+   private int name() {
+      code.at(0x68F7);
+      game.B(NAME_LENGTH);
+      return editName();
+   }
+
+   /** $68F9: el nombre de B letras empaquetado en HL, en la posicion DE: lo desempaqueta, lo edita con inputName y lo vuelve a empaquetar. */
+   private int editName() {
+      code.at(0x68F9);
+      code.call(game::xorCursorKeepingRegisters);
+      code.at(0x68FC);
+      code.call(game::setMenuPrintPosition);
+      code.at(0x68FF);
+      game.push(game.HL());
+      code.at(0x6900);
+      game.push(game.BC());
+      code.at(0x6901);
+      code.call(game::unpackTextToBuffer);
+      code.at(0x6904);
+      game.BC(game.pop());
+      code.at(0x6905);
+      code.call(game::inputName);
+      code.at(0x6908);
+      game.HL(game.pop());
+      code.at(0x6909);
+      game.exHLDE();
+      code.at(0x690A);
+      game.B(game.C());
+      code.at(0x690B);
+      code.call(game::packTextFromBuffer);
+      code.jump(0x690E, 0x68D0);
+      code.jump(0x68D0, 0x6862);
+      return CURSOR;
+   }
+
+   /** $698A: el puesto en la formacion (filas 6 en adelante): el disparo toma el numero de una celda (HELD) y lo deja en otra, intercambiandolos. Con cambios
+    * limitados (bit 0 de IY-9), solo se saca un titular (menor que 12) y solo se lo cambia por uno del banco, descontando SUBSTITUTIONS_LEFT. Sale con HELD vacio. */
+   private int lineup(int row) {
+      if (!onPlayerRows(0x698A, row))
+         return POLL;
+      if (row == FIRST_PLAYER_ROW) {
+         code.jump(0x698D, 0x6865);
+         return POLL;
+      }
+      code.at(0x6990);
+      code.call(game::xorCursorKeepingRegisters);
+      code.at(0x6995);
+      game.A(0x7D);
+      game.wMem(Emlyn.MENU_CURSOR_LIMITS + 1, 0x7D);
+      code.at(0x6999);
+      game.A(game.alu("xor", 0, 0));
+      game.wMem(iy(HELD), 0);
+      code.at(0x699C);
+      code.call(game::printLineupNumberAtRow);
+      code.jump(0x699F, 0x69C9);
+      for (; ; ) {
+         place();
+         for (; ; ) {
+            code.at(0x69A1);
+            code.call(game::pollMenuControls);
+            code.at(0x69A4);
+            code.call(game::cursorToCell);
+            code.at(0x69A7);
+            game.push(game.HL());
+            code.at(0x69A8);
+            game.HL(word(Emlyn.MENU_CURSOR_SAVED));
+            code.at(0x69AB);
+            code.call(game::cursorYToRow);
+            code.at(0x69AE);
+            game.A(game.alu("xor", 0, 0));
+            code.at(0x69AF);
+            code.call(game::printLineupNumberAtRow);
+            code.at(0x69B2);
+            game.HL(game.pop());
+            code.at(0x69B3);
+            int held = game.mem(iy(HELD));
+            code.at(0x69B6);
+            game.A(game.alu("and", held, held));
+            if (held == 0) {
+               code.jump(0x69B7, 0x6859);
+               return LIMITS;
+            }
+            code.at(0x69BA);
+            int attribute = iy(-26);
+            game.wMem(attribute, game.mem(attribute) & ~1);
+            code.at(0x69BE);
+            code.call(game::printLineupNumberAtRow);
+            code.at(0x69C1);
+            code.call(game::setHighlightMenuAttribute);
+            code.at(0x69C4);
+            if (code.call(0x5F79, game.menu::fire))
+               break;
+            code.jump(0x69C7, 0x69A1);
+         }
+         code.at(0x69C7);
+      }
+   }
+
+   /** $69C9: el numero de la celda del cursor y el de HELD se intercambian, si los cambios limitados lo permiten; sigue en $69A1. */
+   private void place() {
+      code.at(0x69C9);
+      game.A(game.H());
+      code.at(0x69CA);
+      code.call(game::lineupNumberOfRow);
+      int number = game.A(), give = number;
+      code.at(0x69CD);
+      int held = game.mem(iy(HELD));
+      game.B(held);
+      code.at(0x69D0);
+      int rules = game.mem(iy(LIMITED));
+      game.bit(0, rules);
+      if ((rules & 1) == 0)
+         code.jump(0x69D4, 0x69F0);
+      else {
+         code.at(0x69D6);
+         game.C(number);
+         code.at(0x69D7);
+         int left = game.mem(iy(SUBSTITUTIONS_LEFT));
+         code.at(0x69DA);
+         game.A(game.alu("and", left, left));
+         if (left == 0) {
+            code.jump(0x69DB, 0x69A1);
+            return;
+         }
+         code.at(0x69DE);
+         game.alu("and", held, held);
+         code.at(0x69DF);
+         game.A(number);
+         if (held == 0) {
+            code.at(0x69E2);
+            game.alu("cp", number, BENCH);
+            if (number >= BENCH) {
+               code.jump(0x69E4, 0x69A1);
+               return;
+            }
+            code.jump(0x69E6, 0x69F0);
+         } else {
+            code.jump(0x69E0, 0x69E8);
+            code.at(0x69E8);
+            game.alu("cp", number, BENCH);
+            if (number < BENCH) {
+               code.jump(0x69EA, 0x69A1);
+               return;
+            }
+            code.at(0x69EC);
+            give = game.alu("xor", 0, 0);
+            game.A(give);
+            code.at(0x69ED);
+            int cell = iy(SUBSTITUTIONS_LEFT);
+            game.wMem(cell, game.alu("dec", game.mem(cell)));
+         }
+      }
+      code.at(0x69F0);
+      game.wMem(iy(HELD), give);
+      code.at(0x69F3);
+      game.wMem(game.HL(), held);
+      code.at(0x69F5);
+      game.A(held);
+      code.call(game::printTwoDigitsOrBlank);
+      code.jump(0x69F8, 0x69A1);
+   }
+
+   /** $67F7: fila 0: confirmChoice; con acarreo se redibuja y se sigue; si no, sin Z se deshace todo (la copia de TEAM_LIST y del plantel, los cambios que quedaban),
+    * y la pantalla en curso vuelve a ser la limpia ($5CC0), por un JP (HL) a ella. */
+   private int leave() {
+      code.at(0x67F7);
+      code.call(game::xorMenuCursorAtPosition);
+      code.at(0x67FA);
+      code.call(game::confirmChoice);
+      if (!game.flag(1, true)) {
+         code.at(0x67FF);
+         code.call(0x67B6, this::editScreen);
+         code.jump(0x6802, 0x6859);
+         return LIMITS;
+      }
+      code.jump(0x67FD, 0x6804);
+      if (game.flag(64, true))
+         code.jump(0x6804, 0x6819);
+      else {
+         code.at(0x6804);
+         teamBackup(0x6806);
+         code.at(0x6809);
+         game.exHLDE();
+         code.at(0x680A);
+         game.ldir(0x680A);
+         code.at(0x680C);
+         game.exHLDE();
+         squadBackup(0x680D);
+         code.at(0x6810);
+         game.exHLDE();
+         code.at(0x6811);
+         game.ldir(0x6811);
+         code.at(0x6813);
+         int substitutions = game.mem(SUBSTITUTIONS_OPTION);
+         game.A(substitutions);
+         code.at(0x6816);
+         game.wMem(iy(SUBSTITUTIONS_LEFT), substitutions);
+      }
+      code.at(0x6819);
+      game.wMem(iy(REDRAW), 0xFF);
+      code.at(0x681D);
+      code.call(game::resetMenuCursor);
+      code.at(0x6823);
+      game.HL(0x5CC0);
+      game.wMem(Emlyn.CURRENT_SCREEN, 0xC0);
+      game.wMem(Emlyn.CURRENT_SCREEN + 1, 0x5C);
+      code.jump(0x6826, 0x5CC0);
+      game.clearMenuScreen();
+      return DONE;
+   }
+
+   /** CALL $682C en call: HL = TEAM_LIST, DE = su copia, BC = 0xD0. */
+   private void teamBackup(int call) {
+      code.jump(call, 0x682C);
+      code.at(0x6832);
+      game.HL(Emlyn.TEAM_LIST);
+      game.DE(Emlyn.TEAM_LIST_BACKUP);
+      game.BC(BLOCK);
+      code.jump(0x6835, call + 3);
+   }
+
+   /** CALL $6827 en call: HL = el plantel elegido, BC = 0xD0. */
+   private void squadBackup(int call) {
+      code.jump(call, 0x6827);
+      code.jump(0x6827, 0x6262);
+      game.HL(blockOf(Emlyn.SQUADS, 0x682A));
+      game.A(0);
+      code.jump(0x682A, 0x6832);
+      code.at(0x6832);
+      game.BC(BLOCK);
+      code.jump(0x6835, call + 3);
+   }
+
+   private int iy(int offset) {
+      return game.IY() + offset & 0xFFFF;
    }
 
    private int word(int address) {
