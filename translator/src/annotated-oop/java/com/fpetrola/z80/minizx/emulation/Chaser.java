@@ -48,7 +48,7 @@ class Chaser extends Entity {
 
    /**
     * $CCE4: en una reanudacion de tipo type (MATCH_STATE & 0x0F). Saque de arco (8 a 0x0A): un humano sale del area; penal (0x0C): del area y la medialuna. Si
-    * saca el rival: en corner, tiro libre (6, 7) y lateral (0x0B) se aleja de la pelota (keepDistance) y marca al lider. Si saca su equipo: corner y tiro libre se
+    * saca el rival: en corner (6, 7) y tiro libre (0x0B) se aleja de la pelota (keepDistance) y marca al lider. Si saca su equipo: en el corner se
     * ubica junto al arco rival (CORNER_SLOT_OFFSETS); el resto se ofrece en un puesto libre alrededor de la salida.
     */
    private int restart(Role type) {
@@ -67,10 +67,8 @@ class Chaser extends Entity {
          return game.restart.stepOut();
       }
       code.jump(0xCCF4, 0xCCFC);
-      code.at(0xCCFC);
-      int touch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
-      code.at(0xCCFF);
-      if (((touch ^ identity()) & 0x80) == 0) {
+      Identity touch = game.ball.lastTouch(0xCCFC);
+      if (touch.sameTeam(identity(0xCCFF))) {
          code.jump(0xCD02, 0xCD1B);
          return offer(type);
       }
@@ -175,7 +173,7 @@ class Chaser extends Entity {
       code.at(0xCD67);
    }
 
-   /** $CD49: en el lateral (0xCB) sortea RECEIVER_SLOT hasta uno de su lado (4 o mas para el equipo sin el bit 7, menos de 4 para el otro). Deja el cursor en $CD67, con el puesto leido. */
+   /** $CD49: en el tiro libre (0xCB) sortea RECEIVER_SLOT hasta uno de su lado (4 o mas para el equipo sin el bit 7, menos de 4 para el otro). Deja el cursor en $CD67, con el puesto leido. */
    private void slotForThrowIn() {
       while (true) {
          if (!game.match.state(0xCD49).equals(Match.State.FREE_KICK)) {
@@ -186,8 +184,7 @@ class Chaser extends Entity {
          boolean high = game.mem(Emlyn.RECEIVER_SLOT) >= 4;
          code.at(0xCD55);
          game.push(0);
-         code.at(0xCD56);
-         boolean bit7 = identity() >= 0x80;
+         boolean bit7 = identity(0xCD56).isLeft();
          if (bit7)
             code.jump(0xCD5A, 0xCD64);
          code.at(bit7 ? 0xCD64 : 0xCD5C);
@@ -340,10 +337,8 @@ class Chaser extends Entity {
       if (game.mem(Emlyn.BALL_OWNER) >= 0x80)
          code.jump(0xCEB4, 0xCEBF);
       else {
-         code.at(0xCEB6);
-         int owner = game.ix().identity();
-         code.at(0xCEB9);
-         if (((owner ^ identity()) & 0x80) == 0)
+         Identity owner = game.ix().identity(0xCEB6);
+         if (owner.sameTeam(identity(0xCEB9)))
             return steer(0xCEBC, 0xCEE4);
       }
       code.at(0xCEBF);
@@ -503,8 +498,7 @@ class Chaser extends Entity {
          code.jump(0xCF6E, 0xCF94);
          return attack();
       }
-      code.at(0xCF70);
-      boolean leftward = game.mem(Emlyn.LAST_TOUCH_IDENTITY) >= 0x80;
+      boolean leftward = game.ball.lastTouch(0xCF70).isLeft();
       if (!leftward)
          code.jump(0xCF76, 0xCF7A);
       int upfield = leftward ? 0x60 : 0x20;
@@ -616,8 +610,7 @@ class Chaser extends Entity {
       boolean behind = x < geometry.bX();
       code.at(0xD016);
       game.push(0);
-      code.at(0xD017);
-      boolean leftward = game.mem(Emlyn.LAST_TOUCH_IDENTITY) >= 0x80;
+      boolean leftward = game.ball.lastTouch(0xD017).isLeft();
       if (leftward)
          code.jump(0xD01B, 0xD022);
       code.at(leftward ? 0xD022 : 0xD01D);
@@ -660,10 +653,8 @@ class Chaser extends Entity {
             if (game.ix().role(0xD045).equals(role)) {
                code.at(0xD04B);
                game.wMem(Emlyn.SCRATCH_ENTITY, b);
-               code.at(0xD04E);
-               int lastTouch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
-               code.at(0xD051);
-               boolean rival = ((lastTouch ^ game.ix().identity()) & 0x80) != 0;
+               Identity lastTouch = game.ball.lastTouch(0xD04E);
+               boolean rival = !lastTouch.sameTeam(game.ix().identity(0xD051));
                code.exit(0xD056);
                return rival;
             }
@@ -693,10 +684,8 @@ class Chaser extends Entity {
       code.at(0xD068);
       game.IX(Emlyn.ENTITIES + 6);
       for (int b = 7; b > 0; b--) {
-         code.at(0xD06C);
-         int lastTouch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
-         code.at(0xD06F);
-         if (((lastTouch ^ game.ix().identity()) & 0x80) == 0)
+         Identity lastTouch = game.ball.lastTouch(0xD06C);
+         if (lastTouch.sameTeam(game.ix().identity(0xD06F)))
             code.jump(0xD072, 0xD0A0);
          else if (!headOn(b))
             code.jump(0xD080, 0xD0A0);
@@ -749,8 +738,7 @@ class Chaser extends Entity {
 
    /** $D0AB: mirando al arco rival, con PUSH_AHEAD_CHANCE (operando $D0C3) y rapido, patea suave hacia adelante; si no, corre al arco. */
    private int pushAhead() {
-      code.at(0xD0AB);
-      boolean leftward = game.mem(Emlyn.LAST_TOUCH_IDENTITY) >= 0x80;
+      boolean leftward = game.ball.lastTouch(0xD0AB).isLeft();
       code.at(0xD0AF);
       int heading = direction();
       if (leftward) {

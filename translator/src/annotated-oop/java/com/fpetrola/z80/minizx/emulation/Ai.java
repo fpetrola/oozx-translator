@@ -239,7 +239,7 @@ class Ai {
       return formation();
    }
 
-   /** $C7CE: en juego, corner o tiro libre (0xC6, 0xC7) y lateral (0xCB) se para al costado del marcado, en los tres ultimos alejandose antes de la pelota (keepDistance); en el saque de arco (0xC8 a 0xCA) un humano sale del area y el resto vuelve a la formacion; en el penal sale del area y de la medialuna. */
+   /** $C7CE: en juego, corner (0xC6, 0xC7) y tiro libre (0xCB) se para al costado del marcado, en los tres ultimos alejandose antes de la pelota (keepDistance); en el saque de arco (0xC8 a 0xCA) un humano sale del area y el resto vuelve a la formacion; en el penal sale del area y de la medialuna. */
    private int markInRestart() {
       Match.State state = game.match.state(0xC7CE);
       if (state.before(Match.State.PLACE_BALL)) {
@@ -330,7 +330,7 @@ class Ai {
       return place();
    }
 
-   /** $C861: en corner, tiro libre (0xC6, 0xC7) y lateral (0xCB) se aleja de la pelota (keepDistance, POSITION_B = la pelota) antes de ubicarse; en el saque de arco (0xC8, 0xC9) sale del area; en el penal (0xCC) sale del area y de la medialuna. */
+   /** $C861: en corner (0xC6, 0xC7) y tiro libre (0xCB) se aleja de la pelota (keepDistance, POSITION_B = la pelota) antes de ubicarse; en el saque de arco (0xC8, 0xC9) sale del area; en el penal (0xCC) sale del area y de la medialuna. */
    private int supportInRestart(Match.State state) {
       boolean freeKick = state.equals(Match.State.FREE_KICK);
       if (state.before(Match.State.PLACE_BALL) || freeKick) {
@@ -395,8 +395,7 @@ class Ai {
       int offset = (byte) game.mem(Emlyn.WORK_DIRECTION);
       if (offset >= 0)
          code.jump(0xC8DB, 0xC8DF);
-      code.at(0xC8DF);
-      if (supporter.identity() >= 0x80)
+      if (supporter.identity(0xC8DF).isLeft())
          offset = ~offset;
       else
          code.jump(0xC8E3, 0xC8EB);
@@ -548,10 +547,8 @@ class Ai {
    }
 
    private boolean rival(int sideAt, int identityAt, Entity entity) {
-      code.at(sideAt);
-      int side = game.mem(Emlyn.ATTACKING_SIDE);
-      code.at(identityAt);
-      return ((side ^ entity.identity()) & 0x80) != 0;
+      Entity.Identity side = game.match.team(sideAt, Emlyn.ATTACKING_SIDE);
+      return !side.sameTeam(entity.identity(identityAt));
    }
 
    /** $C6C1: el defensor en IX marca al atacante (estado 0x80 + su entidad); sin atacante (7) es apoyo 3, o 4 si un companero ya tiene el 3. */
@@ -573,14 +570,11 @@ class Ai {
       code.at(0xC6C7);
       game.IY(Emlyn.ENTITIES + 6);
       for (int b = 7; b > 0; b--) {
-         code.at(0xC6CB);
-         int me = game.ix().identity();
-         code.at(0xC6CE);
-         if (me == game.iy().identity())
+         Entity.Identity me = game.ix().identity(0xC6CB);
+         if (me.equals(game.iy().identity(0xC6CE)))
             code.jump(0xC6D1, 0xC6E0);
          else {
-            code.at(0xC6D3);
-            if (((me ^ game.iy().identity()) & 0x80) != 0)
+            if (!me.sameTeam(game.iy().identity(0xC6D3)))
                code.jump(0xC6D6, 0xC6E0);
             else {
                if (game.iy().role(0xC6D9).equals(Entity.Role.SUPPORT_SIDE)) {
@@ -701,8 +695,7 @@ class Ai {
       else {
          game.ix().role(0xD542, Entity.Role.CHASER);
       }
-      code.at(0xD546);
-      if ((game.ix().control() & 0xC0) != 0) {
+      if (!game.ix().control(0xD546).isUncontrolled()) {
          code.exit(0xD54B);
          return null;
       }
@@ -751,10 +744,8 @@ class Ai {
 
    /** $D508: si no acaba de patear, no es el arquero y esta mas cerca de POSITION_B que la mejor hasta ahora, pasa a ser la elegida. */
    private void tryNearest(Entity entity, int index) {
-      code.at(0xD508);
-      int lastTouch = game.mem(Emlyn.LAST_TOUCH_IDENTITY);
-      code.at(0xD50B);
-      if (lastTouch != entity.identity())
+      Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
+      if (!lastTouch.equals(entity.identity(0xD50B)))
          code.jump(0xD50E, 0xD516);
       else {
          code.at(0xD510);
@@ -833,20 +824,15 @@ class Ai {
          else if (rival(0xD580, 0xD583, game.iy()))
             code.jump(0xD586, 0xD5A1);
          else {
-            code.at(0xD589);
-            if ((game.iy().control() & 0xC0) == 0)
+            if (game.iy().control(0xD589).isUncontrolled())
                code.jump(0xD58E, 0xD5A1);
             else {
                code.at(0xD590);
                game.A(game.mem(Emlyn.CHOSEN_ENTITY));
                code.at(0xD593);
                code.call(game::entityIndexToIX);
-               code.at(0xD596);
-               int control = game.iy().control();
-               code.at(0xD599);
-               game.ix().control(control);
-               code.at(0xD59C);
-               game.iy().control(0);
+               game.ix().control(0xD599, game.iy().control(0xD596));
+               game.iy().control(0xD59C, Entity.Control.NONE);
                code.exit(0xD5A0);
                return null;
             }
@@ -861,8 +847,7 @@ class Ai {
 
    /** $D5AD: del equipo ATTACKING_SIDE, el libre (estado 0, no el arquero) mas adelantado hacia el arco del equipo LAST_TOUCH_IDENTITY; 7 si no hay. Deja IX en esa entidad. */
    private int mostAdvancedFreeTeammate() {
-      code.at(0xD5AD);
-      int start = game.mem(Emlyn.LAST_TOUCH_IDENTITY) & 0x80;
+      int start = game.ball.lastTouch(0xD5AD).code() & 0x80;
       code.at(0xD5B2);
       game.wMem(Emlyn.MIN_DISTANCE + 1, start);
       code.at(0xD5B5);
@@ -877,13 +862,10 @@ class Ai {
          if (!game.iy().role(0xD5C2).equals(Entity.Role.FREE))
             code.jump(0xD5C6, 0xD5FC);
          else {
-            code.at(0xD5C8);
-            int side = game.mem(Emlyn.ATTACKING_SIDE);
-            code.at(0xD5CB);
-            int other = side ^ game.iy().identity();
-            if ((other & 0x80) != 0)
+            Entity.Identity side = game.match.team(0xD5C8, Emlyn.ATTACKING_SIDE), identity = game.iy().identity(0xD5CB);
+            if (!side.sameTeam(identity))
                code.jump(0xD5CE, 0xD5FC);
-            else if ((other & 0x7F) == 0)
+            else if (side.number() == identity.number())
                code.jump(0xD5D3, 0xD5FC);
             else
                tryAhead(b - 1);
@@ -911,8 +893,7 @@ class Ai {
       boolean behind = x < game.mem16(Emlyn.MIN_DISTANCE, 0);
       code.at(0xD5E2);
       game.push(0);
-      code.at(0xD5E3);
-      boolean leftward = (game.mem(Emlyn.LAST_TOUCH_IDENTITY) & 0x80) != 0;
+      boolean leftward = game.ball.lastTouch(0xD5E3).isLeft();
       if (leftward)
          code.jump(0xD5E7, 0xD5EE);
       code.at(leftward ? 0xD5EE : 0xD5E9);

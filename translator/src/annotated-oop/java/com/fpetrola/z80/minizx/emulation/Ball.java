@@ -48,12 +48,13 @@ class Ball extends Entity {
       game.wMem(Emlyn.KICK_POWER, 0);
    }
 
-   int lastTouch() {
-      return game.mem(Emlyn.LAST_TOUCH_IDENTITY);
+   Identity lastTouch(int at) {
+      return game.match.team(at, Emlyn.LAST_TOUCH_IDENTITY);
    }
 
-   void lastTouch(int identity) {
-      game.wMem(Emlyn.LAST_TOUCH_IDENTITY, identity);
+   void lastTouch(int at, Identity identity) {
+      code.at(at);
+      game.wMem(Emlyn.LAST_TOUCH_IDENTITY, identity.code());
    }
 
    void kickSound(int volume) {
@@ -140,13 +141,11 @@ class Ball extends Entity {
             break;
          code.jump(0xA194, 0xA18F);
       }
-      code.at(0xA196);
-      if ((kicker.control() & 0xC0) != 0x80) {
+      if (!kicker.control(0xA196).isHuman()) {
          toPitchRules(0xA19D);
          return;
       }
-      code.at(0xA19F);
-      int controls = Emlyn.PLAYER1_CONTROLS + (kicker.control() & 1);
+      int controls = Emlyn.PLAYER1_CONTROLS + (kicker.control(0xA19F).player() & 1);
       if (controls == Emlyn.PLAYER1_CONTROLS)
          code.jump(0xA1A6, 0xA1A9);
       code.at(0xA1A9);
@@ -157,8 +156,8 @@ class Ball extends Entity {
          kickType(0);
       }
       code.at(0xA1B2);
-      int bits = game.mem(controls);
-      if (bits < 0x10) {
+      Joystick bits = new Joystick(game.mem(controls));
+      if (!bits.isFire()) {
          toPitchRules(0xA1B5);
          return;
       }
@@ -285,18 +284,18 @@ class Ball extends Entity {
 
    /** $A20B: celda de KICK_CLASS_BY_RELATIVE_DIRECTION para el joystick de la entidad. */
    private int kickClass(Entity kicker) {
-      return kickClass(kicker, kicker.joystick(0xA20B).bits());
+      return kickClass(kicker, kicker.joystick(0xA20B));
    }
 
    /** $A20E: celda de KICK_CLASS_BY_RELATIVE_DIRECTION para esos bits de control relativos a donde mira la entidad (la fila 8 sin direccion). */
-   private int kickClass(Entity kicker, int controls) {
+   private int kickClass(Entity kicker, Joystick controls) {
       code.at(0xA211);
       int row = 8;
-      if ((controls & 0x0F) == 0)
+      if (controls.directions() == 0)
          code.jump(0xA213, 0xA225);
       else {
          code.at(0xA21A);
-         int wanted = game.mem(Emlyn.JOYSTICK_TO_DIRECTION + (controls & 0x0F));
+         int wanted = game.mem(Emlyn.JOYSTICK_TO_DIRECTION + controls.directions());
          code.at(0xA21B);
          row = (wanted - kicker.direction() & 0x70) >> 4;
       }
@@ -457,8 +456,7 @@ class Ball extends Entity {
    private void released(Entity kicker) {
       code.at(0xA353);
       heldBy(0xC0);
-      code.at(0xA356);
-      if ((0xC0 & kicker.control()) != 0x80) {
+      if (!kicker.control(0xA356).isHuman()) {
          code.jump(0xA35B, 0xA3A6);
          code.at(0xA3A6);
          int heading = game.mem(Emlyn.COMPUTER_KICK_DIRECTION);

@@ -60,8 +60,29 @@ if (!restart.equals(role(0xB528))) ...
 
 Neto: **−4 líneas** (254 agregadas, 258 borradas). Se fueron 75 `code.at` sueltos, que ahora están en los accesores.
 
+## Segunda pasada
+
+| Tipo | Celda | Accesor | Qué dice |
+|---|---|---|---|
+| `Entity.Identity` | `ENTITY_IDENTITY`; con el mismo formato `LAST_TOUCH_IDENTITY`, `ATTACKING_SIDE`, `FIRST_TEAM_SIDE` | `identity(at)`, `Ball.lastTouch(at)`, `Ball.lastTouch(at, Identity)`, `Match.team(at, celda)` | `isLeft` (bit 7), `number` (7 bits bajos), `isKeeper`, `sameTeam` (el `(a ^ b) & 0x80` que estaba en 14 lugares) |
+| `Entity.Control` | `ENTITY_CONTROL` | `control(at)`, `control(at, Control)` | `NONE`, `hasControl` (bit 7), `byComputer` (bit 6), `isHuman` (`& 0xC0 == 0x80`), `isUncontrolled`, `player` |
+| `Player.QuickTurn` | `ENTITY_QUICK_TURN` | `quickTurn(at)`, `quickTurn(at, QuickTurn)` | `NONE`, `active(rumbo y cuadro)`, `isActive` (bit 7), `heading` (`& 0x70`), `count` (`& 0x0F`) |
+
+`ENTITY_ORDER` quedó en `Player.orderPending(at)` (bit 7). `Ball.kickClass` recibe un `Joystick`, también con los bits del humano.
+
+Los comentarios de `Ai` y `Chaser` que llamaban lateral a `0xCB` dicen ahora tiro libre: `awardFreeKick` escribe 203 (`0xCB`) en `MATCH_STATE` en la fuente anotada.
+
+`OopFuzz` (`ballState`): el estado de cada jugador puede ser también `0x40-0x7F`, para que se vea un `isMarker` con `>= 0x40`.
+
+| Comprobación | Resultado |
+|---|---|
+| `oop-vtanda.sh` | PASS, igual que la primera pasada (8.513 cuadros sueltos) |
+| `OopFuzz`, 20.000 por JVM, semilla 11 | 0 diferencias en los mismos 12 modos; `-Drestart` 1 (corrida 10506, salto fuera de la tabla), igual con HEAD |
+| Mutantes | `isMarker >= 0x40`: 17.386 (antes no se veía); `QuickTurn.isActive >= 0x40`: 3.731; `isLeft > 0x80`: 1.360; `isHuman` sin el bit 6: 574; `sameTeam` con `0x40`: 11.835; `isUncontrolled` sin el bit 6: 835 |
+
+Neto de la pasada: **−2 líneas** (197 agregadas, 199 borradas); 80 `code.at` sueltos menos, 8 nuevos dentro de los accesores.
+
 ## Lo que falta
 
-- `Action` ya existía; `Direction` (rumbos `0x00-0x70` y la tabla `JOYSTICK_TO_DIRECTION`), la identidad (bit 7 = lado, `& 0x7F` = arquero), `ENTITY_CONTROL` (`0x80`/`0xC0`), `ENTITY_ORDER` y el paso al costado (`quickTurn`, bits `0x80`/`0x70`/`0x0F`) siguen como enteros.
-- `Ball` (`kickClass(kicker, int controls)`, que también recibe los bits del humano), `Keeper` (fuera de `ballInDispute`), `Squad`, `Competition`, `Menu`, `Restart` (salvo las escrituras de estado) no se miraron.
-- Comentarios de `Ai.supportInRestart` y `Chaser.restart` nombran `0xCB` como lateral; `abstracciones.md` dice tiro libre (y `0xC5` lateral). Los nombres de `Role` siguen a `abstracciones.md`.
+- `Direction` (rumbos `0x00-0x70`, unos 70 usos, y la tabla `JOYSTICK_TO_DIRECTION`) sigue como entero.
+- `Squad`, `Competition`, `Menu`, `MenuText` y el resto de `Keeper` y `Restart` no se miraron.
