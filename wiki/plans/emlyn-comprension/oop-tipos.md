@@ -52,11 +52,11 @@ if (!restart.equals(role(0xB528))) ...
 | Comprobación | Resultado |
 |---|---|
 | `oop-vtanda.sh` | PASS: cuadro 71451, `EMULATED 0`, memoria y T-states iguales en los 71.450 cuadros, solo A-L sueltos, 8.513 cuadros sueltos (los mismos de antes) |
-| `OopFuzz`, JVM nuevas de 20.000 (semilla 7, `-DemulateTurn`) | 0 diferencias en `-Dslot=6` con `-Dchaser`, `-Dsupport`, `-Dkeeper`, `-Dtaker` y solo, `-Dtask`, `-Dtask -Dslot=7`, `-Droles`, `-Dball` con `-Dfrom` A174, 9E36 y A594. `-Drestart`: 1 diferencia (corrida 8264, un estado que salta fuera de la tabla `$C778`), idéntica con la copia de HEAD |
+| `OopFuzz`, JVM nuevas de 20.000 (semilla 7, `-DemulateTurn=true`) | 0 diferencias en `-Dslot=6` con `-Dchaser=true`, `-Dsupport=true`, `-Dkeeper=true`, `-Dtaker=true` y solo, `-Dtask=m18614.bin`, `-Dtask=m18614.bin -Dslot=7`, `-Droles=m18614.bin`, `-Dball=m18614.bin` con `-Dfrom` A174, 9E36 y A594. `-Drestart=true`: 1 diferencia (corrida 8264, un estado que salta fuera de la tabla `$C778`), idéntica con la copia de HEAD |
 | Mutantes (20.000 cada uno) | `isFire` con `>= 0x08`: 16.792; `hasFireBit` con `& 0x08`: 1.110; `isMarker` con `> 0x80`: 498; `Role.before` con `<=`: 921; `isCorner` sin `CORNER_AIM`: 339; `contested` con `& 0x40`: 121; `taker` con `& 0x07`: 2.656. `isMarker` con `>= 0x40` no se ve: el fuzz no pone estados `0x40-0x7F` |
 | `live.py` | no hizo falta: ninguna salida cambió (los `code.jump`, `code.exit` y escrituras de registros son los mismos; solo cambian las condiciones que los eligen) |
 
-`-Dstrict` no sirve en estos modos: con la copia de HEAD da las mismas diferencias (470 de 1.000 en `-Dball`, 11.736 de 20.000 en `-Drestart`), porque compara registros que la reescritura deja sueltos.
+`-Dstrict=true` no sirve en estos modos: con la copia de HEAD da las mismas diferencias (470 de 1.000 en `-Dball=m18614.bin`, 11.736 de 20.000 en `-Drestart=true`), porque compara registros que la reescritura deja sueltos.
 
 Neto: **−4 líneas** (254 agregadas, 258 borradas). Se fueron 75 `code.at` sueltos, que ahora están en los accesores.
 
@@ -77,7 +77,7 @@ Los comentarios de `Ai` y `Chaser` que llamaban lateral a `0xCB` dicen ahora tir
 | Comprobación | Resultado |
 |---|---|
 | `oop-vtanda.sh` | PASS, igual que la primera pasada (8.513 cuadros sueltos) |
-| `OopFuzz`, 20.000 por JVM, semilla 11 | 0 diferencias en los mismos 12 modos; `-Drestart` 1 (corrida 10506, salto fuera de la tabla), igual con HEAD |
+| `OopFuzz`, 20.000 por JVM, semilla 11 | 0 diferencias en los mismos 12 modos; `-Drestart=true` 1 (corrida 10506, salto fuera de la tabla), igual con HEAD |
 | Mutantes | `isMarker >= 0x40`: 17.386 (antes no se veía); `QuickTurn.isActive >= 0x40`: 3.731; `isLeft > 0x80`: 1.360; `isHuman` sin el bit 6: 574; `sameTeam` con `0x40`: 11.835; `isUncontrolled` sin el bit 6: 835 |
 
 Neto de la pasada: **−2 líneas** (197 agregadas, 199 borradas); 80 `code.at` sueltos menos, 8 nuevos dentro de los accesores.
@@ -89,8 +89,8 @@ Neto de la pasada: **−2 líneas** (197 agregadas, 199 borradas); 80 `code.at` 
 | Comprobación | Resultado |
 |---|---|
 | `oop-vtanda.sh` | PASS (8.513 cuadros sueltos) |
-| `OopFuzz`, 20.000 por JVM, semilla 13 | 0 diferencias en los 12 modos (con esta semilla tampoco aparece la de `-Drestart`) |
-| Mutantes | `LEFT = 0x70`: 89 (`-Dchaser`); `HALF_TURN = 0x60`: 65 (`-Dball -Dfrom=9E36`) |
+| `OopFuzz`, 20.000 por JVM, semilla 13 | 0 diferencias en los 12 modos (con esta semilla tampoco aparece la de `-Drestart=true`) |
+| Mutantes | `LEFT = 0x70`: 89 (`-Dchaser=true`); `HALF_TURN = 0x60`: 65 (`-Dball=m18614.bin -Dfrom=9E36`) |
 
 Neto: **+3 líneas** (30 agregadas, 27 borradas: las tres constantes con su comentario).
 

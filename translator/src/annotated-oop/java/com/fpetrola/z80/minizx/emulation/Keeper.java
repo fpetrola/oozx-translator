@@ -152,9 +152,7 @@ class Keeper extends Entity {
 
    private void slowBall(int slowed) {
       int speed = 32;
-      if (slowed < 0)
-         code.jump(0xBC8D, 0xBC93);
-      else if (code.branch(0xBC91, slowed >= 32))
+      if (!code.branch(0xBC8D, slowed < 0) && code.branch(0xBC91, slowed >= 32))
          speed = slowed;
       code.at(0xBC95);
       ball.speed(speed);

@@ -80,6 +80,10 @@ Los cinco saltos condicionales terminan todos en `$A63E` sin escribir nada, así
 4. Se probó sacar los branch que la auditoría nunca vio necesarios, en ningún sentido (86). Se volvió atrás: `$A441`
    (`Ball.out`) da dos caminos en un caso raro que la auditoría no cubrió, y el fuzz lo encontró en el 0,25 % de las
    corridas de la pelota. Un branch de más es inofensivo; uno de menos rompe el reloj en el caso que nadie probó.
+   Igual se habían borrado algunos: el fuzz con semilla 31 encontró `$BC8D` (`Keeper.slowBall`, `dos caminos de BC8D
+   a BC95`) en `-Dslot=6 -Dsupport=true`; volvió el branch. Con semillas 41 y 53 no apareció ningún otro; queda
+   1 diferencia vieja (ya está en d04c850) en `-Dslot=6`, semilla 41, corrida 12881: el cambio de estado del fuzz a mitad del
+   turno pone la acción del arquero en 13 entre `$D706` y `$D735`, y `Action.values()[13 + 2]` no existe.
 
 ## Números
 
@@ -100,11 +104,15 @@ Los cinco saltos condicionales terminan todos en `$A63E` sin escribir nada, así
 - `OopFuzz` con el reloj estricto y una JVM nueva por modo: 0 diferencias en los 24 modos.
   - De menú (`prepareMatch` ×2, `handleMatchResult`, `menuStart`, `swapControlsScreen`, `unpackTextToBuffer`,
     `packTextFromBuffer`, `updateLeagueTable`, `showPlayersScreen`): entre 2.000 y 20.000 corridas.
-  - Del partido, 20.000 corridas con semilla 13 y `-DemulateTurn` (5.000 en `-Ddraw`): `-Droles`; `-Dball` solo y con
-    `-Dfrom` 9E36, A65F y A594; `-Ddraw` y `-Ddraw -Dfrom=9689`; `-Dtask` en las tareas 1 y 7; `-Dslot=6` solo y con
+  - Del partido, 20.000 corridas con semilla 13 y `-DemulateTurn=true` (5.000 en `-Ddraw=true`): `-Droles=m18614.bin`; `-Dball=m18614.bin` solo y con
+    `-Dfrom` 9E36, A65F y A594; `-Ddraw=true` y `-Ddraw=true -Dfrom=9689`; `-Dtask=m18614.bin` en las tareas 1 y 7; `-Dslot=6` solo y con
     chaser, support, restart, keeper y taker.
+  - `-Droles=m18614.bin` va sin `-DemulateTurn=true` (con él OopFuzz busca `assignSupportRoles`, que no existe).
+  - `prepareMatch` con `-Drandom` difiere en 1 corrida de 5.000 con semilla 31 desde que existe `Squad` (b3574de): el
+    puntero del alfabeto (`$6320`, en el juego siempre `$62FC`) cae al azar en la pila (`$FF9D`) y las letras salen de
+    los registros apilados, que la reescritura no reproduce. Es un estado imposible del fuzz; no se tocó.
   - Las cantidades "over 3M fetches" y "left out" son las mismas que antes.
-- Mutantes, `-Dball -Dfrom=A594`, 5.000 corridas cada uno:
+- Mutantes, `-Dball=m18614.bin -Dfrom=A594`, 5.000 corridas cada uno:
 
   | mutante | corridas que difieren |
   |---|---|
@@ -114,4 +122,4 @@ Los cinco saltos condicionales terminan todos en `$A63E` sin escribir nada, así
   | `branch` de `$A659` invertido | 4.450 |
 - `live.py` no hizo falta: no cambió ninguna salida ni escritura de registros, solo cómo se cobran los saltos internos.
 - El fuzz encontró un error que el vtanda no veía: un `JR` sin cobrar al final de `Camera.step` antes de volver a una
-  rutina del juego (12 T-states, 10 % de las corridas de `-Dball`). Ahí volvió el `jump`.
+  rutina del juego (12 T-states, 10 % de las corridas de `-Dball=m18614.bin`). Ahí volvió el `jump`.
