@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación (Dodo sigue solo con Opus)
 - **Plan Phases**: 2 de 5 hechas en parte
-- **Last Action**: paso 5 extendido: recarga tras el LDIR y CAMERA_LEAD en campo (527328e); la tabla de entidades se escribe solo por Entity, de 105 a 5 PCs (ecafb03); posición, altura y velocidad de jugadores y pelota en campos (2e2bcb1); neto −90; pasan las tres pruebas
-- **Next Action**: decidir con Fernando: más columnas en campos (dirección, acción; STATE y FROZEN piden pasar los bucles $C45E y $C46B por Entity) o sacar el write-through
+- **Last Action**: las 29 columnas de la tabla de entidades en campos (0177b90, c284a30); la tabla solo se escribe por Entity salvo el LDIR de inicio; pasan las tres pruebas
+- **Next Action**: decidir con Fernando: sacar el write-through de la tabla, o pasar a campos otras zonas (marcador, reloj, estado del partido)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -16,4 +16,4 @@
 | 3 | Records y enums sobre los mismos bytes | ✅ Commiteado (89cd1ad, 55abf02, 3375b57); quedan bits de menús/torneo sin tipo |
 | 4 | Sacar `code.jump` de la lógica | ✅ Commiteado (f469dca) |
 | 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ✅ Commiteado (a21a9cf) |
-| 5 | Objetos dueños de su estado (se decide al llegar) | 🔄 Cámara, pelota y jugadores en campos (posición, altura, velocidad) |
+| 5 | Objetos dueños de su estado (se decide al llegar) | 🔄 Cámara y las 29 columnas de la tabla de entidades en campos |

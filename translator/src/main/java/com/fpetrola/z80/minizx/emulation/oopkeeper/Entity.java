@@ -151,9 +151,13 @@ class Entity {
       code = game.code;
    }
 
-   /** Lo que cada fila guarda en campos: posicion, altura y velocidad. Dura mas que las vistas; la memoria se sigue escribiendo porque el codigo sin convertir la lee. */
+   /** Lo que cada fila guarda en campos: todas las columnas de la tabla. Dura mas que las vistas; la memoria se sigue escribiendo porque el codigo sin convertir la lee. Las columnas de 7 filas (sin la pelota) comparten su fila 7 con la fila 0 de la siguiente: es la misma direccion y la resuelve la primera. */
    static final class Body {
-      private static final int[] FIELDS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED};
+      private static final int[] FIELDS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED, Emlyn.ENTITY_DIRECTION, Emlyn.ENTITY_ACTION,
+            Emlyn.ENTITY_Y_FRACTION, Emlyn.ENTITY_X_FRACTION, Emlyn.ENTITY_STATE, Emlyn.ENTITY_FROZEN, Emlyn.ENTITY_JOYSTICK, Emlyn.ENTITY_IDENTITY, Emlyn.ENTITY_CONTROL, Emlyn.ENTITY_SPEED_BANK,
+            Emlyn.ENTITY_ANIMATION, Emlyn.ENTITY_TURN_COOLDOWN, Emlyn.ENTITY_SIDESTEP, Emlyn.ENTITY_ORDER, Emlyn.ENTITY_FIRE_HELD, Emlyn.ENTITY_QUICK_TURN, Emlyn.ENTITY_TACKLE,
+            Emlyn.ENTITY_JUMP_PHASE, Emlyn.ENTITY_ACTION_TIMER, Emlyn.ENTITY_ACCELERATION, Emlyn.ENTITY_SPRITE_FRAME, Emlyn.ENTITY_SPRITE_ROWS, Emlyn.ENTITY_SPRITE_BUFFER_LOW,
+            Emlyn.ENTITY_SPRITE_BUFFER_HIGH};
       private final int[] cells = new int[FIELDS.length];
 
       /** Fila + 8 * columna de la celda en esa direccion, o -1 si no es de un campo; por direccion porque IX puede apuntar fuera de las 8 filas. */
