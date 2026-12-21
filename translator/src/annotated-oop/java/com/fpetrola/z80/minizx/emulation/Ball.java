@@ -748,7 +748,7 @@ class Ball extends Entity {
       code.at(0xA58A);
       int accumulated = game.mem(Emlyn.BALL_SPIN_ACCUMULATOR) + (sum & 0xFF);
       code.at(0xA58E);
-      game.wMem(Emlyn.BALL_SPIN_ACCUMULATOR, accumulated & 0xFF);
+      set(Emlyn.ENTITY_ANIMATION, accumulated & 0xFF);
       code.at(0xA591);
       if (accumulated > 0xFF)
          rollFrame(accumulated & 0xFF);

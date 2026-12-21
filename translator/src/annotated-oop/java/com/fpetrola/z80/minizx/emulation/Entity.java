@@ -160,7 +160,7 @@ class Entity {
    }
 
    void set(int field, Cell value) {
-      value.store(game, base + field);
+      set(field, value.code());
    }
 
    int index() {
