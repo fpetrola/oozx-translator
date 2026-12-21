@@ -21,7 +21,7 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
-   final Entity.Body[] bodies = java.util.stream.Stream.generate(Entity.Body::new).limit(8).toArray(Entity.Body[]::new);
+   final Cells entities = Entity.cells(this);
    final Match match = new Match(this);
    final Ai ai = new Ai(this);
    final Restart restart = new Restart(this);
@@ -42,8 +42,8 @@ public class Emlyn extends MiniZX {
    /** Los objetos que guardan su estado en campos lo vuelven a leer de la memoria que se cargo de afuera o que borro un LDIR ($9469). */
    public void memoryLoaded() {
       camera.reload();
-      for (int i = 0; i < bodies.length; i++)
-         bodies[i].reload(this, ENTITIES + i);
+      entities.reload();
+      match.scoreboard.reload();
    }
 
    Entity ix() {
@@ -5677,12 +5677,12 @@ public class Emlyn extends MiniZX {
    public void skipClockToEndOfHalf() {
       pc(32173, 1, 13);
       int var1 = A();
-      wMem(CLOCK_SECONDS, var1, 32173);
+      match.scoreboard.set(CLOCK_SECONDS, var1);
       pc(32176, 1, 13);
-      A(mem(HALF_MINUTES, 32176));
+      A(match.scoreboard.get(HALF_MINUTES));
       pc(32179, 1, 13);
       int var2 = A();
-      wMem(CLOCK_MINUTES, var2, 32179);
+      match.scoreboard.set(CLOCK_MINUTES, var2);
       pc(32182, 1, 12);
    }
 
@@ -5748,7 +5748,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Marcador
    public void testSecondElapsed() {
       pc(32221, 1, 13);
-      A(mem(CLOCK_LAST_SECOND_TICK, 32221));
+      A(match.scoreboard.get(CLOCK_LAST_SECOND_TICK));
       pc(32224, 1, 4);
       E(A());
       pc(32225, 1, 13);
@@ -5772,13 +5772,13 @@ public class Emlyn extends MiniZX {
       A(alu("add", var1, 50));
       pc(32236, 1, 13);
       int var2 = A();
-      wMem(CLOCK_LAST_SECOND_TICK, var2, 32236);
+      match.scoreboard.set(CLOCK_LAST_SECOND_TICK, var2);
       pc(32239, 1, 13);
-      A(mem(CLOCK_MINUTES, 32239));
+      A(match.scoreboard.get(CLOCK_MINUTES));
       pc(32242, 1, 4);
       E(A());
       pc(32243, 1, 13);
-      A(mem(CLOCK_SECONDS, 32243));
+      A(match.scoreboard.get(CLOCK_SECONDS));
       pc(32246, 1, 4);
       D(A());
       pc(32247, 1, 4);
@@ -5791,7 +5791,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Marcador
    public void testClockAtHalfEnd() {
       pc(32250, 1, 13);
-      A(mem(HALF_MINUTES, 32250));
+      A(match.scoreboard.get(HALF_MINUTES));
       pc(32253, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -5827,12 +5827,12 @@ public class Emlyn extends MiniZX {
    public void storeClock() {
       pc(32265, 1, 13);
       int var1 = A();
-      wMem(CLOCK_SECONDS, var1, 32265);
+      match.scoreboard.set(CLOCK_SECONDS, var1);
       pc(32268, 1, 4);
       A(E());
       pc(32269, 1, 13);
       int var2 = A();
-      wMem(CLOCK_MINUTES, var2, 32269);
+      match.scoreboard.set(CLOCK_MINUTES, var2);
       pc(32272, 1, 17);
       push(32275);
       int var3 = SP();
@@ -5846,7 +5846,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Marcador
    public void formatClockMinutes() {
       pc(32275, 1, 13);
-      A(mem(CLOCK_MINUTES, 32275));
+      A(match.scoreboard.get(CLOCK_MINUTES));
       pc(32278, 1, 17);
       push(32281);
       int var1 = SP();
@@ -5870,7 +5870,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(CLOCK_TEXT, var1, 32291);
       pc(32294, 1, 13);
-      A(mem(CLOCK_SECONDS, 32294));
+      A(match.scoreboard.get(CLOCK_SECONDS));
       pc(32297, 1, 17);
       push(32300);
       int var2 = SP();
@@ -5943,13 +5943,13 @@ public class Emlyn extends MiniZX {
       int var2 = C();
       C(alu("inc", var2));
       pc(32339, 1, 7);
-      A(mem(HL(), 32339));
+      A(match.scoreboard.get(HL()));
       pc(32340, 1, 6);
       HL(inc16(HL()));
       pc(32341, 1, 6);
       HL(inc16(HL()));
       pc(32342, 1, 7);
-      int var3 = mem(HL(), 32342);
+      int var3 = match.scoreboard.get(HL());
       int var4 = A();
       alu("cp", var4, var3);
       pc(32343, 1, 5);
@@ -5958,7 +5958,7 @@ public class Emlyn extends MiniZX {
       } else {
          pc(32344, 1, 7);
          int var5 = A();
-         wMem(HL(), var5, 32344);
+         match.scoreboard.set(HL(), var5);
          pc(32345, 1, 11);
          push(AF());
          pc(32346, 1, 7);
@@ -7158,13 +7158,13 @@ public class Emlyn extends MiniZX {
                      A(alu("dec", var15));
                      pc(37935, 1, 13);
                      int var16 = A();
-                     wMem(SCORE_SHOWN, var16, 37935);
+                     match.scoreboard.set(SCORE_SHOWN, var16);
                      pc(37938, 1, 13);
                      int var17 = A();
-                     wMem(37462, var17, 37938);
+                     match.scoreboard.set(SCORE_SHOWN + 1, var17);
                      pc(37941, 1, 13);
                      int var18 = A();
-                     wMem(CLOCK_LAST_SECOND_TICK, var18, 37941);
+                     match.scoreboard.set(CLOCK_LAST_SECOND_TICK, var18);
                      pc(37944, 1, 13);
                      int var19 = A();
                      wMem(SHOWN_PLAYER_IDENTITIES, var19, 37944);
@@ -7278,7 +7278,7 @@ public class Emlyn extends MiniZX {
          A(mem(OPTION_HALF_LENGTH, 38021));
          pc(38024, 1, 13);
          int var5 = A();
-         wMem(HALF_MINUTES, var5, 38024);
+         match.scoreboard.set(HALF_MINUTES, var5);
          pc(38027, 1, 7);
          A(0);
          pc(38029, 1, 10);
@@ -7293,10 +7293,10 @@ public class Emlyn extends MiniZX {
    public void clearScore() {
       pc(38038, 1, 13);
       int var1 = A();
-      wMem(SCORE, var1, 38038);
+      match.scoreboard.set(SCORE, var1);
       pc(38041, 1, 13);
       int var2 = A();
-      wMem(37460, var2, 38041);
+      match.scoreboard.set(SCORE + 1, var2);
    }
 
    // $949C: dibuja los nombres de los equipos, ISR_PHASE = 0, OUT_RECHECK_COUNTDOWN = 10 y EI: desde aca corre la ISR del partido. Sigue el planificador.
@@ -17014,7 +17014,7 @@ public class Emlyn extends MiniZX {
       A(mem(TICKS, 47151));
       pc(47154, 1, 13);
       int var2 = A();
-      wMem(CLOCK_LAST_SECOND_TICK, var2, 47154);
+      match.scoreboard.set(CLOCK_LAST_SECOND_TICK, var2);
       pc(47157, 1, 12);
    }
 
@@ -17242,7 +17242,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void swapSides() {
       pc(47341, 1, 16);
-      HL(mem16(SCORE, 47341));
+      HL(match.scoreboard.get16(SCORE));
       pc(47344, 1, 4);
       A(L());
       pc(47345, 1, 4);
@@ -17251,7 +17251,7 @@ public class Emlyn extends MiniZX {
       H(A());
       pc(47347, 1, 16);
       int var1 = HL();
-      wMem16(SCORE, var1, 47347);
+      match.scoreboard.set16(SCORE, var1);
       pc(47350, 1, 13);
       A(mem(FIRST_TEAM_SIDE, 47350));
       pc(47353, 1, 7);
@@ -17318,7 +17318,7 @@ public class Emlyn extends MiniZX {
       A(E());
       pc(47390, 1, 13);
       int var1 = A();
-      wMem(HALF_MINUTES, var1, 47390);
+      match.scoreboard.set(HALF_MINUTES, var1);
       pc(47393, 1, 13);
       int var2 = A();
       wMem(EXTRA_TIME, var2, 47393);
@@ -17353,7 +17353,7 @@ public class Emlyn extends MiniZX {
       pc(47412, 1, 7);
       E(0);
       pc(47414, 2, 20);
-      BC(mem16(SCORE, 47414));
+      BC(match.scoreboard.get16(SCORE));
       pc(47418, 1, 10);
    }
 
@@ -17410,7 +17410,7 @@ public class Emlyn extends MiniZX {
       wMem(ROSTER_FROZEN, var3, 47463);
       pc(47466, 1, 13);
       int var4 = A();
-      wMem(CLOCK_MINUTES, var4, 47466);
+      match.scoreboard.set(CLOCK_MINUTES, var4);
       pc(47469, 1, 17);
       push(47472);
       int var5 = SP();
@@ -17434,7 +17434,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void testHalfTimeSeconds() {
       pc(47491, 1, 13);
-      A(mem(CLOCK_SECONDS, 47491));
+      A(match.scoreboard.get(CLOCK_SECONDS));
       pc(47494, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -17445,11 +17445,11 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void testHalfTimeMinutes() {
       pc(47497, 1, 13);
-      A(mem(CLOCK_MINUTES, 47497));
+      A(match.scoreboard.get(CLOCK_MINUTES));
       pc(47500, 1, 4);
       E(A());
       pc(47501, 1, 13);
-      A(mem(HALF_MINUTES, 47501));
+      A(match.scoreboard.get(HALF_MINUTES));
       pc(47504, 1, 4);
       int var1 = E();
       int var2 = A();
@@ -17557,9 +17557,9 @@ public class Emlyn extends MiniZX {
    // @abstraccion Marcador
    public void incrementScore() {
       pc(47580, 1, 11);
-      int var1 = mem(HL(), 47580);
+      int var1 = match.scoreboard.get(HL());
       int var2 = alu("inc", var1);
-      wMem(HL(), var2, 47580);
+      match.scoreboard.set(HL(), var2);
       pc(47581, 1, 7);
       A(1);
       pc(47583, 1, 13);
@@ -18944,7 +18944,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    public void drainAllPlayersEveryHalfMinute() {
       pc(48913, 1, 13);
-      A(mem(CLOCK_SECONDS, 48913));
+      A(match.scoreboard.get(CLOCK_SECONDS));
       pc(48916, 1, 4);
       int var1 = A();
       int var2 = A();

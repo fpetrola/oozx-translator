@@ -129,6 +129,23 @@ de **afuera** del juego carga memoria:
 - Columnas sin campo: ninguna. `CAMERA_*` está en `Camera`; `BALL_OUT_*` y el resto de las variables del partido no son
   de la tabla.
 
+### 5. Marcador y reloj (`Match`)
+
+- `Cells` (archivo nuevo: estaba como `Entity.Body`, pero ahora la usan `Entity` y `Match`): celdas por dirección,
+  leídas del campo y escritas en el campo y en memoria. `Entity` la usa para las 29 columnas (reemplaza `Body`).
+- `Match.scoreboard`: `SCORE` (2), `SCORE_SHOWN` (2), `CLOCK_LAST_SECOND_TICK`, `HALF_MINUTES`, `CLOCK_MINUTES`,
+  `CLOCK_SECONDS`. Escritores (grabación con un hook de `wMem` por celda y PC, y los 13 modos del fuzz, 3.000 corridas;
+  más `grep` de cada constante): `$9496/$9499`, `$B8F3` (16 bits), `$B9DC` (`INC (HL)`), `$7E58` (`LD (HL)`),
+  `$942F/$9432/$9435`, `$7DEC`, `$B832`, `$7DAD`, `$7E09/$7E0D`, `$B96A`, `$9488`, `$B91D` y el `LDIR` de `$9469`.
+  Todo en Emlyn.java; 27 accesos (escrituras y lecturas, también las de `(HL)` de `$7E4A` y `$B9DC`) pasaron al objeto.
+  El fuzz solo agregó `$B9DC` sobre `$9253`, que ya estaba en la lista estática.
+- Sin campo: `SCORE_TEXT` y `CLOCK_TEXT` (buffers de texto que lee la rutina de impresión con un puntero; son salida,
+  no estado) y `PLAYER_GOALS` (tabla del plantel que borra el bucle `$9492` con `HL` y suma `$C418` con un índice
+  calculado; la leen los menús, que no tienen objeto dueño).
+- Mutantes: escrituras sin actualizar el campo: vtanda FAIL en el cuadro 7998; sin recargar en `memoryLoaded`: vtanda
+  FAIL en el cuadro 45025 (el partido nuevo del `LDIR`, cuadro 45024). El fuzz no corre el reloj ni el marcador
+  (0 diferencias en los dos mutantes con `-Dball` y `-Ddraw`): para esta zona la prueba es el vtanda.
+
 ### Verificación de cada commit
 
 vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 sueltos) y fuzz semillas 13 y 31 con

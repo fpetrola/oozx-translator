@@ -6,9 +6,14 @@ class Match {
    private final Emlyn game;
    private final Z80Code code;
 
+   /** El marcador y el reloj: SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos. */
+   final Cells scoreboard;
+
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
+      scoreboard = new Cells(game, Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES,
+            Emlyn.CLOCK_SECONDS);
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
