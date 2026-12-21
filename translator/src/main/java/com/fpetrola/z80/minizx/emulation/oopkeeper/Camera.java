@@ -9,6 +9,7 @@ class Camera {
    private static final int LEADS_LEFT = 0x80;
    private final Emlyn game;
    private final Z80Code code;
+   private int x, target;
 
    Camera(Emlyn game) {
       this.game = game;
@@ -30,7 +31,7 @@ class Camera {
       code.at(0xA5A4);
       x |= ball.xHigh() << 8;
       code.at(0xA5A8);
-      int offset = x - x() & 0xFFFF;
+      int offset = x - this.x & 0xFFFF;
       if (code.branch(0xA5B0, offset >= 0x8000)) {
          target(ball, 0xA5F3, 62);
          return;
@@ -83,38 +84,38 @@ class Camera {
       code.at(read);
       int low = ball.xLow() - distance;
       code.at(0xA5F8);
-      game.wMem(Emlyn.CAMERA_TARGET_X, low & 0xFF);
+      targetByte(0, low & 0xFF);
       code.at(0xA5FB);
       int high = ball.xHigh() - (low < 0 ? 1 : 0) & 0xFF;
       if (!code.branch(0xA602, high < 0x80)) {
          code.at(0xA606);
-         game.wMem(Emlyn.CAMERA_TARGET_X, 0);
+         targetByte(0, 0);
          high = 0;
       }
       code.at(0xA609);
-      game.wMem(Emlyn.CAMERA_TARGET_X + 1, high);
+      targetByte(1, high);
    }
 
    private void hold() {
       code.at(0xA612);
-      int x = x();
+      int x = this.x;
       code.at(0xA615);
-      game.wMem16(Emlyn.CAMERA_TARGET_X, x, 0);
+      target(x);
    }
 
    /** $A618: CAMERA_X += la distancia al objetivo, de -3 a 3, y despues se limita a 0..492. */
    private void step() {
       code.at(0xA618);
-      int target = game.mem16(Emlyn.CAMERA_TARGET_X, 0);
+      int target = this.target;
       code.at(0xA61B);
-      int distance = target - x();
+      int distance = target - x;
       if (code.branch(0xA625, distance < 0)) {
          if (!code.branch(0xA635, distance < -0x100))
             code.branch(0xA63A, distance >= -3);
       } else if (!code.branch(0xA628, distance >= 0x100))
          code.branch(0xA62D, distance < 4);
       code.at(0xA63E);
-      int x = x() + Math.max(-3, Math.min(3, distance)) & 0xFFFF;
+      int x = this.x + Math.max(-3, Math.min(3, distance)) & 0xFFFF;
       code.at(0xA643);
       x(x);
       if (x >= 0x8000) {
@@ -130,7 +131,7 @@ class Camera {
    /** $9A4D: CAMERA_X_PHASE = los 2 bits bajos de CAMERA_X y CAMERA_X_BYTE = CAMERA_X / 4, lo que usa el dibujo de la cancha. */
    int split() {
       code.at(0x9A4D);
-      int x = x();
+      int x = this.x;
       code.at(0x9A53);
       game.wMem(Emlyn.CAMERA_X_PHASE, x & 3);
       code.at(0x9A60);
@@ -138,12 +139,25 @@ class Camera {
       return x;
    }
 
-   private int x() {
-      return game.mem16(Emlyn.CAMERA_X, 0);
+   /** Carga X y el objetivo de la memoria: la cargan de afuera (un snapshot, el fuzz) y el resto del juego las escribe solo por aca. */
+   void reload() {
+      x = game.mem16(Emlyn.CAMERA_X, 0);
+      target = game.mem16(Emlyn.CAMERA_TARGET_X, 0);
    }
 
-   private void x(int x) {
+   void x(int x) {
+      this.x = x;
       game.wMem16(Emlyn.CAMERA_X, x, 0);
+   }
+
+   void target(int target) {
+      this.target = target;
+      game.wMem16(Emlyn.CAMERA_TARGET_X, target, 0);
+   }
+
+   private void targetByte(int index, int value) {
+      target = target & ~(0xFF << 8 * index) | value << 8 * index;
+      game.wMem(Emlyn.CAMERA_TARGET_X + index, value);
    }
 
    private int lead() {
