@@ -51,7 +51,7 @@ class Entity {
       int code();
 
       default void store(Emlyn game, int address) {
-         game.wMem(address, code());
+         game.cells.set(address, code());
       }
 
       default void toA(Emlyn game) {
@@ -153,23 +153,21 @@ class Entity {
       code = game.code;
    }
 
-   /** Las columnas de la tabla: cada entidad guarda las suyas en campos (Cells). */
+   /** Las columnas de la tabla: cada entidad guarda las suyas en campos (CELLS, en Emlyn.cells). */
    static final int[] COLUMNS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED, Emlyn.ENTITY_DIRECTION, Emlyn.ENTITY_ACTION,
          Emlyn.ENTITY_Y_FRACTION, Emlyn.ENTITY_X_FRACTION, Emlyn.ENTITY_STATE, Emlyn.ENTITY_FROZEN, Emlyn.ENTITY_JOYSTICK, Emlyn.ENTITY_IDENTITY, Emlyn.ENTITY_CONTROL, Emlyn.ENTITY_SPEED_BANK,
          Emlyn.ENTITY_ANIMATION, Emlyn.ENTITY_TURN_COOLDOWN, Emlyn.ENTITY_SIDESTEP, Emlyn.ENTITY_ORDER, Emlyn.ENTITY_FIRE_HELD, Emlyn.ENTITY_QUICK_TURN, Emlyn.ENTITY_TACKLE,
          Emlyn.ENTITY_JUMP_PHASE, Emlyn.ENTITY_ACTION_TIMER, Emlyn.ENTITY_ACCELERATION, Emlyn.ENTITY_SPRITE_FRAME, Emlyn.ENTITY_SPRITE_ROWS, Emlyn.ENTITY_SPRITE_BUFFER_LOW,
          Emlyn.ENTITY_SPRITE_BUFFER_HIGH};
 
-   static Cells cells(Emlyn game) {
-      return new Cells(game, java.util.stream.IntStream.range(0, 8).flatMap(row -> Arrays.stream(COLUMNS).map(column -> Emlyn.ENTITIES + row + column)).toArray());
-   }
+   static final int[] CELLS = java.util.stream.IntStream.range(0, 8).flatMap(row -> Arrays.stream(COLUMNS).map(column -> Emlyn.ENTITIES + row + column)).toArray();
 
    int get(int field) {
-      return game.entities.get(base + field);
+      return game.cells.get(base + field);
    }
 
    void set(int field, int value) {
-      game.entities.set(base + field, value);
+      game.cells.set(base + field, value);
    }
 
    void set(int field, Cell value) {

@@ -146,6 +146,29 @@ de **afuera** del juego carga memoria:
   FAIL en el cuadro 45025 (el partido nuevo del `LDIR`, cuadro 45024). El fuzz no corre el reloj ni el marcador
   (0 diferencias en los dos mutantes con `-Dball` y `-Ddraw`): para esta zona la prueba es el vtanda.
 
+### 6. Estado del partido y celdas sueltas de la pelota
+
+- Un solo `Cells` para todo el juego (`Emlyn.cells`); cada dueño declara sus direcciones (`Entity.CELLS`, `Match.CELLS`,
+  `Ball.CELLS`). Hacía falta: el fuzz mostró escrituras de un dueño que caen en celdas de otro (`$9BAE`, el dibujo con
+  `IY` al azar, escribe `BALL_OUT*` y `TIMER_START` por `Entity`). Con un registro único toda escritura por `cells.set`
+  actualiza el campo que corresponda, sea de quien sea. `Cell.store` también pasa por `cells.set`.
+- `Match`: `MATCH_STATE` y `TIMER_START`. `Ball`: `BALL_OWNER`, `BALL_OUT`, `BALL_OUT_X` (2), `BALL_OUT_Y`,
+  `BALL_OUT_HEIGHT`. 124 líneas de lectura y escritura convertidas (86 en Emlyn.java, 38 en Ai, Ball, Chaser, Driver,
+  Match, Player y Restart).
+- Escritores: grabación con 12 PCs para `BALL_OWNER`, 11 para `MATCH_STATE`, 8 para `BALL_OUT`, 4 para `TIMER_START`; el
+  fuzz agregó 4 para `BALL_OWNER`, 4 para `MATCH_STATE` y varios para `BALL_OUT_*` (`$C000-$C60E`, `$CC4E-$D309`, el
+  referí y el foul). Después de convertir, la copia instrumentada (cuenta toda escritura a una celda con campo que no
+  viene de `Cells.set`) da en la grabación y en los 13 modos del fuzz (3.000 corridas) solo los 3 PCs del `LDIR`, más
+  `$ABA8` (`emitFarthestRemaining`, `LD (HL),A` sobre `DRAW_ORDER` con `C` al azar, cae en `ENTITY_TACKLE`): ahora
+  `cells.set(HL(), A())`.
+- `MATCH_STATE` es estado compartido (lo escriben el referí, las reanudaciones, el arquero, el gol), pero todos sus
+  escritores van por `cells.set` o `Match.state(...)`; el campo queda en `Match`.
+- Sin campo: las del árbitro y el saque con más de un uso (`KICKER_LOCKOUT`, `OUT_RECHECK_COUNTDOWN`, `POSITION_B`) no
+  se midieron en esta pasada.
+- Mutantes (semilla 13, 5.000): escrituras de `BALL_OWNER/BALL_OUT*` sin el campo: `-Dfrom=A594` 807, `-Dslot=6
+  -Drestart=true` 135, vtanda FAIL en el cuadro 8000. `MATCH_STATE/TIMER_START` sin el campo: 0 y 330, vtanda FAIL en el
+  cuadro 8713.
+
 ### Verificación de cada commit
 
 vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 sueltos) y fuzz semillas 13 y 31 con

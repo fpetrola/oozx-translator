@@ -538,7 +538,7 @@ class Ai {
       code.at(0xD470);
       game.wMem(Emlyn.MIN_DISTANCE + 1, 0xFF);
       code.at(0xD473);
-      int owner = game.mem(Emlyn.BALL_OWNER);
+      int owner = game.cells.get(Emlyn.BALL_OWNER);
       if (code.branch(0xD477, owner >= 0x80))
          return reelect();
       code.at(0xD47A);
@@ -559,7 +559,7 @@ class Ai {
       for (int b = 7; b > 0; b--) {
          if (!code.branch(0xD49F, rival(0xD499, 0xD49C, game.ix()))) {
             code.at(0xD4A2);
-            if (!code.branch(0xD4A7, (game.mem(Emlyn.BALL_OWNER) + 1 & 0xFF) == b)) {
+            if (!code.branch(0xD4A7, (game.cells.get(Emlyn.BALL_OWNER) + 1 & 0xFF) == b)) {
                if (!code.branch(0xD4AE, !game.ix().role(0xD4A9).equals(Entity.Role.CHASER))) {
                   game.ix().role(0xD4B0, Entity.Role.FREE);
                   return ownerChases();
@@ -576,7 +576,7 @@ class Ai {
 
    private Void ownerChases() {
       code.at(0xD4B4);
-      int owner = game.mem(Emlyn.BALL_OWNER);
+      int owner = game.cells.get(Emlyn.BALL_OWNER);
       code.at(0xD4B7);
       game.wMem(Emlyn.CHOSEN_ENTITY, owner);
       code.exit(0xD4BA);

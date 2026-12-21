@@ -63,7 +63,7 @@ class Driver extends Entity {
       code.at(0xB4EC);
       int inTurn = game.match.entityInTurn();
       code.at(0xB4F0);
-      if (code.branch(0xB4F4, game.mem(Emlyn.BALL_OWNER) == inTurn)) {
+      if (code.branch(0xB4F4, game.cells.get(Emlyn.BALL_OWNER) == inTurn)) {
          arrived();
          return;
       }
