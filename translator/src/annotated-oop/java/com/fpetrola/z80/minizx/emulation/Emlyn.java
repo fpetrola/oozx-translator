@@ -1,5 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import com.fpetrola.z80.cpu.State;
 import com.fpetrola.z80.minizx.MiniZX;
 /**
  * Emlyn Hughes International Soccer: EXPERIMENTO a objetos sobre la copia anotada (wiki/plans/emlyn-comprension/oop-arquero.md): el arquero pasa a Keeper, Match, Ball, Entity y Geometry;
@@ -30,6 +31,17 @@ public class Emlyn extends MiniZX {
    final Competition competition = new Competition(this);
    final Menu menu = new Menu(this);
    final Geometry geometry = new Geometry(this);
+
+   @Override
+   public void loadState(State state) {
+      super.loadState(state);
+      memoryLoaded();
+   }
+
+   /** Los objetos que guardan su estado en campos lo vuelven a leer de la memoria que se cargo de afuera. */
+   public void memoryLoaded() {
+      camera.reload();
+   }
 
    Entity ix() {
       return new Entity(this, IX());
@@ -7247,7 +7259,7 @@ public class Emlyn extends MiniZX {
       HL(246);
       pc(38010, 1, 16);
       int var2 = HL();
-      wMem16(CAMERA_X, var2, 38010);
+      camera.x(var2);
       pc(38013, 1, 7);
       A(255);
       pc(38015, 1, 13);
@@ -17831,7 +17843,7 @@ public class Emlyn extends MiniZX {
             HL(246);
             pc(47723, 1, 16);
             int var8 = HL();
-            wMem16(CAMERA_TARGET_X, var8, 47723);
+            camera.target(var8);
             pc(47726, 1, 13);
             A(mem(MATCH_STATE, 47726));
             pc(47729, 1, 4);
