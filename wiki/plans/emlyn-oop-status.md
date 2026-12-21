@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación (Dodo sigue solo con Opus)
 - **Plan Phases**: 2 de 5 hechas en parte
-- **Last Action**: paso 4b (a21a9cf): el byte crudo fuera de los tipos pasó de 25 usos a 0; pasa las tres pruebas
-- **Next Action**: arreglar dos diferencias de la prueba aleatoria (semilla 31): falta una marca en el arquero $BC8D (vino del paso 4) y una diferencia de memoria en prepareMatch ($7F04, anterior al paso 3); después, paso 5
+- **Last Action**: prueba aleatoria con las opciones corregidas: se repuso la marca del arquero $BC8D (7907014); la diferencia de prepareMatch es un estado imposible del fuzz
+- **Next Action**: paso 5: piloto de un objeto dueño de su estado
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -16,4 +16,4 @@
 | 3 | Records y enums sobre los mismos bytes | ✅ Commiteado (89cd1ad, 55abf02, 3375b57); quedan bits de menús/torneo sin tipo |
 | 4 | Sacar `code.jump` de la lógica | ✅ Commiteado (f469dca) |
 | 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ✅ Commiteado (a21a9cf) |
-| 5 | Objetos dueños de su estado (se decide al llegar) | ⬜ Pendiente |
+| 5 | Objetos dueños de su estado (se decide al llegar) | 🔄 Piloto en marcha |
