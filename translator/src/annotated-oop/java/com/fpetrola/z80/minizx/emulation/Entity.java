@@ -151,11 +151,36 @@ class Entity {
       code = game.code;
    }
 
+   /** Lo que cada fila guarda en campos: posicion, altura y velocidad. Dura mas que las vistas; la memoria se sigue escribiendo porque el codigo sin convertir la lee. */
+   static final class Body {
+      private static final int[] FIELDS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED};
+      private final int[] cells = new int[FIELDS.length];
+
+      /** Fila + 8 * columna de la celda en esa direccion, o -1 si no es de un campo; por direccion porque IX puede apuntar fuera de las 8 filas. */
+      private static int cell(int address) {
+         for (int i = 0; i < FIELDS.length; i++) {
+            int row = address - Emlyn.ENTITIES - FIELDS[i];
+            if (row >= 0 && row < 8)
+               return row + 8 * i;
+         }
+         return -1;
+      }
+
+      void reload(Emlyn game, int base) {
+         for (int i = 0; i < FIELDS.length; i++)
+            cells[i] = game.mem(base + FIELDS[i]);
+      }
+   }
+
    int get(int field) {
-      return game.mem(base + field);
+      int cell = Body.cell(base + field);
+      return cell < 0 ? game.mem(base + field) : game.bodies[cell % 8].cells[cell / 8];
    }
 
    void set(int field, int value) {
+      int cell = Body.cell(base + field);
+      if (cell >= 0)
+         game.bodies[cell % 8].cells[cell / 8] = value;
       game.wMem(base + field, value);
    }
 

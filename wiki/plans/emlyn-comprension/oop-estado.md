@@ -74,6 +74,50 @@ de **afuera** del juego carga memoria:
 - Accesos a memoria del objeto que pasaron a campo: 6 lecturas (de 6). Escrituras: 9, siguen yendo también a memoria.
 - Neto de líneas: +26 en annotated-oop (`Camera` +27 −13 (los campos, `reload`, `target`, `targetByte`), `Emlyn` +14 −2 (`loadState`, `memoryLoaded`); doc aparte). Se reusó `wMem16`/`mem16` y `SpectrumApplication.loadState` como punto de carga.
 
+## Extensión: `CAMERA_LEAD`, escritor único de la tabla de entidades, campos de posición
+
+### 1. El `LDIR` de `$9469` (527328e)
+
+- `resetMatchVariables` llama a `memoryLoaded()` justo después del segundo `LDIR` (`$9475`): todos los dueños recargan
+  las celdas que se borraron. No cobra nada: reloj y orden de accesos iguales.
+- `CAMERA_LEAD` pasó a campo de `Camera` (`lead(int)` con write-through). Escritores externos: `$BA65`
+  (`resetBallToCentre`) y `Match.cameraLead` (Keeper `$D267`, Restart `$CB65`, `$CC46`), que se borró: llaman a
+  `camera.lead(...)`.
+- Mutantes: `lead(int)` sin actualizar el campo: fuzz `-Dfrom=A594` 0 diferencias (dentro de una corrida nadie
+  escribe y lee), vtanda FAIL en el cuadro 8795. Sin la recarga tras el `LDIR`: vtanda PASS, porque `$BA65` escribe
+  `CAMERA_LEAD` antes de que la cámara lo lea; en esta grabación la recarga no es observable para la cámara, sí para
+  los campos de la parte 3.
+
+### 2. Toda escritura de la tabla pasa por `Entity.set` (ecafb03)
+
+- Medición: copia instrumentada (override de `wMem(int,int)` en Emlyn que cuenta por PC las escrituras a
+  $92E1-$93C3 que no vienen de `Entity.set`), con la grabación del vtanda. Antes: **105 PCs**. Después: **5**.
+- Se convirtieron 79 sitios de Emlyn.java (`wMem(IX/IY + d)`, el par `int varN = IX() + d; wMem(varN, ...)` y las
+  constantes `BALL_*` de la fila 7) a `ix()/iy()/ball.set(d, v)`, más `Ball` `$A58E`. El resto de las clases ya usaba
+  `Entity`, pero `set(field, Cell)` escribía con `Cell.store`, sin pasar por `set(int, int)`: ahora delega.
+- Quedan (con motivo): `$9469`, `$946E`, `$9475` (el borrado de inicio de partido: `LDIR` y `HL`; cubierto por la
+  recarga de la parte 1); `$C45E` y `$C46B` (bucles con `HL` decreciente sobre `ENTITY_STATE` y `ENTITY_FROZEN`;
+  el acceso grabado muestra el mismo PC escribiendo `$6CA3-4` fuera de la tabla. No tocan columnas con campo).
+
+### 3. Posición, altura y velocidad en campos
+
+- `Entity.Body` (anidada en `Entity`: la vista es efímera, se crea por llamada, y los campos tienen que durar): una por
+  fila (8, en `Emlyn.bodies`), con `ENTITY_Y`, `X_LOW`, `X_HIGH`, `HEIGHT` y `SPEED`. `Entity.get`/`set` resuelven la
+  celda **por dirección** (fila + columna), no por fila de la vista: con el fuzz `-Dslot=7` (semillas 13 y 31) `IX`
+  llega a `ENTITIES - 1` en `$BF47` y la versión por índice daba `ArrayIndexOutOfBounds`.
+- Lecturas por `Entity` (`y()`, `xLow()`, ..., en el mismo `code.at` de antes) salen del campo; las lecturas de
+  Emlyn.java siguen en memoria (write-through). La ISR escribe estas celdas solo por `Entity.move` y la física de la
+  pelota, que pasan por `set`.
+- `memoryLoaded()` recarga las 8 filas (snapshot, fuzz, `LDIR` de `$9469`).
+- Mutantes (`-Dball -Dfrom=A594`, semilla 13, 5.000): `set` sin actualizar el campo: 4.074 difieren y vtanda FAIL en
+  el cuadro 8003; `memoryLoaded` sin recargar las filas: 5.000 difieren.
+
+### Verificación de cada commit
+
+vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 sueltos) y fuzz semillas 13 y 31 con
+`-DemulateTurn=true`: `-Dball` solo y con `-Dfrom` A594/A65F/9E36, `-Ddraw=true` (5.000), `-Dtask` tareas 1 y 7,
+`-Dslot=6` solo y con chaser/support/restart/keeper/taker (20.000): 0 diferencias, "over 3M" iguales a antes.
+
 ## Qué falta para extenderlo
 
 1. **`CAMERA_LEAD`**: el `LDIR` de `$9469` lo borra junto con $925C-$93AB. Hay que convertir `resetMatchVariables` para que

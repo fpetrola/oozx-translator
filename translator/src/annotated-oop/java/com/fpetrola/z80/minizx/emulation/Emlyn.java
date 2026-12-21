@@ -21,6 +21,7 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
+   final Entity.Body[] bodies = java.util.stream.Stream.generate(Entity.Body::new).limit(8).toArray(Entity.Body[]::new);
    final Match match = new Match(this);
    final Ai ai = new Ai(this);
    final Restart restart = new Restart(this);
@@ -41,6 +42,8 @@ public class Emlyn extends MiniZX {
    /** Los objetos que guardan su estado en campos lo vuelven a leer de la memoria que se cargo de afuera o que borro un LDIR ($9469). */
    public void memoryLoaded() {
       camera.reload();
+      for (int i = 0; i < bodies.length; i++)
+         bodies[i].reload(this, ENTITIES + i);
    }
 
    Entity ix() {
