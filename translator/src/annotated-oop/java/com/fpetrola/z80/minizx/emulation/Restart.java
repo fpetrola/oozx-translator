@@ -225,7 +225,7 @@ class Restart {
          code.jump(0xCC07, 0xCC43);
       Entity.Identity lead = game.ball.lastTouch(0xCC43);
       code.at(0xCC46);
-      game.match.cameraLead(lead);
+      game.camera.lead(lead.code());
       code.at(0xCC49);
       int out = game.mem(Emlyn.BALL_OUT);
       code.at(0xCC4E);
@@ -272,7 +272,7 @@ class Restart {
       code.call(game::aimAtHumanTeammateOrLeader);
       Entity.Identity identity = taker.identity(0xCB62);
       code.at(0xCB65);
-      game.match.cameraLead(identity);
+      game.camera.lead(identity.code());
       code.at(0xCB6A);
       game.A(7);
       code.call(game::entityIndexToIY);

@@ -75,10 +75,6 @@ class Match {
       return game.flag(1, false);
    }
 
-   void cameraLead(Entity.Identity identity) {
-      identity.store(game, Emlyn.CAMERA_LEAD);
-   }
-
    /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */
    void readQuitKey() {
       code.at(0x9A44);

@@ -636,7 +636,7 @@ class Keeper extends Entity {
             action(Action.RUN);
             Identity lastTouch = ball.lastTouch(0xD264);
             code.at(0xD267);
-            match.cameraLead(lastTouch);
+            game.camera.lead(lastTouch.code());
             code.at(0xD26A);
             match.startTimer();
          }

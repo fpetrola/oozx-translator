@@ -38,7 +38,7 @@ public class Emlyn extends MiniZX {
       memoryLoaded();
    }
 
-   /** Los objetos que guardan su estado en campos lo vuelven a leer de la memoria que se cargo de afuera. */
+   /** Los objetos que guardan su estado en campos lo vuelven a leer de la memoria que se cargo de afuera o que borro un LDIR ($9469). */
    public void memoryLoaded() {
       camera.reload();
    }
@@ -7255,6 +7255,7 @@ public class Emlyn extends MiniZX {
       C(6);
       pc(38005, 2, 21);
       ldir(38005);
+      memoryLoaded();
       pc(38007, 1, 10);
       HL(246);
       pc(38010, 1, 16);
@@ -17837,8 +17838,7 @@ public class Emlyn extends MiniZX {
             pc(47715, 1, 7);
             A(192);
             pc(47717, 1, 13);
-            int var7 = A();
-            wMem(CAMERA_LEAD, var7, 47717);
+            camera.lead(A());
             pc(47720, 1, 10);
             HL(246);
             pc(47723, 1, 16);

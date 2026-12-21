@@ -9,7 +9,7 @@ class Camera {
    private static final int LEADS_LEFT = 0x80;
    private final Emlyn game;
    private final Z80Code code;
-   private int x, target;
+   private int x, target, lead;
 
    Camera(Emlyn game) {
       this.game = game;
@@ -25,7 +25,7 @@ class Camera {
    /** $A59C: con CAMERA_LEAD 0 la pelota se mantiene entre 35 y 48 unidades del borde izquierdo de la ventana, con 0x80 entre 63 y 76, con 0xC0 entre 35 y 76. */
    private void aim(Ball ball) {
       code.at(0xA59C);
-      int lead = lead();
+      int lead = this.lead;
       code.at(0xA5A0);
       int x = ball.xLow();
       code.at(0xA5A4);
@@ -143,6 +143,7 @@ class Camera {
    void reload() {
       x = game.mem16(Emlyn.CAMERA_X, 0);
       target = game.mem16(Emlyn.CAMERA_TARGET_X, 0);
+      lead = game.mem(Emlyn.CAMERA_LEAD);
    }
 
    void x(int x) {
@@ -160,11 +161,8 @@ class Camera {
       game.wMem(Emlyn.CAMERA_TARGET_X + index, value);
    }
 
-   private int lead() {
-      return game.mem(Emlyn.CAMERA_LEAD);
-   }
-
-   private void lead(int lead) {
+   void lead(int lead) {
+      this.lead = lead;
       game.wMem(Emlyn.CAMERA_LEAD, lead);
    }
 }
