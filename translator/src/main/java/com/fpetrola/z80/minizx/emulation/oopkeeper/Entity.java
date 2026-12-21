@@ -1,5 +1,7 @@
 package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
+import java.util.Arrays;
+
 /** Vista de una entidad (6 jugadores en pantalla y la pelota): una columna de las tablas paralelas, base = ENTITIES + indice. No guarda estado: lee y escribe la memoria del juego. */
 class Entity {
    enum Action {
@@ -49,7 +51,7 @@ class Entity {
       int code();
 
       default void store(Emlyn game, int address) {
-         game.wMem(address, code());
+         game.cells.set(address, code());
       }
 
       default void toA(Emlyn game) {
@@ -151,41 +153,21 @@ class Entity {
       code = game.code;
    }
 
-   /** Lo que cada fila guarda en campos: todas las columnas de la tabla. Dura mas que las vistas; la memoria se sigue escribiendo porque el codigo sin convertir la lee. Las columnas de 7 filas (sin la pelota) comparten su fila 7 con la fila 0 de la siguiente: es la misma direccion y la resuelve la primera. */
-   static final class Body {
-      private static final int[] FIELDS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED, Emlyn.ENTITY_DIRECTION, Emlyn.ENTITY_ACTION,
-            Emlyn.ENTITY_Y_FRACTION, Emlyn.ENTITY_X_FRACTION, Emlyn.ENTITY_STATE, Emlyn.ENTITY_FROZEN, Emlyn.ENTITY_JOYSTICK, Emlyn.ENTITY_IDENTITY, Emlyn.ENTITY_CONTROL, Emlyn.ENTITY_SPEED_BANK,
-            Emlyn.ENTITY_ANIMATION, Emlyn.ENTITY_TURN_COOLDOWN, Emlyn.ENTITY_SIDESTEP, Emlyn.ENTITY_ORDER, Emlyn.ENTITY_FIRE_HELD, Emlyn.ENTITY_QUICK_TURN, Emlyn.ENTITY_TACKLE,
-            Emlyn.ENTITY_JUMP_PHASE, Emlyn.ENTITY_ACTION_TIMER, Emlyn.ENTITY_ACCELERATION, Emlyn.ENTITY_SPRITE_FRAME, Emlyn.ENTITY_SPRITE_ROWS, Emlyn.ENTITY_SPRITE_BUFFER_LOW,
-            Emlyn.ENTITY_SPRITE_BUFFER_HIGH};
-      private final int[] cells = new int[FIELDS.length];
+   /** Las columnas de la tabla: cada entidad guarda las suyas en campos (CELLS, en Emlyn.cells). */
+   static final int[] COLUMNS = {Emlyn.ENTITY_Y, Emlyn.ENTITY_X_LOW, Emlyn.ENTITY_X_HIGH, Emlyn.ENTITY_HEIGHT, Emlyn.ENTITY_SPEED, Emlyn.ENTITY_DIRECTION, Emlyn.ENTITY_ACTION,
+         Emlyn.ENTITY_Y_FRACTION, Emlyn.ENTITY_X_FRACTION, Emlyn.ENTITY_STATE, Emlyn.ENTITY_FROZEN, Emlyn.ENTITY_JOYSTICK, Emlyn.ENTITY_IDENTITY, Emlyn.ENTITY_CONTROL, Emlyn.ENTITY_SPEED_BANK,
+         Emlyn.ENTITY_ANIMATION, Emlyn.ENTITY_TURN_COOLDOWN, Emlyn.ENTITY_SIDESTEP, Emlyn.ENTITY_ORDER, Emlyn.ENTITY_FIRE_HELD, Emlyn.ENTITY_QUICK_TURN, Emlyn.ENTITY_TACKLE,
+         Emlyn.ENTITY_JUMP_PHASE, Emlyn.ENTITY_ACTION_TIMER, Emlyn.ENTITY_ACCELERATION, Emlyn.ENTITY_SPRITE_FRAME, Emlyn.ENTITY_SPRITE_ROWS, Emlyn.ENTITY_SPRITE_BUFFER_LOW,
+         Emlyn.ENTITY_SPRITE_BUFFER_HIGH};
 
-      /** Fila + 8 * columna de la celda en esa direccion, o -1 si no es de un campo; por direccion porque IX puede apuntar fuera de las 8 filas. */
-      private static int cell(int address) {
-         for (int i = 0; i < FIELDS.length; i++) {
-            int row = address - Emlyn.ENTITIES - FIELDS[i];
-            if (row >= 0 && row < 8)
-               return row + 8 * i;
-         }
-         return -1;
-      }
-
-      void reload(Emlyn game, int base) {
-         for (int i = 0; i < FIELDS.length; i++)
-            cells[i] = game.mem(base + FIELDS[i]);
-      }
-   }
+   static final int[] CELLS = java.util.stream.IntStream.range(0, 8).flatMap(row -> Arrays.stream(COLUMNS).map(column -> Emlyn.ENTITIES + row + column)).toArray();
 
    int get(int field) {
-      int cell = Body.cell(base + field);
-      return cell < 0 ? game.mem(base + field) : game.bodies[cell % 8].cells[cell / 8];
+      return game.cells.get(base + field);
    }
 
    void set(int field, int value) {
-      int cell = Body.cell(base + field);
-      if (cell >= 0)
-         game.bodies[cell % 8].cells[cell / 8] = value;
-      game.wMem(base + field, value);
+      game.cells.set(base + field, value);
    }
 
    void set(int field, Cell value) {

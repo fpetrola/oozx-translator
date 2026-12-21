@@ -678,7 +678,7 @@ class Player extends Entity {
       Identity toucher = identity(0xAFB5);
       ball.lastTouch(0xAFB8, toucher);
       code.at(0xAFBC);
-      if ((game.mem(Emlyn.BALL_OUT) & 0x80) != 0)
+      if ((game.cells.get(Emlyn.BALL_OUT) & 0x80) != 0)
          return end(0xAFC0);
       code.at(0xAFC2);
       boolean rightEnd = game.match.rightEndInView();
@@ -960,11 +960,11 @@ class Player extends Entity {
       code.at(0xBFFD);
       int y = game.geometry.bY();
       code.at(0xC000);
-      game.wMem16(Emlyn.BALL_OUT_X, x, 0);
+      game.cells.set16(Emlyn.BALL_OUT_X, x);
       code.at(0xC003);
-      game.wMem(Emlyn.BALL_OUT_Y, y);
+      game.cells.set(Emlyn.BALL_OUT_Y, y);
       code.at(0xC008);
-      game.wMem(Emlyn.BALL_OUT, 0x81);
+      game.cells.set(Emlyn.BALL_OUT, 0x81);
       code.at(0xC00B);
       ball.heldBy(0x81);
       code.at(0xC00E);

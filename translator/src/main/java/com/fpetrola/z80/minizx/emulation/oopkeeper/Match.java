@@ -6,6 +6,10 @@ class Match {
    private final Emlyn game;
    private final Z80Code code;
 
+   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE y TIMER_START. */
+   static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
+         Emlyn.MATCH_STATE, Emlyn.TIMER_START};
+
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
@@ -41,7 +45,7 @@ class Match {
 
    State state(int at) {
       code.at(at);
-      return new State(game.mem(Emlyn.MATCH_STATE));
+      return new State(game.cells.get(Emlyn.MATCH_STATE));
    }
 
    void state(int at, State state) {
@@ -62,7 +66,7 @@ class Match {
    }
 
    boolean timerStarted() {
-      return game.mem(Emlyn.TIMER_START) != 0;
+      return game.cells.get(Emlyn.TIMER_START) != 0;
    }
 
    void startTimer() {

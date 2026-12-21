@@ -24,7 +24,7 @@ class Chaser extends Entity {
             return game.ai.standStill();
       }
       code.at(0xCCCD);
-      int owner = game.mem(Emlyn.BALL_OWNER);
+      int owner = game.cells.get(Emlyn.BALL_OWNER);
       code.at(0xCCD1);
       if (code.branch(0xCCD5, owner == game.match.entityInTurn()))
          return carry();
@@ -91,7 +91,7 @@ class Chaser extends Entity {
             slotForThrowIn();
          int offset = slotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
          code.at(0xCD72);
-         int ballY = game.mem(Emlyn.BALL_OUT_Y);
+         int ballY = game.cells.get(Emlyn.BALL_OUT_Y);
          code.at(0xCD77);
          int dy = game.mem(offset);
          if (!code.branch(0xCD78, ballY < 0x80))
@@ -102,7 +102,7 @@ class Chaser extends Entity {
          int dx = (byte) game.mem(offset + 1);
          code.branch(0xCD85, dx >= 0);
          code.at(0xCD88);
-         int x = game.mem16(Emlyn.BALL_OUT_X, 0);
+         int x = game.cells.get16(Emlyn.BALL_OUT_X);
          code.at(0xCD8C);
          geometry.bX(x + dx & 0xFFFF);
          code.at(0xCD8F);
@@ -283,7 +283,7 @@ class Chaser extends Entity {
       if (closer >= 4)
          return steer(0xCEAE, 0xCEE4);
       code.at(0xCEB0);
-      if (!code.branch(0xCEB4, game.mem(Emlyn.BALL_OWNER) >= 0x80)) {
+      if (!code.branch(0xCEB4, game.cells.get(Emlyn.BALL_OWNER) >= 0x80)) {
          Identity owner = game.ix().identity(0xCEB6);
          if (owner.sameTeam(identity(0xCEB9)))
             return steer(0xCEBC, 0xCEE4);

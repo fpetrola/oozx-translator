@@ -2,6 +2,8 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
 /** Vista de la pelota: la entidad 7 (altura, pique, rumbo y velocidad son sus campos de entidad) mas sus celdas sueltas, y su fisica de la mitad de fisica de la interrupcion ($A174-$A593). */
 class Ball extends Entity {
+   /** Sus celdas sueltas en campos (Emlyn.cells): el poseedor y donde salio. */
+   static final int[] CELLS = {Emlyn.BALL_OWNER, Emlyn.BALL_OUT, Emlyn.BALL_OUT_X, Emlyn.BALL_OUT_X + 1, Emlyn.BALL_OUT_Y, Emlyn.BALL_OUT_HEIGHT};
    private static final int BACK_HEEL_OPTION = 0x7FE8;
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
    private static final int TOP = 0x14;
@@ -11,7 +13,7 @@ class Ball extends Entity {
    }
 
    int owner() {
-      return game.mem(Emlyn.BALL_OWNER);
+      return game.cells.get(Emlyn.BALL_OWNER);
    }
 
    boolean isLoose() {
@@ -31,15 +33,15 @@ class Ball extends Entity {
    }
 
    void heldBy(int entityIndex) {
-      game.wMem(Emlyn.BALL_OWNER, entityIndex);
+      game.cells.set(Emlyn.BALL_OWNER, entityIndex);
    }
 
    void setLoose() {
-      game.wMem(Emlyn.BALL_OWNER, 0xFF);
+      game.cells.set(Emlyn.BALL_OWNER, 0xFF);
    }
 
    boolean outOfPlay() {
-      return game.mem(Emlyn.BALL_OUT) >= 0x80;
+      return game.cells.get(Emlyn.BALL_OUT) >= 0x80;
    }
 
    void clearKickPower() {
@@ -495,7 +497,7 @@ class Ball extends Entity {
             return out(y);
       }
       code.at(0xA3FD);
-      game.wMem(Emlyn.BALL_OUT, 0);
+      game.cells.set(Emlyn.BALL_OUT, 0);
       code.jump(0xA400, 0xA527);
       return false;
    }
@@ -503,24 +505,24 @@ class Ball extends Entity {
    /** $A403: anota donde salio (una vez); por el arco, rebota en el travesano o en los palos, o pasa por encima (false). */
    private boolean out(int y) {
       code.at(0xA403);
-      if ((game.mem(Emlyn.BALL_OUT) & 0x40) != 0)
+      if ((game.cells.get(Emlyn.BALL_OUT) & 0x40) != 0)
          return toNet(0xA40A);
       code.at(0xA40E);
-      game.wMem(Emlyn.BALL_OUT_Y, y);
+      game.cells.set(Emlyn.BALL_OUT_Y, y);
       code.at(0xA411);
       int xLow = xLow();
       code.at(0xA414);
-      game.wMem(Emlyn.BALL_OUT_X, xLow);
+      game.cells.set(Emlyn.BALL_OUT_X, xLow);
       code.at(0xA417);
       int xHigh = xHigh();
       code.at(0xA41A);
-      game.wMem(Emlyn.BALL_OUT_X + 1, xHigh);
+      game.cells.set(Emlyn.BALL_OUT_X + 1, xHigh);
       code.at(0xA41D);
       int ballHeight = height();
       code.at(0xA420);
-      game.wMem(Emlyn.BALL_OUT_HEIGHT, ballHeight);
+      game.cells.set(Emlyn.BALL_OUT_HEIGHT, ballHeight);
       code.at(0xA425);
-      game.wMem(Emlyn.BALL_OUT, 0xFF);
+      game.cells.set(Emlyn.BALL_OUT, 0xFF);
       code.at(0xA428);
       if (speed() < 0x10)
          return toNet(0xA42D);
@@ -529,7 +531,7 @@ class Ball extends Entity {
       if (y >= 0x84)
          return toNet(0xA436);
       code.at(0xA438);
-      int outHeight = game.mem(Emlyn.BALL_OUT_HEIGHT);
+      int outHeight = game.cells.get(Emlyn.BALL_OUT_HEIGHT);
       if (outHeight >= 0x1E) {
          code.jump(0xA400, 0xA527);
          return false;
@@ -544,7 +546,7 @@ class Ball extends Entity {
       } else
          crossbarTop();
       code.at(0xA4B6);
-      game.wMem(Emlyn.BALL_OUT, 3);
+      game.cells.set(Emlyn.BALL_OUT, 3);
       code.at(0xA4B9);
       postReboundCooldown(3);
       code.at(0xA4BC);

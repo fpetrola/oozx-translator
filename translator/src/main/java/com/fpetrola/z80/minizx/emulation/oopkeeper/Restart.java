@@ -56,7 +56,7 @@ class Restart {
       code.at(0xCA34);
       code.call(game::testRestartKickReady);
       code.at(0xCA37);
-      boolean fromBelow = game.mem(Emlyn.BALL_OUT_Y) >= 0x80;
+      boolean fromBelow = game.cells.get(Emlyn.BALL_OUT_Y) >= 0x80;
       int inward = 0x40;
       if (!code.branch(0xCA3D, !fromBelow)) {
          code.at(0xCA3F);
@@ -127,14 +127,14 @@ class Restart {
    /** $CA60: la reanudacion se ejecuto: BALL_OUT se corre un bit, MATCH_STATE y KICKER_LOCKOUT = 0xC0, temporizador en 0, ENTITY_STATE = 0 y BALL_TOUCH_COOLDOWN = 5; termina el turno. */
    int resumePlay() {
       code.at(0xCA60);
-      int out = game.mem(Emlyn.BALL_OUT);
+      int out = game.cells.get(Emlyn.BALL_OUT);
       code.at(0xCA65);
-      game.wMem(Emlyn.BALL_OUT, out >> 1);
+      game.cells.set(Emlyn.BALL_OUT, out >> 1);
       game.match.state(0xCA6A, Match.State.PLAY);
       code.at(0xCA6D);
       game.wMem(Emlyn.KICKER_LOCKOUT, 0xC0);
       code.at(0xCA72);
-      game.wMem(Emlyn.TIMER_START, 0);
+      game.cells.set(Emlyn.TIMER_START, 0);
       game.iy().role(0xCA75, Entity.Role.FREE);
       code.at(0xCA7A);
       game.wMem(Emlyn.BALL_TOUCH_COOLDOWN, 5);
@@ -200,15 +200,15 @@ class Restart {
             return code.jump(0xCC17, 0xB4AF);
          }
          code.at(0xCC1A);
-         int y = game.mem(Emlyn.BALL_OUT_Y);
+         int y = game.cells.get(Emlyn.BALL_OUT_Y);
          code.at(0xCC1D);
          game.ball.y(y);
          code.at(0xCC20);
-         int low = game.mem(Emlyn.BALL_OUT_X);
+         int low = game.cells.get(Emlyn.BALL_OUT_X);
          code.at(0xCC23);
          game.ball.xLow(low);
          code.at(0xCC26);
-         int high = game.mem(Emlyn.BALL_OUT_X + 1);
+         int high = game.cells.get(Emlyn.BALL_OUT_X + 1);
          code.at(0xCC29);
          game.ball.xHigh(high);
          code.at(0xCC2C);
@@ -227,16 +227,16 @@ class Restart {
       code.at(0xCC46);
       game.camera.lead(lead.code());
       code.at(0xCC49);
-      int out = game.mem(Emlyn.BALL_OUT);
+      int out = game.cells.get(Emlyn.BALL_OUT);
       code.at(0xCC4E);
-      game.wMem(Emlyn.BALL_OUT, out >> 1);
+      game.cells.set(Emlyn.BALL_OUT, out >> 1);
       code.at(0xCC51);
       code.call(game::restartQuadrant);
       int spot = GOAL_KICK_SPOTS + game.DE() & 0xFFFF;
       code.at(0xCC58);
       int x = game.mem(spot);
       code.at(0xCC59);
-      game.wMem(Emlyn.BALL_OUT_X, x);
+      game.cells.set(Emlyn.BALL_OUT_X, x);
       code.at(0xCC5C);
       if (!atSpot())
          return code.jump(0xCC5F, 0xB4B2);
@@ -410,7 +410,7 @@ class Restart {
       boolean left = game.ball.lastTouch(0xD300).isLeft();
       code.branch(0xD304, !left);
       code.at(0xD309);
-      game.wMem16(Emlyn.BALL_OUT_X, left ? 0x67 : 0x1FD, 0);
+      game.cells.set16(Emlyn.BALL_OUT_X, left ? 0x67 : 0x1FD);
       code.at(0xD30C);
       if (!atSpot())
          return code.jump(0xD30F, 0xB4B2);
