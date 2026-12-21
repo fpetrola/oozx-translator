@@ -95,9 +95,10 @@ de **afuera** del juego carga memoria:
 - Se convirtieron 79 sitios de Emlyn.java (`wMem(IX/IY + d)`, el par `int varN = IX() + d; wMem(varN, ...)` y las
   constantes `BALL_*` de la fila 7) a `ix()/iy()/ball.set(d, v)`, más `Ball` `$A58E`. El resto de las clases ya usaba
   `Entity`, pero `set(field, Cell)` escribía con `Cell.store`, sin pasar por `set(int, int)`: ahora delega.
-- Quedan (con motivo): `$9469`, `$946E`, `$9475` (el borrado de inicio de partido: `LDIR` y `HL`; cubierto por la
-  recarga de la parte 1); `$C45E` y `$C46B` (bucles con `HL` decreciente sobre `ENTITY_STATE` y `ENTITY_FROZEN`;
-  el acceso grabado muestra el mismo PC escribiendo `$6CA3-4` fuera de la tabla. No tocan columnas con campo).
+- Quedan solo `$9469`, `$946E`, `$9475` (el borrado de inicio de partido: `LDIR` y `HL`; cubierto por la recarga de
+  la parte 1). Los bucles `$C45E` y `$C46B` (`HL` decreciente sobre `ENTITY_STATE` y `ENTITY_FROZEN`) escriben con
+  `new Entity(this, HL()).set(0, v)`: como `Entity` resuelve la celda por dirección, cuando el mismo PC escribe
+  `$6CA3-4`, fuera de la tabla, va solo a memoria.
 
 ### 3. Posición, altura y velocidad en campos
 

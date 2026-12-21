@@ -25053,8 +25053,7 @@ public class Emlyn extends MiniZX {
                tstates(5);
             } else {
                pc(50270, 1, 7);
-               int var80 = D();
-               wMem(HL(), var80, 50270);
+               new Entity(this, HL()).set(0, D());
             }
          }
 
@@ -25073,8 +25072,7 @@ public class Emlyn extends MiniZX {
 
                while(true) {
                   pc(50283, 1, 7);
-                  int var83 = A();
-                  wMem(HL(), var83, 50283);
+                  new Entity(this, HL()).set(0, A());
                   pc(50284, 1, 6);
                   HL(dec16(HL()));
                   pc(50285, 1, 8);
