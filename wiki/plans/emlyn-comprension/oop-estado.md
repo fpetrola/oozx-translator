@@ -113,6 +113,22 @@ de **afuera** del juego carga memoria:
 - Mutantes (`-Dball -Dfrom=A594`, semilla 13, 5.000): `set` sin actualizar el campo: 4.074 difieren y vtanda FAIL en
   el cuadro 8003; `memoryLoaded` sin recargar las filas: 5.000 difieren.
 
+### 4. Todas las columnas en campos
+
+- `Body.FIELDS` tiene las 29 columnas `ENTITY_*`: con el escritor único (solo quedan los 3 PCs del borrado, cubiertos por
+  la recarga), ninguna tiene un escritor de afuera. Las columnas de 7 filas (sin la pelota) comparten su fila 7 con la
+  fila 0 de la siguiente; como la celda se resuelve por dirección y gana la primera, lectura y escritura caen siempre
+  en el mismo campo.
+- La primera tanda dio diferencias de reloj en `-Dslot=6` con `restart` y `keeper`: la instrumentación corrida bajo el
+  fuzz encontró escritores que la grabación r4 no ejercita (`$C4E1` `placeGoalKick`, `$D6DF`), que la conversión por
+  lista de PCs se había salteado. Se convirtieron todas las escrituras `IX/IY + ENTITY_*` de Emlyn.java (10 más). Las
+  `IX/IY + n` numéricas que quedan son del menú o de `TEAM_COUNTS`, no de la tabla.
+- Mutantes (semilla 13, 5.000): sin actualizar el campo de DIRECTION, ACTION, fracciones, STATE y FROZEN: `-Dball
+  -Dfrom=A594` 870 difieren, `-Dslot=6` 3.589, vtanda FAIL en el cuadro 8050; sin actualizar las otras 18 columnas:
+  4.215 y 119, vtanda FAIL en el cuadro 8000.
+- Columnas sin campo: ninguna. `CAMERA_*` está en `Camera`; `BALL_OUT_*` y el resto de las variables del partido no son
+  de la tabla.
+
 ### Verificación de cada commit
 
 vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 sueltos) y fuzz semillas 13 y 31 con

@@ -13238,9 +13238,7 @@ public class Emlyn extends MiniZX {
                      pc(42989, 1, 7);
                      A(mem(HL(), 42989));
                      pc(42990, 2, 19);
-                     int var76 = IX() + ENTITY_SPRITE_FRAME;
-                     int var77 = A();
-                     wMem(var76, var77, 42990);
+                     ix().set(ENTITY_SPRITE_FRAME, A());
                      pc(42993, 1, 10);
                      return;
                   }
@@ -16088,9 +16086,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void assignLeavingPlayer() {
       pc(46082, 2, 19);
-      int var1 = IY() + ENTITY_IDENTITY;
-      int var2 = A();
-      wMem(var1, var2, 46082);
+      iy().set(ENTITY_IDENTITY, A());
       pc(46085, 1, 16);
       HL(mem16(CAMERA_X, 46085));
       pc(46088, 1, 10);
@@ -16108,13 +16104,9 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void placeLeavingPlayer() {
       pc(46099, 2, 19);
-      int var1 = IY() + ENTITY_X_LOW;
-      int var2 = L();
-      wMem(var1, var2, 46099);
+      iy().set(ENTITY_X_LOW, L());
       pc(46102, 2, 19);
-      int var3 = IY() + ENTITY_X_HIGH;
-      int var4 = H();
-      wMem(var3, var4, 46102);
+      iy().set(ENTITY_X_HIGH, H());
       pc(46105, 1, 7);
       int var5 = A();
       A(alu("and", var5, 127));
@@ -16129,9 +16121,7 @@ public class Emlyn extends MiniZX {
       pc(46112, 1, 7);
       A(mem(HL(), 46112));
       pc(46113, 2, 19);
-      int var8 = IY() + ENTITY_Y;
-      int var9 = A();
-      wMem(var8, var9, 46113);
+      iy().set(ENTITY_Y, A());
       pc(46116, 1, 12);
    }
 
@@ -17860,9 +17850,7 @@ public class Emlyn extends MiniZX {
             tstates(5);
          } else {
             pc(47800, 2, 19);
-            int var16 = IY() + ENTITY_ACTION;
-            int var17 = A();
-            wMem(var16, var17, 47800);
+            iy().set(ENTITY_ACTION, A());
          }
 
          pc(47803, 2, 10);
@@ -20232,7 +20220,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void placeGoalKick() {
       pc(50401, 2, 19);
-      wMem(IY() + ENTITY_STATE, 8, 50401);
+      iy().set(ENTITY_STATE, 8);
       pc(50405, 1, 17);
       push(50408);
       int var1 = SP();
@@ -22099,9 +22087,7 @@ public class Emlyn extends MiniZX {
                   if(flag(64, false)) {
                      tstates(5);
                      pc(55007, 2, 19);
-                     int var8 = IX() + 0;
-                     int var9 = A();
-                     wMem(var8, var9, 55007);
+                     ix().set(ENTITY_ORDER, A());
                      pc(55010, 1, 10);
                      return;
                   }
@@ -22447,9 +22433,9 @@ public class Emlyn extends MiniZX {
       int var2 = HL();
       wMem16(BALL_OUT_X, var2, 56850);
       pc(56853, 2, 19);
-      wMem(IY() + ENTITY_ACTION, 14, 56853);
+      iy().set(ENTITY_ACTION, 14);
       pc(56857, 2, 19);
-      wMem(IY() + ENTITY_ACTION_TIMER, 20, 56857);
+      iy().set(ENTITY_ACTION_TIMER, 20);
       pc(56861, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 56861));
       pc(56864, 1, 7);
