@@ -130,7 +130,7 @@ class Match {
          nextEntity(7, 0x9E56, 0x9E58);
       }
       for (int index = 6; index >= 0; index--) {
-         new Player(game, Emlyn.ENTITIES + index).physics();
+         game.player(Emlyn.ENTITIES + index).physics();
          nextEntity(index, 0xA15A, 0xA15C);
          if (!code.branch(0xA15D, index > 0))
             code.at(0xA15D);
@@ -164,7 +164,7 @@ class Match {
       game.wMem(Emlyn.SCRATCH_ENTITY, 6);
       code.at(0xAE77);
       game.IX(Emlyn.ENTITIES + 6);
-      while (new Player(game, game.IX()).contestBall()) {
+      while (game.ix().contestBall()) {
          code.at(0xAFEA);
          game.IX(game.IX() - 1 & 0xFFFF);
          code.at(0xAFEC);
@@ -204,7 +204,7 @@ class Match {
          code.call(game::entityIndexToIX);
          do {
             int gap = gap();
-            if (gap >= 0 && new Player(game, game.IY()).collide(new Player(game, game.IX()), gap))
+            if (gap >= 0 && game.iy().collide(game.ix(), gap))
                return;
             code.at(0xBF72);
             game.IX(game.IX() - 1 & 0xFFFF);

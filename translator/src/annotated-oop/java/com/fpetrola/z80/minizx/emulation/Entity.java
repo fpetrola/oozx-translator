@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation;
 
 import java.util.Arrays;
 
-/** Vista de una entidad (6 jugadores en pantalla y la pelota): una columna de las tablas paralelas, base = ENTITIES + indice. No guarda estado: lee y escribe la memoria del juego. */
+/** Vista de una entidad (6 jugadores en pantalla y la pelota): una columna de las tablas paralelas, base = ENTITIES + indice. Su estado esta en Emlyn.cells, por direccion: dos vistas con la misma base son la misma entidad. */
 class Entity {
    enum Action {
       RUN, BALL_OVERHEAD, READY, JUMP, DIVE, DIVE_OTHER_SIDE, STRETCH, STRETCH_OTHER_SIDE, HEADER, PUNT, CROUCH, SLIDE, VOLLEY, CELEBRATE, FOULED;

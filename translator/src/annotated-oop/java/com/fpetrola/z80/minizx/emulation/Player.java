@@ -547,7 +547,7 @@ class Player extends Entity {
       Boolean won = challengeOwner(0xAEFF);
       if (won == null)
          return possess(this, 3);
-      Player owner = new Player(game, game.IY());
+      Player owner = game.iy();
       if (code.branch(0xAF02, !won))
          return ownerKeeps(owner);
       Identity mine = identity(0xAF04);
@@ -625,7 +625,7 @@ class Player extends Entity {
          return possess(this, 3);
       if (code.branch(0xAF77, won))
          return possess(this, 5);
-      return ownerKeeps(new Player(game, game.IY()));
+      return ownerKeeps(game.iy());
    }
 
    /** $AF79: gano el poseedor (IY): pasa a ser IX y se la vuelve a dar. */
@@ -798,7 +798,7 @@ class Player extends Entity {
             return null;
          }
          code.jump(0xB0A4, 0xB0AB);
-         return challenge(new Player(game, game.IY()));
+         return challenge(game.iy());
       });
       if (won == null) {
          code.enter(0xB0A8);

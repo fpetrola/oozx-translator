@@ -32,6 +32,7 @@ public class Emlyn extends MiniZX {
    final Competition competition = new Competition(this);
    final Menu menu = new Menu(this);
    final Geometry geometry = new Geometry(this);
+   private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
    public void loadState(State state) {
@@ -45,12 +46,18 @@ public class Emlyn extends MiniZX {
       cells.reload();
    }
 
-   Entity ix() {
-      return new Entity(this, IX());
+   /** El jugador de ese lugar de la tabla. Con la base fuera de los 7 lugares (la pelota, o un registro que el juego dejo en otro lado) es una vista por direccion. */
+   Player player(int base) {
+      int index = base - ENTITIES;
+      return index >= 0 && index < players.length ? players[index] : new Player(this, base);
    }
 
-   Entity iy() {
-      return new Entity(this, IY());
+   Player ix() {
+      return player(IX());
+   }
+
+   Player iy() {
+      return player(IY());
    }
 
    /** Las salidas de los roles hacia la conduccion ($B4AF, $B4B2, $B4BB, $B521) siguen en Driver, que termina el turno ($B42A). */
@@ -24969,7 +24976,7 @@ public class Emlyn extends MiniZX {
                tstates(5);
             } else {
                pc(50270, 1, 7);
-               new Entity(this, HL()).set(0, D());
+               player(HL()).set(0, D());
             }
          }
 
@@ -24988,7 +24995,7 @@ public class Emlyn extends MiniZX {
 
                while(true) {
                   pc(50283, 1, 7);
-                  new Entity(this, HL()).set(0, A());
+                  player(HL()).set(0, A());
                   pc(50284, 1, 6);
                   HL(dec16(HL()));
                   pc(50285, 1, 8);
