@@ -1,9 +1,9 @@
 # Estado: Emlyn en objetos
 
-- **Current Phase**: Pausado por Fernando (2026-12-21); se retoma otro día
+- **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 2 de 5 hechas en parte
 - **Last Action**: marcador y reloj en Match (3563dbd); estado del partido y pelota afuera en campos, con un solo registro de celdas (c11946e); pasan las tres pruebas
-- **Next Action**: al retomar, Fernando elige: (1) sacar el write-through de lo que ya tiene campo (el lockstep compara la memoria armada desde los campos); (2) las celdas sueltas del árbitro y el saque (KICKER_LOCKOUT, OUT_RECHECK_COUNTDOWN, POSITION_B); (3) cerrar el paso 5
+- **Next Action**: en curso: las celdas sueltas del árbitro, el saque, la patada y la IA; después, decidir con Fernando si se deja de escribir en la memoria lo que ya tiene campo
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
