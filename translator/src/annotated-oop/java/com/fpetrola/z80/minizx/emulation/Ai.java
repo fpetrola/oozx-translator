@@ -659,7 +659,7 @@ class Ai {
       Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
       if (!code.branch(0xD50E, !lastTouch.equals(entity.identity(0xD50B)))) {
          code.at(0xD510);
-         if (code.branch(0xD514, (game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) != 0))
+         if (code.branch(0xD514, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) != 0))
             return;
       }
       code.at(0xD516);

@@ -81,7 +81,7 @@ class Driver extends Entity {
       }
       if (stopAt == 0) {
          code.at(0xB517);
-         if (game.mem(Emlyn.BALL_PLACED) >= 2) {
+         if (game.cells.get(Emlyn.BALL_PLACED) >= 2) {
             turn(0xB51E);
             return;
          }

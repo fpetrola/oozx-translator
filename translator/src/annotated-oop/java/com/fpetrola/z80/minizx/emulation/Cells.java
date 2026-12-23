@@ -8,10 +8,10 @@ final class Cells {
    private final int[] addresses;
    private final int[] values;
 
-   Cells(Emlyn game, int... addresses) {
+   Cells(Emlyn game, int[]... owners) {
       this.game = game;
-      this.addresses = Arrays.stream(addresses).sorted().distinct().toArray();
-      values = new int[this.addresses.length];
+      addresses = Arrays.stream(owners).flatMapToInt(Arrays::stream).sorted().distinct().toArray();
+      values = new int[addresses.length];
    }
 
    int get(int address) {

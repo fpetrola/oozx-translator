@@ -126,7 +126,7 @@ class Chaser extends Entity {
          code.at(0xCD31);
          boolean right = game.match.rightEndInView();
          code.at(0xCD35);
-         int slot = game.mem(Emlyn.RECEIVER_SLOT);
+         int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
          if (code.branch(0xCD38, right)) {
             if (code.branch(0xCD42, slot < 2))
                break;
@@ -145,7 +145,7 @@ class Chaser extends Entity {
          if (code.branch(0xCD4E, !game.match.state(0xCD49).equals(Match.State.FREE_KICK)))
             break;
          code.at(0xCD50);
-         boolean high = game.mem(Emlyn.RECEIVER_SLOT) >= 4;
+         boolean high = game.cells.get(Emlyn.RECEIVER_SLOT) >= 4;
          code.at(0xCD55);
          game.push(0);
          boolean bit7 = identity(0xCD56).isLeft();
@@ -191,7 +191,7 @@ class Chaser extends Entity {
 
    /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
    private int slotOffset(int table) {
-      int slot = game.mem(Emlyn.RECEIVER_SLOT);
+      int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
       return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
@@ -289,7 +289,7 @@ class Chaser extends Entity {
             return steer(0xCEBC, 0xCEE4);
       }
       code.at(0xCEBF);
-      if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) >= 2)
+      if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) >= 2)
          return steer(0xCEC4, 0xCEE4);
       code.at(0xCEC6);
       int ballHeading = game.mem(Emlyn.BALL_DIRECTION);
@@ -780,7 +780,7 @@ class Chaser extends Entity {
       if (!code.branch(0xD2AE, type != 3))
          type = 2;
       code.at(0xD2B2);
-      game.wMem(Emlyn.KICK_TYPE, type);
+      game.cells.set(Emlyn.KICK_TYPE, type);
       code.at(0xD2B5);
       int level = 10;
       if (!code.branch(0xD2BC, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
@@ -814,7 +814,7 @@ class Chaser extends Entity {
 
    private int storeKickPower(int power) {
       code.at(0xD2E5);
-      game.wMem(Emlyn.KICK_POWER, power);
+      game.cells.set(Emlyn.KICK_POWER, power);
       return code.jump(0xD2E8, 0xB42A);
    }
 }

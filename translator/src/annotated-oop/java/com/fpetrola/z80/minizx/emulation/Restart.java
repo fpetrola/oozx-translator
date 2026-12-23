@@ -5,6 +5,8 @@ package com.fpetrola.z80.minizx.emulation;
  * cualquier rol en una reanudacion ($C911-$C9BD): salir del area, alejarse de la pelota del rival y tomar o devolver el mando de un humano.
  */
 class Restart {
+   /** Sus celdas en campos (Emlyn.cells): hacia donde mira el del corner, si ya se puede patear, cuantas veces se coloco la pelota, la espera al azar y el puesto del que recibe. */
+   static final int[] CELLS = {Emlyn.CORNER_AIM_DIRECTION, Emlyn.RESTART_KICK_READY, Emlyn.BALL_PLACED, Emlyn.RANDOM_DELAY, Emlyn.RECEIVER_SLOT};
    private static final int GOAL_KICK_SPOTS = 0xCC8A;
    private static final int FREE_KICK_AIM_OPERAND = 0xCBA0;
    private static final int PENALTY_KICKS = 0xD396;
@@ -70,7 +72,7 @@ class Restart {
       code.at(0xCA4B);
       taker.set(Emlyn.ENTITY_ACTION, 1);
       code.at(0xCA4F);
-      if (game.mem(Emlyn.RESTART_KICK_READY) == 0)
+      if (game.cells.get(Emlyn.RESTART_KICK_READY) == 0)
          return wait(0xCA53);
       return kick(0);
    }
@@ -116,11 +118,11 @@ class Restart {
    /** $CA57: KICK_TYPE = type (0 lateral, 2 corner), KICK_POWER = COMPUTER_KICK_POWER y vuelve el juego ($CA60). */
    private int kick(int type) {
       code.at(0xCA57);
-      game.wMem(Emlyn.KICK_TYPE, type);
+      game.cells.set(Emlyn.KICK_TYPE, type);
       code.at(0xCA5A);
       int power = game.mem(Emlyn.COMPUTER_KICK_POWER);
       code.at(0xCA5D);
-      game.wMem(Emlyn.KICK_POWER, power);
+      game.cells.set(Emlyn.KICK_POWER, power);
       return 0xCA60;
    }
 
@@ -132,12 +134,12 @@ class Restart {
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       game.match.state(0xCA6A, Match.State.PLAY);
       code.at(0xCA6D);
-      game.wMem(Emlyn.KICKER_LOCKOUT, 0xC0);
+      game.cells.set(Emlyn.KICKER_LOCKOUT, 0xC0);
       code.at(0xCA72);
       game.cells.set(Emlyn.TIMER_START, 0);
       game.iy().role(0xCA75, Entity.Role.FREE);
       code.at(0xCA7A);
-      game.wMem(Emlyn.BALL_TOUCH_COOLDOWN, 5);
+      game.cells.set(Emlyn.BALL_TOUCH_COOLDOWN, 5);
       return code.jump(0xCA7D, 0xB42A);
    }
 
@@ -162,7 +164,7 @@ class Restart {
    private int aimCorner() {
       Entity taker = game.iy();
       code.at(0xCAA6);
-      int aim = game.mem(Emlyn.CORNER_AIM_DIRECTION);
+      int aim = game.cells.get(Emlyn.CORNER_AIM_DIRECTION);
       code.at(0xCAA9);
       boolean facing = taker.direction() == aim;
       code.at(0xCAAC);
@@ -172,7 +174,7 @@ class Restart {
       code.at(0xCAB5);
       code.call(game::testRestartKickReady);
       code.at(0xCAB8);
-      if (game.mem(Emlyn.RESTART_KICK_READY) == 0)
+      if (game.cells.get(Emlyn.RESTART_KICK_READY) == 0)
          return wait(0xCABC);
       code.at(0xCABE);
       aim(true, 0xCAC1);
@@ -212,9 +214,9 @@ class Restart {
          code.at(0xCC29);
          game.ball.xHigh(high);
          code.at(0xCC2C);
-         int placed = game.mem(Emlyn.BALL_PLACED);
+         int placed = game.cells.get(Emlyn.BALL_PLACED);
          code.at(0xCC30);
-         game.wMem(Emlyn.BALL_PLACED, placed + 1 & 0xFF);
+         game.cells.set(Emlyn.BALL_PLACED, placed + 1 & 0xFF);
          code.at(0xCC35);
          taker.releaseJoystick();
          code.at(0xCC38);
@@ -266,7 +268,7 @@ class Restart {
       Entity taker = game.iy();
       Geometry geometry = game.geometry;
       code.at(0xCB58);
-      if (code.branch(0xCB5C, game.mem(Emlyn.BALL_PLACED) == 0))
+      if (code.branch(0xCB5C, game.cells.get(Emlyn.BALL_PLACED) == 0))
          return placeBall();
       code.at(0xCB5F);
       code.call(game::aimAtHumanTeammateOrLeader);
@@ -315,11 +317,11 @@ class Restart {
       code.at(0xCBA4);
       if (!code.branch(0xCBA7, taker.direction() != aim)) {
          code.at(0xCBA9);
-         if (code.branch(0xCBAD, game.mem(Emlyn.RESTART_KICK_READY) != 0)) {
+         if (code.branch(0xCBAD, game.cells.get(Emlyn.RESTART_KICK_READY) != 0)) {
             aimFreeKick(taker);
             game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
             code.at(0xCBE7);
-            game.wMem(Emlyn.KICKER_LOCKOUT, 0xFF);
+            game.cells.set(Emlyn.KICKER_LOCKOUT, 0xFF);
             code.at(0xCBEA);
             turn = game.match.entityInTurn();
             code.at(0xCBED);
@@ -372,7 +374,7 @@ class Restart {
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
       }
       code.at(0xD2F3);
-      int placed = game.mem(Emlyn.BALL_PLACED);
+      int placed = game.cells.get(Emlyn.BALL_PLACED);
       if (code.branch(0xD2F7, placed == 0))
          return placeBall();
       if (placed == 1)
@@ -425,7 +427,7 @@ class Restart {
       code.at(0xD325);
       taker.releaseJoystick();
       code.at(0xD32C);
-      game.wMem(Emlyn.BALL_PLACED, game.mem(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      game.cells.set(Emlyn.BALL_PLACED, game.cells.get(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.at(0xD32D);
       code.call(game::startTimer);
       return code.jump(0xD330, 0xB42A);
@@ -445,7 +447,7 @@ class Restart {
       code.at(0xD35C);
       identity.store(game, Emlyn.LAST_KICKER_IDENTITY);
       code.at(0xD35F);
-      if (!code.branch(0xD363, game.mem(Emlyn.KICK_POWER) != 0)) {
+      if (!code.branch(0xD363, game.cells.get(Emlyn.KICK_POWER) != 0)) {
          code.at(0xD365);
          int shot = PENALTY_KICKS + 3 * (game.R() & 7);
          code.at(0xD373);
@@ -457,11 +459,11 @@ class Restart {
          code.at(0xD37B);
          int type = game.mem(shot + 1);
          code.at(0xD37C);
-         game.wMem(Emlyn.KICK_TYPE, type);
+         game.cells.set(Emlyn.KICK_TYPE, type);
          code.at(0xD380);
          int power = game.mem(shot + 2);
          code.at(0xD381);
-         game.wMem(Emlyn.KICK_POWER, power);
+         game.cells.set(Emlyn.KICK_POWER, power);
       }
       code.at(0xD384);
       taker.releaseJoystick();
@@ -472,7 +474,7 @@ class Restart {
    /** $D346: BALL_PLACED++ y termina el turno. */
    private int nextPenaltyPhase() {
       code.at(0xD349);
-      game.wMem(Emlyn.BALL_PLACED, game.mem(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      game.cells.set(Emlyn.BALL_PLACED, game.cells.get(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.jump(0xD34A, 0xD330);
       return code.jump(0xD330, 0xB42A);
    }

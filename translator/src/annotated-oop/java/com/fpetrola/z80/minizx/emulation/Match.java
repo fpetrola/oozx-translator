@@ -6,9 +6,9 @@ class Match {
    private final Emlyn game;
    private final Z80Code code;
 
-   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE y TIMER_START. */
+   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio y la espera del arbitro. */
    static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
-         Emlyn.MATCH_STATE, Emlyn.TIMER_START};
+         Emlyn.MATCH_STATE, Emlyn.TIMER_START, Emlyn.KICKOFF_SIDE, Emlyn.OUT_RECHECK_COUNTDOWN};
 
    Match(Emlyn game) {
       this.game = game;
@@ -40,7 +40,7 @@ class Match {
 
    Entity.Identity team(int at, int cell) {
       code.at(at);
-      return new Entity.Identity(game.mem(cell));
+      return new Entity.Identity(game.cells.get(cell));
    }
 
    State state(int at) {
@@ -150,7 +150,7 @@ class Match {
    void contestBall() {
       code.enter(0xAE63);
       code.at(0xAE63);
-      if (!code.branch(0xAE67, game.mem(Emlyn.BALL_TOUCH_COOLDOWN) == 0)) {
+      if (!code.branch(0xAE67, game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) == 0)) {
          code.exit(0xAE69);
          return;
       }

@@ -1,7 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
 import com.fpetrola.z80.cpu.State;
-import java.util.Arrays;
 import com.fpetrola.z80.minizx.MiniZX;
 /**
  * Emlyn Hughes International Soccer: EXPERIMENTO a objetos sobre la copia anotada (wiki/plans/emlyn-comprension/oop-arquero.md): el arquero pasa a Keeper, Match, Ball, Entity y Geometry;
@@ -22,7 +21,7 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
-   final Cells cells = new Cells(this, java.util.stream.IntStream.concat(Arrays.stream(Entity.CELLS), java.util.stream.IntStream.concat(Arrays.stream(Match.CELLS), Arrays.stream(Ball.CELLS))).toArray());
+   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS);
    final Match match = new Match(this);
    final Ai ai = new Ai(this);
    final Restart restart = new Restart(this);
@@ -7315,8 +7314,7 @@ public class Emlyn extends MiniZX {
          pc(38052, 1, 7);
          A(10);
          pc(38054, 1, 13);
-         int var3 = A();
-         wMem(OUT_RECHECK_COUNTDOWN, var3, 38054);
+         cells.set(OUT_RECHECK_COUNTDOWN, A());
          pc(38057, 1, 4);
          ei();
       }
@@ -12541,7 +12539,7 @@ public class Emlyn extends MiniZX {
       pc(40106, 1, 4);
       E(A());
       pc(40107, 1, 13);
-      A(mem(BALL_ROLL_FRAME, 40107));
+      A(cells.get(BALL_ROLL_FRAME));
       pc(40110, 1, 4);
       D(A());
       pc(40111, 1, 4);
@@ -13865,7 +13863,7 @@ public class Emlyn extends MiniZX {
       pc(43362, 1, 4);
       D(A());
       pc(43363, 1, 13);
-      A(mem(BALL_ROLL_FRAME, 43363));
+      A(cells.get(BALL_ROLL_FRAME));
       pc(43366, 1, 4);
       int var1 = A();
       A(alu("inc", var1));
@@ -13881,8 +13879,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(43373, 1, 13);
-      int var3 = A();
-      wMem(BALL_ROLL_FRAME, var3, 43373);
+      cells.set(BALL_ROLL_FRAME, A());
       pc(43376, 1, 4);
       A(D());
       pc(43377, 1, 10);
@@ -14841,7 +14838,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(44585, 1, 13);
-                     A(mem(KICKOFF_SIDE, 44585));
+                     A(cells.get(KICKOFF_SIDE));
                      pc(44588, 2, 19);
                      int var12 = mem(IY() + ENTITY_IDENTITY, 44588);
                      int var13 = A();
@@ -15036,8 +15033,7 @@ public class Emlyn extends MiniZX {
       pc(45365, 1, 7);
       A(0);
       pc(45367, 1, 13);
-      int var1 = A();
-      wMem(KICK_POWER, var1, 45367);
+      cells.set(KICK_POWER, A());
       pc(45370, 2, 14);
       IY(37729);
       pc(45374, 1, 7);
@@ -15230,7 +15226,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Control.Seleccion
    public void testNotLastToucher() {
       pc(45508, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 45508));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(45511, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 45511);
       int var2 = A();
@@ -15445,7 +15441,7 @@ public class Emlyn extends MiniZX {
          } else {
             label24: {
                pc(45660, 1, 13);
-               A(mem(LAST_TOUCH_IDENTITY, 45660));
+               A(cells.get(LAST_TOUCH_IDENTITY));
                pc(45663, 2, 19);
                int var4 = mem(IX() + ENTITY_IDENTITY, 45663);
                int var5 = A();
@@ -15455,7 +15451,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(45668, 1, 13);
-                  A(mem(KICKER_LOCKOUT, 45668));
+                  A(cells.get(KICKER_LOCKOUT));
                   pc(45671, 1, 4);
                   int var6 = A();
                   A(alu("rlca", var6));
@@ -16210,7 +16206,7 @@ public class Emlyn extends MiniZX {
       // arbitro de la pelota afuera y reparto de roles, antes del jugador en turno
       // IA de juego, una vez por turno: atajada del arquero (keeperTryToSave), y cada 8 ticks arbitro y reparto de roles (assignSupportRoles); despues la entidad en turno decide (loadTurnEntity)
       pc(50204, 1, 13);
-      A(mem(BALL_TOUCH_COOLDOWN, 50204));
+      A(cells.get(BALL_TOUCH_COOLDOWN));
       pc(50207, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -16221,7 +16217,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void testTurnEntityIsScorer() {
       pc(46192, 1, 13);
-      A(mem(LAST_KICKER_IDENTITY, 46192));
+      A(cells.get(LAST_KICKER_IDENTITY));
       pc(46195, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 46195);
       int var2 = A();
@@ -16243,7 +16239,7 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       wMem(SOUND_TRIGGERS + 2, var2, 53630);
       pc(53633, 1, 13);
-      A(mem(BALL_PLACED, 53633));
+      A(cells.get(BALL_PLACED));
       pc(53636, 1, 4);
       int var3 = A();
       int var4 = A();
@@ -16408,7 +16404,7 @@ public class Emlyn extends MiniZX {
       } else {
          label29: {
             pc(46703, 1, 13);
-            A(mem(KICKOFF_SIDE, 46703));
+            A(cells.get(KICKOFF_SIDE));
             pc(46706, 2, 19);
             int var14 = mem(IY() + ENTITY_IDENTITY, 46706);
             int var15 = A();
@@ -16431,7 +16427,7 @@ public class Emlyn extends MiniZX {
                pc(46735, 1, 10);
                HL(269);
                pc(46738, 1, 13);
-               A(mem(KICKOFF_SIDE, 46738));
+               A(cells.get(KICKOFF_SIDE));
                pc(46741, 1, 4);
                int var21 = A();
                A(alu("rlca", var21));
@@ -16451,7 +16447,7 @@ public class Emlyn extends MiniZX {
                pc(46718, 1, 10);
                HL(302);
                pc(46721, 1, 13);
-               A(mem(KICKOFF_SIDE, 46721));
+               A(cells.get(KICKOFF_SIDE));
                pc(46724, 1, 4);
                int var18 = A();
                A(alu("rlca", var18));
@@ -16790,7 +16786,7 @@ public class Emlyn extends MiniZX {
       pc(46953, 1, 10);
       HL(47033);
       pc(46956, 1, 13);
-      A(mem(KICKOFF_SIDE, 46956));
+      A(cells.get(KICKOFF_SIDE));
       pc(46959, 1, 4);
       int var2 = A();
       A(alu("rlca", var2));
@@ -17113,7 +17109,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void testKickoffTaker() {
       pc(47228, 1, 13);
-      A(mem(KICKOFF_SIDE, 47228));
+      A(cells.get(KICKOFF_SIDE));
       pc(47231, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 47231);
       int var2 = A();
@@ -17130,11 +17126,9 @@ public class Emlyn extends MiniZX {
       pc(47238, 2, 19);
       A(mem(IY() + ENTITY_IDENTITY, 47238));
       pc(47241, 1, 13);
-      int var1 = A();
-      wMem(LAST_TOUCH_IDENTITY, var1, 47241);
+      cells.set(LAST_TOUCH_IDENTITY, A());
       pc(47244, 1, 13);
-      int var2 = A();
-      wMem(LAST_KICKER_IDENTITY, var2, 47244);
+      cells.set(LAST_KICKER_IDENTITY, A());
       pc(47247, 1, 4);
       A(B());
       pc(47248, 1, 4);
@@ -17152,12 +17146,11 @@ public class Emlyn extends MiniZX {
       pc(47256, 1, 7);
       A(255);
       pc(47258, 1, 13);
-      int var1 = A();
-      wMem(KICKER_LOCKOUT, var1, 47258);
+      cells.set(KICKER_LOCKOUT, A());
       pc(47261, 1, 7);
       E(40);
       pc(47263, 1, 13);
-      A(mem(KICKOFF_SIDE, 47263));
+      A(cells.get(KICKOFF_SIDE));
       pc(47266, 1, 4);
       int var2 = A();
       A(alu("rlca", var2));
@@ -17174,11 +17167,9 @@ public class Emlyn extends MiniZX {
       pc(47275, 1, 7);
       A(1);
       pc(47277, 1, 13);
-      int var2 = A();
-      wMem(KICK_TYPE, var2, 47277);
+      cells.set(KICK_TYPE, A());
       pc(47280, 1, 13);
-      int var3 = A();
-      wMem(KICK_POWER, var3, 47280);
+      cells.set(KICK_POWER, A());
       pc(47283, 1, 7);
       A(63);
       pc(47285, 1, 13);
@@ -17399,8 +17390,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void resetStateForNewHalf() {
       pc(47457, 1, 13);
-      int var1 = A();
-      wMem(KICKOFF_SIDE, var1, 47457);
+      cells.set(KICKOFF_SIDE, A());
       pc(47460, 1, 13);
       int var2 = A();
       cells.set(MATCH_STATE, var2);
@@ -17578,7 +17568,7 @@ public class Emlyn extends MiniZX {
       resetEntitiesForRestart();
       if(!returned(var6)) {
          pc(47597, 1, 13);
-         A(mem(LAST_KICKER_IDENTITY, 47597));
+         A(cells.get(LAST_KICKER_IDENTITY));
          pc(47600, 1, 4);
          E(A());
          pc(47601, 1, 13);
@@ -17604,10 +17594,9 @@ public class Emlyn extends MiniZX {
       pc(47613, 2, 14);
       IX(37729);
       pc(47617, 1, 13);
-      A(mem(LAST_KICKER_IDENTITY, 47617));
+      A(cells.get(LAST_KICKER_IDENTITY));
       pc(47620, 1, 13);
-      int var1 = A();
-      wMem(LAST_TOUCH_IDENTITY, var1, 47620);
+      cells.set(LAST_TOUCH_IDENTITY, A());
    }
 
    // $BA07: bucle: compara la identidad.
@@ -17655,8 +17644,7 @@ public class Emlyn extends MiniZX {
       pc(47649, 1, 7);
       A(0);
       pc(47651, 1, 13);
-      int var2 = A();
-      wMem(BALL_PLACED, var2, 47651);
+      cells.set(BALL_PLACED, A());
       pc(47654, 1, 10);
    }
 
@@ -17702,8 +17690,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void storeKickoffSide() {
       pc(47683, 1, 13);
-      int var1 = A();
-      wMem(KICKOFF_SIDE, var1, 47683);
+      cells.set(KICKOFF_SIDE, A());
    }
 
    // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
@@ -19554,7 +19541,7 @@ public class Emlyn extends MiniZX {
       pc(49872, 1, 10);
       BC(8252);
       pc(49875, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 49875));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(49878, 1, 4);
       int var11 = A();
       A(alu("rlca", var11));
@@ -19585,7 +19572,7 @@ public class Emlyn extends MiniZX {
       int var4 = B();
       wMem(HL(), var4, 49890);
       pc(49891, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 49891));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(49894, 1, 4);
       E(A());
       pc(49895, 1, 13);
@@ -19842,7 +19829,7 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       wMem(SHOWN_PLAYER_IDENTITIES + 1, var3, 50105);
       pc(50108, 1, 13);
-      A(mem(LAST_KICKER_IDENTITY, 50108));
+      A(cells.get(LAST_KICKER_IDENTITY));
       pc(50111, 1, 17);
       push(50114);
       int var4 = SP();
@@ -19917,7 +19904,7 @@ public class Emlyn extends MiniZX {
       int var4 = A();
       alu("cp", var4, 1);
       pc(50157, 1, 13);
-      A(mem(LAST_KICKER_IDENTITY, 50157));
+      A(cells.get(LAST_KICKER_IDENTITY));
       pc(50160, 1, 4);
       B(A());
       pc(50161, 1, 4);
@@ -19955,7 +19942,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    public void creditGoalToPlayer() {
       pc(50179, 1, 13);
-      A(mem(LAST_KICKER_IDENTITY, 50179));
+      A(cells.get(LAST_KICKER_IDENTITY));
       pc(50182, 1, 4);
       B(A());
       pc(50183, 1, 13);
@@ -20014,7 +20001,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void loadLastTouchSide() {
       pc(50218, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50218));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50221, 1, 7);
       int var1 = A();
       A(alu("and", var1, 128));
@@ -20094,13 +20081,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void countOutRecheck() {
       pc(50296, 1, 13);
-      A(mem(OUT_RECHECK_COUNTDOWN, 50296));
+      A(cells.get(OUT_RECHECK_COUNTDOWN));
       pc(50299, 1, 4);
       int var1 = A();
       A(alu("dec", var1));
       pc(50300, 1, 13);
-      int var2 = A();
-      wMem(OUT_RECHECK_COUNTDOWN, var2, 50300);
+      cells.set(OUT_RECHECK_COUNTDOWN, A());
    }
 
    // $C483: pelota adentro: OUT_RECHECK_COUNTDOWN = 10.
@@ -20109,8 +20095,7 @@ public class Emlyn extends MiniZX {
       pc(50307, 1, 7);
       A(10);
       pc(50309, 1, 13);
-      int var1 = A();
-      wMem(OUT_RECHECK_COUNTDOWN, var1, 50309);
+      cells.set(OUT_RECHECK_COUNTDOWN, A());
    }
 
    // $C48B: la pelota salio: elige la reanudacion por donde salio y quien la toco ultimo. BALL_OUT 0x81 = falta (awardFoul).
@@ -20148,7 +20133,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void testGoalAlreadyCounted() {
       pc(50351, 1, 13);
-      A(mem(OUT_RECHECK_COUNTDOWN, 50351));
+      A(cells.get(OUT_RECHECK_COUNTDOWN));
       pc(50354, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -20159,7 +20144,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void testLastTouchSideAtGoalLine() {
       pc(50358, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50358));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50361, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -20317,8 +20302,7 @@ public class Emlyn extends MiniZX {
       pc(50469, 1, 4);
       A(C());
       pc(50470, 1, 13);
-      int var2 = A();
-      wMem(CORNER_AIM_DIRECTION, var2, 50470);
+      cells.set(CORNER_AIM_DIRECTION, A());
       pc(50473, 1, 17);
       push(50476);
       int var3 = SP();
@@ -20405,24 +20389,21 @@ public class Emlyn extends MiniZX {
       pc(50542, 1, 7);
       A(0);
       pc(50544, 1, 13);
-      int var4 = A();
-      wMem(BALL_PLACED, var4, 50544);
+      cells.set(BALL_PLACED, A());
       pc(50547, 1, 13);
-      int var5 = A();
-      wMem(RESTART_KICK_READY, var5, 50547);
+      cells.set(RESTART_KICK_READY, A());
    }
 
    // $C576: LAST_TOUCH_IDENTITY ^= 0x90: desde aca "el ultimo toque" es del equipo que saca; silbato y pelota suelta y quieta.
    // @abstraccion Arbitro
    public void handBallToOtherTeam() {
       pc(50550, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50550));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50553, 1, 7);
       int var1 = A();
       A(alu("xor", var1, 144));
       pc(50555, 1, 13);
-      int var2 = A();
-      wMem(LAST_TOUCH_IDENTITY, var2, 50555);
+      cells.set(LAST_TOUCH_IDENTITY, A());
       pc(50558, 1, 7);
       int var3 = A();
       A(alu("and", var3, 128));
@@ -20478,7 +20459,7 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       alu("cp", var1, 1);
       pc(50603, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50603));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50606, 1, 4);
       E(A());
       pc(50607, 1, 4);
@@ -20504,7 +20485,7 @@ public class Emlyn extends MiniZX {
       pc(50616, 2, 10);
       IY(dec16(IY()));
       pc(50618, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50618));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50621, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 50621);
       int var2 = A();
@@ -20538,7 +20519,7 @@ public class Emlyn extends MiniZX {
       pc(50644, 1, 10);
       HL(528);
       pc(50647, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50647));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50650, 1, 4);
       int var3 = A();
       A(alu("rlca", var3));
@@ -20692,7 +20673,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Turno
    public void testHumanOnDefendingSide() {
       pc(50836, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 50836));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(50839, 2, 19);
       int var1 = mem(IY() + ENTITY_IDENTITY, 50839);
       int var2 = A();
@@ -20738,7 +20719,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Reanudacion
    public void testRestartKickReady() {
       pc(51925, 1, 13);
-      A(mem(RESTART_KICK_READY, 51925));
+      A(cells.get(RESTART_KICK_READY));
       pc(51928, 1, 4);
       int var1 = A();
       int var2 = A();
@@ -20780,8 +20761,7 @@ public class Emlyn extends MiniZX {
             pc(51945, 1, 7);
             A(1);
             pc(51947, 1, 13);
-            int var4 = A();
-            wMem(RESTART_KICK_READY, var4, 51947);
+            cells.set(RESTART_KICK_READY, A());
             pc(51950, 1, 4);
             int var5 = A();
             int var6 = A();
@@ -21076,7 +21056,7 @@ public class Emlyn extends MiniZX {
    public void pickRandomReceiverSlot() {
       while(true) {
          pc(52682, 1, 13);
-         A(mem(RECEIVER_SLOT, 52682));
+         A(cells.get(RECEIVER_SLOT));
          pc(52685, 1, 4);
          E(A());
          pc(52686, 2, 9);
@@ -21091,8 +21071,7 @@ public class Emlyn extends MiniZX {
          pc(52691, 1, 7);
          if(!flag(64, false)) {
             pc(52693, 1, 13);
-            int var4 = A();
-            wMem(RECEIVER_SLOT, var4, 52693);
+            cells.set(RECEIVER_SLOT, A());
             pc(52696, 1, 10);
             return;
          }
@@ -21315,8 +21294,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void storeCelebrationPhase() {
       pc(53718, 1, 13);
-      int var1 = A();
-      wMem(BALL_PLACED, var1, 53718);
+      cells.set(BALL_PLACED, A());
    }
 
    // $D1D9: joystick = 0 y fin del turno.
@@ -21410,9 +21388,7 @@ public class Emlyn extends MiniZX {
       pc(53784, 1, 10);
       HL(BALL_PLACED);
       pc(53787, 1, 11);
-      int var1 = mem(HL(), 53787);
-      int var2 = alu("inc", var1);
-      wMem(HL(), var2, 53787);
+      cells.set(HL(), alu("inc", cells.get(HL())));
       pc(53788, 1, 10);
    }
 
@@ -21465,8 +21441,7 @@ public class Emlyn extends MiniZX {
          pc(54207, 1, 7);
          if(!flag(1, true)) {
             pc(54209, 1, 13);
-            int var7 = A();
-            wMem(RANDOM_DELAY, var7, 54209);
+            cells.set(RANDOM_DELAY, A());
             pc(54212, 1, 17);
             push(54215);
             int var8 = SP();
@@ -21481,7 +21456,7 @@ public class Emlyn extends MiniZX {
       }
 
       pc(54215, 1, 13);
-      A(mem(RANDOM_DELAY, 54215));
+      A(cells.get(RANDOM_DELAY));
       pc(54218, 1, 10);
       testTimerElapsed();
    }
@@ -21490,7 +21465,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Reanudacion
    public void restartQuadrant() {
       pc(54221, 1, 13);
-      A(mem(LAST_TOUCH_IDENTITY, 54221));
+      A(cells.get(LAST_TOUCH_IDENTITY));
       pc(54224, 1, 4);
       int var1 = A();
       A(alu("rlca", var1));
@@ -21847,7 +21822,7 @@ public class Emlyn extends MiniZX {
 
                while(true) {
                   pc(54867, 1, 13);
-                  A(mem(LAST_TOUCH_IDENTITY, 54867));
+                  A(cells.get(LAST_TOUCH_IDENTITY));
                   pc(54870, 2, 19);
                   int var6 = mem(IX() + ENTITY_IDENTITY, 54870);
                   int var7 = A();
@@ -22054,7 +22029,7 @@ public class Emlyn extends MiniZX {
 
       while(true) {
          pc(54974, 1, 13);
-         A(mem(LAST_TOUCH_IDENTITY, 54974));
+         A(cells.get(LAST_TOUCH_IDENTITY));
          pc(54977, 2, 19);
          int var1 = mem(IX() + ENTITY_IDENTITY, 54977);
          int var2 = A();
@@ -22441,8 +22416,7 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       A(alu("xor", var3, 128));
       pc(56866, 1, 13);
-      int var4 = A();
-      wMem(LAST_TOUCH_IDENTITY, var4, 56866);
+      cells.set(LAST_TOUCH_IDENTITY, A());
       pc(56869, 1, 7);
       A(129);
       pc(56871, 1, 13);
