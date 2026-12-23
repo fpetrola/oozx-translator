@@ -6,9 +6,11 @@ class Match {
    private final Emlyn game;
    private final Z80Code code;
 
-   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio y la espera del arbitro. */
+   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso y los controles leidos. */
    static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
-         Emlyn.MATCH_STATE, Emlyn.TIMER_START, Emlyn.KICKOFF_SIDE, Emlyn.OUT_RECHECK_COUNTDOWN};
+         Emlyn.MATCH_STATE, Emlyn.TIMER_START, Emlyn.KICKOFF_SIDE, Emlyn.OUT_RECHECK_COUNTDOWN, Emlyn.FIRST_TEAM_SIDE, Emlyn.EXTRA_TIME, Emlyn.PITCH_TOP_LIMIT, Emlyn.ROSTER_FROZEN, Emlyn.ENTRY_LAST_TICK,
+         Emlyn.ENERGY_DRAIN, Emlyn.ENERGY_DRAIN + 1, Emlyn.BANNER_STATE, Emlyn.SHOWN_PLAYER_IDENTITIES, Emlyn.SHOWN_PLAYER_IDENTITIES + 1, Emlyn.PAUSE_STATE, Emlyn.QUIT_REQUESTED, Emlyn.TICKS, Emlyn.ISR_PHASE,
+         Emlyn.CURRENT_TASK, Emlyn.PLAYER1_CONTROLS, Emlyn.PLAYER2_CONTROLS};
 
    Match(Emlyn game) {
       this.game = game;
@@ -58,7 +60,7 @@ class Match {
    }
 
    int entityInTurn() {
-      return game.mem(Emlyn.ROUND_ROBIN_ENTITY);
+      return game.cells.get(Emlyn.ROUND_ROBIN_ENTITY);
    }
 
    boolean autoGoalie() {
@@ -84,7 +86,7 @@ class Match {
       code.at(0x9A44);
       int keys = game.in(0xFBFE, 0x9A44);
       code.at(0x9A4A);
-      game.wMem(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
+      game.cells.set(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
    }
 
    /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
@@ -136,12 +138,12 @@ class Match {
       for (int team = 0; team < 2; team++) {
          int start = 0xA160 + team * 10;
          code.at(start);
-         int cooldown = game.mem(Emlyn.SWITCH_COOLDOWNS + team);
+         int cooldown = game.cells.get(Emlyn.SWITCH_COOLDOWNS + team);
          if (cooldown == 0)
             code.jump(start + 4, start + 10);
          else {
             code.at(start + 7);
-            game.wMem(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
+            game.cells.set(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
          }
       }
    }
@@ -229,7 +231,7 @@ class Match {
       int first, second;
       while (true) {
          code.at(0xBF4E);
-         int ticks = game.mem(Emlyn.TICKS);
+         int ticks = game.cells.get(Emlyn.TICKS);
          code.at(0xBF52);
          first = game.iy().xLow();
          code.at(0xBF55);
@@ -239,7 +241,7 @@ class Match {
          code.at(0xBF5E);
          second |= game.ix().xHigh() << 8;
          code.at(0xBF61);
-         if (!code.branch(0xBF65, game.mem(Emlyn.TICKS) != ticks))
+         if (!code.branch(0xBF65, game.cells.get(Emlyn.TICKS) != ticks))
             break;
       }
       int ahead = (first + 3 & 0xFFFF) - second;

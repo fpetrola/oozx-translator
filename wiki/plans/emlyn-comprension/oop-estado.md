@@ -163,11 +163,43 @@ de **afuera** del juego carga memoria:
   `cells.set(HL(), A())`.
 - `MATCH_STATE` es estado compartido (lo escriben el referí, las reanudaciones, el arquero, el gol), pero todos sus
   escritores van por `cells.set` o `Match.state(...)`; el campo queda en `Match`.
-- Sin campo: las del árbitro y el saque con más de un uso (`KICKER_LOCKOUT`, `OUT_RECHECK_COUNTDOWN`, `POSITION_B`) no
-  se midieron en esta pasada.
+- Las del árbitro y el saque (`KICKER_LOCKOUT`, `OUT_RECHECK_COUNTDOWN`, `POSITION_B`) se midieron después: sección 7.
 - Mutantes (semilla 13, 5.000): escrituras de `BALL_OWNER/BALL_OUT*` sin el campo: `-Dfrom=A594` 807, `-Dslot=6
   -Drestart=true` 135, vtanda FAIL en el cuadro 8000. `MATCH_STATE/TIMER_START` sin el campo: 0 y 330, vtanda FAIL en el
   cuadro 8713.
+
+### 7. Las celdas sueltas que faltaban: patada, saque, árbitro, IA y partido
+
+- **Estado o temporal, medido**: `instr4.sh` cuenta, por celda y PC, las lecturas que ven un valor escrito en otra pasada del
+  planificador o en otra interrupción. Si hay alguna fuera del `LDIR` de `$9469`, la celda guarda estado; si no, es un temporal.
+- Con campo (declaradas en el `CELLS` de su dueño; los nombres son las constantes de Emlyn.java):
+
+  | dueño | celdas |
+  |---|---|
+  | `Ball` (+8) | `KICK_POWER`, `KICK_TYPE`, `BALL_TOUCH_COOLDOWN`, `POST_REBOUND_COOLDOWN`, `LAST_TOUCH_IDENTITY`, `LAST_KICKER_IDENTITY`, `KICKER_LOCKOUT`, `BALL_ROLL_FRAME` |
+  | `Restart` (5) | `CORNER_AIM_DIRECTION`, `RESTART_KICK_READY`, `BALL_PLACED`, `RANDOM_DELAY`, `RECEIVER_SLOT` |
+  | `Ai` (8) | `ROUND_ROBIN_ENTITY`, `ROUND_ROBIN_LAPS`, `POSSESSION_LEADER`, `ROLES_STALE`, `PASS_TARGET`, `COMPUTER_KICK_DIRECTION`, `SWITCH_COOLDOWNS` (2) |
+  | `Keeper` (1) | `KEEPER_STANCE` |
+  | `Match` (+19) | `KICKOFF_SIDE`, `OUT_RECHECK_COUNTDOWN`, `FIRST_TEAM_SIDE`, `EXTRA_TIME`, `PITCH_TOP_LIMIT`, `ROSTER_FROZEN`, `ENTRY_LAST_TICK`, `ENERGY_DRAIN` (2), `BANNER_STATE`, `SHOWN_PLAYER_IDENTITIES` (2), `PAUSE_STATE`, `QUIT_REQUESTED`, `TICKS`, `ISR_PHASE`, `CURRENT_TASK`, `PLAYER1_CONTROLS`, `PLAYER2_CONTROLS` |
+
+- Temporales, sin campo; candidatas a parámetro o variable local: `DISTANCE`, `POSITION_A`, `POSITION_B`, `CHOSEN_ENTITY`,
+  `BEST_ANGLE`, `MIN_DISTANCE`, `DELTA_X`, `DELTA_Y`, `DIRECTION_TO_TARGET`, `ATTACKING_SIDE`, `CAMERA_ZONE`, `SCRATCH_ENTITY`,
+  `WORK_DIRECTION`, `SCRATCH_VALUE` ($9276-$927D), `COMPUTER_KICK_POWER`, `TEAM_COUNTS`; del dibujo, `SPRITE_LOOP_COUNTER`,
+  `ISR_SAVED_SP` y $925E. Tres se leen a veces viejas y al convertirlas hay que conservarlo: `DISTANCE` en `$B52D` (84 de
+  154), `WORK_DIRECTION` en `$B367` (2.437 de 32.027) y `MIN_DISTANCE` en `$B6DE` (la búsqueda solo inicia el byte alto).
+- Estado sin campo: `PLAYERS_ENTERED` (22 bytes: los llena el `LDIR` de `$B7B4` y se recorren con un puntero); el dibujo y el
+  sonido, que no son del partido ni tienen dueño (`SPEAKER_STATE`, `PRERENDER_ROWS`, `CAMERA_X_BYTE`, `CAMERA_X_PHASE`,
+  `DRAW_ORDER*`, `BLINK_PHASE`, `SOUND_TRIGGERS`); `MENU_RETURN_ADDRESS` y `MENU_SAVED_SP` (la vuelta al menú).
+- Escritores: grabación, 13 modos del fuzz (semilla 13, 2.857 corridas; 714 en `-Ddraw`) y búsqueda estática de la constante y
+  de la dirección en hexadecimal y decimal. Por puntero escribían `$B42D`, `$B431`, `$B436`, `$D21B`, `$C2AC`, `$C304` y
+  `$9465`: pasaron a `cells.set`. Después, la copia instrumentada solo ve los 3 PCs del borrado (`$9469`, `$946E`, `$9475`).
+- Mutantes, uno por celda (las de 2 bytes juntas; `mutants.sh`: `Cells.set` no actualiza el campo): el vtanda detecta 34 de 38, entre los cuadros 7998
+  y 54344. **Pasan 4**: `KICKOFF_SIDE`, `EXTRA_TIME`, `ENERGY_DRAIN` y `PLAYER2_CONTROLS`. Los
+  cuatro juntos tampoco dan diferencias en los 4 modos `-Dball` del fuzz (semilla 13, 2.857 corridas; los otros 9 no se
+  corrieron). Para ellas el campo está probado solo porque no hay escrituras afuera de `cells.set`.
+- `Cells` recibe las listas de los dueños y las junta (antes las concatenaba Emlyn.java).
+- Herramientas, en `nightly/emlyn-tools`: `heavy.sh` (candado por corrida), `fuzz6.sh`, `batch6.sh`, `measure.sh`, `instr4.sh`,
+  `cellreport.py`, `directreads.py`, `mutants.sh`, `cellconv.py`, `ptrconv.py`.
 
 ### Verificación de cada commit
 
@@ -177,13 +209,18 @@ vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 suelt
 
 ## Qué falta para extenderlo
 
-1. **`CAMERA_LEAD`**: el `LDIR` de `$9469` lo borra junto con $925C-$93AB. Hay que convertir `resetMatchVariables` para que
-   después del `LDIR` avise a los objetos dueños de celdas de esa zona (lo mismo que `memoryLoaded`, en un punto del
-   juego), o que el borrado lo haga cada dueño.
-2. **Lecturas externas**: mientras la IA (`$AD7E-$ADBD`, `$B69F`), `$B7F4` y el dibujo (`$990D`, `$9C1D`) lean la memoria,
-   el write-through tiene que quedar. Cuando pasen a `camera.x()`, se puede sacar la escritura (sin cambiar el reloj: el
-   `code.at` sigue ahí) y el lockstep deja de comparar esa celda; hará falta excluirla de la comparación o compararla a
-   través del objeto.
-3. **Otros objetos** (pelota, reloj, jugadores): antes, convertir los escritores con puntero (`LDIR`, `(IX+d)` en
-   Emlyn.java) o agregar el aviso del punto 1. La medida es la misma tabla: `acc.txt` agrupado por celda y PC.
+Hecho: el aviso a los dueños después del `LDIR` de `$9469` (sección 1 de la extensión) y los escritores con puntero (secciones
+2 a 7).
+
+1. **Lecturas directas de celdas con campo** (medido con `measure.sh` y `directreads.py`, sin contar el `LDIR`): 2.053.999 en la
+   grabación, desde 164 PCs de 104 rutinas, 93 de ellas en Emlyn.java. El fuzz agrega 14 PCs y 8 rutinas.
+   - Tabla de entidades: 1.675.961 lecturas, 143 PCs, 88 rutinas. Casi todas son `mem(IX()/IY() + ENTITY_*)`. Las que más leen:
+     `copyEntityIYPosition`, `copyEntityIXPosition`, `prerenderSpritesLoop`, `selectEntitySpriteFrame`, `classifyCameraZone`.
+   - `CAMERA_X`: 377.850 lecturas, 19 PCs, 18 rutinas (el dibujo, `classifyCameraZone`, `testEntityOutsideCamera`, los bordes
+     de entrada, `Ai.escape`, `Restart.walkOut`, `Keeper.ballInDispute`, `Player.recordTouch`).
+   - `CAMERA_TARGET_X`: 188 lecturas en `testCameraArrived` y `testCameraArrivedAtHalfEnd`.
+   - Las celdas sueltas de las secciones 5 a 7: **ninguna** en la grabación. En el fuzz solo las tocan punteros fuera de rango.
+2. **La comparación**: el lockstep y el fuzz comparan la memoria. Al dejar de escribir una celda hay que excluirla o compararla
+   a través del objeto.
+3. **Los temporales** de la sección 7, que son parámetros y variables locales, no campos.
 4. El fuzz: todo objeto con campos se registra en `memoryLoaded()`; ningún otro cambio.

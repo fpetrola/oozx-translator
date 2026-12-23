@@ -350,7 +350,7 @@ class Restart {
             code.at(0xCBCA);
             game.wMem(Emlyn.COMPUTER_KICK_POWER, game.A());
             code.at(0xCBCD);
-            int kick = game.mem(Emlyn.COMPUTER_KICK_DIRECTION);
+            int kick = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
             code.at(0xCBD0);
             if (code.branch(0xCBD7, (kick - taker.direction() + 0x1A & 0xFF) < 0x38))
                return;
@@ -455,7 +455,7 @@ class Restart {
          code.at(0xD376);
          int direction = heading + game.mem(shot) & 0xFF;
          code.at(0xD377);
-         game.wMem(Emlyn.COMPUTER_KICK_DIRECTION, direction);
+         game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, direction);
          code.at(0xD37B);
          int type = game.mem(shot + 1);
          code.at(0xD37C);

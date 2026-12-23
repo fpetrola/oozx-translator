@@ -186,7 +186,7 @@ class Driver extends Entity {
       boolean gradual;
       if (role.equals(Role.FREE)) {
          code.at(0xB5AB);
-         gradual = game.mem(Emlyn.KEEPER_STANCE) != 0;
+         gradual = game.cells.get(Emlyn.KEEPER_STANCE) != 0;
          code.jump(gradual ? 0xB5B1 : 0xB5AF, gradual ? 0xB5D1 : 0xB601);
       } else {
          code.jump(0xB5A9, 0xB5B3);

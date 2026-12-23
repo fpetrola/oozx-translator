@@ -2,6 +2,9 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), el despacho por rol ($C760), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
+   /** Sus celdas en campos (Emlyn.cells): la entidad en turno y las vueltas, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
+   static final int[] CELLS = {Emlyn.ROUND_ROBIN_ENTITY, Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
+         Emlyn.SWITCH_COOLDOWNS + 1};
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
    private final Z80Code code;
@@ -87,14 +90,14 @@ class Ai {
       code.at(0xC74C);
       game.IX(game.pop());
       code.at(0xC74E);
-      int laps = game.mem(Emlyn.ROUND_ROBIN_LAPS);
+      int laps = game.cells.get(Emlyn.ROUND_ROBIN_LAPS);
       code.at(0xC751);
       int elapsed = laps - game.mem(stamp) & 0xFF;
       code.at(0xC754);
       if (elapsed < game.mem(stamp + 12))
          return code.jump(0xC757, 0xC6AC);
       code.at(0xC75A);
-      int now = game.mem(Emlyn.ROUND_ROBIN_LAPS);
+      int now = game.cells.get(Emlyn.ROUND_ROBIN_LAPS);
       code.at(0xC75D);
       game.wMem(stamp, now);
       return 0xC760;
@@ -152,7 +155,7 @@ class Ai {
       code.at(0xC9C5);
       geometry.copyA();
       code.at(0xC9C8);
-      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.at(0xC9CB);
       game.A(leader);
       code.call(game::entityIndexToIX);
@@ -344,7 +347,7 @@ class Ai {
       if (game.flag(1, false))
          return escape(supporter);
       code.at(0xC8CB);
-      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.at(0xC8CE);
       game.A(leader);
       code.call(game::entityIndexToIX);
@@ -466,7 +469,7 @@ class Ai {
       code.at(0xC62C);
       int chaser = game.mem(Emlyn.CHOSEN_ENTITY);
       code.at(0xC62F);
-      game.wMem(Emlyn.POSSESSION_LEADER, chaser);
+      game.cells.set(Emlyn.POSSESSION_LEADER, chaser);
       for (int role = 2; role <= 4; role++) {
          int at = 0xC632 + (role - 2) * 10;
          code.at(at);
@@ -585,7 +588,7 @@ class Ai {
 
    private Void keepLeader() {
       code.at(0xD4D1);
-      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.at(0xD4D4);
       game.wMem(Emlyn.CHOSEN_ENTITY, leader);
       code.exit(0xD4D7);
@@ -598,7 +601,7 @@ class Ai {
       code.at(0xD4C7);
       game.wMem(Emlyn.SCRATCH_VALUE, side >> 7 & 1);
       code.at(0xD4CA);
-      if (!code.branch(0xD4CF, (game.mem(Emlyn.TICKS) & 7) == 0))
+      if (!code.branch(0xD4CF, (game.cells.get(Emlyn.TICKS) & 7) == 0))
          return keepLeader();
       code.at(0xD4D8);
       game.IY(Emlyn.ENTITIES + 6);
@@ -684,12 +687,12 @@ class Ai {
       code.branch(0xD553, team == 0);
       int cooldown = Emlyn.SWITCH_COOLDOWNS + (team == 0 ? 0 : 1);
       code.at(0xD556);
-      if (game.mem(cooldown) != 0) {
+      if (game.cells.get(cooldown) != 0) {
          code.exit(0xD558);
          return null;
       }
       code.at(0xD559);
-      game.wMem(cooldown, 0x28);
+      game.cells.set(cooldown, 0x28);
       code.at(0xD55B);
       int mode = game.mem(Emlyn.OPTION_GAME_MODE);
       boolean always = mode == 3;
@@ -699,12 +702,12 @@ class Ai {
          code.at(0xD566);
          int side = game.mem(Emlyn.ATTACKING_SIDE);
          code.at(0xD56A);
-         always = ((game.mem(Emlyn.FIRST_TEAM_SIDE) ^ side) & 0x80) != 0;
+         always = ((game.cells.get(Emlyn.FIRST_TEAM_SIDE) ^ side) & 0x80) != 0;
          code.branch(0xD56E, !always);
       }
       if (always) {
          code.at(0xD571);
-         game.wMem(cooldown, 8);
+         game.cells.set(cooldown, 8);
       } else {
          code.at(0xD5A6);
          if (game.mem(Emlyn.OPTION_AUTO_RESELECT) == 0) {

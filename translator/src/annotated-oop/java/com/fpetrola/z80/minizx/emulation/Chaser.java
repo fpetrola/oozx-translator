@@ -67,7 +67,7 @@ class Chaser extends Entity {
             return exit;
       }
       code.at(0xCD15);
-      int leader = game.mem(Emlyn.POSSESSION_LEADER);
+      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.jump(0xCD18, 0xC794);
       return game.ai.mark(leader);
    }
@@ -430,7 +430,7 @@ class Chaser extends Entity {
       if (upfield != direction())
          return runAtGoal(0xCF7D);
       code.at(0xCF7F);
-      game.wMem(Emlyn.COMPUTER_KICK_DIRECTION, upfield);
+      game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, upfield);
       code.at(0xCF82);
       if (speed() < 0x30)
          return runAtGoal(0xCF87);
@@ -456,7 +456,7 @@ class Chaser extends Entity {
       code.at(0xCF9D);
       if (game.mem(Emlyn.CAMERA_ZONE) != 4) {
          code.at(0xCFBB);
-         int target = game.mem(Emlyn.PASS_TARGET);
+         int target = game.cells.get(Emlyn.PASS_TARGET);
          if (code.branch(0xCFBF, target < 0x80))
             return forwardPass();
          return passTo(target);
@@ -500,7 +500,7 @@ class Chaser extends Entity {
    /** $CFEA: patea cuando mira a menos de 0x20 de COMPUTER_KICK_DIRECTION; si no, gira conduciendo. */
    private int kickWhenFacing() {
       code.at(0xCFEA);
-      int aim = game.mem(Emlyn.COMPUTER_KICK_DIRECTION);
+      int aim = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
       code.at(0xCFED);
       int heading = direction();
       int off = aim - heading & 0xFF;
@@ -509,7 +509,7 @@ class Chaser extends Entity {
       if (off >= 0x20)
          return code.jump(0xCFF6, 0xB4B2);
       code.at(0xCFFB);
-      game.wMem(Emlyn.PASS_TARGET, 0);
+      game.cells.set(Emlyn.PASS_TARGET, 0);
       code.jump(0xCFFE, 0xD2A0);
       return kickType();
    }
@@ -549,7 +549,7 @@ class Chaser extends Entity {
       code.at(0xD034);
       int target = game.mem(Emlyn.SCRATCH_ENTITY) | 0x80;
       code.at(0xD039);
-      game.wMem(Emlyn.PASS_TARGET, target);
+      game.cells.set(Emlyn.PASS_TARGET, target);
       code.jump(0xD03C, 0xCFC2);
       return passTo(target);
    }
@@ -656,7 +656,7 @@ class Chaser extends Entity {
       code.at(0xD0CD);
       heading = direction();
       code.at(0xD0D0);
-      game.wMem(Emlyn.COMPUTER_KICK_DIRECTION, heading);
+      game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, heading);
       code.jump(0xD0D5, 0xD29D);
       return kick(1);
    }
