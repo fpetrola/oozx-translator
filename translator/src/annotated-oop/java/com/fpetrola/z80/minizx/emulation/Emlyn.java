@@ -60,11 +60,17 @@ public class Emlyn extends MiniZX {
       return player(IY());
    }
 
-   /** Las salidas de los roles hacia la conduccion ($B4AF, $B4B2, $B4BB, $B521) siguen en Driver, que termina el turno ($B42A). */
+   /** Las salidas de los roles hacia la conduccion, que termina el turno ($B42A). */
    int drive(int exit) {
-      if (exit != 0xB4AF && exit != 0xB4B2 && exit != 0xB4BB && exit != 0xB521)
-         return exit;
-      new Driver(this).drive(exit);
+      switch (exit) {
+         case 0xB4AF -> iy().steer();
+         case 0xB4B2 -> iy().steerFromA();
+         case 0xB4BB -> iy().steerMeasured();
+         case 0xB521 -> iy().arrived();
+         default -> {
+            return exit;
+         }
+      }
       return 0xB42A;
    }
    // ---- Constantes del piloto de teclado/control (direccion original en hexadecimal en cada una) ----
@@ -6842,7 +6848,7 @@ public class Emlyn extends MiniZX {
 
                                                                                                                }
 
-                                                                                                               new Driver(this).drive(0xB521);
+                                                                                                               iy().arrived();
                                                                                                                break label1853;
 
 

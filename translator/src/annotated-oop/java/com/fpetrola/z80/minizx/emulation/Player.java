@@ -2,14 +2,16 @@ package com.fpetrola.z80.minizx.emulation;
 
 /**
  * Un jugador en pantalla (entidades 0 a 6) en la mitad de fisica de la interrupcion ($9E59-$A157): el joystick decide giro y velocidad,
- * despues se mueve, queda dentro de la cancha y sigue su salto. En la tarea 1 del bucle principal ($AE7B-$B0E7) toma, disputa, cabecea o le rebota la pelota. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
+ * despues se mueve, queda dentro de la cancha y sigue su salto. En la tarea 1 del bucle principal ($AE7B-$B0E7) toma, disputa, cabecea o le rebota la pelota. Al de la computadora lo conduce $B4AF-$B62E. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
  */
 class Player extends Entity {
    private final Ball ball;
+   private final Geometry geometry;
 
    Player(Emlyn game, int base) {
       super(game, base);
       ball = game.ball;
+      geometry = game.geometry;
    }
 
    /** ENTITY_QUICK_TURN, el paso al costado: activo (bit 7) guarda el rumbo al que vuelve y el cuadro de animacion en que vuelve; pendiente guarda los toques y el rumbo pedido. */
@@ -66,7 +68,7 @@ class Player extends Entity {
       takeHumanControls();
       keepOrder();
       countDown();
-      steer();
+      obeyJoystick();
       code.at(0xA048);
       code.call(game::selectEntitySpriteFrame);
       move();
@@ -126,7 +128,7 @@ class Player extends Entity {
    }
 
    /** $9EAF: las acciones con tiempo (salto, agachado, barrida, media altura, caido) bloquean el joystick hasta que vencen; despues decide el disparo o el giro. Termina en $A048. */
-   private void steer() {
+   private void obeyJoystick() {
       code.at(0x9EAF);
       Action action = action();
       if (action == Action.CELEBRATE)
@@ -750,17 +752,17 @@ class Player extends Entity {
          code.at(0xB054);
          ball.asIY();
          code.at(0xB058);
-         game.geometry.copyA();
+         geometry.copyA();
          code.at(0xB05B);
-         game.geometry.copyB();
+         geometry.copyB();
          code.at(0xB05E);
          int heading = direction();
          code.at(0xB065);
          int row = ((heading >> 4 | heading << 4) & 0xFF) + game.mem(Emlyn.REACH_VARIANT_OPERAND) & 0xFF;
          code.at(0xB06E);
-         int ballY = game.geometry.aY();
+         int ballY = geometry.aY();
          code.at(0xB072);
-         int y = game.geometry.bY();
+         int y = geometry.bY();
          code.at(0xB075);
          if ((y + game.mem(Emlyn.REACH_Y_OFFSETS + row) - ballY & 0xFF) >= 6)
             return away(0xB079);
@@ -768,9 +770,9 @@ class Player extends Entity {
          int offset = (byte) game.mem(Emlyn.REACH_X_OFFSETS + row);
          code.branch(0xB082, offset >= 0);
          code.at(0xB085);
-         int x = game.geometry.bX() + offset;
+         int x = geometry.bX() + offset;
          code.at(0xB08A);
-         int gap = x - game.geometry.aX() & 0xFFFF;
+         int gap = x - geometry.aX() & 0xFFFF;
          if (gap > 0xFF)
             return away(0xB092);
          code.at(0xB097);
@@ -911,11 +913,11 @@ class Player extends Entity {
    /** $BFB4: este (IY) se barre contra victim (IX). Es falta si victim es el dueno rival, no se barre, la pelota esta adentro y en juego; si no, empujon. */
    private boolean tackle(Player victim) {
       code.at(0xBFB4);
-      game.geometry.copyA();
+      geometry.copyA();
       code.at(0xBFB7);
-      game.geometry.copyB();
+      geometry.copyB();
       code.at(0xBFBA);
-      game.geometry.measureDirection();
+      geometry.measureDirection();
       code.at(0xBFBD);
       if (!code.branch(0xBFC0, !ownsBall(0xC124)))
          return pushFrom(0xBFC2, victim);
@@ -954,11 +956,11 @@ class Player extends Entity {
       code.at(0xBFF3);
       ball.asIX();
       code.at(0xBFF7);
-      game.geometry.copyB();
+      geometry.copyB();
       code.at(0xBFFA);
-      int x = game.geometry.bX();
+      int x = geometry.bX();
       code.at(0xBFFD);
-      int y = game.geometry.bY();
+      int y = geometry.bY();
       code.at(0xC000);
       game.cells.set16(Emlyn.BALL_OUT_X, x);
       code.at(0xC003);
@@ -991,23 +993,23 @@ class Player extends Entity {
          code.at(0xC025);
          int ticks = game.cells.get(Emlyn.TICKS);
          code.at(0xC029);
-         game.geometry.copyB();
+         geometry.copyB();
          code.at(0xC02C);
          int heading = other.direction();
          code.at(0xC02F);
          game.wMem(Emlyn.BEST_ANGLE, heading);
          code.at(0xC032);
-         game.geometry.copyA();
+         geometry.copyA();
          code.at(0xC035);
          heading = direction();
          code.at(0xC038);
-         game.geometry.workDirection(heading);
+         geometry.workDirection(heading);
          code.at(0xC03B);
          if (game.cells.get(Emlyn.TICKS) == ticks)
             break;
       }
       code.at(0xC041);
-      toward = game.geometry.measureDirection();
+      toward = geometry.measureDirection();
       code.at(0xC047);
       if (!code.branch(0xC048, toward != game.mem(Emlyn.WORK_DIRECTION))) {
          code.at(0xC04D);
@@ -1085,7 +1087,7 @@ class Player extends Entity {
       code.at(0xC0AB);
       int heading = game.mem(Emlyn.WORK_DIRECTION);
       code.at(0xC0B1);
-      int angle = heading - game.geometry.direction();
+      int angle = heading - geometry.direction();
       boolean behind = angle < 0;
       angle &= 0xFF;
       int e = game.E();
@@ -1129,9 +1131,9 @@ class Player extends Entity {
             break;
       }
       code.at(0xC105);
-      int direction = random - 0x10 + game.geometry.direction() & 0x78;
+      int direction = random - 0x10 + geometry.direction() & 0x78;
       code.at(0xC108);
-      game.geometry.direction(direction);
+      geometry.direction(direction);
       return push(other);
    }
 
@@ -1141,9 +1143,9 @@ class Player extends Entity {
       game.A(1);
       code.call(game::projectFromPositionA);
       code.at(0xC10E);
-      int x = game.geometry.bX();
+      int x = geometry.bX();
       code.at(0xC111);
-      int y = game.geometry.bY();
+      int y = geometry.bY();
       code.at(0xC114);
       other.xLow(x & 0xFF);
       code.at(0xC117);
@@ -1152,5 +1154,274 @@ class Player extends Entity {
       other.y(y);
       code.exit(0xC11D);
       return true;
+   }
+
+   /** $B4AF: conduce hacia POSITION_B desde su posicion, poniendo su joystick. Es el ultimo paso de casi todos los roles (perseguidor, apoyos, marca, formacion, reanudaciones); termina el turno ($B42A). */
+   void steer() {
+      code.enter(0xB4AF);
+      code.at(0xB4AF);
+      geometry.copyA();
+      steerFromA();
+   }
+
+   /** $B4B2: POSITION_A ya es su posicion. */
+   void steerFromA() {
+      code.enter(0xB4B2);
+      code.at(0xB4B2);
+      int heading = direction();
+      code.at(0xB4B5);
+      geometry.workDirection(heading);
+      code.at(0xB4B8);
+      geometry.measureDirection();
+      steerMeasured();
+   }
+
+   /** $B4BB: la direccion al destino ya esta medida. */
+   void steerMeasured() {
+      code.enter(0xB4BB);
+      if (code.branch(0xB4C0, role(0xB4BB).equals(Role.CORNER_AIM))) {
+         onArrival();
+         return;
+      }
+      code.at(0xB4C2);
+      geometry.measureDistance();
+      code.at(0xB4C5);
+      if (code.branch(0xB4C9, geometry.distanceHigh() != 0)) {
+         turnToTarget(0xB4E1);
+         return;
+      }
+      code.at(0xB4CB);
+      int row = speed() >> 4;
+      code.at(0xB4D5);
+      int distance = geometry.distanceLow();
+      code.at(0xB4DE);
+      if (code.branch(0xB4DF, distance < game.mem(Emlyn.STOPPING_DISTANCE_BY_SPEED + row))) {
+         onArrival();
+      } else
+         turnToTarget(0xB4E1);
+   }
+
+   /** $B4E4: en juego, o si la tiene el de turno, llego. En una reanudacion sigue girando hacia el destino el perseguidor del saque del medio, los estados 5, 6, 7, 9 y 10, y los de 12 en adelante con BALL_PLACED 2 o mas. */
+   private void onArrival() {
+      Match.State match = game.match.state(0xB4E4);
+      if (code.branch(0xB4E8, !match.contested())) {
+         arrived();
+         return;
+      }
+      code.at(0xB4EC);
+      int inTurn = game.match.entityInTurn();
+      code.at(0xB4F0);
+      if (code.branch(0xB4F4, game.cells.get(Emlyn.BALL_OWNER) == inTurn)) {
+         arrived();
+         return;
+      }
+      if (!code.branch(0xB4F9, !match.taker().equals(Role.FREE))) {
+         if (code.branch(0xB500, role(0xB4FB).equals(Role.CHASER))) {
+            turnToTarget(0xB51E);
+            return;
+         }
+      }
+      Role role = role(0xB502);
+      int stopAt = role.isMarker() ? 0xB506 : role.before(Role.THROW_IN) ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
+      if (code.branch(0xB515, stopAt == 0 && role.before(Role.FREE_KICK))) {
+         turnToTarget(0xB51E);
+         return;
+      }
+      if (stopAt == 0) {
+         code.at(0xB517);
+         if (game.cells.get(Emlyn.BALL_PLACED) >= 2) {
+            turnToTarget(0xB51E);
+            return;
+         }
+         stopAt = 0xB51C;
+      }
+      code.jump(stopAt, 0xB521);
+      arrived();
+   }
+
+   /**
+    * $B521: llego. Quieto en el lugar de su reanudacion se planta; con velocidad 16 o mas frena (joystick hacia atras); si no, se para y gira hacia donde
+    * tiene que mirar: antes del saque (MATCH_STATE 0 y 2) al arco rival, los estados 5, 7 y 10 o mas al destino, el resto a la pelota.
+    */
+   void arrived() {
+      code.enter(0xB521);
+      Role restart = game.match.state(0xB521).taker();
+      if (!code.branch(0xB526, restart.equals(Role.FREE))) {
+         if (!code.branch(0xB52B, !restart.equals(role(0xB528)))) {
+            code.at(0xB52D);
+            int low = geometry.distanceLow();
+            code.at(0xB531);
+            if (!code.branch(0xB535, (low | geometry.distanceHigh()) != 0)) {
+               code.at(0xB537);
+               if (!code.branch(0xB53C, speed() >= 0x30)) {
+                  code.at(0xB53E);
+                  speed(0);
+               }
+            }
+         }
+      }
+      code.at(0xB542);
+      if (speed() >= 0x10) {
+         code.at(0xB549);
+         int heading = direction();
+         code.at(0xB54E);
+         game.A(heading ^ HALF_TURN);
+         code.call(game::directionToJoystickBits);
+         code.jump(0xB551, 0xB59F);
+         stick(game.A());
+         return;
+      }
+      code.at(0xB553);
+      speed(0);
+      int facing = facing(game.match.state(0xB557));
+      code.at(0xB58B);
+      geometry.direction(facing);
+      code.at(0xB58E);
+      if (facing != direction()) {
+         turnToTarget(0xB591);
+         return;
+      }
+      code.at(0xB593);
+      if (!code.branch(0xB59A, speed() >= 0x20)) {
+         code.at(0xB59C);
+         speed(0);
+      }
+      stick(0);
+   }
+
+   private int facing(Match.State match) {
+      boolean kickoff = match.equals(Match.State.KICKOFF);
+      if (kickoff || match.equals(Match.State.BACK_TO_CENTRE)) {
+         code.jump(kickoff ? 0xB55B : 0xB55F, 0xB581);
+         boolean leftward = identity(0xB581).isLeft();
+         code.branch(0xB587, !leftward);
+         return leftward ? LEFT : RIGHT;
+      }
+      Role role = role(0xB561);
+      boolean aiming = role.equals(Role.CORNER_AIM), throwIn = role.equals(Role.THROW_IN);
+      if (!aiming && role.before(Role.KEEPER_WITH_BALL) && !throwIn) {
+         code.at(0xB575);
+         game.ball.asIX();
+         code.at(0xB579);
+         geometry.copyB();
+         code.at(0xB57C);
+         int facing = geometry.measureDirection();
+         code.jump(0xB57F, 0xB58B);
+         return facing;
+      }
+      if (!code.branch(0xB566, aiming))
+         code.branch(0xB56A, !throwIn);
+      code.at(0xB570);
+      int facing = geometry.direction();
+      code.jump(0xB573, 0xB58B);
+      return facing;
+   }
+
+   /** $B59F: el joystick queda en bits y termina. */
+   private void stick(int bits) {
+      code.at(0xB59F);
+      set(Emlyn.ENTITY_JOYSTICK, bits);
+      code.jump(0xB5A2, 0xB42A);
+   }
+
+   /**
+    * $B5A5: el joystick apunta al destino. El arquero con la pelota en la mano, y el perseguidor del equipo del humano, en modo 1 o 3 o con nivel 7 o mas,
+    * giran de a 45 grados si el destino esta a 45 o mas de su rumbo (a 90, al azar con R). Un jugador de la computadora fuera de la camara toma el rumbo al
+    * destino de una vez y, si esta lejos, corre a 0x70.
+    */
+   private void turnToTarget(int from) {
+      code.jump(from, 0xB5A5);
+      Role role = role(0xB5A5);
+      boolean gradual;
+      if (role.equals(Role.FREE)) {
+         code.at(0xB5AB);
+         gradual = game.cells.get(Emlyn.KEEPER_STANCE) != 0;
+         code.jump(gradual ? 0xB5B1 : 0xB5AF, gradual ? 0xB5D1 : 0xB601);
+      } else {
+         code.jump(0xB5A9, 0xB5B3);
+         gradual = gradualChaser(role);
+      }
+      int heading = gradual ? gradualHeading() : -1;
+      if (heading < 0) {
+         code.at(0xB601);
+         heading = geometry.direction();
+      }
+      code.at(0xB604);
+      game.A(heading);
+      code.call(game::directionToJoystickBits);
+      code.at(0xB607);
+      set(Emlyn.ENTITY_JOYSTICK, game.A());
+      if (identity(0xB60A).isKeeper()) {
+         code.jump(0xB5A2, 0xB42A);
+         return;
+      }
+      code.at(0xB612);
+      code.call(game::testEntityOutsideCamera);
+      if (!game.flag(1, false)) {
+         code.jump(0xB62E, 0xB42A);
+         return;
+      }
+      code.at(0xB617);
+      int target = geometry.direction();
+      code.at(0xB61A);
+      direction(target);
+      code.at(0xB61D);
+      if (!code.branch(0xB621, geometry.distanceHigh() != 0)) {
+         code.at(0xB623);
+         if (geometry.distanceLow() < 8) {
+            code.jump(0xB62E, 0xB42A);
+            return;
+         }
+      }
+      code.at(0xB62A);
+      speed(0x70);
+      code.jump(0xB62E, 0xB42A);
+   }
+
+   /** $B5B3: el perseguidor gira de a poco en modo 1 o 3, en el equipo del primer jugador o con nivel 7 o mas. */
+   private boolean gradualChaser(Role role) {
+      if (code.branch(0xB5B4, !role.equals(Role.CHASER)))
+         return false;
+      code.at(0xB5B6);
+      int mode = game.mem(Emlyn.OPTION_GAME_MODE);
+      if (mode == 3 || mode == 1) {
+         code.jump(mode == 3 ? 0xB5BB : 0xB5BF, 0xB5D1);
+         return true;
+      }
+      Identity first = game.match.team(0xB5C1, Emlyn.FIRST_TEAM_SIDE);
+      if (code.branch(0xB5C8, first.sameTeam(identity(0xB5C4))))
+         return true;
+      code.at(0xB5CA);
+      if (code.branch(0xB5CF, game.mem(Emlyn.OPTION_SKILL_LEVEL) < 7))
+         return false;
+      return true;
+   }
+
+   /** $B5D1: con el destino a menos de 0x20 del rumbo (WORK_DIRECTION) va derecho (-1); si no, un paso de 0x10 hacia el lado del destino; a 0x40 justo, el lado lo decide el bit 0 de R. */
+   private int gradualHeading() {
+      code.at(0xB5D1);
+      int work = game.mem(Emlyn.WORK_DIRECTION);
+      code.at(0xB5D5);
+      int diff = geometry.direction() - work;
+      boolean borrow = diff < 0;
+      diff &= 0xFF;
+      if (!code.branch(0xB5D9, !borrow))
+         diff = -diff & 0xFF;
+      if (code.branch(0xB5E1, diff < 0x20))
+         return -1;
+      boolean left;
+      if (diff == 0x40) {
+         code.at(0xB5E7);
+         left = (game.R() & 1) == 0;
+         code.jump(left ? 0xB5EC : 0xB5EA, left ? 0xB5F3 : 0xB5F7);
+      } else {
+         code.jump(0xB5E5, 0xB5EE);
+         left = diff < 0x40 != borrow;
+         code.branch(0xB5F1, !left);
+      }
+      code.at(0xB5F9);
+      int heading = game.mem(Emlyn.WORK_DIRECTION) + (left ? 0x10 : 0xF0) & 0x70;
+      code.jump(0xB5FF, 0xB604);
+      return heading;
    }
 }
