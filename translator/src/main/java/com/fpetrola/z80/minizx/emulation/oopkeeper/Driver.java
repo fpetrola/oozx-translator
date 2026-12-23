@@ -81,7 +81,7 @@ class Driver extends Entity {
       }
       if (stopAt == 0) {
          code.at(0xB517);
-         if (game.mem(Emlyn.BALL_PLACED) >= 2) {
+         if (game.cells.get(Emlyn.BALL_PLACED) >= 2) {
             turn(0xB51E);
             return;
          }
@@ -186,7 +186,7 @@ class Driver extends Entity {
       boolean gradual;
       if (role.equals(Role.FREE)) {
          code.at(0xB5AB);
-         gradual = game.mem(Emlyn.KEEPER_STANCE) != 0;
+         gradual = game.cells.get(Emlyn.KEEPER_STANCE) != 0;
          code.jump(gradual ? 0xB5B1 : 0xB5AF, gradual ? 0xB5D1 : 0xB601);
       } else {
          code.jump(0xB5A9, 0xB5B3);

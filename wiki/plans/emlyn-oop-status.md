@@ -1,9 +1,9 @@
 # Estado: Emlyn en objetos
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
-- **Plan Phases**: 5 de 9
-- **Last Action**: marcador y reloj en Match (3563dbd); estado del partido y pelota afuera en campos, con un solo registro de celdas (c11946e); pasan las tres pruebas
-- **Next Action**: terminar las celdas sueltas (Opus) y los dos diseños de Fable; después, los pasos 1 a 5 de `emlyn-comprension/oop-modelo-destino.md`, aprobado por Fernando el 2026-12-23 (la escritura a memoria se mantiene; dibujo, sprites, sonido y texto y teclado de menús no se convierten)
+- **Plan Phases**: 6 de 9
+- **Last Action**: las 41 celdas sueltas del partido en campos (23a4713, 49635aa); neto −59; pasan las tres pruebas; 4 celdas sin mutante detectado (KICKOFF_SIDE, EXTRA_TIME, ENERGY_DRAIN, PLAYER2_CONTROLS)
+- **Next Action**: fase 6 según `emlyn-comprension/oop-roles-y-rutinas.md`, commits C1 a C7 (Opus); Fable termina la medición del reloj. Fernando aceptó las 40 a 80 líneas de más de C3
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -16,8 +16,8 @@
 | 3 | Records y enums sobre los mismos bytes | ✅ Commiteado (89cd1ad, 55abf02, 3375b57); quedan bits de menús/torneo sin tipo |
 | 4 | Sacar `code.jump` de la lógica | ✅ Commiteado (f469dca) |
 | 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ✅ Commiteado (a21a9cf) |
-| 5 | Objetos dueños de su estado (se decide al llegar) | 🔄 Cámara, tabla de entidades, marcador, reloj y estado del partido en campos |
-| 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ⬜ Pendiente; Fable diseña el corte de roles |
+| 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
+| 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | 🔄 Jugadores persistentes en implementación |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | 🔄 Fable mide y diseña |
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | ⬜ Pendiente |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |

@@ -86,7 +86,7 @@ class Player extends Entity {
       if (code.branch(0x9E6A, frozen()))
          return;
       code.at(0x9E74);
-      int controls = game.mem(Emlyn.PLAYER1_CONTROLS + control.player());
+      int controls = game.cells.get(Emlyn.PLAYER1_CONTROLS + control.player());
       code.at(0x9E75);
       set(Emlyn.ENTITY_JOYSTICK, controls);
    }
@@ -449,7 +449,7 @@ class Player extends Entity {
       if (!code.branch(0xAE83, game.mem(Emlyn.SCRATCH_ENTITY) != owner))
          return skip();
       code.at(0xAE88);
-      if (!code.branch(0xAE8C, (game.mem(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
+      if (!code.branch(0xAE8C, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
          if (ball.lastTouch(0xAE8E).equals(identity(0xAE91)))
             return skip(0xAE94);
       }
@@ -464,7 +464,7 @@ class Player extends Entity {
          if (code.branch(0xAEAC, !restart.equals(Role.PENALTY)))
             return reachBall();
          code.at(0xAEAE);
-         if (game.mem(Emlyn.BALL_PLACED) < 3)
+         if (game.cells.get(Emlyn.BALL_PLACED) < 3)
             return skip(0xAEB3);
       }
       code.at(0xAEB5);
@@ -640,7 +640,7 @@ class Player extends Entity {
    /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es de taker; un dueno nuevo empieza sin patada, pase ni bloqueo. */
    private boolean possess(Player taker, int cooldown) {
       code.at(0xAF83);
-      if (game.mem(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
+      if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
          return end(0xAF87);
       code.at(0xAF8A);
       ball.touchCooldown(cooldown);
@@ -655,11 +655,11 @@ class Player extends Entity {
             ball.clearKickPower();
          }
          code.at(0xAFAC);
-         game.wMem(Emlyn.PASS_TARGET, 0);
+         game.cells.set(Emlyn.PASS_TARGET, 0);
          code.at(0xAFAF);
          taker.releaseJoystick();
          code.at(0xAFB2);
-         game.wMem(Emlyn.KICKER_LOCKOUT, 0);
+         game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
       }
       return taker.recordTouch();
    }
@@ -989,7 +989,7 @@ class Player extends Entity {
       int toward;
       while (true) {
          code.at(0xC025);
-         int ticks = game.mem(Emlyn.TICKS);
+         int ticks = game.cells.get(Emlyn.TICKS);
          code.at(0xC029);
          game.geometry.copyB();
          code.at(0xC02C);
@@ -1003,7 +1003,7 @@ class Player extends Entity {
          code.at(0xC038);
          game.geometry.workDirection(heading);
          code.at(0xC03B);
-         if (game.mem(Emlyn.TICKS) == ticks)
+         if (game.cells.get(Emlyn.TICKS) == ticks)
             break;
       }
       code.at(0xC041);

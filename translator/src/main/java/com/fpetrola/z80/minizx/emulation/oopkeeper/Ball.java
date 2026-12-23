@@ -2,8 +2,9 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
 /** Vista de la pelota: la entidad 7 (altura, pique, rumbo y velocidad son sus campos de entidad) mas sus celdas sueltas, y su fisica de la mitad de fisica de la interrupcion ($A174-$A593). */
 class Ball extends Entity {
-   /** Sus celdas sueltas en campos (Emlyn.cells): el poseedor y donde salio. */
-   static final int[] CELLS = {Emlyn.BALL_OWNER, Emlyn.BALL_OUT, Emlyn.BALL_OUT_X, Emlyn.BALL_OUT_X + 1, Emlyn.BALL_OUT_Y, Emlyn.BALL_OUT_HEIGHT};
+   /** Sus celdas sueltas en campos (Emlyn.cells): el poseedor, donde salio, la patada en carga, las esperas, quien la toco y la pateo ultimo y el cuadro de la animacion. */
+   static final int[] CELLS = {Emlyn.BALL_OWNER, Emlyn.BALL_OUT, Emlyn.BALL_OUT_X, Emlyn.BALL_OUT_X + 1, Emlyn.BALL_OUT_Y, Emlyn.BALL_OUT_HEIGHT, Emlyn.KICK_POWER, Emlyn.KICK_TYPE,
+         Emlyn.BALL_TOUCH_COOLDOWN, Emlyn.POST_REBOUND_COOLDOWN, Emlyn.LAST_TOUCH_IDENTITY, Emlyn.LAST_KICKER_IDENTITY, Emlyn.KICKER_LOCKOUT, Emlyn.BALL_ROLL_FRAME};
    private static final int BACK_HEEL_OPTION = 0x7FE8;
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
    private static final int TOP = 0x14;
@@ -23,7 +24,7 @@ class Ball extends Entity {
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
    void roll() {
       code.at(0x9E43);
-      int odd = game.mem(Emlyn.TICKS) & 1;
+      int odd = game.cells.get(Emlyn.TICKS) & 1;
       code.at(0x9E47);
       int slower = speed() - 1 - odd;
       if (!code.branch(0x9E4C, slower >= 0))
@@ -45,7 +46,7 @@ class Ball extends Entity {
    }
 
    void clearKickPower() {
-      game.wMem(Emlyn.KICK_POWER, 0);
+      game.cells.set(Emlyn.KICK_POWER, 0);
    }
 
    Identity lastTouch(int at) {
@@ -62,11 +63,11 @@ class Ball extends Entity {
    }
 
    void touchCooldown(int cycles) {
-      game.wMem(Emlyn.BALL_TOUCH_COOLDOWN, cycles);
+      game.cells.set(Emlyn.BALL_TOUCH_COOLDOWN, cycles);
    }
 
    void postReboundCooldown(int cycles) {
-      game.wMem(Emlyn.POST_REBOUND_COOLDOWN, cycles);
+      game.cells.set(Emlyn.POST_REBOUND_COOLDOWN, cycles);
    }
 
    int randomReboundDirection() {
@@ -75,19 +76,19 @@ class Ball extends Entity {
    }
 
    private int kickPower() {
-      return game.mem(Emlyn.KICK_POWER);
+      return game.cells.get(Emlyn.KICK_POWER);
    }
 
    private int kickType() {
-      return game.mem(Emlyn.KICK_TYPE);
+      return game.cells.get(Emlyn.KICK_TYPE);
    }
 
    private void kickType(int bits) {
-      game.wMem(Emlyn.KICK_TYPE, bits);
+      game.cells.set(Emlyn.KICK_TYPE, bits);
    }
 
    private boolean penaltyBallPlaced(int atLeast) {
-      return game.mem(Emlyn.BALL_PLACED) >= atLeast;
+      return game.cells.get(Emlyn.BALL_PLACED) >= atLeast;
    }
 
    private static int reflected(int phase) {
@@ -150,7 +151,7 @@ class Ball extends Entity {
          kickType(0);
       }
       code.at(0xA1B2);
-      Joystick bits = new Joystick(game.mem(controls));
+      Joystick bits = new Joystick(game.cells.get(controls));
       if (!bits.isFire()) {
          toPitchRules(0xA1B5);
          return;
@@ -299,7 +300,7 @@ class Ball extends Entity {
       if (!code.branch(0xA29A, power < 0x1D))
          power = 0x1C;
       code.at(0xA29E);
-      game.wMem(Emlyn.KICK_POWER, power);
+      game.cells.set(Emlyn.KICK_POWER, power);
       code.jump(0xA2A1, 0xA3AC);
    }
 
@@ -412,7 +413,7 @@ class Ball extends Entity {
       heldBy(0xC0);
       if (!kicker.control(0xA356).isHuman()) {
          code.at(0xA3A6);
-         int heading = game.mem(Emlyn.COMPUTER_KICK_DIRECTION);
+         int heading = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
          code.at(0xA3A9);
          direction(heading);
          return;
@@ -463,7 +464,7 @@ class Ball extends Entity {
    /** $A3AC: cuenta las esperas y mira si salio. Devuelve false si va directo al pique ($A400): en juego o por encima del travesano. */
    private boolean netRulesApply() {
       code.at(0xA3AC);
-      int cooldown = game.mem(Emlyn.BALL_TOUCH_COOLDOWN);
+      int cooldown = game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN);
       if (!code.branch(0xA3B0, cooldown == 0)) {
          code.at(0xA3B3);
          touchCooldown(cooldown - 1);
@@ -472,7 +473,7 @@ class Ball extends Entity {
       if (code.branch(0xA3BA, outOfPlay()))
          return true;
       code.at(0xA3BD);
-      int postCooldown = game.mem(Emlyn.POST_REBOUND_COOLDOWN);
+      int postCooldown = game.cells.get(Emlyn.POST_REBOUND_COOLDOWN);
       if (postCooldown != 0) {
          code.at(0xA3C4);
          postReboundCooldown(postCooldown - 1);

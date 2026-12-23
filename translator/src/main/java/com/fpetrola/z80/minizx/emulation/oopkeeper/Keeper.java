@@ -5,6 +5,8 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
  * Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
  */
 class Keeper extends Entity {
+   /** Su celda en un campo (Emlyn.cells): en guardia o no. */
+   static final int[] CELLS = {Emlyn.KEEPER_STANCE};
    private final Ball ball;
    private final Match match;
    private final Geometry geometry;
@@ -357,11 +359,11 @@ class Keeper extends Entity {
    }
 
    private void stance(Action stance) {
-      game.wMem(Emlyn.KEEPER_STANCE, stance.ordinal());
+      game.cells.set(Emlyn.KEEPER_STANCE, stance.ordinal());
    }
 
    private Action stance() {
-      return Action.values()[game.mem(Emlyn.KEEPER_STANCE)];
+      return Action.values()[game.cells.get(Emlyn.KEEPER_STANCE)];
    }
 
    private int keepPosition(int jumpAt) {

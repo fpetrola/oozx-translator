@@ -367,12 +367,12 @@ class Entity {
          boolean above = stepped < 0;
          if (!code.branch(0xA09A, above)) {
             code.at(0xA09C);
-            above = stepped >> 8 < game.mem(Emlyn.PITCH_TOP_LIMIT);
+            above = stepped >> 8 < game.cells.get(Emlyn.PITCH_TOP_LIMIT);
          }
          row = stepped >> 8;
          if (above) {
             code.at(0xA0A4);
-            row = game.mem(Emlyn.PITCH_TOP_LIMIT);
+            row = game.cells.get(Emlyn.PITCH_TOP_LIMIT);
             code.at(0xA0A7);
             speed(0);
             code.jump(0xA0AB, 0xA0B9);
