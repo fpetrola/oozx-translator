@@ -1,9 +1,9 @@
 # Estado: Emlyn en objetos
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
-- **Plan Phases**: 2 de 5 hechas en parte
+- **Plan Phases**: 5 de 9
 - **Last Action**: marcador y reloj en Match (3563dbd); estado del partido y pelota afuera en campos, con un solo registro de celdas (c11946e); pasan las tres pruebas
-- **Next Action**: en curso: las celdas sueltas del árbitro, el saque, la patada y la IA; después, decidir con Fernando si se deja de escribir en la memoria lo que ya tiene campo
+- **Next Action**: terminar las celdas sueltas (Opus) y los dos diseños de Fable; después, los pasos 1 a 5 de `emlyn-comprension/oop-modelo-destino.md`, aprobado por Fernando el 2026-12-23 (la escritura a memoria se mantiene; dibujo, sprites, sonido y texto y teclado de menús no se convierten)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -17,6 +17,10 @@
 | 4 | Sacar `code.jump` de la lógica | ✅ Commiteado (f469dca) |
 | 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ✅ Commiteado (a21a9cf) |
 | 5 | Objetos dueños de su estado (se decide al llegar) | 🔄 Cámara, tabla de entidades, marcador, reloj y estado del partido en campos |
+| 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ⬜ Pendiente; Fable diseña el corte de roles |
+| 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | 🔄 Fable mide y diseña |
+| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | ⬜ Pendiente |
+| 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
 
 ## Para retomar (2026-12-21)
 - Último código: c11946e; catálogo emlyn-oop-keeper: 7eeaf70. Detalle del paso 5 en `wiki/plans/emlyn-comprension/oop-estado.md` (secciones 1 a 6).
