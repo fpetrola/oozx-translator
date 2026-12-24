@@ -688,9 +688,7 @@ class Player extends Entity {
    private Boolean challengeOwner(int call) {
       code.at(call);
       Boolean won = code.call(0xB09A, () -> {
-         game.A(ball.owner());
-         code.at(0xB09D);
-         code.call(game::entityIndexToIY);
+         game.asIY(0xB09D, ball.owner());
          if (ball.isLoose(0xB0A0)) {
             code.at(0xB0A7);
             return null;

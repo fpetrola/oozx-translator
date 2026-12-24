@@ -73,9 +73,7 @@ class Restart {
 
    /** $CA03: corre hacia la pelota. */
    private void runToBall(Player taker) {
-      code.at(0xCA05);
-      game.A(7);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xCA05, 7);
       taker.steer(0xCA08);
    }
 
@@ -237,9 +235,7 @@ class Restart {
 
    /** $CC6C: el saque de arco (estado 9): va hacia la pelota; cuando se mueve, vuelve el juego ($CA60). */
    void goalKick(Player taker) {
-      code.at(0xCC6E);
-      game.A(7);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xCC6E, 7);
       code.at(0xCC71);
       game.geometry.copyB();
       if (game.ball.speed() == 0)
@@ -263,17 +259,13 @@ class Restart {
       Entity.Identity identity = taker.identity(0xCB62);
       code.at(0xCB65);
       game.camera.lead(identity.code());
-      code.at(0xCB6A);
-      game.A(7);
-      code.call(game::entityIndexToIY);
+      game.asIY(0xCB6A, 7);
       code.at(0xCB6D);
       geometry.copyA();
       int heading = game.ix().direction();
       geometry.workDirection(heading);
       int turn = game.match.entityInTurn();
-      code.at(0xCB79);
-      game.A(turn);
-      code.call(game::entityIndexToIY);
+      game.asIY(0xCB79, turn);
       code.at(0xCB7C);
       geometry.measureDirection();
       code.at(0xCB7F);

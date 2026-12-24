@@ -61,6 +61,26 @@ public class Emlyn extends MiniZX {
       return index >= 0 && index < players.length ? players[index] : new Player(this, base);
    }
 
+   /** CALL $BADC en call con A = index: IX en la entidad del lugar index & 7 (el 7 es la pelota), que devuelve. */
+   Entity asIX(int call, int index) {
+      code.at(call);
+      A(index);
+      code.call(this::entityIndexToIX);
+      return entity(IX());
+   }
+
+   /** CALL $BACE en call: como asIX, con IY. */
+   Entity asIY(int call, int index) {
+      code.at(call);
+      A(index);
+      code.call(this::entityIndexToIY);
+      return entity(IY());
+   }
+
+   private Entity entity(int base) {
+      return base == ball.base ? ball : player(base);
+   }
+
    Player ix() {
       return player(IX());
    }

@@ -435,9 +435,7 @@ class Chaser {
 
    /** $CFC2: apunta el pase a la entidad target & 7, adelantado segun la distancia (tope 15). */
    private void passTo(Player chaser, int target) {
-      code.at(0xCFC4);
-      game.A(target & 7);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xCFC4, target & 7);
       code.at(0xCFC7);
       geometry.copyB();
       code.at(0xCFCA);

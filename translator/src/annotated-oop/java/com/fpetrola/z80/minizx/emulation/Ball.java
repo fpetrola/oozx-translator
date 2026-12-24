@@ -148,7 +148,7 @@ class Ball extends Entity {
          return;
       }
       code.at(0xA189);
-      Entity kicker = game.player(Emlyn.ENTITIES + 7);
+      Entity kicker = this;
       while (true) {
          code.at(0xA18F);
          kicker = game.player(kicker.base - 1);
@@ -639,10 +639,7 @@ class Ball extends Entity {
          return;
       Player holder = holder();
       if (!code.branch(0xA570, holder == null)) {
-         code.at(0xA573);
-         game.A(holder.index());
-         code.call(game::entityIndexToIX);
-         if (code.branch(0xA57B, game.ix().role(0xA576).equals(Role.KEEPER_WITH_BALL)))
+         if (code.branch(0xA57B, game.asIX(0xA573, holder.index()).role(0xA576).equals(Role.KEEPER_WITH_BALL)))
             return;
       }
       int speed = speed();

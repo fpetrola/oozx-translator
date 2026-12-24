@@ -222,9 +222,7 @@ class Match {
          code.at(0xBF3F);
          int b = scratch + 1 & 0xFF;
          game.B(b);
-         code.at(0xBF40);
-         game.A(scratch);
-         code.call(game::entityIndexToIX);
+         game.asIX(0xBF40, scratch);
          do {
             int gap = gap();
             if (gap >= 0 && game.iy().collide(game.ix(), gap))
