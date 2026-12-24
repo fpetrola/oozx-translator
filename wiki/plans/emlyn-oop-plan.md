@@ -90,7 +90,26 @@ suma líneas netas, se reporta antes de commitear.
 `ownsBall` (los pares de los choques), `chooseChaser` (IX 6 a 0), `match.inTurn` y el que saca
 (`ROUND_ROBIN_ENTITY`, que de la 0 vuelve a la 6). En ejecución: copia instrumentada que corta si no
 se cumple, en `nightly/runs/emlyn-oop/poseedor/`, con las cuatro grabaciones y la aleatoria corta;
-las cuatro grabaciones pasan. La
-aleatoria corta da 2 casos en 13.000 donde la interrupción cambia `SCRATCH_ENTITY` en medio de un
-recorrido y llega una entidad fuera de los siete lugares (`$AE7B`; `$C12D`, lugar -19). Falta saber si
-ese estado es posible en el juego: hasta entonces `isHeldBy` no puede suponer que siempre es uno de los siete.
+las cuatro grabaciones pasan.
+
+**Los 2 casos de la aleatoria corta son imposibles en el juego** (`$AE7B` con `SCRATCH_ENTITY` distinto del
+jugador; `$C12D`, lugar -19). La "interrupción" de `OopFuzz` no es la rutina del juego: cambia todo
+`$9240-$939D` por otro estado al azar, y `SCRATCH_ENTITY` (`$9274`) está ahí.
+- **Quién la escribe:** 11 instrucciones (todas las apariciones de `74 92` en la imagen), todas del bucle
+  principal: `$AD54` y `$AE0E` (jugadores que entran a la pantalla), `$AE74`/`$AFF0` (`contestBall`),
+  `$B0EE`/`$B11A` (órdenes), `$BBD0` (atajada), `$BF38`/`$BF78` (choques), `$D04B` (`findRole`), `$D17B` (festejo).
+- **La interrupción no:** siguiendo todos los caminos desde `$963E` (2.416 instrucciones en `$954F-$A971`, más
+  `$BADC` y `$D225`, y los seis destinos del `JP (HL)` de sonido de `$9571`) no hay ninguna referencia a
+  `$9274`. Sus escrituras por puntero van a la pantalla o a bases fijas (`$957F`, `$925E`, `$925F`, `$92DB`,
+  `$928C`, `$9AFB`, `$9BDA`) y las indexadas por IX o IY no bajan de `$92DB`. Repone los registros: IX no cambia.
+- **Dentro del recorrido tampoco:** lo alcanzable desde `$AE63` solo la toca en `$AE74`, `$AE7F`, `$AFEC` y
+  `$AFF0`; desde `$BF2B`, en `$BF38`, `$BF3B` y `$BF78`. Mientras se compara vale 6 a 0 (5 a 0 en los choques).
+- **Medido** (copia en `poseedor/isr`, las cinco grabaciones): 35.466 interrupciones, 306 dentro de uno de
+  los dos recorridos, 0 escriben la celda.
+- **Por referencia contra por byte:** solo difieren con una entidad de afuera cuyo lugar tiene el byte bajo
+  de una marca: -1 (`0xFF`, suelta), -64 (`0xC0`) y -127 (`0x81`). Ahí el Z80 dice que la tiene y
+  `holder() == entity` dice que no. Con otro lugar de afuera (el -19) dan lo mismo, salvo que `BALL_OWNER`
+  valga justo ese byte, y los que la escriben ponen uno de los siete lugares o una marca.
+- **Qué hace `isHeldBy`:** `holder() == entity` y nada más. No lleva un camino aparte para entidades de
+  afuera ni lanza con ellas (una vista de afuera nunca es `==`). Si la aleatoria marca ahí una diferencia con
+  un lugar fuera de 0 a 6, es este estado inventado: se anota, no se corrige.
