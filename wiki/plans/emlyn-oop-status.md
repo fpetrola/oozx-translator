@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: reproducción de RZX arreglada (`oozx-plugins` bc8fa2a, zx-rzx 0.1.0.1) y `emlyn` del catálogo traducido otra vez con cinco grabaciones, penal incluido: las cinco pasan
-- **Next Action**: sumar a la versión anotada y a la de objetos las entradas de menú que piden r3 y r4 (en curso, Fable); decidir `Ball` (+46); después 8b
+- **Last Action**: la versión anotada (cf1413d) y la de objetos (bba16ae) juegan las cinco grabaciones hasta el final, iguales al Z80; `emlyn-oop-keeper` actualizado
+- **Next Action**: pantalla de fixtures y resultados a objetos y averiguar los dos casos de `SCRATCH_ENTITY` (Fable, en curso); después 8b; decidir `Ball` (+46)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -19,7 +19,7 @@
 | 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
 | 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ✅ Commiteado (41b8b2c a 714882c); `Position` queda para la fase 8 o 9 |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
-| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Falta `Ball` (+46 líneas, parche probado en `runs/emlyn-oop/caminos/ball.patch`) y repetir las pruebas con la reproducción arreglada |
+| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. Falta pasar a objetos la pantalla de resultados y decidir `Ball` (+46) |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ⬜ Pendiente; va después de cerrar las celdas |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
 
@@ -54,6 +54,7 @@
 - `RZXPlayerIO.interruptRecorded()` decide si el cuadro terminó en una interrupción. Vale para grabaciones de SPIN con más de un tercio de cuadros de menos de 5 fetches (195 de las 514 de SPIN); el resto se reproduce como antes. Comparadas unas 90 grabaciones, viejo contra nuevo: ninguna que andaba dejó de andar.
 - `rzx/emlyn-penal2.rzx` (12.451 cuadros) tiene un penal y se reproduce entera; `emlyn-penal.rzx` no sirve.
 - `other-recordings.sh` corre r1, r2, r3 y penal2 (con `WITH_R4=1` también r4); `oop-vtanda.sh` usa la referencia nueva `runs/emlyn-comp/emlyn-fe65-r4.gz`. Las herramientas anteriores están en `nightly/patches/rzx-spin/before/`.
-- El `emlyn` nuevo gana `$D2EB-$D393` y cinco entradas de menú, y pierde 3 instrucciones (`$66AE-$66B1`) que solo se alcanzaban con la reproducción vieja.
+- El `emlyn` nuevo gana `$D2EB-$D393` y cinco entradas de menú, y no pierde nada: `$66AE-$66B1` es un texto en línea que la traducción vieja leía como código.
 - Fernflower pierde la salida del bucle de `$9680` y quedó puesta a mano: `runs/emlyn-5rzx/lostexit.py` encuentra esos bucles.
 - Pendiente: revisar en `emlyn-comprension/` y en los comentarios lo que cita cuadros de r4; r4 real tiene tiros libres.
+- La versión en objetos creció 606 líneas: la pantalla de fixtures y resultados (`$65B6`, `$65BD`, `$6627`, `$6CAA`, `$6CCC`, unas 490) nunca se había ejecutado y entró en estilo de registros. Las rutinas nuevas de menú solo las prueba r4.
