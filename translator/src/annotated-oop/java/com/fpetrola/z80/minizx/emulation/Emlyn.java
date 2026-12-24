@@ -1792,6 +1792,18 @@ public class Emlyn extends MiniZX {
       text.printBackspace();
    }
 
+   public void printNextMatchLine() {
+      squad.nextMatch();
+   }
+
+   // $5D22: imprime el caracter 13: baja de renglon.
+   // @abstraccion MenuTexto
+   public void printMenuNewLine() {
+      pc(23842, 1, 7);
+      A(13);
+      printMenuChar();
+   }
+
    // $5D24: imprime el caracter A en MENU_PRINT_POS (C = columna de 0 a 41, B = fila) y avanza: 13 baja de linea, 8 retrocede, a la columna 42 pasa a la fila siguiente (tope 24).
    // Conserva BC, DE, HL e IX.
    // Evidencia: llama a drawMenuGlyph; 42 columnas porque la fuente del menu es de 6 pixeles.
@@ -2860,16 +2872,16 @@ public class Emlyn extends MiniZX {
             pc(25077, 1, 4);
             A(B());
             pc(25078, 1, 7);
-            int var45 = A();
-            alu("cp", var45, 15);
+            int var48 = A();
+            alu("cp", var48, 15);
             pc(25080, 1, 5);
             if(flag(64, false)) {
                tstates(6);
-               int var57 = pop();
-               if(var57 == 26125) {
+               int var60 = pop();
+               if(var60 == 26125) {
                   swapRegistersAndReturn();
                } else {
-                  jump(var57);
+                  jump(var60);
                   if(unwinding()) {
                      ;
                   }
@@ -2878,12 +2890,12 @@ public class Emlyn extends MiniZX {
             } else {
                pc(25081, 1, 17);
                push(25084);
-               int var46 = SP();
+               int var49 = SP();
                loadOptionDescriptor();
-               if(!returned(var46)) {
+               if(!returned(var49)) {
                   pc(25084, 1, 7);
-                  int var47 = A();
-                  alu("cp", var47, 66);
+                  int var50 = A();
+                  alu("cp", var50, 66);
                   pc(25086, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
@@ -2891,19 +2903,19 @@ public class Emlyn extends MiniZX {
                      A(mem(32076, 25101));
                      pc(25104, 1, 17);
                      push(25107);
-                     int var55 = SP();
+                     int var58 = SP();
                      durationIndexToDoubleMinutes();
-                     if(!returned(var55)) {
+                     if(!returned(var58)) {
                         pc(25107, 1, 12);
                         printOptionNumber();
                         if(peek() == 26125) {
-                           int var56 = pop();
-                           if(var56 == 26125) {
+                           int var59 = pop();
+                           if(var59 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var56);
+                           jump(var59);
                            if(unwinding()) {
                               return;
                            }
@@ -2916,13 +2928,13 @@ public class Emlyn extends MiniZX {
                         tstates(5);
                         printToggleValue();
                         if(peek() == 26125) {
-                           int var54 = pop();
-                           if(var54 == 26125) {
+                           int var57 = pop();
+                           if(var57 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var54);
+                           jump(var57);
                            if(unwinding()) {
                               return;
                            }
@@ -2930,20 +2942,20 @@ public class Emlyn extends MiniZX {
 
                      } else {
                         pc(25090, 1, 7);
-                        int var48 = A();
-                        alu("cp", var48, 113);
+                        int var51 = A();
+                        alu("cp", var51, 113);
                         pc(25092, 1, 7);
                         if(flag(64, true)) {
                            tstates(5);
                            printOptionByte();
                            if(peek() == 26125) {
-                              int var53 = pop();
-                              if(var53 == 26125) {
+                              int var56 = pop();
+                              if(var56 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var53);
+                              jump(var56);
                               if(unwinding()) {
                                  return;
                               }
@@ -2953,22 +2965,22 @@ public class Emlyn extends MiniZX {
                            pc(25094, 1, 13);
                            A(mem(32075, 25094));
                            pc(25097, 1, 4);
-                           int var49 = A();
-                           int var50 = A();
-                           A(alu("add", var50, var49));
+                           int var52 = A();
+                           int var53 = A();
+                           A(alu("add", var53, var52));
                            pc(25098, 1, 4);
-                           int var51 = A();
-                           A(alu("dec", var51));
+                           int var54 = A();
+                           A(alu("dec", var54));
                            pc(25099, 1, 12);
                            printOptionNumber();
                            if(peek() == 26125) {
-                              int var52 = pop();
-                              if(var52 == 26125) {
+                              int var55 = pop();
+                              if(var55 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var52);
+                              jump(var55);
                               if(unwinding()) {
                                  return;
                               }
@@ -2991,45 +3003,45 @@ public class Emlyn extends MiniZX {
                pc(25035, 1, 4);
                A(L());
                pc(25036, 1, 4);
-               int var33 = A();
-               int var34 = A();
-               A(alu("add", var34, var33));
-               pc(25037, 1, 4);
-               int var35 = A();
                int var36 = A();
-               A(alu("add", var36, var35));
-               pc(25038, 1, 4);
                int var37 = A();
+               A(alu("add", var37, var36));
+               pc(25037, 1, 4);
                int var38 = A();
-               A(alu("add", var38, var37));
-               pc(25039, 1, 4);
-               int var39 = H();
+               int var39 = A();
+               A(alu("add", var39, var38));
+               pc(25038, 1, 4);
                int var40 = A();
-               A(alu("add", var40, var39));
-               pc(25040, 1, 13);
                int var41 = A();
-               wMem(MENU_ATTR, var41, 25040);
+               A(alu("add", var41, var40));
+               pc(25039, 1, 4);
+               int var42 = H();
+               int var43 = A();
+               A(alu("add", var43, var42));
+               pc(25040, 1, 13);
+               int var44 = A();
+               wMem(MENU_ATTR, var44, 25040);
                pc(25043, 1, 17);
                push(25046);
-               int var42 = SP();
+               int var45 = SP();
                clearInverseVideo();
-               if(!returned(var42)) {
+               if(!returned(var45)) {
                   pc(25046, 1, 17);
                   push(25049);
-                  int var43 = SP();
+                  int var46 = SP();
                   printInlineTextAt();
                   if(!unwinding()) {
-                     returned(var43);
+                     returned(var46);
                      pc(25061, 1, 10);
                      setNormalMenuAttribute();
                      if(peek() == 26125) {
-                        int var44 = pop();
-                        if(var44 == 26125) {
+                        int var47 = pop();
+                        if(var47 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var44);
+                        jump(var47);
                         if(unwinding()) {
                            return;
                         }
@@ -3047,43 +3059,54 @@ public class Emlyn extends MiniZX {
                   pc(24995, 1, 4);
                   A(B());
                   pc(24996, 1, 7);
-                  int var22 = A();
-                  alu("cp", var22, 3);
+                  int var24 = A();
+                  alu("cp", var24, 3);
                   pc(24998, 1, 7);
                   if(!flag(64, false)) {
                      pc(25000, 1, 10);
                      HL(32090);
                      pc(25003, 1, 7);
-                     int var23 = A();
-                     alu("cp", var23, 7);
+                     int var25 = A();
+                     alu("cp", var25, 7);
                      pc(25005, 1, 7);
                      if(flag(64, false)) {
                         tstates(5);
                      } else {
                         pc(25007, 1, 7);
-                        int var24 = A();
-                        alu("cp", var24, 8);
+                        int var26 = A();
+                        alu("cp", var26, 8);
                         pc(25009, 1, 7);
                         if(!flag(64, false)) {
                            pc(25011, 1, 7);
-                           int var25 = A();
-                           alu("cp", var25, 9);
+                           int var27 = A();
+                           alu("cp", var27, 9);
                            pc(25013, 1, 5);
                            if(flag(64, true)) {
                               tstates(6);
+                              int var29 = pop();
+                              if(var29 == 26125) {
+                                 swapRegistersAndReturn();
+                                 return;
+                              }
+
+                              jump(var29);
+                              if(unwinding()) {
+                                 ;
+                              }
+
                               return;
                            }
 
                            pc(25014, 1, 10);
                            printCurrentWeek();
                            if(peek() == 26125) {
-                              int var26 = pop();
-                              if(var26 == 26125) {
+                              int var28 = pop();
+                              if(var28 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var26);
+                              jump(var28);
                               if(unwinding()) {
                                  return;
                               }
@@ -3099,32 +3122,32 @@ public class Emlyn extends MiniZX {
                      wMem(IY() + -27, 7, 25017);
                      pc(25021, 1, 17);
                      push(25024);
-                     int var27 = SP();
+                     int var30 = SP();
                      printToggleValue();
-                     if(returned(var27)) {
+                     if(returned(var30)) {
                         return;
                      }
 
                      pc(25024, 2, 23);
-                     int var28 = IY() + -27;
-                     int var29 = mem(var28, 25024);
-                     int var30 = alu("inc", var29);
-                     wMem(var28, var30, 25024);
+                     int var31 = IY() + -27;
+                     int var32 = mem(var31, 25024);
+                     int var33 = alu("inc", var32);
+                     wMem(var31, var33, 25024);
                      pc(25027, 1, 7);
                      A(mem(HL(), 25027));
                      pc(25028, 1, 4);
-                     int var31 = A();
-                     A(alu("cpl", var31));
+                     int var34 = A();
+                     A(alu("cpl", var34));
                      pc(25029, 1, 10);
                      printToggleChar();
                      if(peek() == 26125) {
-                        int var32 = pop();
-                        if(var32 == 26125) {
+                        int var35 = pop();
+                        if(var35 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var32);
+                        jump(var35);
                         if(unwinding()) {
                            return;
                         }
@@ -3149,25 +3172,25 @@ public class Emlyn extends MiniZX {
                      if(flag(64, true)) {
                         tstates(5);
                         pc(24982, 1, 7);
-                        int var14 = A();
-                        alu("cp", var14, 8);
+                        int var16 = A();
+                        alu("cp", var16, 8);
                         pc(24984, 1, 7);
                         if(flag(64, false)) {
                            tstates(5);
                         } else {
                            pc(24986, 1, 7);
-                           int var15 = A();
-                           alu("cp", var15, 10);
+                           int var17 = A();
+                           alu("cp", var17, 10);
                            pc(24988, 1, 5);
                            if(flag(64, true)) {
                               tstates(6);
-                              int var18 = pop();
-                              if(var18 == 26125) {
+                              int var20 = pop();
+                              if(var20 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var18);
+                              jump(var20);
                               if(unwinding()) {
                                  ;
                               }
@@ -3178,22 +3201,22 @@ public class Emlyn extends MiniZX {
 
                         pc(24989, 1, 17);
                         push(24992);
-                        int var16 = SP();
+                        int var18 = SP();
                         testSeasonStarted();
-                        if(returned(var16)) {
+                        if(returned(var18)) {
                            return;
                         }
 
                         pc(24992, 1, 5);
                         if(flag(1, false)) {
                            tstates(6);
-                           int var17 = pop();
-                           if(var17 == 26125) {
+                           int var19 = pop();
+                           if(var19 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var17);
+                           jump(var19);
                            if(unwinding()) {
                               ;
                            }
@@ -3214,13 +3237,13 @@ public class Emlyn extends MiniZX {
                         pc(24979, 1, 5);
                         if(flag(64, true)) {
                            tstates(6);
-                           int var13 = pop();
-                           if(var13 == 26125) {
+                           int var15 = pop();
+                           if(var15 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var13);
+                           jump(var15);
                            if(unwinding()) {
                               ;
                            }
@@ -3236,7 +3259,13 @@ public class Emlyn extends MiniZX {
                      pc(24917, 1, 7);
                      C(14);
                      pc(24919, 1, 17);
+                     push(24922);
+                     int var9 = SP();
                      menuCellPixelAddress();
+                     if(returned(var9)) {
+                        return;
+                     }
+
                      pc(24922, 1, 7);
                      E(85);
                      pc(24924, 1, 10);
@@ -3254,12 +3283,12 @@ public class Emlyn extends MiniZX {
                            pc(24930, 1, 7);
                            A(mem(HL(), 24930));
                            pc(24931, 1, 4);
-                           int var9 = E();
-                           int var10 = A();
-                           A(alu("and", var10, var9));
-                           pc(24932, 1, 7);
+                           int var10 = E();
                            int var11 = A();
-                           wMem(HL(), var11, 24932);
+                           A(alu("and", var11, var10));
+                           pc(24932, 1, 7);
+                           int var12 = A();
+                           wMem(HL(), var12, 24932);
                            pc(24933, 1, 6);
                            HL(inc16(HL()));
                            pc(24934, 1, 8);
@@ -3270,12 +3299,23 @@ public class Emlyn extends MiniZX {
                               pc(24937, 1, 10);
                               BC(pop());
                               pc(24938, 1, 4);
-                              int var12 = H();
-                              H(alu("inc", var12));
+                              int var13 = H();
+                              H(alu("inc", var13));
                               pc(24939, 1, 8);
                               B(B() - 1 & 255);
                               if(B() == 0) {
                                  pc(24941, 1, 10);
+                                 int var14 = pop();
+                                 if(var14 == 26125) {
+                                    swapRegistersAndReturn();
+                                    return;
+                                 }
+
+                                 jump(var14);
+                                 if(unwinding()) {
+                                    ;
+                                 }
+
                                  return;
                               }
 
@@ -3297,9 +3337,9 @@ public class Emlyn extends MiniZX {
                while(true) {
                   pc(25066, 1, 17);
                   push(25069);
-                  int var19 = SP();
+                  int var21 = SP();
                   printMenuBackspace();
-                  if(returned(var19)) {
+                  if(returned(var21)) {
                      return;
                   }
 
@@ -3308,22 +3348,22 @@ public class Emlyn extends MiniZX {
                   if(B() == 0) {
                      pc(25071, 1, 17);
                      push(25074);
-                     int var20 = SP();
+                     int var22 = SP();
                      locateTeamListEntry();
-                     if(returned(var20)) {
+                     if(returned(var22)) {
                         return;
                      }
 
                      pc(25074, 1, 10);
                      printPackedName();
                      if(peek() == 26125) {
-                        int var21 = pop();
-                        if(var21 == 26125) {
+                        int var23 = pop();
+                        if(var23 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var21);
+                        jump(var23);
                         if(unwinding()) {
                            return;
                         }
@@ -3997,6 +4037,315 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $65B6: SHOW FIXTURES y SHOW RESULTS despues de setCurrentScreen: borra y guarda en $5C2E cual es (0 o 0xFF). Por semana ($7D5A en 0): titulo, los cuatro partidos y printNextMatchLine. Por equipo: el nombre del equipo y, por cada semana en la que juega (fixtureSideOfSelectedTeam), el numero, " vs ", el rival, de local o visitante (H o A) y el resultado si se jugo.
+   // El texto en linea de $66AE lleva en $66B0 la letra que se acaba de escribir.
+   // @abstraccion Competencia
+   public void drawFixturesOrResults() {
+      pc(26038, 1, 17);
+      push(26041);
+      int var1 = SP();
+      clearMenuScreen();
+      if(!returned(var1)) {
+         pc(26041, 1, 7);
+         A(255);
+         pc(26043, 1, 12);
+         pc(26023, 1, 13);
+         int var2 = A();
+         wMem(23598, var2, 26023);
+         pc(26026, 1, 13);
+         A(mem(32090, 26026));
+         pc(26029, 1, 4);
+         int var3 = A();
+         int var4 = A();
+         A(alu("and", var4, var3));
+         pc(26030, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            pc(26142, 1, 17);
+            push(26145);
+            int var29 = SP();
+            printWeekTitle();
+            if(!returned(var29)) {
+               pc(26145, 1, 17);
+               push(26148);
+               int var30 = SP();
+               drawWeekFixtures();
+               if(!unwinding()) {
+                  if(!returned(var30)) {
+                     pc(26148, 1, 10);
+                     printNextMatchLine();
+                     if(!unwinding()) {
+                        ;
+                     }
+                  }
+               }
+            }
+         } else {
+            pc(26032, 1, 10);
+            pc(26209, 1, 10);
+            DE(519);
+            pc(26212, 1, 17);
+            push(26215);
+            int var5 = SP();
+            setMenuPrintPosition();
+            if(!returned(var5)) {
+               pc(26215, 1, 17);
+               push(26218);
+               int var6 = SP();
+               locateTeamListEntry();
+               if(!returned(var6)) {
+                  pc(26218, 1, 17);
+                  push(26221);
+                  int var7 = SP();
+                  printPackedTextTrimmed();
+                  if(!returned(var7)) {
+                     pc(26221, 2, 20);
+                     int var8 = mem(IY() + -12, 26221);
+                     bit(0, var8);
+                     pc(26225, 1, 10);
+                     HL(26186);
+                     pc(26228, 1, 7);
+                     if(flag(64, false)) {
+                        tstates(5);
+                     } else {
+                        pc(26230, 1, 10);
+                        HL(26201);
+                     }
+
+                     pc(26233, 1, 17);
+                     push(26236);
+                     int var9 = SP();
+                     printTextUntilBang();
+                     if(!returned(var9)) {
+                        pc(26236, 1, 7);
+                        E(1);
+
+                        while(true) {
+                           pc(26238, 1, 4);
+                           A(E());
+                           pc(26239, 1, 17);
+                           push(26242);
+                           int var10 = SP();
+                           fixtureSideOfSelectedTeam();
+                           if(returned(var10)) {
+                              return;
+                           }
+
+                           pc(26242, 1, 7);
+                           if(flag(64, true)) {
+                              tstates(5);
+                              pc(26249, 1, 7);
+                              A(mem(HL(), 26249));
+                              pc(26250, 1, 11);
+                              push(DE());
+                              pc(26251, 1, 11);
+                              push(HL());
+                              pc(26252, 1, 11);
+                              push(AF());
+                              pc(26253, 1, 4);
+                              A(E());
+                              pc(26254, 1, 17);
+                              push(26257);
+                              int var12 = SP();
+                              printTwoDigits();
+                              if(returned(var12)) {
+                                 return;
+                              }
+
+                              pc(26257, 1, 17);
+                              push(26260);
+                              int var13 = SP();
+                              printVersus();
+                              if(unwinding()) {
+                                 return;
+                              }
+
+                              if(returned(var13)) {
+                                 return;
+                              }
+
+                              pc(26260, 1, 10);
+                              AF(pop());
+                              pc(26261, 1, 11);
+                              push(AF());
+                              pc(26262, 1, 10);
+                              if(flag(1, true)) {
+                                 tstates(7);
+                                 push(26265);
+                                 int var28 = SP();
+                                 highNibble();
+                                 if(returned(var28)) {
+                                    return;
+                                 }
+                              }
+
+                              pc(26265, 1, 7);
+                              int var14 = A();
+                              A(alu("and", var14, 15));
+                              pc(26267, 1, 17);
+                              push(26270);
+                              int var15 = SP();
+                              locateTeamRecord();
+                              if(returned(var15)) {
+                                 return;
+                              }
+
+                              pc(26270, 1, 17);
+                              push(26273);
+                              int var16 = SP();
+                              printPackedText();
+                              if(returned(var16)) {
+                                 return;
+                              }
+
+                              pc(26273, 1, 10);
+                              AF(pop());
+                              pc(26274, 1, 4);
+                              int var17 = A();
+                              int var18 = A();
+                              A(alu("sbc", var18, var17));
+                              pc(26275, 1, 4);
+                              int var19 = A();
+                              A(alu("cpl", var19));
+                              pc(26276, 1, 7);
+                              int var20 = A();
+                              A(alu("and", var20, 7));
+                              pc(26278, 1, 7);
+                              int var21 = A();
+                              A(alu("add", var21, 65));
+                              pc(26280, 1, 13);
+                              int var22 = A();
+                              wMem(26288, var22, 26280);
+                              pc(26283, 1, 17);
+                              push(26286);
+                              int var23 = SP();
+                              printInlineText();
+                              if(unwinding()) {
+                                 return;
+                              }
+
+                              returned(var23);
+                              pc(26291, 1, 10);
+                              HL(pop());
+                              pc(26292, 2, 20);
+                              int var24 = mem(IY() + -12, 26292);
+                              bit(0, var24);
+                              pc(26296, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                              } else {
+                                 pc(26298, 1, 6);
+                                 HL(inc16(HL()));
+                                 pc(26299, 1, 17);
+                                 push(26302);
+                                 int var25 = SP();
+                                 formatFixtureScore();
+                                 if(returned(var25)) {
+                                    return;
+                                 }
+
+                                 pc(26302, 2, 19);
+                                 wMem(IY() + -28, 28, 26302);
+                                 pc(26306, 1, 10);
+                                 HL(26319);
+                                 pc(26309, 1, 17);
+                                 push(26312);
+                                 int var26 = SP();
+                                 printTextUntilBang();
+                                 if(returned(var26)) {
+                                    return;
+                                 }
+                              }
+
+                              pc(26312, 1, 17);
+                              push(26315);
+                              int var27 = SP();
+                              printMenuNewLine();
+                              if(returned(var27)) {
+                                 return;
+                              }
+
+                              pc(26315, 1, 10);
+                              DE(pop());
+                           } else {
+                              pc(26244, 1, 7);
+                              if(!flag(1, false)) {
+                                 pc(26246, 1, 10);
+                                 printNextMatchLine();
+                                 if(unwinding()) {
+                                    return;
+                                 }
+
+                                 return;
+                              }
+
+                              tstates(5);
+                           }
+
+                           pc(26316, 1, 4);
+                           int var11 = E();
+                           E(alu("inc", var11));
+                           pc(26317, 1, 12);
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   // $65BD: los cuatro partidos de la semana $7D5B, uno por renglon desde la fila 6.
+   // @abstraccion Competencia
+   public void drawWeekFixtures() {
+      pc(26045, 1, 13);
+      A(mem(32091, 26045));
+      pc(26048, 1, 17);
+      push(26051);
+      int var1 = SP();
+      fixtureOfWeek();
+      if(!returned(var1)) {
+         pc(26051, 1, 6);
+         HL(inc16(HL()));
+         pc(26052, 1, 10);
+         DE(1538);
+         pc(26055, 1, 7);
+         B(4);
+
+         while(true) {
+            pc(26057, 1, 17);
+            push(26060);
+            int var2 = SP();
+            drawFixtureLine();
+            if(unwinding()) {
+               return;
+            }
+
+            if(returned(var2)) {
+               return;
+            }
+
+            pc(26060, 1, 6);
+            HL(inc16(HL()));
+            pc(26061, 1, 6);
+            HL(inc16(HL()));
+            pc(26062, 1, 6);
+            HL(inc16(HL()));
+            pc(26063, 1, 4);
+            int var3 = D();
+            D(alu("inc", var3));
+            pc(26064, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
+               pc(26066, 1, 10);
+               return;
+            }
+
+            tstates(5);
+         }
+      }
+   }
+
    // $65D3: escribe "EQUIPO vs EQUIPO" del partido (HL) en la posicion DE.
    // @abstraccion Competencia
    public void drawFixtureLine() {
@@ -4171,6 +4520,92 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6627: busca al equipo de IY-11 en los cuatro partidos de la semana A: Z y A = 2 de local, 1 de visitante; carry si no juega o la semana no existe.
+   // @abstraccion Competencia
+   public void fixtureSideOfSelectedTeam() {
+      pc(26151, 1, 17);
+      push(26154);
+      int var1 = SP();
+      fixtureOfWeek();
+      if(!returned(var1)) {
+         pc(26154, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
+         } else {
+            pc(26155, 2, 19);
+            C(mem(IY() + -11, 26155));
+            pc(26158, 1, 7);
+            B(4);
+
+            while(true) {
+               pc(26160, 1, 6);
+               HL(inc16(HL()));
+               pc(26161, 1, 7);
+               A(mem(HL(), 26161));
+               pc(26162, 1, 7);
+               int var2 = A();
+               A(alu("and", var2, 15));
+               pc(26164, 1, 4);
+               int var3 = C();
+               int var4 = A();
+               alu("cp", var4, var3);
+               pc(26165, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  break;
+               }
+
+               pc(26167, 1, 7);
+               A(mem(HL(), 26167));
+               pc(26168, 1, 17);
+               push(26171);
+               int var5 = SP();
+               highNibble();
+               if(returned(var5)) {
+                  return;
+               }
+
+               pc(26171, 1, 4);
+               int var6 = C();
+               int var7 = A();
+               alu("cp", var7, var6);
+               pc(26172, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  pc(26181, 1, 7);
+                  A(255);
+                  break;
+               }
+
+               pc(26174, 1, 6);
+               HL(inc16(HL()));
+               pc(26175, 1, 6);
+               HL(inc16(HL()));
+               pc(26176, 1, 8);
+               B(B() - 1 & 255);
+               if(B() == 0) {
+                  pc(26178, 1, 4);
+                  int var8 = A();
+                  int var9 = A();
+                  A(alu("xor", var9, var8));
+                  pc(26179, 1, 4);
+                  int var10 = A();
+                  alu("scf", var10);
+                  pc(26180, 1, 10);
+                  return;
+               }
+
+               tstates(5);
+            }
+
+            pc(26183, 1, 7);
+            int var11 = A();
+            A(alu("add", var11, 2));
+            pc(26185, 1, 10);
+         }
+      }
+   }
+
    // $66D8: pone los dos goles en el texto "LL -LL" ($66CF).
    // INCIERTO: no corrio en r4, leido solo del codigo.
    // @abstraccion Competencia
@@ -4190,7 +4625,12 @@ public class Emlyn extends MiniZX {
          pc(26337, 1, 10);
          if(flag(1, false)) {
             tstates(7);
+            push(26340);
+            int var4 = SP();
             scoreDigitsOrBlank();
+            if(returned(var4)) {
+               return;
+            }
          }
 
          pc(26340, 2, 20);
@@ -4879,6 +5319,37 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6CAA: en la fila 2, columna 8, el titulo de la semana $7D5B: su primer byte dice de que competencia es.
+   // @abstraccion Competencia
+   public void printWeekTitle() {
+      pc(27818, 1, 10);
+      DE(520);
+      pc(27821, 1, 17);
+      push(27824);
+      int var1 = SP();
+      setMenuPrintPosition();
+      if(!returned(var1)) {
+         pc(27824, 1, 13);
+         A(mem(32091, 27824));
+         pc(27827, 1, 4);
+         C(A());
+         pc(27828, 1, 11);
+         push(BC());
+         pc(27829, 1, 17);
+         push(27832);
+         int var2 = SP();
+         fixtureOfWeek();
+         if(!returned(var2)) {
+            pc(27832, 1, 7);
+            A(mem(HL(), 27832));
+            pc(27833, 1, 10);
+            BC(pop());
+            pc(27834, 1, 12);
+            printCompetitionAndRound();
+         }
+      }
+   }
+
    // $6CBC: titulo del partido: FRIENDLY, o el nombre de la competencia con la semana o la ronda.
    // Evidencia: 5 corridas (en r4 siempre FRIENDLY).
    // @abstraccion Competencia
@@ -4909,84 +5380,90 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                   printCompetitionWord();
                } else {
-                  pc(27852, 1, 4);
-                  L(A());
-                  pc(27853, 1, 7);
-                  A(1);
-                  pc(27855, 1, 17);
-                  push(27858);
-                  int var3 = SP();
-                  printCompetitionWord();
-                  if(!returned(var3)) {
-                     pc(27858, 2, 8);
-                     int var4 = L();
-                     bit(2, var4);
-                     pc(27860, 1, 7);
+                  printCompetitionAndRound();
+               }
+            }
+         }
+      }
+   }
+
+   // $6CCC: con el byte A de la semana: ASL y, si el bit 2 esta en 0, LEAGUE - WEEK y el numero C; si no, CUP y la ronda segun la semana (QUARTER FINAL, SEMI o FINAL).
+   // @abstraccion Competencia
+   public void printCompetitionAndRound() {
+      pc(27852, 1, 4);
+      L(A());
+      pc(27853, 1, 7);
+      A(1);
+      pc(27855, 1, 17);
+      push(27858);
+      int var1 = SP();
+      printCompetitionWord();
+      if(!returned(var1)) {
+         pc(27858, 2, 8);
+         int var2 = L();
+         bit(2, var2);
+         pc(27860, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            pc(27871, 1, 7);
+            A(2);
+            pc(27873, 1, 17);
+            push(27876);
+            int var4 = SP();
+            printCompetitionWord();
+            if(!returned(var4)) {
+               pc(27876, 1, 4);
+               A(C());
+               pc(27877, 1, 17);
+               push(27880);
+               int var5 = SP();
+               fixtureOfWeek();
+               if(!returned(var5)) {
+                  pc(27880, 1, 7);
+                  int var6 = A();
+                  alu("cp", var6, 6);
+                  pc(27882, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     printCompetitionWord();
+                  } else {
+                     pc(27884, 1, 7);
+                     int var7 = A();
+                     alu("cp", var7, 13);
+                     pc(27886, 1, 7);
                      if(flag(64, true)) {
                         tstates(5);
-                        pc(27871, 1, 7);
-                        A(2);
-                        pc(27873, 1, 17);
-                        push(27876);
-                        int var6 = SP();
-                        printCompetitionWord();
-                        if(!returned(var6)) {
-                           pc(27876, 1, 4);
-                           A(C());
-                           pc(27877, 1, 17);
-                           push(27880);
-                           int var7 = SP();
-                           fixtureOfWeek();
-                           if(!returned(var7)) {
-                              pc(27880, 1, 7);
-                              int var8 = A();
-                              alu("cp", var8, 6);
-                              pc(27882, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                                 printCompetitionWord();
-                              } else {
-                                 pc(27884, 1, 7);
-                                 int var9 = A();
-                                 alu("cp", var9, 13);
-                                 pc(27886, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(27888, 1, 7);
-                                    A(5);
-                                    pc(27890, 1, 17);
-                                    push(27893);
-                                    int var10 = SP();
-                                    printCompetitionWord();
-                                    if(returned(var10)) {
-                                       return;
-                                    }
-                                 }
-
-                                 pc(27893, 1, 7);
-                                 A(7);
-                                 pc(27895, 1, 12);
-                                 printCompetitionWord();
-                              }
-                           }
-                        }
                      } else {
-                        pc(27862, 1, 7);
-                        A(3);
-                        pc(27864, 1, 17);
-                        push(27867);
-                        int var5 = SP();
+                        pc(27888, 1, 7);
+                        A(5);
+                        pc(27890, 1, 17);
+                        push(27893);
+                        int var8 = SP();
                         printCompetitionWord();
-                        if(!returned(var5)) {
-                           pc(27867, 1, 4);
-                           A(C());
-                           pc(27868, 1, 10);
-                           printTwoDigits();
+                        if(returned(var8)) {
+                           return;
                         }
                      }
+
+                     pc(27893, 1, 7);
+                     A(7);
+                     pc(27895, 1, 12);
+                     printCompetitionWord();
                   }
                }
+            }
+         } else {
+            pc(27862, 1, 7);
+            A(3);
+            pc(27864, 1, 17);
+            push(27867);
+            int var3 = SP();
+            printCompetitionWord();
+            if(!returned(var3)) {
+               pc(27867, 1, 4);
+               A(C());
+               pc(27868, 1, 10);
+               printTwoDigits();
             }
          }
       }
@@ -5127,56 +5604,110 @@ public class Emlyn extends MiniZX {
                      }
                   }
 
-                  label62: {
-                     pc(28171, 1, 17);
-                     push(28174);
-                     int var12 = SP();
-                     pc(5676, 1, 4);
-                     int var13 = HL();
-                     int var2;
-                     if(var13 == 32759) {
-                        newMatchVector();
-                        if(unwinding()) {
-                           var2 = var12 + 2;
+                  pc(28171, 1, 17);
+                  push(28174);
+                  int var12 = SP();
+                  pc(5676, 1, 4);
+                  int var13 = HL();
+                  int var2;
+                  if(var13 == 32759) {
+                     newMatchVector();
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var17 = new int[]{28174};
                            if(ownAddress(var1, var2, var17) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     } else if(var13 == 32762) {
-                        resumeMatchVector();
-                        if(unwinding()) {
+
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
                            var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
+                  } else if(var13 == 32762) {
+                     resumeMatchVector();
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var16 = new int[]{28174};
                            if(ownAddress(var1, var2, var16) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     } else {
-                        jump(var13);
-                        if(unwinding()) {
+
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
                            var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
+                  } else {
+                     jump(var13);
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var15 = new int[]{28174};
                            if(ownAddress(var1, var2, var15) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     }
 
-                     returned(var12);
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
+                           var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
                   }
 
-                  pc(28174, 1, 10);
-                  SP(56417);
-                  Runnable var14 = this::handleMatchResult;
-                  unwind(28177, var14);
+                  returned(var12);
+                  returnFromMatch();
+                  if(unwinding()) {
+                     var2 = var1;
+
+                     while(true) {
+                        int[] var14 = new int[]{28174};
+                        if(ownAddress(var1, var2, var14) != 28174) {
+                           break;
+                        }
+
+                        returnFromMatch();
+                        if(!unwinding()) {
+                           break;
+                        }
+
+                        var2 = var1;
+                     }
+
+                  }
                }
             }
          }
       }
+   }
+
+   // $6E0E: entrada del partido al menu: SP = $DC61 y sigue en handleMatchResult.
+   // @abstraccion Competencia
+   public void returnFromMatch() {
+      pc(28174, 1, 10);
+      SP(56417);
+      Runnable var1 = this::handleMatchResult;
+      unwind(28177, var1);
    }
 
    // $6E11: vuelta del partido (E = como termino, BC = goles; la pila vuelve a $DC61): con T o un amistoso no se anota nada; E = 1 deja el partido marcado como empezado; si termino, pasa goles y partidos jugados al plantel, anota el resultado en la lista y actualiza la tabla.
@@ -13731,7 +14262,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    public void testReassignCandidateOffCamera() {
       pc(44170, 1, 17);
+      push(44173);
+      int var1 = SP();
       testEntityOutsideCamera();
+      if(!returned(var1)) {
+         ;
+      }
    }
 
    // $AC96: la reasigna (assignPlayerToEntity) con A = ATTACKING_SIDE.
@@ -19882,11 +20418,20 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void awardFoul() {
       pc(50586, 1, 17);
+      push(50589);
+      int var1 = SP();
       startTimer();
-      pc(50589, 2, 14);
-      IY(37730);
-      pc(50593, 1, 17);
-      testInsidePenaltyArea();
+      if(!returned(var1)) {
+         pc(50589, 2, 14);
+         IY(37730);
+         pc(50593, 1, 17);
+         push(50596);
+         int var2 = SP();
+         testInsidePenaltyArea();
+         if(!returned(var2)) {
+            ;
+         }
+      }
    }
 
    // $C5A6: el penal solo vale si la falta es del equipo que defiende ese fondo.
@@ -20042,7 +20587,12 @@ public class Emlyn extends MiniZX {
       pc(50695, 1, 7);
       A(4);
       pc(50697, 1, 17);
+      push(50700);
+      int var2 = SP();
       testBeyondSlantedLine();
+      if(!returned(var2)) {
+         ;
+      }
    }
 
    // $C60E: guarda la X corregida.
@@ -20832,8 +21382,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void scorerRunsAtGoal() {
       pc(53791, 1, 17);
+      push(53794);
+      int var1 = SP();
       loadAttackedGoalPosition();
-      pc(53794, 1, 10);
+      if(!returned(var1)) {
+         pc(53794, 1, 10);
+      }
    }
 
    // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
@@ -21364,9 +21918,9 @@ public class Emlyn extends MiniZX {
       int var2 = SP();
       copyEntityIXPosition();
       if(!returned(var2)) {
-         label39: {
+         label43: {
             pc(54922, 1, 13);
-            A(mem(POSITION_B + 2, 54922));
+            A(mem(37480, 54922));
             pc(54925, 1, 7);
             int var3 = A();
             alu("cp", var3, 76);
@@ -21394,7 +21948,7 @@ public class Emlyn extends MiniZX {
                   pc(54938, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
-                     break label39;
+                     break label43;
                   }
 
                   pc(54940, 1, 13);
@@ -21407,7 +21961,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(54946, 1, 13);
-                     A(mem(POSITION_B + 2, 54946));
+                     A(mem(37480, 54946));
                      pc(54949, 1, 7);
                      int var7 = A();
                      alu("cp", var7, 86);
@@ -21425,10 +21979,16 @@ public class Emlyn extends MiniZX {
                            pc(54957, 1, 7);
                            A(89);
                            pc(54959, 1, 17);
+                           push(54962);
+                           int var9 = SP();
                            testBeyondSlantedLine();
+                           if(returned(var9)) {
+                              return;
+                           }
+
                            pc(54962, 1, 7);
                            if(!flag(1, true)) {
-                              break label39;
+                              break label43;
                            }
 
                            tstates(5);
@@ -21439,16 +21999,16 @@ public class Emlyn extends MiniZX {
             }
 
             pc(54966, 1, 4);
-            int var10 = A();
             int var11 = A();
-            A(alu("and", var11, var10));
+            int var12 = A();
+            A(alu("and", var12, var11));
             pc(54967, 1, 10);
             return;
          }
 
          pc(54964, 1, 4);
-         int var9 = A();
-         alu("scf", var9);
+         int var10 = A();
+         alu("scf", var10);
          pc(54965, 1, 10);
       }
    }
@@ -23046,70 +23606,45 @@ public class Emlyn extends MiniZX {
    // Evidencia: las preguntas "(K/S)" y "(Y/N)" de la pantalla de teclas.
    // @abstraccion Teclado
    public void waitKeyOneOfTwo() {
-      label32: {
-         label31: {
-            int var1;
-            int var2;
-            int var3;
-            int var4;
-            if(isNextPC(65115)) {
-               pc(65115, 1, 4);
-               var1 = E();
-               var2 = A();
-               alu("cp", var2, var1);
-               pc(65116, 1, 5);
-               if(flag(64, false)) {
-                  break label32;
-               }
-
-               pc(65117, 1, 4);
-               var3 = D();
-               var4 = A();
-               alu("cp", var4, var3);
-               pc(65118, 1, 7);
-               if(!flag(64, true)) {
-                  break label31;
-               }
-
-               tstates(5);
-            }
-
-            while(true) {
-               pc(65112, 1, 17);
-               push(65115);
-               int var5 = SP();
-               waitKeyUppercase();
-               if(returned(var5)) {
-                  return;
-               }
-
-               pc(65115, 1, 4);
-               var1 = E();
-               var2 = A();
-               alu("cp", var2, var1);
-               pc(65116, 1, 5);
-               if(flag(64, false)) {
-                  break label32;
-               }
-
-               pc(65117, 1, 4);
-               var3 = D();
-               var4 = A();
-               alu("cp", var4, var3);
-               pc(65118, 1, 7);
-               if(!flag(64, true)) {
-                  break;
-               }
-
-               tstates(5);
-            }
+      int var5;
+      if(!isNextPC(65115)) {
+         pc(65112, 1, 17);
+         push(65115);
+         var5 = SP();
+         waitKeyUppercase();
+         if(returned(var5)) {
+            return;
          }
-
-         pc(65120, 1, 10);
-         return;
       }
 
-      tstates(6);
+      do {
+         pc(65115, 1, 4);
+         int var1 = E();
+         int var2 = A();
+         alu("cp", var2, var1);
+         pc(65116, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
+            return;
+         }
+
+         pc(65117, 1, 4);
+         int var3 = D();
+         int var4 = A();
+         alu("cp", var4, var3);
+         pc(65118, 1, 7);
+         if(!flag(64, true)) {
+            pc(65120, 1, 10);
+            return;
+         }
+
+         tstates(5);
+         pc(65112, 1, 17);
+         push(65115);
+         var5 = SP();
+         waitKeyUppercase();
+      } while(!returned(var5));
+
    }
 
    // $FE61: menu: espera una tecla nueva de la ROM (bit 5 de FLAGS, IY+1), la toma de LAST_K ($5C08) y la pasa a mayuscula.

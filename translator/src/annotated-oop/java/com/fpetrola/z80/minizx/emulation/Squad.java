@@ -437,6 +437,30 @@ class Squad {
       managerName(0x6429, team);
       code.at(0x642C);
       code.call(game::printPackedName);
+      code.jump(0x642F, 0x648E);
+      return nextMatch();
+   }
+
+   /** $6485, SHOW TEAMS: teams queda como pantalla en curso. */
+   void showTeams() {
+      code.enter(0x6485);
+      current(0x6485);
+      teams();
+   }
+
+   /** $6488: los equipos con quien los maneja, "Played by:" y el partido a jugar. */
+   void teams() {
+      code.enter(0x6488);
+      code.at(0x6488);
+      code.call(game::showTeamsAndManagersScreen);
+      code.at(0x648B);
+      code.call(game::printPlayedByLabel);
+      nextMatch();
+   }
+
+   /** $648E: "NEXT MATCH", el titulo del partido a jugar y sus dos equipos. */
+   Void nextMatch() {
+      code.enter(0x648E);
       code.at(0x648E);
       code.inline(game::printInlineTextAt);
       code.at(0x64A2);
@@ -514,8 +538,23 @@ class Squad {
       }
       code.at(0x6841);
       game.A(game.alu("xor", 0, 0));
+      editAs();
+   }
+
+   /** $6844, PICK TEAM: con el cursor al comienzo, la misma edicion pero solo de los puestos. */
+   void pickTeam() {
+      code.enter(0x6844);
+      code.at(0x6844);
+      game.A(1);
+      code.at(0x6846);
+      code.call(game::resetMenuCursor);
+      editAs();
+   }
+
+   /** $6849: SUBSTITUTIONS_ONLY = A y la edicion. */
+   private void editAs() {
       code.at(0x6849);
-      game.wMem(SUBSTITUTIONS_ONLY, 0);
+      game.wMem(SUBSTITUTIONS_ONLY, game.A());
       code.at(0x684C);
       code.call(0x67B3, this::editScreenAsCurrent);
       teamBackup(0x684F);
@@ -540,17 +579,23 @@ class Squad {
          };
    }
 
-   /** $67B3: la pantalla del plantel queda como CURRENT_SCREEN (el CALL $63FE saca su retorno, lo guarda y salta) y se dibuja. */
+   /** $67B3: la pantalla del plantel queda como CURRENT_SCREEN y se dibuja. */
    private Void editScreenAsCurrent() {
-      code.jump(0x67B3, 0x63FE);
+      current(0x67B3);
+      return editScreen();
+   }
+
+   /** CALL $63FE en call: lo que le sigue queda como CURRENT_SCREEN (saca su retorno, lo guarda y salta ahi). */
+   private void current(int call) {
+      int screen = call + 3;
+      code.jump(call, 0x63FE);
       code.at(0x63FF);
-      game.HL(0x67B6);
-      game.wMem(Emlyn.CURRENT_SCREEN, 0xB6);
-      game.wMem(Emlyn.CURRENT_SCREEN + 1, 0x67);
+      game.HL(screen);
+      game.wMem(Emlyn.CURRENT_SCREEN, screen & 0xFF);
+      game.wMem(Emlyn.CURRENT_SCREEN + 1, screen >> 8);
       code.at(0x6402);
       game.wMem(iy(REDRAW), 0xFF);
-      code.jump(0x6406, 0x67B6);
-      return editScreen();
+      code.jump(0x6406, screen);
    }
 
    /** $6865: espera el disparo en una celda y la edita; devuelve por donde sigue el bucle. Fila 0: salir; fila 2: el nombre del equipo o el de quien lo maneja;
