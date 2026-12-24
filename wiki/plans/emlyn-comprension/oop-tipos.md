@@ -94,6 +94,49 @@ Neto de la pasada: **−2 líneas** (197 agregadas, 199 borradas); 80 `code.at` 
 
 Neto: **+3 líneas** (30 agregadas, 27 borradas: las tres constantes con su comentario).
 
+## Cuarta pasada: el poseedor y la X entera
+
+Fecha: 2026-12-24.
+
+| Dueño | Qué dice ahora | Qué reemplaza |
+|---|---|---|
+| `Ball` | `isHeldBy(at, entidad)`, `heldBy(at, entidad)`, `isLoose(at)`, `setLoose(at)`; `owner(at, marca)` para las dos marcas sin poseedor que no son `0xFF` (`0xC0` recién pateada, `0x81` muerta por una falta) | `ball.owner() == index`, `owner != turn`, `(BALL_OWNER + 1 & 0xFF) == b`, `heldBy(int)`, y los 6 `game.cells.get(Emlyn.BALL_OWNER)` de `Ai`, `Chaser` y `Player` |
+| `Match` | `inTurn(at)`: el `Player` de `ROUND_ROBIN_ENTITY` | `int turn = entityInTurn()` en 5 sitios |
+| `Entity` | `x(at, atHigh)` y `x(at, atHigh, x)`: la X entera, cada mitad en su instrucción | 9 pares `xLow()`/`xHigh()` de `Ball`, `Camera`, `Match` y `Player` |
+| `Player` | `possess(cooldown)` | `possess(taker, cooldown)`: `taker` era siempre `this` |
+
+Antes y después (`Restart.throwIn`):
+
+```java
+// antes
+code.at(0xC9F9);
+int turn = game.match.entityInTurn();
+code.at(0xC9FD);
+if (game.ball.owner() != turn) {
+// después
+if (!game.ball.isHeldBy(0xC9FD, game.match.inTurn(0xC9F9))) {
+```
+
+Las lecturas y escrituras quedan en la misma instrucción. `inTurn` sigue leyendo la celda: no se reemplazó por el jugador que recibe la conducta.
+
+| commit | qué | neto | mutante detectado por `oop-vtanda.sh` |
+|---|---|---|---|
+| `ef2a4cb` | el poseedor | -15 | `isHeldBy` con `index() + 1`: cuadro 8894; `inTurn` con el lugar siguiente: cuadro 10696 |
+| `15dd6b8` | la X entera | -13 | `x()` con `xHigh() << 7`: cuadro 8000; la escritura con `x >> 9`: cuadro 9274 |
+| `714882c` | `possess` sin `taker` | 0 | `ownerKeeps` llama a `possess` sobre `this`: cuadro 13310 |
+
+Los tres: `oop-vtanda.sh` PASS (cuadro 71451, `EMULATED 0`, 8.513 cuadros sueltos, 29.560.122 escrituras sin diferencias) y los 13 modos cortos (`batch6.sh <dir> 13 20`) iguales a `roles/short.base`. El código final, además: `batch6.sh` completo (13 modos, semillas 13 y 31) igual a `v-g4.log`. El mutante que hizo ver que `taker` sobraba (`heldBy(0xAF9B, this)`) pasaba la grabación: era equivalente.
+
+Lo que quedó como entero, y por qué:
+
+- **`Position` no se hizo.** Cada coordenada es una instrucción con su marca (`LD HL,(POSITION_B)`, después `LD A,(POSITION_B + 2)`), el orden cambia de un sitio a otro y casi todos leen una sola. X e Y juntas se usan en 2 sitios (`Player.foul` y `Player.push`), y ahí el `record` no tendría ningún método: sumaba unas 7 líneas para sacar 6. Vuelve a tener sentido cuando el acceso mueva el reloj y `geometry.b(entidad)` reemplace a `copyB`.
+- **Distancia y diferencia de X por mitades** (`distanceHigh`/`distanceLow` en 8 sitios, `deltaXHigh`/`deltaXLow` en 2). La pregunta se repite ("está a menos de N"), pero entre las dos lecturas hay una salida con dirección propia (`$D7CB` y `$D7D2` en `Keeper`), así que un `distance(at) < N` necesita saber qué mitad falló para cobrar el salto. Sale con las marcas.
+- **`ball.owner()` como número, 5 usos fuera de `Ball`**: va al registro `A` de `entityIndexToIY` (`Ai`, `Player`), se copia a `CHOSEN_ENTITY` (`Ai`), se compara con `SCRATCH_ENTITY` (`Player.contestBall`) o se lee antes que el turno (`Chaser.play`, el orden inverso al de `isHeldBy`).
+- **`Keeper.holdOrDeflect`** arma el jugador desde `SCRATCH_ENTITY` (`game.player(ENTITIES + me)`): la celda se sigue leyendo en `$BC32`.
+- **Índices de `Ai`** (`mark(marker, marked)`, `tryNearest(entity, index)`, `tryAhead(index)`, `passTo(chaser, target)`): terminan en una celda (`CHOSEN_ENTITY`, `MARKED_ENTITY_OPERAND`) o en `A` para una rutina sin convertir.
+- **Mitades sueltas que quedan** (17 usos fuera de `Entity`): copias intercaladas con una escritura (`Ball.out`, `Camera.target`, `Restart.placeBall`), cuentas de un byte (`Keeper.shiftForDive`, la mitad izquierda de `Player.stayOnPitch`) y `xHigh() != 0` como "mitad derecha" (2).
+- No hay `justKicked()`: nadie pregunta por `0xC0`; los lectores solo miran el bit 7.
+
 ## Lo que falta
 
 - Los rumbos siguen como enteros (ver la tercera pasada); otros giros con nombre posible (`0x20`/`0xE0` de `Keeper.deflect`, el ángulo `0x20` de `Player`) quedaron como están.
