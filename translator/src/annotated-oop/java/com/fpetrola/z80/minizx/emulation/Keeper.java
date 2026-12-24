@@ -681,7 +681,7 @@ class Keeper {
       }
       code.at(0xD290);
       if (keeper.actionTimer() == 0) {
-         game.restart.resumePlay(0xD294);
+         game.restart.resumePlay(keeper, 0xD294);
          return;
       }
       code.at(0xD297);

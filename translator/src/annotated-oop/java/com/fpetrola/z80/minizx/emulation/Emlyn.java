@@ -6520,7 +6520,7 @@ public class Emlyn extends MiniZX {
                                                                   pc(50823, 1, 7);
                                                                   if(flag(64, true)) {
                                                                      tstates(5);
-                                                                     if(ai.takeTurn()) {
+                                                                     if(ai.takeTurn(iy())) {
                                                                         break label1853;
                                                                      }
                                                                   } else {
@@ -6576,7 +6576,7 @@ public class Emlyn extends MiniZX {
                                                             break;
                                                          }
 
-                                                         ai.dispatch();
+                                                         ai.dispatch(iy());
                                                          break label1853;
                                                       }
 
@@ -6740,7 +6740,7 @@ public class Emlyn extends MiniZX {
                                                                                           entry4 = 16;
                                                                                           break;
                                                                                        default:
-                                                                                          ai.support(A());
+                                                                                          ai.support(iy(), A());
                                                                                           break label1853;
                                                                                        }
 
@@ -6779,7 +6779,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                     shared[2] = 0;
                                                                                                                                     break;
                                                                                                                                  }
-                                                                                                                                 ai.mark(A());
+                                                                                                                                 ai.mark(iy(), A());
                                                                                                                                  break label1853;
                                                                                                                               }
 
@@ -6807,11 +6807,11 @@ public class Emlyn extends MiniZX {
 
                                                                                                                            }
 
-                                                                                                                           ai.markTarget();
+                                                                                                                           ai.markTarget(iy());
                                                                                                                            break label1853;
                                                                                                                         }
 
-                                                                                                                        ai.place();
+                                                                                                                        ai.place(iy());
                                                                                                                         break label1853;
 
 

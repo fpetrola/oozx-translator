@@ -24,7 +24,7 @@ class Chaser {
          code.at(0xCCC7);
          code.call(game::teamIndexFromFirstTeam);
          if (code.branch(0xCCCA, game.flag(64, true))) {
-            game.ai.standStill();
+            chaser.standStill();
             return;
          }
       }
@@ -53,7 +53,7 @@ class Chaser {
       code.at(0xCCE5);
       geometry.copyA();
       if (code.branch(0xCCEF, !type.before(Entity.Role.PLACE_BALL) && type.before(Entity.Role.FREE_KICK))) {
-         game.restart.leaveArea();
+         game.restart.leaveArea(chaser);
          return;
       }
       code.branch(0xCCEB, type.before(Entity.Role.PLACE_BALL));
@@ -61,7 +61,7 @@ class Chaser {
          code.at(0xCCF6);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xCCF9, 0xC914);
-         game.restart.stepOut();
+         game.restart.stepOut(chaser);
          return;
       }
       code.jump(0xCCF4, 0xCCFC);
@@ -75,13 +75,13 @@ class Chaser {
          code.branch(0xCD10, !away);
       if (away) {
          code.at(0xCD12);
-         if (game.restart.keepDistance(0xCD15))
+         if (game.restart.keepDistance(chaser, 0xCD15))
             return;
       }
       code.at(0xCD15);
       int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.jump(0xCD18, 0xC794);
-      game.ai.mark(leader);
+      game.ai.mark(chaser, leader);
    }
 
    /** $CD1B: su equipo saca. */

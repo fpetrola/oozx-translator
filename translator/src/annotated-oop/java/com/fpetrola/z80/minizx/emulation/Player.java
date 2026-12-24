@@ -1444,4 +1444,59 @@ class Player extends Entity {
       code.jump(0xB5FF, 0xB604);
       return heading;
    }
+
+   /** $C7B4: POSITION_B = su propia posicion, y conduce. */
+   void standStill() {
+      code.enter(0xC7B4);
+      targetSelf(0xC7B4);
+      steer(0xC7BB);
+   }
+
+   /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */
+   void targetSelf(int at) {
+      code.at(at);
+      game.push(game.IY());
+      code.at(at + 2);
+      game.IX(game.pop());
+      code.at(at + 4);
+      geometry.copyB();
+   }
+
+   /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */
+   void unfreeze() {
+      code.enter(0xC90A);
+      code.at(0xC90A);
+      set(Emlyn.ENTITY_FROZEN, 0);
+      steerFromA(0xC90E);
+   }
+
+   /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
+   boolean firePressed(int at) {
+      return joystick(at).or(fireHeld(at + 3)).isFire();
+   }
+
+   /** $C93C (CALL desde at): la maneja un humano (bits 7 y 6 de ENTITY_CONTROL == 0x80). */
+   boolean isHuman(int at) {
+      code.at(at);
+      return code.call(0xC93C, () -> {
+         Control control = control(0xC93C);
+         code.at(0xC943);
+         return control.isHuman();
+      });
+   }
+
+   /** $C944 (CALL desde at): si es de un humano, ENTITY_FROZEN = 0x80: la IA le saca el mando mientras lo aparta. */
+   void freeze(int at) {
+      code.at(at);
+      code.call(0xC944, () -> {
+         if (!isHuman(0xC944)) {
+            code.exit(0xC947);
+            return null;
+         }
+         code.at(0xC948);
+         set(Emlyn.ENTITY_FROZEN, 0x80);
+         code.at(0xC94B);
+         return null;
+      });
+   }
 }

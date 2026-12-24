@@ -15,12 +15,12 @@ class Ai {
    }
 
    /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). La marca o el apoyo fuera de su zona vuelve a ella (formation). Devuelve si jugo el turno; si no, sigue la entidad anterior ($C6AC). */
-   boolean takeTurn() {
+   boolean takeTurn(Player player) {
       code.enter(0xC6F2);
-      Entity.Role role = game.iy().role(0xC6F2);
+      Entity.Role role = player.role(0xC6F2);
       code.at(0xC6F5);
       if (role.equals(Entity.Role.FREE))
-         return decide(0xC6F6);
+         return decide(player, 0xC6F6);
       code.at(0xC6F6);
       Entity.Role period = role;
       if (role.isMarker()) {
@@ -29,29 +29,29 @@ class Ai {
       } else {
          code.at(0xC702);
          if (!role.before(Entity.Role.THROW_IN))
-            return decide(0xC704);
+            return decide(player, 0xC704);
          code.at(0xC706);
          if (!code.branch(0xC708, !role.equals(Entity.Role.CHASER)))
-            return chaserDecides();
+            return chaserDecides(player);
       }
       code.at(0xC739);
       period.store(game, Emlyn.PERIOD_INDEX_OPERAND);
       code.at(0xC73C);
       code.call(game::classifyCameraZone);
       if (code.branch(0xC73F, game.flag(64, true))) {
-         formation();
+         formation(player);
          return true;
       }
       code.at(0xC742);
-      return periodElapsed(game.mem(Emlyn.PERIOD_INDEX_OPERAND));
+      return periodElapsed(player, game.mem(Emlyn.PERIOD_INDEX_OPERAND));
    }
 
    /** $C70A: el perseguidor rival (testSkillLimitedEntity) copia los 3 bytes de su nivel de SKILL_TABLE: SKILL_LUCK_LIMIT, PUSH_AHEAD_CHANCE y su periodo. */
-   private boolean chaserDecides() {
+   private boolean chaserDecides(Player player) {
       code.at(0xC70A);
       code.call(game::testSkillLimitedEntity);
       if (game.flag(128, true))
-         return decide(0xC70D);
+         return decide(player, 0xC70D);
       code.at(0xC712);
       int level = 10;
       if (!code.branch(0xC717, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
@@ -77,11 +77,11 @@ class Ai {
       game.wMem(game.HL(), period);
       int team = game.A();
       code.jump(0xC737, 0xC744);
-      return periodElapsed(team);
+      return periodElapsed(player, team);
    }
 
    /** $C744: ROUND_ROBIN_LAPS - DECISION_STAMPS[indice] contra DECISION_PERIODS[indice]; si paso, anota la vuelta y juega. DE, HL e IX quedan como en el original: la marca en reanudacion ($C916) usa HL. */
-   private boolean periodElapsed(int index) {
+   private boolean periodElapsed(Player player, int index) {
       int stamp = Emlyn.DECISION_STAMPS + index;
       code.at(0xC745);
       game.DE(index);
@@ -102,25 +102,25 @@ class Ai {
       int now = game.cells.get(Emlyn.ROUND_ROBIN_LAPS);
       code.at(0xC75D);
       game.wMem(stamp, now);
-      dispatch();
+      dispatch(player);
       return true;
    }
 
-   private boolean decide(int from) {
+   private boolean decide(Player player, int from) {
       code.jump(from, 0xC760);
-      dispatch();
+      dispatch(player);
       return true;
    }
 
    /** $C760: el rol de la entidad en IY segun ENTITY_STATE (con el bit 7, marca a la entidad de los otros 7 bits) conduce y termina el turno ($B42A). Un estado fuera de la tabla $C778 salta a cualquier lado: falla como el JP (HL) del juego. */
-   void dispatch() {
+   void dispatch(Player player) {
       code.enter(0xC760);
       code.at(0xC760);
       game.ball.asIX();
-      Entity.Role state = game.iy().role(0xC764);
+      Entity.Role state = player.role(0xC764);
       if (state.isMarker()) {
          code.at(0xC792);
-         mark(state.marked());
+         mark(player, state.marked());
          return;
       }
       int entry = state.entryIn(STATE_ROUTINES);
@@ -130,27 +130,27 @@ class Ai {
       int role = game.mem(entry + 1) << 8 | low;
       code.jump(0xC777, role);
       switch (role) {
-         case 0xCCC1 -> game.chaser.play(game.iy());
+         case 0xCCC1 -> game.chaser.play(player);
          case 0xC841 -> {
             code.at(0xC841);
-            support(0x23);
+            support(player, 0x23);
          }
          case 0xC9C0 -> {
             code.jump(0xC9C2, 0xC843);
-            support(0xDD);
+            support(player, 0xDD);
          }
-         case 0xC9C5 -> square();
-         case 0xD244 -> game.keeper.holdBall(game.iy());
-         case 0xD6E3 -> game.keeper.guardGoal(game.iy());
+         case 0xC9C5 -> square(player);
+         case 0xD244 -> game.keeper.holdBall(player);
+         case 0xD6E3 -> game.keeper.guardGoal(player);
          default -> {
-            if (!game.restart.play(role))
+            if (!game.restart.play(player, role))
                game.untranslated(role);
          }
       }
    }
 
    /** $C9C5: el apoyo al costado (estado 3): SQUARE_SUPPORT_Y = su Y si esta a 0x21 o mas del lider en Y; si no, la del lider corrida de a 0x32 hasta quedar entre 0x41 y 0xA6 (primero hacia abajo si el lider esta arriba de el). Se ubica sin corrimiento. */
-   private void square() {
+   private void square(Player supporter) {
       Geometry geometry = game.geometry;
       code.at(0xC9C5);
       geometry.copyA();
@@ -188,16 +188,15 @@ class Ai {
       code.at(0xC9F1);
       game.wMem(Emlyn.SQUARE_SUPPORT_Y, y);
       code.jump(0xC9F6, 0xC843);
-      support(0);
+      support(supporter, 0);
    }
 
    /** $C794: el que marca (IY) a la entidad marked la anota en MARKED_ENTITY_OPERAND. Con el disparo apretado lo suelta y termina; si no, conduce: parado (practica, rival del primer equipo), a la formacion (fuera de su zona), segun la reanudacion ($C7CE) o al costado del marcado. */
-   void mark(int marked) {
-      Entity marker = game.iy();
+   void mark(Player marker, int marked) {
       code.enter(0xC794);
       code.at(0xC794);
       game.wMem(Emlyn.MARKED_ENTITY_OPERAND, marked);
-      if (firePressed(marker, 0xC797)) {
+      if (marker.firePressed(0xC797)) {
          code.at(0xC7A3);
          marker.releaseJoystick();
          game.match.endTurn(0xC7A6);
@@ -209,36 +208,36 @@ class Ai {
          code.call(game::teamIndexFromFirstTeam);
          if (game.flag(64, true)) {
             code.at(0xC7B2);
-            standStill();
+            marker.standStill();
             return;
          }
       }
       code.at(0xC7BE);
       code.call(game::classifyCameraZone);
       if (code.branch(0xC7C1, game.flag(64, false))) {
-         markInRestart();
+         markInRestart(marker);
          return;
       }
       code.at(0xC7C1);
       code.jump(0xC7C3, 0xC83B);
-      formation();
+      formation(marker);
    }
 
    /** $C7CE: en juego, corner (0xC6, 0xC7) y tiro libre (0xCB) se para al costado del marcado, en los tres ultimos alejandose antes de la pelota (keepDistance); en el saque de arco (0xC8 a 0xCA) un humano sale del area y el resto vuelve a la formacion; en el penal sale del area y de la medialuna. */
-   private void markInRestart() {
+   private void markInRestart(Player marker) {
       Match.State state = game.match.state(0xC7CE);
       if (code.branch(0xC7D3, state.before(Match.State.PLACE_BALL))) {
          if (code.branch(0xC7E6, state.before(Match.State.CORNER))) {
-            markTarget();
+            markTarget(marker);
             return;
          }
       } else if (code.branch(0xC7D9, state.before(Match.State.FREE_KICK))) {
-         if (game.restart.human(0xC7C6)) {
+         if (marker.isHuman(0xC7C6)) {
             code.jump(0xC7CB, 0xC911);
-            game.restart.leaveArea();
+            game.restart.leaveArea(marker);
          } else {
             code.jump(0xC7C3, 0xC83B);
-            formation();
+            formation(marker);
          }
          return;
       } else if (!code.branch(0xC7D7, state.equals(Match.State.FREE_KICK))) {
@@ -247,56 +246,33 @@ class Ai {
          code.at(0xC7DE);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xC7E1, 0xC914);
-         game.restart.stepOut();
+         game.restart.stepOut(marker);
          return;
       }
       code.at(0xC7E8);
       game.geometry.copyA();
       code.at(0xC7EB);
-      if (!game.restart.keepDistance(0xC7EE))
-         markTarget();
-   }
-
-   /** $C7B4: POSITION_B = su propia posicion, y conduce. */
-   void standStill() {
-      code.enter(0xC7B4);
-      targetSelf(0xC7B4);
-      game.iy().steer(0xC7BB);
-   }
-
-   /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */
-   void targetSelf(int at) {
-      code.at(at);
-      game.push(game.IY());
-      code.at(at + 2);
-      game.IX(game.pop());
-      code.at(at + 4);
-      game.geometry.copyB();
+      if (!game.restart.keepDistance(marker, 0xC7EE))
+         markTarget(marker);
    }
 
    /** $C83B: POSITION_B = su lugar en la formacion (loadFormationPosition), y conduce. */
-   void formation() {
+   void formation(Player player) {
       code.enter(0xC83B);
       code.at(0xC83B);
       code.call(game::loadFormationPosition);
-      game.iy().steer(0xC83E);
-   }
-
-   /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
-   private boolean firePressed(Entity entity, int at) {
-      return entity.joystick(at).or(entity.fireHeld(at + 3)).isFire();
+      player.steer(0xC83E);
    }
 
    /**
     * $C843: el apoyo en IY (estados 2, 3 y 4) con offset = su corrimiento en X respecto del lider (+35, 0, -35), que queda en WORK_DIRECTION. Con el disparo
     * apretado lo suelta y termina ($B42A); si no, se ubica (en las reanudaciones de MATCH_STATE 0xC6 o mas, supportInRestart) y conduce.
     */
-   void support(int offset) {
-      Entity supporter = game.iy();
+   void support(Player supporter, int offset) {
       code.enter(0xC843);
       code.at(0xC843);
       game.wMem(Emlyn.WORK_DIRECTION, offset);
-      if (firePressed(supporter, 0xC846)) {
+      if (supporter.firePressed(0xC846)) {
          code.at(0xC850);
          supporter.releaseJoystick();
          game.match.endTurn(0xC854);
@@ -306,15 +282,15 @@ class Ai {
       game.geometry.copyA();
       Match.State state = game.match.state(0xC85A);
       if (!state.before(Match.State.CORNER)) {
-         supportInRestart(state);
+         supportInRestart(supporter, state);
          return;
       }
       code.jump(0xC85F, 0xC885);
-      place();
+      place(supporter);
    }
 
    /** $C861: en corner (0xC6, 0xC7) y tiro libre (0xCB) se aleja de la pelota (keepDistance, POSITION_B = la pelota) antes de ubicarse; en el saque de arco (0xC8, 0xC9) sale del area; en el penal (0xCC) sale del area y de la medialuna. */
-   private void supportInRestart(Match.State state) {
+   private void supportInRestart(Player supporter, Match.State state) {
       boolean freeKick = state.equals(Match.State.FREE_KICK);
       if (state.before(Match.State.PLACE_BALL) || freeKick) {
          code.branch(0xC863, freeKick);
@@ -323,25 +299,25 @@ class Ai {
          code.at(0xC869);
          game.geometry.copyB();
          code.at(0xC86C);
-         if (!game.restart.keepDistance(0xC86F)) {
+         if (!game.restart.keepDistance(supporter, 0xC86F)) {
             code.jump(0xC86F, 0xC885);
-            place();
+            place(supporter);
          }
          return;
       }
       code.jump(0xC863, 0xC872);
       if (code.branch(0xC874, state.before(Match.State.KEEPER_HOLDS_BALL)))
-         game.restart.leaveArea();
+         game.restart.leaveArea(supporter);
       else if (code.branch(0xC87D, !state.equals(Match.State.PENALTY)))
-         place();
+         place(supporter);
       else {
          code.at(0xC87F);
          code.call(game::testInsideAreaOrArc);
          if (code.branch(0xC882, game.flag(1, false)))
-            game.restart.walkOut();
+            game.restart.walkOut(supporter);
          else {
             code.at(0xC882);
-            place();
+            place(supporter);
          }
       }
    }
@@ -351,11 +327,10 @@ class Ai {
     * corrimiento (con el signo cambiado para el equipo con el bit 7, sin bajar de 0), a su propia Y o, el estado 3, a SQUARE_SUPPORT_Y (operando de $C900 que
     * escribe $C9F1). Sigue en $C90A.
     */
-   void place() {
-      Entity supporter = game.iy();
+   void place(Player supporter) {
       Geometry geometry = game.geometry;
       code.enter(0xC885);
-      targetSelf(0xC885);
+      supporter.targetSelf(0xC885);
       code.at(0xC88E);
       game.A(0x13);
       code.call(game::testBeyondSlantedLine);
@@ -393,11 +368,11 @@ class Ai {
       }
       code.at(0xC907);
       geometry.bY(y);
-      unfreeze();
+      supporter.unfreeze();
    }
 
    /** $C893: cerca del fondo vuelve a Y 0x9F si esta arriba de 0x48, o entre 0x48 y 0x9F mirando abajo (rumbo 0x30 a 0x6F); si no, a 0x48. La X baja segun el extremo de la cancha a la vista. */
-   private void escape(Entity supporter) {
+   private void escape(Player supporter) {
       code.at(0xC893);
       int y = game.geometry.bY();
       boolean down = y < 0x48;
@@ -418,19 +393,11 @@ class Ai {
       game.geometry.bXLow(down ? right ? 0x41 : 0x34 : right ? 0x26 : 0x4F);
       code.at(0xC8C5);
       game.geometry.bY(down ? 0x9F : 0x48);
-      game.iy().steerFromA(0xC8C8);
-   }
-
-   /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */
-   void unfreeze() {
-      code.enter(0xC90A);
-      code.at(0xC90A);
-      game.iy().set(Emlyn.ENTITY_FROZEN, 0);
-      game.iy().steerFromA(0xC90E);
+      supporter.steerFromA(0xC8C8);
    }
 
    /** $C7EE: el que marca (IY) se para al costado del marcado (MARKED_ENTITY_OPERAND, escrito en $C794): POSITION_B = el marcado + MARK_OFFSETS[direccion del marcado hacia la pelota, o hacia el arco propio en la zona 0]. Sigue en la conduccion ($B4AF). */
-   void markTarget() {
+   void markTarget(Player marker) {
       Geometry geometry = game.geometry;
       code.enter(0xC7EE);
       code.at(0xC7EE);
@@ -467,7 +434,7 @@ class Ai {
       int x = geometry.aX();
       code.at(0xC825);
       geometry.bX(x + dx & 0xFFFF);
-      game.iy().steer(0xC828);
+      marker.steer(0xC828);
    }
 
    /** $C614: reparto de roles: la pelota adelantada segun su velocidad es el destino; el equipo que ataca elige perseguidor y sus tres apoyos (estados 2, 3 y 4); despues el otro equipo elige perseguidor y pone un marcador sobre cada apoyo. Los apoyos quedan escritos en los operandos de $C65E, $C666 y $C66E, que se releen ahi. */
