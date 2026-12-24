@@ -130,7 +130,7 @@ class Ai {
       int role = game.mem(entry + 1) << 8 | low;
       code.jump(0xC777, role);
       switch (role) {
-         case 0xCCC1 -> new Chaser(game).play();
+         case 0xCCC1 -> game.chaser.play(game.iy());
          case 0xC841 -> {
             code.at(0xC841);
             support(0x23);

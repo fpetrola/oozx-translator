@@ -32,6 +32,7 @@ public class Emlyn extends MiniZX {
    final Competition competition = new Competition(this);
    final Menu menu = new Menu(this);
    final Geometry geometry = new Geometry(this);
+   final Chaser chaser = new Chaser(this);
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
