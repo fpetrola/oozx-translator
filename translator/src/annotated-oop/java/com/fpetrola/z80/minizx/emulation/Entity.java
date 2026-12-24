@@ -383,11 +383,11 @@ class Entity {
          stepped = y - step;
          boolean above = stepped < 0;
          if (!code.branch(0xA09A, above)) {
-            above = stepped >> 8 < game.cells.get(Emlyn.PITCH_TOP_LIMIT);
+            above = stepped >> 8 < game.match.pitchTop();
          }
          row = stepped >> 8;
          if (above) {
-            row = game.cells.get(Emlyn.PITCH_TOP_LIMIT);
+            row = game.match.pitchTop();
             speed(0);
             code.jump(0xA0AB, 0xA0B9);
          } else

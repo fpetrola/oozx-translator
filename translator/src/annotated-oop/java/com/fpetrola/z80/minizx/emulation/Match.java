@@ -6,11 +6,11 @@ class Match {
    private final Emlyn game;
    private final Z80Code code;
 
-   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso y los controles leidos. */
+   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos y la entidad en turno. */
    static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
          Emlyn.MATCH_STATE, Emlyn.TIMER_START, Emlyn.KICKOFF_SIDE, Emlyn.OUT_RECHECK_COUNTDOWN, Emlyn.FIRST_TEAM_SIDE, Emlyn.EXTRA_TIME, Emlyn.PITCH_TOP_LIMIT, Emlyn.ROSTER_FROZEN, Emlyn.ENTRY_LAST_TICK,
          Emlyn.ENERGY_DRAIN, Emlyn.ENERGY_DRAIN + 1, Emlyn.BANNER_STATE, Emlyn.SHOWN_PLAYER_IDENTITIES, Emlyn.SHOWN_PLAYER_IDENTITIES + 1, Emlyn.PAUSE_STATE, Emlyn.QUIT_REQUESTED, Emlyn.TICKS, Emlyn.ISR_PHASE,
-         Emlyn.CURRENT_TASK, Emlyn.PLAYER1_CONTROLS, Emlyn.PLAYER2_CONTROLS};
+         Emlyn.CURRENT_TASK, Emlyn.PLAYER1_CONTROLS, Emlyn.PLAYER2_CONTROLS, Emlyn.ROUND_ROBIN_ENTITY};
 
    Match(Emlyn game) {
       this.game = game;
@@ -78,6 +78,37 @@ class Match {
 
    void startTimer() {
       code.call(game::startTimer);
+   }
+
+   void stopTimer() {
+      game.cells.set(Emlyn.TIMER_START, 0);
+   }
+
+   /** Cada cuantos ticks de la interrupcion, por mascara: 1 los pares, 7 uno de cada ocho. */
+   boolean everyTicks(int mask) {
+      return (game.cells.get(Emlyn.TICKS) & mask) == 0;
+   }
+
+   /** Repite las lecturas hasta que la interrupcion, que mueve las posiciones, no corra en el medio. */
+   void betweenTicks(Runnable readings) {
+      int ticks;
+      do {
+         ticks = game.cells.get(Emlyn.TICKS);
+         readings.run();
+      } while (game.cells.get(Emlyn.TICKS) != ticks);
+   }
+
+   Entity.Identity firstTeam() {
+      return new Entity.Identity(game.cells.get(Emlyn.FIRST_TEAM_SIDE));
+   }
+
+   /** Lo que la interrupcion leyo del mando de ese jugador (PLAYERn_CONTROLS); sin aviso al reloj: el original lo lee con un puntero. */
+   int controls(int player) {
+      return game.cells.value(Emlyn.PLAYER1_CONTROLS + player);
+   }
+
+   int pitchTop() {
+      return game.cells.get(Emlyn.PITCH_TOP_LIMIT);
    }
 
    boolean timerElapsed(int ticks) {

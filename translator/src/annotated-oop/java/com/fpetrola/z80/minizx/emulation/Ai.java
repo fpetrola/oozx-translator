@@ -2,8 +2,8 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), el despacho por rol ($C760), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
-   /** Sus celdas en campos (Emlyn.cells): la entidad en turno y las vueltas, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
-   static final int[] CELLS = {Emlyn.ROUND_ROBIN_ENTITY, Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
+   /** Sus celdas en campos (Emlyn.cells): las vueltas del turno, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
+   static final int[] CELLS = {Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
          Emlyn.SWITCH_COOLDOWNS + 1};
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
@@ -528,7 +528,7 @@ class Ai {
    private Void reelect() {
       int side = game.cells.get(Emlyn.ATTACKING_SIDE);
       game.cells.set(Emlyn.SCRATCH_VALUE, side >> 7 & 1);
-      if (!code.branch(0xD4CF, (game.cells.get(Emlyn.TICKS) & 7) == 0))
+      if (!code.branch(0xD4CF, game.match.everyTicks(7)))
          return keepLeader();
       code.at(0xD4D8);
       game.IY(Emlyn.ENTITIES + 6);
@@ -620,7 +620,7 @@ class Ai {
          code.jump(0xD560, 0xD571);
       else if (!code.branch(0xD564, mode == 1)) {
          int side = game.cells.get(Emlyn.ATTACKING_SIDE);
-         always = ((game.cells.get(Emlyn.FIRST_TEAM_SIDE) ^ side) & 0x80) != 0;
+         always = !game.match.firstTeam().sameTeam(new Entity.Identity(side));
          code.branch(0xD56E, !always);
       }
       if (always) {

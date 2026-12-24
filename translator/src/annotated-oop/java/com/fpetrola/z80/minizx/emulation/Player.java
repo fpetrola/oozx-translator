@@ -87,8 +87,7 @@ class Player extends Entity {
       if (code.branch(0x9E6A, frozen()))
          return;
       code.at(0x9E74);
-      int controls = game.cells.value(Emlyn.PLAYER1_CONTROLS + control.player());
-      set(Emlyn.ENTITY_JOYSTICK, controls);
+      set(Emlyn.ENTITY_JOYSTICK, game.match.controls(control.player()));
    }
 
    /** $9E78: soltar el disparo retenido sin la pelota deja una orden con la direccion pedida, si no habia otra. */
@@ -863,8 +862,7 @@ class Player extends Entity {
    /** $C025: este (IY) choca con other (IX): si lo alcanza de atras toma su velocidad, si vienen de frente other queda parado; si este ya esquivaba con uno de los dos con la pelota, disputa; si no, esquiva a 45 grados o frena. Despues other queda un paso mas alla. */
    private boolean bump(Player other) {
       int toward;
-      while (true) {
-         int ticks = game.cells.get(Emlyn.TICKS);
+      game.match.betweenTicks(() -> {
          code.at(0xC029);
          geometry.copyB();
          int heading = other.direction();
@@ -873,9 +871,7 @@ class Player extends Entity {
          geometry.copyA();
          heading = direction();
          geometry.workDirection(heading);
-         if (game.cells.get(Emlyn.TICKS) == ticks)
-            break;
-      }
+      });
       code.at(0xC041);
       toward = geometry.measureDirection();
       code.at(0xC047);
@@ -1230,7 +1226,8 @@ class Player extends Entity {
          code.jump(mode == 3 ? 0xB5BB : 0xB5BF, 0xB5D1);
          return true;
       }
-      Identity first = game.match.team(0xB5C1, Emlyn.FIRST_TEAM_SIDE);
+      code.at(0xB5C1);
+      Identity first = game.match.firstTeam();
       if (code.branch(0xB5C8, first.sameTeam(identity(0xB5C4))))
          return true;
       if (code.branch(0xB5CF, game.cells.get(Emlyn.OPTION_SKILL_LEVEL) < 7))

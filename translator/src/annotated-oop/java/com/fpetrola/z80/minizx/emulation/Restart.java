@@ -137,7 +137,7 @@ class Restart {
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       game.match.state(0xCA6A, Match.State.PLAY);
       game.cells.set(Emlyn.KICKER_LOCKOUT, 0xC0);
-      game.cells.set(Emlyn.TIMER_START, 0);
+      game.match.stopTimer();
       player.role(0xCA75, Entity.Role.FREE);
       game.cells.set(Emlyn.BALL_TOUCH_COOLDOWN, 5);
       game.match.endTurn(0xCA7D);

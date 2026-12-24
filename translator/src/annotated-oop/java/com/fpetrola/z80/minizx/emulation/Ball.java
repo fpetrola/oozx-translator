@@ -35,7 +35,7 @@ class Ball extends Entity {
 
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
    void roll() {
-      int odd = game.cells.get(Emlyn.TICKS) & 1;
+      int odd = game.match.everyTicks(1) ? 0 : 1;
       int slower = speed() - 1 - odd;
       if (!code.branch(0x9E4C, slower >= 0))
          slower = 0;
@@ -151,13 +151,13 @@ class Ball extends Entity {
          toPitchRules(0xA19D);
          return;
       }
-      int controls = Emlyn.PLAYER1_CONTROLS + (kicker.control(0xA19F).player() & 1);
-      code.branch(0xA1A6, controls == Emlyn.PLAYER1_CONTROLS);
+      int pad = kicker.control(0xA19F).player() & 1;
+      code.branch(0xA1A6, pad == 0);
       if (!code.branch(0xA1AD, kickPower() != 0)) {
          kickType(0);
       }
       code.at(0xA1B2);
-      Joystick bits = new Joystick(game.cells.value(controls));
+      Joystick bits = new Joystick(game.match.controls(pad));
       if (!bits.isFire()) {
          toPitchRules(0xA1B5);
          return;
