@@ -266,7 +266,7 @@ class Ai {
     * $C843: el apoyo en IY (estados 2, 3 y 4) con offset = su corrimiento en X respecto del lider (+35, 0, -35), que queda en WORK_DIRECTION. Con el disparo
     * apretado lo suelta y termina ($B42A); si no, se ubica (en las reanudaciones de MATCH_STATE 0xC6 o mas, supportInRestart) y conduce.
     */
-   void support(Player supporter, int offset) {
+   private void support(Player supporter, int offset) {
       code.enter(0xC843);
       code.at(0xC843);
       game.wMem(Emlyn.WORK_DIRECTION, offset);
@@ -325,7 +325,7 @@ class Ai {
     * corrimiento (con el signo cambiado para el equipo con el bit 7, sin bajar de 0), a su propia Y o, el estado 3, a SQUARE_SUPPORT_Y (operando de $C900 que
     * escribe $C9F1). Sigue en $C90A.
     */
-   void place(Player supporter) {
+   private void place(Player supporter) {
       Geometry geometry = game.geometry;
       code.enter(0xC885);
       supporter.targetSelf(0xC885);
@@ -395,7 +395,7 @@ class Ai {
    }
 
    /** $C7EE: el que marca (IY) se para al costado del marcado (MARKED_ENTITY_OPERAND, escrito en $C794): POSITION_B = el marcado + MARK_OFFSETS[direccion del marcado hacia la pelota, o hacia el arco propio en la zona 0]. Sigue en la conduccion ($B4AF). */
-   void markTarget(Player marker) {
+   private void markTarget(Player marker) {
       Geometry geometry = game.geometry;
       code.enter(0xC7EE);
       code.at(0xC7EE);
