@@ -30,3 +30,8 @@
 - Herramientas (fuera del repo): `nightly/emlyn-tools/OopFuzz.java` (con la recarga `memoryLoaded`), `oop-vtanda.sh`; en el scratchpad de la sesión `fuzz6.sh`, `batch6.sh`, `instr.sh`, `instr2.sh`, `instr3.sh` (pueden perderse; están descriptos en oop-estado.md).
 - Estados imposibles conocidos del fuzz: `$D735` con `-Dslot=6` semilla 41; prepareMatch con el puntero del alfabeto (`$6320` en `-Drandom`).
 - Investigación de zonas pausada: `wiki/workshop/comprension-programatica.idea.md` (conclusión: lift + no cortar el rango de una instrucción, y resolver los accesos indexados a su entidad).
+
+## Pendientes de la fase 6 (2026-12-24)
+- Cinco sitios de `Emlyn.java` (después de `ai.markTarget()`, y las llamadas a `keeper.holdBall`, `ai.support`, `ai.mark`, `ai.place`) no corren ni en la grabación ni en el fuzz: verificados solo por lectura. Averiguar si son alcanzables: si no, se borran; si sí, falta un modo del fuzz.
+- Las salidas por llamada directa sumaron 119 líneas (aceptadas 40 a 80): recortar `Restart` (10 a 20 estimadas) y los métodos de una línea con `int from` si el reloj deja de necesitarlos.
+- C8, y la excepción de `game.iy()` en `takePosition` y `freeKick`, que ya no hace falta.
