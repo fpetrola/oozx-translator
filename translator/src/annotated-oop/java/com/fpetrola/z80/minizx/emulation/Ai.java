@@ -140,8 +140,8 @@ class Ai {
             support(0xDD);
          }
          case 0xC9C5 -> square();
-         case 0xD244 -> new Keeper(game, game.IY()).holdBall();
-         case 0xD6E3 -> new Keeper(game, game.IY()).guardGoal();
+         case 0xD244 -> game.keeper.holdBall(game.iy());
+         case 0xD6E3 -> game.keeper.guardGoal(game.iy());
          default -> {
             if (!game.restart.play(role))
                game.untranslated(role);

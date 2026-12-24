@@ -214,7 +214,7 @@ class Restart {
          code.at(0xCBFA);
          if (taker.get(Emlyn.ENTITY_ACTION) != 0) {
             code.jump(0xCC00, 0xD6E3);
-            new Keeper(game, game.IY()).guardGoal();
+            game.keeper.guardGoal(game.iy());
             return;
          }
       } else

@@ -100,11 +100,11 @@ class Match {
       code.at(0xBBBE);
       game.IY(Emlyn.ENTITIES + 6);
       for (int index = 6; index >= 0; index--) {
-         Keeper candidate = new Keeper(game, game.IY());
+         Player candidate = game.iy();
          code.at(0xBBC2);
          game.B(index);
          if (code.branch(0xBBC7, candidate.isKeeper())) {
-            candidate.tryToSave();
+            game.keeper.tryToSave(candidate);
             return;
          }
          code.at(0xBBC9);

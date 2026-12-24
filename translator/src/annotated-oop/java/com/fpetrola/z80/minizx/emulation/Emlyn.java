@@ -33,6 +33,7 @@ public class Emlyn extends MiniZX {
    final Menu menu = new Menu(this);
    final Geometry geometry = new Geometry(this);
    final Chaser chaser = new Chaser(this);
+   final Keeper keeper = new Keeper(this);
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
@@ -6595,7 +6596,7 @@ public class Emlyn extends MiniZX {
                                                          break label1843;
                                                       }
 
-                                                      new Keeper(this, IY()).holdBall();
+                                                      keeper.holdBall(iy());
                                                       break label1853;
 
 
