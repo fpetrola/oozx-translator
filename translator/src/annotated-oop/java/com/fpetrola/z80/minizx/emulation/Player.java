@@ -1156,12 +1156,17 @@ class Player extends Entity {
       return true;
    }
 
-   /** $B4AF: conduce hacia POSITION_B desde su posicion, poniendo su joystick. Es el ultimo paso de casi todos los roles (perseguidor, apoyos, marca, formacion, reanudaciones); termina el turno ($B42A). */
+   /** $B4AF: conduce hacia POSITION_B desde su posicion, poniendo su joystick. Es el ultimo paso de casi todos los roles (perseguidor, apoyos, marca, formacion, reanudaciones); termina el turno ($B42A). Con from, saltando desde ahi. */
    void steer() {
       code.enter(0xB4AF);
       code.at(0xB4AF);
       geometry.copyA();
       steerFromA();
+   }
+
+   void steer(int from) {
+      code.jump(from, 0xB4AF);
+      steer();
    }
 
    /** $B4B2: POSITION_A ya es su posicion. */
@@ -1174,6 +1179,11 @@ class Player extends Entity {
       code.at(0xB4B8);
       geometry.measureDirection();
       steerMeasured();
+   }
+
+   void steerFromA(int from) {
+      code.jump(from, 0xB4B2);
+      steerFromA();
    }
 
    /** $B4BB: la direccion al destino ya esta medida. */
@@ -1199,6 +1209,11 @@ class Player extends Entity {
          onArrival();
       } else
          turnToTarget(0xB4E1);
+   }
+
+   void steerMeasured(int from) {
+      code.jump(from, 0xB4BB);
+      steerMeasured();
    }
 
    /** $B4E4: en juego, o si la tiene el de turno, llego. En una reanudacion sigue girando hacia el destino el perseguidor del saque del medio, los estados 5, 6, 7, 9 y 10, y los de 12 en adelante con BALL_PLACED 2 o mas. */
@@ -1287,6 +1302,11 @@ class Player extends Entity {
          speed(0);
       }
       stick(0);
+   }
+
+   void arrived(int from) {
+      code.jump(from, 0xB521);
+      arrived();
    }
 
    private int facing(Match.State match) {

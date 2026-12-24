@@ -89,6 +89,11 @@ class Match {
       game.cells.set(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
    }
 
+   /** $B42A (saltando desde from): termina el turno del jugador de la computadora. */
+   void endTurn(int from) {
+      code.jump(from, 0xB42A);
+   }
+
    /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
    void keeperTriesToSave() {
       code.enter(0xBBBC);

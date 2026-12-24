@@ -39,11 +39,9 @@ class Keeper extends Entity {
       if (!code.branch(0xBBF0, above >= 0))
          above = 0;
       int reach = Emlyn.KEEPER_REACH_HEIGHTS + tableRow(action, Action.READY);
-      if (above >= game.mem(reach)) {
+      if (above >= game.mem(reach))
          code.exit(0xBBF5);
-         return;
-      }
-      if (code.branch(0xBBF8, above < game.mem(reach + 1))) {
+      else if (code.branch(0xBBF8, above < game.mem(reach + 1))) {
          blockWithBody();
       } else
          saveWithHands();
@@ -220,85 +218,94 @@ class Keeper extends Entity {
    }
 
    /** $D6E3: turno de una entidad sin rol. Solo actua el arquero: termina la accion en curso, queda en guardia si la pelota viaja a su arco, reacciona si la tiene cerca o se ubica frente al arco. */
-   int guardGoal() {
+   void guardGoal() {
       code.enter(0xD6E3);
       code.at(0xD6E3);
-      if (!isKeeper())
-         return endTurn(0xD6E8);
+      if (!isKeeper()) {
+         match.endTurn(0xD6E8);
+         return;
+      }
       if (landedFromJump()) {
          code.at(0xD6FF);
          action(Action.READY);
-         return endTurn(0xD703);
+         match.endTurn(0xD703);
+         return;
       }
       code.at(0xD706);
       Action action = action();
-      if (action == Action.CROUCH)
-         return endTurn(0xD70B, 0xD703);
-      if (action.atLeast(Action.STRETCH))
-         return finishAction();
+      if (action == Action.CROUCH) {
+         endTurn(0xD70B, 0xD703);
+         return;
+      }
+      if (action.atLeast(Action.STRETCH)) {
+         finishAction();
+         return;
+      }
       code.jump(0xD70F, 0xD72A);
-      if (action.atLeast(Action.DIVE))
-         return stretchDive();
+      if (action.atLeast(Action.DIVE)) {
+         stretchDive();
+         return;
+      }
       code.jump(0xD72C, 0xD740);
-      if (action == Action.JUMP)
-         return endTurn(0xD742, 0xD703);
-      if (ballInDispute(match.state(0xD744)))
-         return watchBall();
+      if (action == Action.JUMP) {
+         endTurn(0xD742, 0xD703);
+         return;
+      }
+      if (ballInDispute(match.state(0xD744))) {
+         if (!watchBall())
+            takePosition();
+         return;
+      }
       code.at(0xD755);
       action(Action.RUN);
-      return endTurn(0xD759);
+      match.endTurn(0xD759);
    }
 
-   private int endTurn(int jumpAt) {
-      return code.jump(jumpAt, 0xB42A);
-   }
-
-   private int endTurn(int jumpAt, int through) {
+   private void endTurn(int jumpAt, int through) {
       code.jump(jumpAt, through);
-      return endTurn(through);
-   }
-
-   private boolean no(int jumpAt, int target) {
-      code.jump(jumpAt, target);
-      return false;
+      match.endTurn(through);
    }
 
    private boolean landedFromJump() {
       code.at(0xD6EB);
       if (height() != 0)
-         return no(0xD6EF, 0xD706);
+         return code.no(0xD6EF, 0xD706);
       code.at(0xD6F1);
       if (jumpPhase() < 20)
-         return no(0xD6F6, 0xD706);
+         return code.no(0xD6F6, 0xD706);
       code.at(0xD6F8);
-      return action() == Action.JUMP || no(0xD6FD, 0xD706);
+      return action() == Action.JUMP || code.no(0xD6FD, 0xD706);
    }
 
    /** Estirado, saque o cabezazo: al vencer el temporizador vuelve a correr (tras el saque) o a en guardia. */
-   private int finishAction() {
+   private void finishAction() {
       code.at(0xD711);
-      if (actionTimer() != 0)
-         return endTurn(0xD715, 0xD703);
+      if (actionTimer() != 0) {
+         endTurn(0xD715, 0xD703);
+         return;
+      }
       code.at(0xD717);
       Action next = Action.RUN;
       if (code.branch(0xD71C, !code.branch(0xD720, action() == Action.PUNT)))
          next = Action.READY;
       code.at(0xD724);
       action(next);
-      return endTurn(0xD727);
+      match.endTurn(0xD727);
    }
 
    /** Volando: cuando al temporizador le quedan menos de 13 pasa a estirado (accion + 2) y se desplaza otro tramo. */
-   private int stretchDive() {
+   private void stretchDive() {
       code.at(0xD72E);
-      if (actionTimer() >= 13)
-         return endTurn(0xD733, 0xD703);
+      if (actionTimer() >= 13) {
+         endTurn(0xD733, 0xD703);
+         return;
+      }
       code.at(0xD735);
       Action stretched = Action.values()[action().ordinal() + 2];
       code.at(0xD73A);
       action(stretched);
       code.jump(0xD73D, 0xD894);
-      return shiftForDive();
+      shiftForDive();
    }
 
    /** En juego, salvo saque de arco y arquero con la pelota (reanudaciones 8 a 10). */
@@ -307,11 +314,12 @@ class Keeper extends Entity {
          return false;
       Role restart = state.taker();
       if (!restart.before(Role.FREE_KICK))
-         return !no(0xD74F, 0xD75C);
-      return restart.before(Role.PLACE_BALL) && !no(0xD753, 0xD75C);
+         return !code.no(0xD74F, 0xD75C);
+      return restart.before(Role.PLACE_BALL) && !code.no(0xD753, 0xD75C);
    }
 
-   private int watchBall() {
+   /** Mira la pelota y reacciona si le toca. Devuelve si termino el turno; si no, le queda ubicarse. */
+   private boolean watchBall() {
       code.at(0xD75C);
       boolean rightEnd = match.rightEndInView();
       code.at(0xD760);
@@ -319,9 +327,9 @@ class Keeper extends Entity {
       code.at(0xD778);
       stance(stance);
       if (code.branch(0xD77C, stance == Action.RUN))
-         return takePosition();
+         return false;
       if (!match.state(0xD77F).taker().equals(Role.FREE))
-         return keepPosition(0xD784);
+         return code.no(0xD784, 0xD7B4);
       code.at(0xD786);
       if (!code.branch(0xD789, computerControlled())) {
          code.at(0xD78C);
@@ -340,10 +348,10 @@ class Keeper extends Entity {
       geometry.measureDistance();
       code.at(0xD7C7);
       if (geometry.distanceHigh() != 0)
-         return keepPosition(0xD7CB);
+         return code.no(0xD7CB, 0xD7B4);
       code.at(0xD7CD);
       if (geometry.distanceLow() >= 24)
-         return keepPosition(0xD7D2);
+         return code.no(0xD7D2, 0xD7B4);
       return reactToBall();
    }
 
@@ -352,10 +360,10 @@ class Keeper extends Entity {
       if (code.branch(0xD763, rightEnd))
          return code.branch(0xD770, heading < 0x40);
       if (heading == 0)
-         return !no(0xD766, 0xD776);
+         return !code.no(0xD766, 0xD776);
       if (heading >= 0x50)
-         return !no(0xD76A, 0xD776);
-      return no(0xD76C, 0xD772);
+         return !code.no(0xD76A, 0xD776);
+      return code.no(0xD76C, 0xD772);
    }
 
    private void stance(Action stance) {
@@ -366,19 +374,13 @@ class Keeper extends Entity {
       return Action.values()[game.cells.get(Emlyn.KEEPER_STANCE)];
    }
 
-   private int keepPosition(int jumpAt) {
-      code.jump(jumpAt, 0xD7B4);
-      code.jump(0xD7B4, 0xD8BA);
-      return takePosition();
-   }
-
    private boolean computerControlled() {
       code.call(game::testSkillLimitedEntity);
       return game.flag(128, false);
    }
 
    /** Sin arquero automatico se tira cuando un humano de su equipo aprieta el disparo: la rutina lo busca por LAST_TOUCH_IDENTITY, que se presta y se devuelve. */
-   private int reactOnFire() {
+   private boolean reactOnFire() {
       Identity lastTouch = ball.lastTouch(0xD792);
       ball.lastTouch(0xD799, identity(0xD796));
       code.at(0xD79C);
@@ -386,7 +388,7 @@ class Keeper extends Entity {
       boolean nobodyFires = game.flag(128, false);
       ball.lastTouch(0xD7A0, lastTouch);
       if (code.branch(0xD7A3, nobodyFires))
-         return takePosition();
+         return false;
       code.at(0xD7A6);
       game.A(7);
       code.at(0xD7A8);
@@ -400,7 +402,7 @@ class Keeper extends Entity {
    }
 
    /** Si la pelota viene justo hacia el: alta salta, a media altura espera, baja se agacha a tomarla. Si viene cruzada, vuela. */
-   private int reactToBall() {
+   private boolean reactToBall() {
       code.at(0xD7D4);
       releaseJoystick();
       code.at(0xD7D8);
@@ -408,8 +410,10 @@ class Keeper extends Entity {
       code.at(0xD7DB);
       geometry.direction(toBall);
       code.at(0xD7E1);
-      if (code.branch(0xD7E5, ball.direction() != (toBall ^ HALF_TURN)))
-         return dive();
+      if (code.branch(0xD7E5, ball.direction() != (toBall ^ HALF_TURN))) {
+         dive();
+         return true;
+      }
       code.at(0xD7E7);
       int facing = geometry.direction() & 0x70;
       code.at(0xD7EC);
@@ -425,17 +429,20 @@ class Keeper extends Entity {
          code.jump(pastBounceTop ? 0xD809 : 0xD7FF, 0xD81A);
          return collectLowBall();
       }
-      if (height < (pastBounceTop ? 25 : 11))
-         return endTurn(pastBounceTop ? 0xD80D : 0xD803, 0xD817);
+      if (height < (pastBounceTop ? 25 : 11)) {
+         endTurn(pastBounceTop ? 0xD80D : 0xD803, 0xD817);
+         return true;
+      }
       code.at(0xD80F);
       jumpPhase(14);
       code.at(0xD813);
       action(Action.JUMP);
-      return endTurn(0xD817);
+      match.endTurn(0xD817);
+      return true;
    }
 
    /** Pelota baja de frente: si viaja horizontal tiene que estar a menos de 2 lineas de su Y (si no, se reubica); se agacha 13 ciclos. */
-   private int collectLowBall() {
+   private boolean collectLowBall() {
       code.at(0xD81A);
       int heading = ball.direction();
       code.branch(0xD81F, heading == LEFT);
@@ -446,21 +453,24 @@ class Keeper extends Entity {
          int offLine = y() - ballY;
          code.branch(0xD82D, offLine >= 0);
          if (code.branch(0xD833, Math.abs(offLine) >= 2))
-            return takePosition();
+            return false;
       } else
          code.jump(0xD823, 0xD836);
       code.at(0xD836);
-      if (actionTimer() != 0)
-         return endTurn(0xD83A, 0xD817);
+      if (actionTimer() != 0) {
+         endTurn(0xD83A, 0xD817);
+         return true;
+      }
       code.at(0xD83C);
       actionTimer(13);
       code.at(0xD840);
       action(Action.CROUCH);
-      return endTurn(0xD844);
+      match.endTurn(0xD844);
+      return true;
    }
 
    /** Lado de la volada por el signo y el tamano del angulo entre el rumbo de la pelota y la direccion hacia ella; mira contra la pelota, 20 ciclos (15 si viene baja). */
-   private int dive() {
+   private void dive() {
       code.at(0xD847);
       int heading = ball.direction();
       code.at(0xD84B);
@@ -491,19 +501,19 @@ class Keeper extends Entity {
          code.at(0xD890);
          actionTimer(15);
       }
-      return shiftForDive();
+      shiftForDive();
    }
 
    private boolean lowBall() {
       code.at(0xD882);
       if (ball.jumpPhase() >= 20)
-         return !no(0xD887, 0xD890);
+         return !code.no(0xD887, 0xD890);
       code.at(0xD889);
-      return ball.height() < 3 || no(0xD88E, 0xD894);
+      return ball.height() < 3 || code.no(0xD88E, 0xD894);
    }
 
    /** Desplaza al arquero el par (dx, dy) de KEEPER_DIVE_SHIFT de su accion y direccion. */
-   private int shiftForDive() {
+   private void shiftForDive() {
       code.at(0xD894);
       int row = tableRow(action(), Action.DIVE);
       code.at(0xD89B);
@@ -516,11 +526,11 @@ class Keeper extends Entity {
       int y = game.mem(shift + 1) + y() & 0xFF;
       code.at(0xD8B4);
       y(y);
-      return endTurn(0xD8B7);
+      match.endTurn(0xD8B7);
    }
 
    /** $D8BA: destino frente al arco: la Y del centro mas o menos la diferencia de Y con la pelota (achicada por distancia, tope 15), la X unas unidades delante de la linea. En su lugar queda en la accion de guardia; si no, camina. */
-   private int takePosition() {
+   private void takePosition() {
       code.at(0xD8BA);
       geometry.ownGoalAsB();
       code.at(0xD8BD);
@@ -574,19 +584,20 @@ class Keeper extends Entity {
       if (!atTarget()) {
          code.at(0xD956);
          action(Action.RUN);
-         return code.jump(0xD95A, 0xB4BB);
+         game.iy().steerMeasured(0xD95A);
+         return;
       }
       code.at(0xD94D);
       Action stance = stance();
       code.at(0xD950);
       action(stance);
-      return code.jump(0xD953, 0xB521);
+      game.iy().arrived(0xD953);
    }
 
    /** Pelota suelta que viaja horizontal: no achica la diferencia. */
    private boolean ballCrosses() {
       code.at(0xD8D4);
-      return (ball.direction() & 0x38) == 0x20 && !no(0xD8DB, 0xD8F9);
+      return (ball.direction() & 0x38) == 0x20 && !code.no(0xD8DB, 0xD8F9);
    }
 
    /** Divide la diferencia de Y por 2 una vez menos que 12 * dx / 256. */
@@ -608,29 +619,31 @@ class Keeper extends Entity {
    private boolean atTarget() {
       code.at(0xD939);
       if (geometry.deltaXHigh() != 0)
-         return no(0xD93D, 0xD956);
+         return code.no(0xD93D, 0xD956);
       code.at(0xD93F);
       if (geometry.deltaXLow() >= 2)
-         return no(0xD944, 0xD956);
+         return code.no(0xD944, 0xD956);
       code.at(0xD946);
-      return geometry.deltaY() < 2 || no(0xD94B, 0xD956);
+      return geometry.deltaY() < 2 || code.no(0xD94B, 0xD956);
    }
 
    private boolean busyOrInTheAir() {
       code.at(0xD24B);
       if (actionTimer() != 0)
-         return !no(0xD24F, 0xD258);
+         return !code.no(0xD24F, 0xD258);
       code.at(0xD251);
-      return height() != 0 || no(0xD255, 0xD25B);
+      return height() != 0 || code.no(0xD255, 0xD25B);
    }
 
    /** $D244: arquero con la pelota: mientras dura la accion sigue como sin rol; en el suelo mira al campo rival, la retiene 100 ticks y saca largo (accion PUNT, 24 ciclos); al terminar se reanuda el juego. */
-   int holdBall() {
+   void holdBall() {
       code.enter(0xD244);
       code.at(0xD244);
       if (!code.branch(0xD249, action() == Action.PUNT)) {
          if (busyOrInTheAir()) {
-            return code.jump(0xD258, 0xD6E3);
+            code.jump(0xD258, 0xD6E3);
+            guardGoal();
+            return;
          }
          code.at(0xD25B);
          if (!code.branch(0xD25F, match.timerStarted())) {
@@ -650,11 +663,13 @@ class Keeper extends Entity {
          geometry.direction(upfield);
          code.at(0xD27A);
          if (direction() != upfield) {
-            return code.jump(0xD27D, 0xB521);
+            game.iy().arrived(0xD27D);
+            return;
          }
          code.at(0xD282);
          if (!match.timerElapsed(100)) {
-            return code.jump(0xD285, 0xB521);
+            game.iy().arrived(0xD285);
+            return;
          }
          code.at(0xD288);
          actionTimer(24);
@@ -663,10 +678,11 @@ class Keeper extends Entity {
       }
       code.at(0xD290);
       if (actionTimer() == 0) {
-         return code.jump(0xD294, 0xCA60);
+         game.restart.resumePlay(0xD294);
+         return;
       }
       code.at(0xD297);
       geometry.attackedGoalAsB();
-      return code.jump(0xD29A, 0xB4AF);
+      game.iy().steer(0xD29A);
    }
 }

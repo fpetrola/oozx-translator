@@ -59,20 +59,6 @@ public class Emlyn extends MiniZX {
    Player iy() {
       return player(IY());
    }
-
-   /** Las salidas de los roles hacia la conduccion, que termina el turno ($B42A). */
-   int drive(int exit) {
-      switch (exit) {
-         case 0xB4AF -> iy().steer();
-         case 0xB4B2 -> iy().steerFromA();
-         case 0xB4BB -> iy().steerMeasured();
-         case 0xB521 -> iy().arrived();
-         default -> {
-            return exit;
-         }
-      }
-      return 0xB42A;
-   }
    // ---- Constantes del piloto de teclado/control (direccion original en hexadecimal en cada una) ----
    // Puerto 0xFE: teclado de la ULA; el byte alto de la direccion elige la semifila. @abstraccion Teclado
    static final int PORT_KEYBOARD = 254;
@@ -6520,7 +6506,6 @@ public class Emlyn extends MiniZX {
                                                             beginTurnEntity();
                                                          }
 
-                                                         label1673:
                                                          while(true) {
                                                             if(entry5) {
                                                                entry5 = false;
@@ -6533,11 +6518,7 @@ public class Emlyn extends MiniZX {
                                                                   pc(50823, 1, 7);
                                                                   if(flag(64, true)) {
                                                                      tstates(5);
-                                                                     int decision = ai.decides();
-                                                                     if(decision == 0xC760) {
-                                                                        break label1673;
-                                                                     }
-                                                                     if(drive(decision) == 0xB42A) {
+                                                                     if(ai.takeTurn()) {
                                                                         break label1853;
                                                                      }
                                                                   } else {
@@ -6613,7 +6594,7 @@ public class Emlyn extends MiniZX {
                                                          break label1843;
                                                       }
 
-                                                      ai.conclude(new Keeper(this, IY()).holdBall());
+                                                      new Keeper(this, IY()).holdBall();
                                                       break label1853;
 
 
@@ -6757,7 +6738,7 @@ public class Emlyn extends MiniZX {
                                                                                           entry4 = 16;
                                                                                           break;
                                                                                        default:
-                                                                                          drive(ai.support(A()));
+                                                                                          ai.support(A());
                                                                                           break label1853;
                                                                                        }
 
@@ -6796,7 +6777,7 @@ public class Emlyn extends MiniZX {
                                                                                                                                     shared[2] = 0;
                                                                                                                                     break;
                                                                                                                                  }
-                                                                                                                                 drive(ai.mark(A()));
+                                                                                                                                 ai.mark(A());
                                                                                                                                  break label1853;
                                                                                                                               }
 
@@ -6825,24 +6806,24 @@ public class Emlyn extends MiniZX {
                                                                                                                            }
 
                                                                                                                            ai.markTarget();
-                                                                                                                           break label1206;
+                                                                                                                           break label1853;
                                                                                                                         }
 
-                                                                                                                        drive(ai.place());
+                                                                                                                        ai.place();
                                                                                                                         break label1853;
 
 
 
                                                                                                                      }
 
-                                                                                                                     drive(0xB4AF);
+                                                                                                                     iy().steer();
                                                                                                                      break label1853;
 
 
 
                                                                                                                   }
 
-                                                                                                                  drive(0xB4B2);
+                                                                                                                  iy().steerFromA();
                                                                                                                   break label1853;
 
 

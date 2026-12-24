@@ -249,6 +249,12 @@ class Z80Code {
       return go(target);
    }
 
+   /** jump para una condicion que no se cumple: siempre da falso. */
+   boolean no(int address, int target) {
+      jump(address, target);
+      return false;
+   }
+
    /** Salto condicional: tomado lo cobra hasta ahi y sigue en su destino; no tomado, el camino que pase por ahi sigue de largo. */
    boolean branch(int address, boolean taken) {
       if (taken) {
