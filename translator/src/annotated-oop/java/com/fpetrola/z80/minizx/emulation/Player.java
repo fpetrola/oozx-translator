@@ -541,7 +541,7 @@ class Player extends Entity {
       game.wMem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND, 7);
       Boolean won = challengeOwner(0xAEFF);
       if (won == null)
-         return possess(this, 3);
+         return possess(3);
       Player owner = game.iy();
       if (code.branch(0xAF02, !won))
          return ownerKeeps(owner);
@@ -555,7 +555,7 @@ class Player extends Entity {
          return ignore(0xAF13);
       code.at(0xAF15);
       if (code.branch(0xAF19, (game.R() & 3) == 0))
-         return possess(this, 5);
+         return possess(5);
       ball.setLoose(0xAF1D);
       code.jump(0xAF20, 0xAF4E);
       return strike();
@@ -615,9 +615,9 @@ class Player extends Entity {
          return bodyRebound();
       Boolean won = challengeOwner(0xAF74);
       if (won == null)
-         return possess(this, 3);
+         return possess(3);
       if (code.branch(0xAF77, won))
-         return possess(this, 5);
+         return possess(5);
       return ownerKeeps(game.iy());
    }
 
@@ -627,19 +627,19 @@ class Player extends Entity {
       game.push(game.IY());
       code.at(0xAF7B);
       game.IX(game.pop());
-      return owner.possess(owner, 5);
+      return owner.possess(5);
    }
 
-   /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es de taker; un dueno nuevo empieza sin patada, pase ni bloqueo. */
-   private boolean possess(Player taker, int cooldown) {
+   /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es suya; un dueno nuevo empieza sin patada, pase ni bloqueo. */
+   private boolean possess(int cooldown) {
       code.at(0xAF83);
       if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
          return end(0xAF87);
       code.at(0xAF8A);
       ball.touchCooldown(cooldown);
-      taker.indexAsL(0xAF8D);
-      boolean had = ball.isHeldBy(0xAF96, taker);
-      ball.heldBy(0xAF9B, taker);
+      indexAsL(0xAF8D);
+      boolean had = ball.isHeldBy(0xAF96, this);
+      ball.heldBy(0xAF9B, this);
       if (!code.branch(0xAF9E, had)) {
          if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
             code.at(0xAFA9);
@@ -648,11 +648,11 @@ class Player extends Entity {
          code.at(0xAFAC);
          game.cells.set(Emlyn.PASS_TARGET, 0);
          code.at(0xAFAF);
-         taker.releaseJoystick();
+         releaseJoystick();
          code.at(0xAFB2);
          game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
       }
-      return taker.recordTouch();
+      return recordTouch();
    }
 
    /** PUSH IX; POP HL; SBC HL,ENTITIES: el indice en L, con la pila como el original. */
