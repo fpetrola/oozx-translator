@@ -25,7 +25,6 @@ class Restart {
          runToBall(taker);
          return;
       }
-      code.at(0xCA0B);
       if (!code.branch(0xCA0F, taker.get(Emlyn.ENTITY_ACTION) != 0)) {
          code.at(0xCA11);
          if (!atSpot(taker, game::testAtRestartSpot, 0xCA16))
@@ -33,31 +32,24 @@ class Restart {
       }
       code.at(0xCA19);
       geometry.copyA();
-      code.at(0xCA1C);
       int heading = taker.direction();
-      code.at(0xCA1F);
       geometry.workDirection(heading);
       code.at(0xCA22);
       aim(false, 0xCA25);
       code.at(0xCA34);
       code.call(game::testRestartKickReady);
-      code.at(0xCA37);
       boolean fromBelow = game.cells.get(Emlyn.BALL_OUT_Y) >= 0x80;
       int inward = 0x40;
       if (!code.branch(0xCA3D, !fromBelow)) {
          code.at(0xCA3F);
          inward = 0;
       }
-      code.at(0xCA41);
       geometry.direction(inward);
-      code.at(0xCA45);
-      if (game.mem(Emlyn.WORK_DIRECTION) != inward) {
+      if (game.cells.get(Emlyn.WORK_DIRECTION) != inward) {
          wait(taker, 0xCA49);
          return;
       }
-      code.at(0xCA4B);
       taker.set(Emlyn.ENTITY_ACTION, 1);
-      code.at(0xCA4F);
       if (game.cells.get(Emlyn.RESTART_KICK_READY) == 0)
          wait(taker, 0xCA53);
       else
@@ -118,28 +110,20 @@ class Restart {
 
    /** $CA57: KICK_TYPE = type (0 lateral, 2 corner), KICK_POWER = COMPUTER_KICK_POWER y vuelve el juego ($CA60). */
    private void kick(Player taker, int type) {
-      code.at(0xCA57);
       game.cells.set(Emlyn.KICK_TYPE, type);
-      code.at(0xCA5A);
-      int power = game.mem(Emlyn.COMPUTER_KICK_POWER);
-      code.at(0xCA5D);
+      int power = game.cells.get(Emlyn.COMPUTER_KICK_POWER);
       game.cells.set(Emlyn.KICK_POWER, power);
       resumePlay(taker);
    }
 
    /** $CA60: la reanudacion se ejecuto: BALL_OUT se corre un bit, MATCH_STATE y KICKER_LOCKOUT = 0xC0, temporizador en 0, ENTITY_STATE = 0 y BALL_TOUCH_COOLDOWN = 5; termina el turno. */
    void resumePlay(Player player) {
-      code.at(0xCA60);
       int out = game.cells.get(Emlyn.BALL_OUT);
-      code.at(0xCA65);
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       game.match.state(0xCA6A, Match.State.PLAY);
-      code.at(0xCA6D);
       game.cells.set(Emlyn.KICKER_LOCKOUT, 0xC0);
-      code.at(0xCA72);
       game.cells.set(Emlyn.TIMER_START, 0);
       player.role(0xCA75, Entity.Role.FREE);
-      code.at(0xCA7A);
       game.cells.set(Emlyn.BALL_TOUCH_COOLDOWN, 5);
       game.match.endTurn(0xCA7D);
    }
@@ -151,7 +135,6 @@ class Restart {
 
    /** $CA80: el que saca el corner (estado 6). Con el temporizador andando coloca la pelota ($CBF3); sin la pelota corre a buscarla; con ella va a la esquina y ahi MATCH_STATE = 0xC7 y pasa a apuntar (estado 7). */
    void toCorner(Player taker) {
-      code.at(0xCA80);
       if (code.branch(0xCA84, game.match.timerStarted()))
          placeBall(taker);
       else if (code.branch(0xCA94, !game.ball.isHeldBy(0xCA90, taker)))
@@ -168,13 +151,11 @@ class Restart {
 
    /** $CAA6: el corner (estado 7): gira hasta CORNER_AIM_DIRECTION; cuando RESTART_KICK_READY elige a quien y patea de globo (KICK_TYPE 2). */
    void aimCorner(Player taker) {
-      code.at(0xCAA6);
       int aim = game.cells.get(Emlyn.CORNER_AIM_DIRECTION);
       if (!faces(taker, aim, 0xCAA9, 0xCAB2))
          return;
       code.at(0xCAB5);
       code.call(game::testRestartKickReady);
-      code.at(0xCAB8);
       if (game.cells.get(Emlyn.RESTART_KICK_READY) == 0) {
          wait(taker, 0xCABC);
          return;
@@ -187,9 +168,7 @@ class Restart {
 
    /** $CBF3: colocar la pelota (estado 8; el corner con el temporizador andando). El arquero con una accion en curso sigue sin rol ($D6E3). Con el temporizador andando espera 100 ticks parado y pone la pelota en BALL_OUT, quieta; en el saque de arco (0xC8) sigue: CAMERA_LEAD = el ultimo que toco, el arquero va al punto del saque segun el cuadrante (tabla $CC8A) y ahi MATCH_STATE = 0xC9 y patea (estado 9). */
    void placeBall(Player taker) {
-      code.at(0xCBF3);
       if (taker.isKeeper()) {
-         code.at(0xCBFA);
          if (taker.get(Emlyn.ENTITY_ACTION) != 0) {
             code.jump(0xCC00, 0xD6E3);
             game.keeper.guardGoal(taker);
@@ -197,7 +176,6 @@ class Restart {
          }
       } else
          code.jump(0xCBF8, 0xCC03);
-      code.at(0xCC03);
       if (game.match.timerStarted()) {
          code.at(0xCC0B);
          game.A(0x64);
@@ -207,25 +185,15 @@ class Restart {
             taker.steer(0xCC17);
             return;
          }
-         code.at(0xCC1A);
          int y = game.cells.get(Emlyn.BALL_OUT_Y);
-         code.at(0xCC1D);
          game.ball.y(y);
-         code.at(0xCC20);
          int low = game.cells.get(Emlyn.BALL_OUT_X);
-         code.at(0xCC23);
          game.ball.xLow(low);
-         code.at(0xCC26);
          int high = game.cells.get(Emlyn.BALL_OUT_X + 1);
-         code.at(0xCC29);
          game.ball.xHigh(high);
-         code.at(0xCC2C);
          int placed = game.cells.get(Emlyn.BALL_PLACED);
-         code.at(0xCC30);
          game.cells.set(Emlyn.BALL_PLACED, placed + 1 & 0xFF);
-         code.at(0xCC35);
          taker.releaseJoystick();
-         code.at(0xCC38);
          game.ball.speed(0);
          if (!game.match.state(0xCC3B).equals(Match.State.PLACE_BALL)) {
             game.match.endTurn(0xCC40);
@@ -236,16 +204,13 @@ class Restart {
       Entity.Identity lead = game.ball.lastTouch(0xCC43);
       code.at(0xCC46);
       game.camera.lead(lead.code());
-      code.at(0xCC49);
       int out = game.cells.get(Emlyn.BALL_OUT);
-      code.at(0xCC4E);
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       code.at(0xCC51);
       code.call(game::restartQuadrant);
       int spot = GOAL_KICK_SPOTS + game.DE() & 0xFFFF;
       code.at(0xCC58);
       int x = game.mem(spot);
-      code.at(0xCC59);
       game.cells.set(Emlyn.BALL_OUT_X, x);
       code.at(0xCC5C);
       if (!atSpot(taker, game::testAtRestartSpot, 0xCC5F))
@@ -262,7 +227,6 @@ class Restart {
       code.call(game::entityIndexToIX);
       code.at(0xCC71);
       game.geometry.copyB();
-      code.at(0xCC74);
       if (game.ball.speed() == 0)
          taker.steer(0xCC78);
       else
@@ -275,7 +239,6 @@ class Restart {
     */
    void freeKick(Player taker) {
       Geometry geometry = game.geometry;
-      code.at(0xCB58);
       if (code.branch(0xCB5C, game.cells.get(Emlyn.BALL_PLACED) == 0)) {
          placeBall(taker);
          return;
@@ -290,11 +253,8 @@ class Restart {
       code.call(game::entityIndexToIY);
       code.at(0xCB6D);
       geometry.copyA();
-      code.at(0xCB70);
       int heading = game.ix().direction();
-      code.at(0xCB73);
       geometry.workDirection(heading);
-      code.at(0xCB76);
       int turn = game.match.entityInTurn();
       code.at(0xCB79);
       game.A(turn);
@@ -305,11 +265,8 @@ class Restart {
       game.ball.asIX();
       code.at(0xCB83);
       geometry.copyB();
-      code.at(0xCB86);
       int aim = geometry.direction();
-      code.at(0xCB89);
-      game.wMem(FREE_KICK_AIM_OPERAND, aim);
-      code.at(0xCB8E);
+      game.cells.set(FREE_KICK_AIM_OPERAND, aim);
       game.ball.direction(aim ^ Entity.HALF_TURN);
       code.at(0xCB93);
       game.A(1);
@@ -319,17 +276,12 @@ class Restart {
          return;
       code.at(0xCB9C);
       code.call(game::testRestartKickReady);
-      code.at(0xCB9F);
-      aim = game.mem(FREE_KICK_AIM_OPERAND);
-      code.at(0xCBA1);
+      aim = game.cells.get(FREE_KICK_AIM_OPERAND);
       geometry.direction(aim);
-      code.at(0xCBA4);
       if (!code.branch(0xCBA7, taker.direction() != aim)) {
-         code.at(0xCBA9);
          if (code.branch(0xCBAD, game.cells.get(Emlyn.RESTART_KICK_READY) != 0)) {
             aimFreeKick(taker);
             game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
-            code.at(0xCBE7);
             game.cells.set(Emlyn.KICKER_LOCKOUT, 0xFF);
             game.ball.heldBy(0xCBED, game.match.inTurn(0xCBEA));
             code.jump(0xCBF0, 0xCA55);
@@ -346,8 +298,7 @@ class Restart {
       if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
          code.at(0xCBB7);
          code.call(game::classifyCameraZone);
-         code.at(0xCBBA);
-         if (!code.branch(0xCBBF, game.mem(Emlyn.CAMERA_ZONE) != 4)) {
+         if (!code.branch(0xCBBF, game.cells.get(Emlyn.CAMERA_ZONE) != 4)) {
             code.at(0xCBC1);
             game.geometry.attackedGoalAsB();
             code.at(0xCBC4);
@@ -376,10 +327,8 @@ class Restart {
     */
    void penalty(Player taker) {
       if (taker.isHuman(0xD2EB)) {
-         code.at(0xD2F0);
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
       }
-      code.at(0xD2F3);
       int placed = game.cells.get(Emlyn.BALL_PLACED);
       if (code.branch(0xD2F7, placed == 0)) {
          placeBall(taker);
@@ -400,8 +349,7 @@ class Restart {
          }
          int waited = game.A();
          if (waited >= 0x4B) {
-            code.at(0xD341);
-            game.wMem(Emlyn.SOUND_TRIGGERS, waited);
+            game.cells.set(Emlyn.SOUND_TRIGGERS, waited);
             code.jump(0xD344, 0xD330);
          } else
             code.jump(0xD33F, 0xD330);
@@ -423,7 +371,6 @@ class Restart {
    private void toPenaltySpot(Player taker) {
       boolean left = game.ball.lastTouch(0xD300).isLeft();
       code.branch(0xD304, !left);
-      code.at(0xD309);
       game.cells.set16(Emlyn.BALL_OUT_X, left ? 0x67 : 0x1FD);
       code.at(0xD30C);
       if (!atSpot(taker, game::testAtRestartSpot, 0xD30F))
@@ -450,28 +397,21 @@ class Restart {
          return;
       }
       Entity.Identity identity = taker.identity(0xD359);
-      code.at(0xD35C);
       identity.store(game, Emlyn.LAST_KICKER_IDENTITY);
-      code.at(0xD35F);
       if (!code.branch(0xD363, game.cells.get(Emlyn.KICK_POWER) != 0)) {
          code.at(0xD365);
          int shot = PENALTY_KICKS + 3 * (game.R() & 7);
-         code.at(0xD373);
          int heading = taker.direction();
          code.at(0xD376);
          int direction = heading + game.mem(shot) & 0xFF;
-         code.at(0xD377);
          game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, direction);
          code.at(0xD37B);
          int type = game.mem(shot + 1);
-         code.at(0xD37C);
          game.cells.set(Emlyn.KICK_TYPE, type);
          code.at(0xD380);
          int power = game.mem(shot + 2);
-         code.at(0xD381);
          game.cells.set(Emlyn.KICK_POWER, power);
       }
-      code.at(0xD384);
       taker.releaseJoystick();
       code.jump(0xD388, 0xD346);
       nextPenaltyPhase();
@@ -506,7 +446,6 @@ class Restart {
       int step = 3;
       if (code.branch(0xC91B, game.match.rightEndInView()))
          step = -3;
-      code.at(0xC926);
       game.geometry.bX(game.HL() + step & 0xFFFF);
       player.freeze(0xC929);
       player.steerFromA(0xC92C);
@@ -528,17 +467,12 @@ class Restart {
       geometry.measureDirection();
       code.at(0xC958);
       geometry.measureDistance();
-      code.at(0xC95B);
       if (geometry.distanceHigh() != 0)
          return giveBack(player, back, 0xC95F);
-      code.at(0xC961);
       if (geometry.distanceLow() >= 0x41)
          return giveBack(player, back, 0xC966);
-      code.at(0xC968);
       int away = geometry.direction() ^ Entity.HALF_TURN;
-      code.at(0xC96D);
       geometry.direction(away);
-      code.at(0xC970);
       int ballY = geometry.bY();
       code.at(0xC977);
       int margin;
@@ -547,14 +481,11 @@ class Restart {
       } else
          margin = 0xA6 - ballY & 0xFF;
       if (margin < 0x17) {
-         code.at(0xC987);
          geometry.direction(0x20);
-         code.at(0xC98A);
          game.HL(geometry.aX());
          code.at(0xC98D);
          code.call(game::compareWithPositionBX);
          if (!code.branch(0xC990, game.flag(1, false))) {
-            code.at(0xC994);
             geometry.direction(0x60);
          }
       }
@@ -562,19 +493,15 @@ class Restart {
       game.A(0x21);
       code.call(game::testBeyondSlantedLine);
       if (game.flag(1, false)) {
-         code.at(0xC99E);
-         boolean left = game.mem(Emlyn.POSITION_B + 1) == 0;
+         boolean left = game.cells.get(Emlyn.POSITION_B + 1) == 0;
          code.branch(0xC9A4, left);
-         code.at(0xC9A8);
          geometry.direction(left ? Entity.RIGHT : Entity.LEFT);
       } else
          code.jump(0xC99C, 0xC9AB);
       player.freeze(0xC9AB);
       code.at(0xC9AE);
       game.HL(game.pop());
-      code.at(0xC9AF);
       int heading = player.direction();
-      code.at(0xC9B2);
       geometry.workDirection(heading);
       player.steerMeasured(0xC9B5);
       return true;
@@ -583,11 +510,9 @@ class Restart {
    /** $C9B8 (saltando desde at): ENTITY_FROZEN = 0; un humano descarta el retorno y termina el turno, el resto vuelve al llamador. */
    private boolean giveBack(Player player, int back, int at) {
       code.jump(at, 0xC9B8);
-      code.at(0xC9BA);
       player.set(Emlyn.ENTITY_FROZEN, 0);
       code.jump(0xC9BD, 0xC92F);
       if (player.isHuman(0xC92F)) {
-         code.at(0xC933);
          if (!player.frozen()) {
             code.at(0xC938);
             game.HL(game.pop());
