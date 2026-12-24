@@ -146,9 +146,14 @@ public abstract class MiniZX extends SpectrumApplication {
 
   private boolean frameEnds() {
     boolean ended = interruptionCondition != null && interruptionCondition.test(fetchCounter);
-    if (ended && sound != null)
-      sound.frame(tstates);
+    if (ended)
+      endSoundFrame();
     return ended;
+  }
+
+  public void endSoundFrame() {
+    if (sound != null)
+      sound.frame(tstates);
   }
 
   /** A handler that leaves the interrupted code's frames (Dizzy F877), returns somewhere else than where it interrupted, or drops the interrupted address and returns to the code below it (Turbo Esprit E622), cannot hand that back through the pc() it interrupted: it goes up to run(). */

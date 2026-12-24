@@ -108,7 +108,10 @@ public class PlayTranslatedGame {
     Predicate<Integer> pace = atSpeed(game, speed);
     game.setInterruptionCondition(fetches -> {
       pace.test(fetches);
-      return endOfFrame.test(fetches);
+      boolean ended = endOfFrame.test(fetches);
+      if (ended && !player.interruptRecorded())
+        game.endSoundFrame();
+      return ended && player.interruptRecorded();
     });
     Thread progress = new Thread(() -> {
       while (true) {
