@@ -26,10 +26,7 @@ class Camera {
    private void aim(Ball ball) {
       code.at(0xA59C);
       int lead = this.lead;
-      code.at(0xA5A0);
-      int x = ball.xLow();
-      code.at(0xA5A4);
-      x |= ball.xHigh() << 8;
+      int x = ball.x(0xA5A0, 0xA5A4);
       code.at(0xA5A8);
       int offset = x - this.x & 0xFFFF;
       if (code.branch(0xA5B0, offset >= 0x8000)) {

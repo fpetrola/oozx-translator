@@ -97,8 +97,7 @@ class Player extends Entity {
    private void keepOrder() {
       if (code.branch(0x9E7D, !fireHeld(0x9E78).isFire()))
          return;
-      code.at(0x9E7F);
-      if (code.branch(0x9E83, ball.owner() == index()))
+      if (code.branch(0x9E83, ball.isHeldBy(0x9E7F, this)))
          return;
       if (code.branch(0x9E89, orderPending(0x9E85)))
          return;
@@ -407,18 +406,12 @@ class Player extends Entity {
          int line = 0x206 + (y() >> 1);
          code.at(0xA117);
          game.push(line);
-         code.at(0xA118);
-         int x = xLow();
-         code.at(0xA11B);
-         x |= xHigh() << 8;
+         int x = x(0xA118, 0xA11B);
          code.at(0xA120);
          game.pop();
          if (code.branch(0xA121, line >= x))
             return;
-         code.at(0xA123);
-         xLow(line & 0xFF);
-         code.at(0xA126);
-         xHigh(line >> 8);
+         x(0xA123, 0xA126, line);
       }
       code.at(0xA13B);
       speed(0);
@@ -548,7 +541,7 @@ class Player extends Entity {
       game.wMem(Emlyn.CHALLENGE_RANDOM_MASK_OPERAND, 7);
       Boolean won = challengeOwner(0xAEFF);
       if (won == null)
-         return possess(this, 3);
+         return possess(3);
       Player owner = game.iy();
       if (code.branch(0xAF02, !won))
          return ownerKeeps(owner);
@@ -562,9 +555,8 @@ class Player extends Entity {
          return ignore(0xAF13);
       code.at(0xAF15);
       if (code.branch(0xAF19, (game.R() & 3) == 0))
-         return possess(this, 5);
-      code.at(0xAF1D);
-      ball.setLoose();
+         return possess(5);
+      ball.setLoose(0xAF1D);
       code.jump(0xAF20, 0xAF4E);
       return strike();
    }
@@ -592,8 +584,7 @@ class Player extends Entity {
       ball.direction(heading);
       code.at(0xAF45);
       ball.kickSound(0xFF);
-      code.at(0xAF48);
-      ball.setLoose();
+      ball.setLoose(0xAF48);
       code.jump(0xAF4B, 0xAFB5);
       return recordTouch();
    }
@@ -624,9 +615,9 @@ class Player extends Entity {
          return bodyRebound();
       Boolean won = challengeOwner(0xAF74);
       if (won == null)
-         return possess(this, 3);
+         return possess(3);
       if (code.branch(0xAF77, won))
-         return possess(this, 5);
+         return possess(5);
       return ownerKeeps(game.iy());
    }
 
@@ -636,22 +627,20 @@ class Player extends Entity {
       game.push(game.IY());
       code.at(0xAF7B);
       game.IX(game.pop());
-      return owner.possess(owner, 5);
+      return owner.possess(5);
    }
 
-   /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es de taker; un dueno nuevo empieza sin patada, pase ni bloqueo. */
-   private boolean possess(Player taker, int cooldown) {
+   /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es suya; un dueno nuevo empieza sin patada, pase ni bloqueo. */
+   private boolean possess(int cooldown) {
       code.at(0xAF83);
       if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
          return end(0xAF87);
       code.at(0xAF8A);
       ball.touchCooldown(cooldown);
-      int index = taker.indexAsL(0xAF8D);
-      code.at(0xAF96);
-      int owner = ball.owner();
-      code.at(0xAF9B);
-      ball.heldBy(index);
-      if (!code.branch(0xAF9E, owner == index)) {
+      indexAsL(0xAF8D);
+      boolean had = ball.isHeldBy(0xAF96, this);
+      ball.heldBy(0xAF9B, this);
+      if (!code.branch(0xAF9E, had)) {
          if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
             code.at(0xAFA9);
             ball.clearKickPower();
@@ -659,20 +648,19 @@ class Player extends Entity {
          code.at(0xAFAC);
          game.cells.set(Emlyn.PASS_TARGET, 0);
          code.at(0xAFAF);
-         taker.releaseJoystick();
+         releaseJoystick();
          code.at(0xAFB2);
          game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
       }
-      return taker.recordTouch();
+      return recordTouch();
    }
 
    /** PUSH IX; POP HL; SBC HL,ENTITIES: el indice en L, con la pila como el original. */
-   private int indexAsL(int push) {
+   private void indexAsL(int push) {
       code.at(push);
       game.push(base);
       code.at(push + 2);
       game.pop();
-      return index() & 0xFF;
    }
 
    /** $AFB5: anota quien la toco; y como pateador si esta del lado de su equipo en la camara, si quedo con la pelota o si estaba en una accion. */
@@ -686,9 +674,8 @@ class Player extends Entity {
       boolean rightEnd = game.match.rightEndInView();
       code.at(0xAFC8);
       if (!code.branch(0xAFCB, rightEnd != attacksLeft())) {
-         int index = indexAsL(0xAFCE);
-         code.at(0xAFD7);
-         if (!code.branch(0xAFDB, ball.owner() == index)) {
+         indexAsL(0xAFCE);
+         if (!code.branch(0xAFDB, ball.isHeldBy(0xAFD7, this))) {
             code.at(0xAFDD);
             if (action() == Action.RUN)
                return end(0xAFE1);
@@ -794,8 +781,7 @@ class Player extends Entity {
          game.A(ball.owner());
          code.at(0xB09D);
          code.call(game::entityIndexToIY);
-         code.at(0xB0A0);
-         if (ball.isLoose()) {
+         if (ball.isLoose(0xB0A0)) {
             code.at(0xB0A7);
             return null;
          }
@@ -900,11 +886,10 @@ class Player extends Entity {
          code.at(routine);
          game.push(base);
          code.at(0xC126);
-         int index = game.pop() - Emlyn.ENTITIES & 0xFF;
+         game.pop();
          code.at(0xC127);
          game.DE(Emlyn.ENTITIES);
-         code.at(0xC12D);
-         boolean owns = ball.owner() == index;
+         boolean owns = ball.isHeldBy(0xC12D, this);
          code.at(0xC131);
          return owns;
       });
@@ -967,8 +952,7 @@ class Player extends Entity {
       game.cells.set(Emlyn.BALL_OUT_Y, y);
       code.at(0xC008);
       game.cells.set(Emlyn.BALL_OUT, 0x81);
-      code.at(0xC00B);
-      ball.heldBy(0x81);
+      ball.owner(0xC00B, 0x81);
       code.at(0xC00E);
       ball.kickSound(0x81);
       ball.lastTouch(0xC014, identity(0xC011));
@@ -1040,8 +1024,7 @@ class Player extends Entity {
          return push(other);
       code.at(0xC08B);
       if (!code.branch(0xC08E, code.call(0xB0AB, () -> other.challenge(this)))) {
-         code.at(0xC092);
-         ball.setLoose();
+         ball.setLoose(0xC092);
       }
       code.jump(0xC095, 0xC109);
       return push(other);
@@ -1146,10 +1129,7 @@ class Player extends Entity {
       int x = geometry.bX();
       code.at(0xC111);
       int y = geometry.bY();
-      code.at(0xC114);
-      other.xLow(x & 0xFF);
-      code.at(0xC117);
-      other.xHigh(x >> 8);
+      other.x(0xC114, 0xC117, x);
       code.at(0xC11A);
       other.y(y);
       code.exit(0xC11D);
@@ -1223,10 +1203,7 @@ class Player extends Entity {
          arrived();
          return;
       }
-      code.at(0xB4EC);
-      int inTurn = game.match.entityInTurn();
-      code.at(0xB4F0);
-      if (code.branch(0xB4F4, game.cells.get(Emlyn.BALL_OWNER) == inTurn)) {
+      if (code.branch(0xB4F4, ball.isHeldBy(0xB4F0, game.match.inTurn(0xB4EC)))) {
          arrived();
          return;
       }

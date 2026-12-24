@@ -29,7 +29,7 @@ class Chaser {
          }
       }
       code.at(0xCCCD);
-      int owner = game.cells.get(Emlyn.BALL_OWNER);
+      int owner = game.ball.owner();
       code.at(0xCCD1);
       if (code.branch(0xCCD5, owner == game.match.entityInTurn())) {
          carry(chaser);
@@ -301,8 +301,7 @@ class Chaser {
          return code.no(0xCEAA, 0xCEE4);
       if (closer >= 4)
          return code.no(0xCEAE, 0xCEE4);
-      code.at(0xCEB0);
-      if (!code.branch(0xCEB4, game.cells.get(Emlyn.BALL_OWNER) >= 0x80)) {
+      if (!code.branch(0xCEB4, game.ball.isLoose(0xCEB0))) {
          Entity.Identity owner = game.ix().identity(0xCEB6);
          if (owner.sameTeam(chaser.identity(0xCEB9)))
             return code.no(0xCEBC, 0xCEE4);

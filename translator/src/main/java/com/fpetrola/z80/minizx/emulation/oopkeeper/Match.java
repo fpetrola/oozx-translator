@@ -63,6 +63,11 @@ class Match {
       return game.cells.get(Emlyn.ROUND_ROBIN_ENTITY);
    }
 
+   Player inTurn(int at) {
+      code.at(at);
+      return game.player(Emlyn.ENTITIES + entityInTurn());
+   }
+
    boolean autoGoalie() {
       return game.mem(Emlyn.OPTION_AUTO_GOALIE) != 0;
    }
@@ -122,8 +127,7 @@ class Match {
       game.IX(ball.base);
       code.at(0x9E3A);
       game.B(7);
-      code.at(0x9E3C);
-      if (ball.isLoose()) {
+      if (ball.isLoose(0x9E3C)) {
          ball.roll();
          code.jump(0x9E53, 0xA04B);
          ball.move();
@@ -237,14 +241,8 @@ class Match {
       while (true) {
          code.at(0xBF4E);
          int ticks = game.cells.get(Emlyn.TICKS);
-         code.at(0xBF52);
-         first = game.iy().xLow();
-         code.at(0xBF55);
-         first |= game.iy().xHigh() << 8;
-         code.at(0xBF5B);
-         second = game.ix().xLow();
-         code.at(0xBF5E);
-         second |= game.ix().xHigh() << 8;
+         first = game.iy().x(0xBF52, 0xBF55);
+         second = game.ix().x(0xBF5B, 0xBF5E);
          code.at(0xBF61);
          if (!code.branch(0xBF65, game.cells.get(Emlyn.TICKS) != ticks))
             break;
