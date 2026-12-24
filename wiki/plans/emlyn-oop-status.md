@@ -19,7 +19,7 @@
 | 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
 | 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ✅ Commiteado (41b8b2c a 714882c); `Position` queda para la fase 8 o 9 |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
-| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. Falta pasar a objetos la pantalla de resultados y decidir `Ball` (+46) |
+| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. La pantalla de resultados ya está en `Competition`. Falta decidir `Ball` (+46) |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ⬜ Pendiente; va después de cerrar las celdas |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
 
@@ -58,3 +58,4 @@
 - Fernflower pierde la salida del bucle de `$9680` y quedó puesta a mano: `runs/emlyn-5rzx/lostexit.py` encuentra esos bucles.
 - Pendiente: revisar en `emlyn-comprension/` y en los comentarios lo que cita cuadros de r4; r4 real tiene tiros libres.
 - La versión en objetos creció 606 líneas: la pantalla de fixtures y resultados (`$65B6`, `$65BD`, `$6627`, `$6CAA`, `$6CCC`, unas 490) nunca se había ejecutado y entró en estilo de registros. Las rutinas nuevas de menú solo las prueba r4.
+- Esa pantalla pasó a `Competition` (`fixturesOrResults`, `competitionAndRound`): neto -268 líneas. r4 la abre dos veces; lo demás (rondas de copa, semana que no existe, visitante, lista de fixtures) lo prueba `nightly/runs/emlyn-oop/resultados/menufuzz.sh`, con una copia de `OopFuzz` que agrega `-Dfixtures=true`: 5.000 corridas por entrada, 0 diferencias, las 122 instrucciones cubiertas. La entrada de SHOW FIXTURES (`$65A0`) sigue sin traducir.
