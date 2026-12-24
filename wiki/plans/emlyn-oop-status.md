@@ -32,6 +32,6 @@
 - Investigación de zonas pausada: `wiki/workshop/comprension-programatica.idea.md` (conclusión: lift + no cortar el rango de una instrucción, y resolver los accesos indexados a su entidad).
 
 ## Pendientes de la fase 6 (2026-12-24)
-- Cinco sitios de `Emlyn.java` (después de `ai.markTarget()`, y las llamadas a `keeper.holdBall`, `ai.support`, `ai.mark`, `ai.place`) no corren ni en la grabación ni en el fuzz: verificados solo por lectura. Averiguar si son alcanzables: si no, se borran; si sí, falta un modo del fuzz.
+- Los cinco sitios de `Emlyn.java` sin probar son inalcanzables: se borran. `keeper.holdBall` y `ai.support` no tienen camino de entrada; `ai.mark`, `ai.markTarget` y `ai.place` solo se alcanzaban con el `RET` de `keepDistance` a sus tres llamadores (`$C7EE`, `$C86F`, `$CD15`), y `keepDistance` ya saca siempre su propia dirección. `nightly/emlyn-tools/Dead.java` (sigue todos los caminos de `matchMainLoop`) da 83 de sus 458 líneas con código muertas; lista en `nightly/runs/emlyn-oop/dead.txt`. Borrarlas cuando terminen los tipos, que tocan el mismo archivo.
 - Las salidas por llamada directa sumaron 119 líneas (aceptadas 40 a 80): recortar `Restart` (10 a 20 estimadas) y los métodos de una línea con `int from` si el reloj deja de necesitarlos.
 - C8, y la excepción de `game.iy()` en `takePosition` y `freeKick`, que ya no hace falta.
