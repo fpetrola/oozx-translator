@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: `emlyn` del catálogo traducido con r1 a r4 (c35cd85); auditoría de caminos del reloj sin errores nuevos; cerradas las celdas compartidas de `Restart`, `Match` y `Ai` (43503f5, 33094a7, a53ce45). Descubierto que la reproducción de los RZX de SPIN se desincroniza
-- **Next Action**: arreglar la reproducción (espera a Fernando: es de `oozx-plugins`) y repetir las grabaciones con ella; decidir `Ball` (+46); después 8b
+- **Last Action**: reproducción de RZX arreglada (`oozx-plugins` bc8fa2a, zx-rzx 0.1.0.1) y `emlyn` del catálogo traducido otra vez con cinco grabaciones, penal incluido: las cinco pasan
+- **Next Action**: sumar a la versión anotada y a la de objetos las entradas de menú que piden r3 y r4 (en curso, Fable); decidir `Ball` (+46); después 8b
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -49,3 +49,11 @@
 - Causa 2: SPIN corta un cuadro al aceptar la interrupción y otro al terminar la imagen, 0 a 3 instrucciones después. Hay interrupción solo si el cuadro siguiente es corto; la reproducción la tomaba siempre que IFF1 estuviera en 1.
 - Con las dos: r1, r3 y r4 enteras con 0 desincronías. Prueba y parches en `nightly/patches/rzx-spin/`. El código es de `oozx-plugins` (`RzxPlayback`, `RZXPlayerIO`); `Lockstep` y el juego usan el mismo `RZXPlayerIO` con su propia aceptación.
 - r2 (desde el cuadro 2290) y `rzx/emlyn-penal.rzx` (toda) tienen tramos con la CPU acelerada unas 8 veces: el conteo de 16 bits da la vuelta y no se pueden seguir así.
+
+### Arreglada (2026-12-24)
+- `RZXPlayerIO.interruptRecorded()` decide si el cuadro terminó en una interrupción. Vale para grabaciones de SPIN con más de un tercio de cuadros de menos de 5 fetches (195 de las 514 de SPIN); el resto se reproduce como antes. Comparadas unas 90 grabaciones, viejo contra nuevo: ninguna que andaba dejó de andar.
+- `rzx/emlyn-penal2.rzx` (12.451 cuadros) tiene un penal y se reproduce entera; `emlyn-penal.rzx` no sirve.
+- `other-recordings.sh` corre r1, r2, r3 y penal2 (con `WITH_R4=1` también r4); `oop-vtanda.sh` usa la referencia nueva `runs/emlyn-comp/emlyn-fe65-r4.gz`. Las herramientas anteriores están en `nightly/patches/rzx-spin/before/`.
+- El `emlyn` nuevo gana `$D2EB-$D393` y cinco entradas de menú, y pierde 3 instrucciones (`$66AE-$66B1`) que solo se alcanzaban con la reproducción vieja.
+- Fernflower pierde la salida del bucle de `$9680` y quedó puesta a mano: `runs/emlyn-5rzx/lostexit.py` encuentra esos bucles.
+- Pendiente: revisar en `emlyn-comprension/` y en los comentarios lo que cita cuadros de r4; r4 real tiene tiros libres.
