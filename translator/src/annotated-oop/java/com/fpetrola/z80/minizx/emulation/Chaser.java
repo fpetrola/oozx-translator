@@ -312,10 +312,8 @@ class Chaser {
          code.jump(0xCEF9, 0xCF03);
       } else {
          code.jump(0xCEEF, 0xCEFB);
-         if (heading < 0x30)
-            code.jump(0xCEFD, 0xCF03);
-         else if (heading < 0x60)
-            return code.no(0xCF01, 0xCEE4);
+         if (!code.branch(0xCEFD, heading < 0x30) && code.branch(0xCF01, heading < 0x60))
+            return false;
       }
       return slide(chaser);
    }
