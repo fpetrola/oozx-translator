@@ -185,7 +185,7 @@ class Keeper {
       int facing = keeper.direction();
       int facingRow = game.mem(Emlyn.KEEPER_FACING_ROWS + ((facing >> 4 | facing << 4) & 0xFF));
       code.at(0xBCD8);
-      int point = Emlyn.KEEPER_HAND_OFFSETS + (row * 5 + facingRow + geometry.direction() & 0xFF);
+      int point = Emlyn.KEEPER_HAND_OFFSETS + (row * 5 + facingRow + game.mem(Emlyn.DIRECTION_TO_TARGET) & 0xFF);
       code.at(0xBCDE);
       game.push(point);
       int offsetX = (byte) game.mem(point);
@@ -551,16 +551,16 @@ class Keeper {
       if (!(loose && ballCrosses()))
          shrinkOffsetByDistance();
       code.at(0xD8FE);
-      if (!code.branch(0xD8FF, geometry.deltaY() <= 15)) {
+      if (!code.branch(0xD8FF, game.mem(Emlyn.DELTA_Y) <= 15)) {
          code.at(0xD901);
-         geometry.deltaY(15);
+         game.wMem(Emlyn.DELTA_Y, 15);
       }
       code.at(0xD902);
       int goalY = geometry.bY();
       code.at(0xD906);
       int ballY = geometry.aY();
       code.at(0xD90A);
-      int offset = geometry.deltaY();
+      int offset = game.mem(Emlyn.DELTA_Y);
       if (!code.branch(0xD90B, ballY >= goalY))
          offset = -offset;
       code.at(0xD911);

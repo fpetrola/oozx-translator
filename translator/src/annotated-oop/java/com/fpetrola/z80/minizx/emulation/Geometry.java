@@ -1,6 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
-/** Vista de las celdas de trabajo de la geometria: posiciones A y B, sus diferencias, distancia y direccion. Las rutinas que las llenan siguen siendo las del juego. */
+/** Vista de las celdas de trabajo de la geometria: posiciones A y B, sus diferencias, distancia y direccion. Las rutinas que las llenan siguen siendo las del juego. Sus accesos mueven el reloj (Cells): quien las lee con un puntero usa game.mem. */
 class Geometry {
    private final Emlyn game;
 
@@ -45,74 +45,74 @@ class Geometry {
    }
 
    int aX() {
-      return game.mem16(Emlyn.POSITION_A, 0);
+      return game.cells.get16(Emlyn.POSITION_A);
    }
 
    int aY() {
-      return game.mem(Emlyn.POSITION_A + 2);
+      return game.cells.get(Emlyn.POSITION_A + 2);
    }
 
    int bX() {
-      return game.mem16(Emlyn.POSITION_B, 0);
+      return game.cells.get16(Emlyn.POSITION_B);
    }
 
    void bX(int x) {
-      game.wMem16(Emlyn.POSITION_B, x, 0);
+      game.cells.set16(Emlyn.POSITION_B, x);
    }
 
    int bXLow() {
-      return game.mem(Emlyn.POSITION_B);
+      return game.cells.get(Emlyn.POSITION_B);
    }
 
    void bXLow(int x) {
-      game.wMem(Emlyn.POSITION_B, x);
+      game.cells.set(Emlyn.POSITION_B, x);
    }
 
    int bY() {
-      return game.mem(Emlyn.POSITION_B + 2);
+      return game.cells.get(Emlyn.POSITION_B + 2);
    }
 
    void bY(int y) {
-      game.wMem(Emlyn.POSITION_B + 2, y);
+      game.cells.set(Emlyn.POSITION_B + 2, y);
    }
 
    int deltaX() {
-      return game.mem16(Emlyn.DELTA_X, 0);
+      return game.cells.get16(Emlyn.DELTA_X);
    }
 
    int deltaXLow() {
-      return game.mem(Emlyn.DELTA_X);
+      return game.cells.get(Emlyn.DELTA_X);
    }
 
    int deltaXHigh() {
-      return game.mem(Emlyn.DELTA_X + 1);
+      return game.cells.get(Emlyn.DELTA_X + 1);
    }
 
    int deltaY() {
-      return game.mem(Emlyn.DELTA_Y);
+      return game.cells.get(Emlyn.DELTA_Y);
    }
 
    void deltaY(int lines) {
-      game.wMem(Emlyn.DELTA_Y, lines);
+      game.cells.set(Emlyn.DELTA_Y, lines);
    }
 
    int distanceLow() {
-      return game.mem(Emlyn.DISTANCE);
+      return game.cells.get(Emlyn.DISTANCE);
    }
 
    int distanceHigh() {
-      return game.mem(Emlyn.DISTANCE + 1);
+      return game.cells.get(Emlyn.DISTANCE + 1);
    }
 
    int direction() {
-      return game.mem(Emlyn.DIRECTION_TO_TARGET);
+      return game.cells.get(Emlyn.DIRECTION_TO_TARGET);
    }
 
    void direction(int direction) {
-      game.wMem(Emlyn.DIRECTION_TO_TARGET, direction);
+      game.cells.set(Emlyn.DIRECTION_TO_TARGET, direction);
    }
 
    void workDirection(int direction) {
-      game.wMem(Emlyn.WORK_DIRECTION, direction);
+      game.cells.set(Emlyn.WORK_DIRECTION, direction);
    }
 }

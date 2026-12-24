@@ -1070,7 +1070,7 @@ class Player extends Entity {
       code.at(0xC0AB);
       int heading = game.mem(Emlyn.WORK_DIRECTION);
       code.at(0xC0B1);
-      int angle = heading - geometry.direction();
+      int angle = heading - game.mem(Emlyn.DIRECTION_TO_TARGET);
       boolean behind = angle < 0;
       angle &= 0xFF;
       int e = game.E();
@@ -1114,9 +1114,9 @@ class Player extends Entity {
             break;
       }
       code.at(0xC105);
-      int direction = random - 0x10 + geometry.direction() & 0x78;
+      int direction = random - 0x10 + game.mem(Emlyn.DIRECTION_TO_TARGET) & 0x78;
       code.at(0xC108);
-      geometry.direction(direction);
+      game.wMem(Emlyn.DIRECTION_TO_TARGET, direction);
       return push(other);
    }
 
