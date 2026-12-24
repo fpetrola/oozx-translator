@@ -131,10 +131,10 @@ class Ball extends Entity {
          return;
       }
       code.at(0xA189);
-      Entity kicker = new Entity(game, Emlyn.ENTITIES + 7);
+      Entity kicker = game.player(Emlyn.ENTITIES + 7);
       while (true) {
          code.at(0xA18F);
-         kicker = new Entity(game, kicker.base - 1);
+         kicker = game.player(kicker.base - 1);
          kicker.asIX();
          if (!code.branch(0xA194, !kicker.role(0xA191).equals(Role.PENALTY)))
             break;
@@ -165,7 +165,7 @@ class Ball extends Entity {
 
    /** $A1C0: la lleva un jugador: rumbo y velocidad (tope 80) del poseedor, que la suelta en el saque largo; si no, la acomoda a sus pies y atiende el disparo. */
    private boolean carriedBy(int owner) {
-      Entity holder = new Entity(game, Emlyn.ENTITIES + owner);
+      Entity holder = game.player(Emlyn.ENTITIES + owner);
       code.at(0xA1C8);
       holder.asIX();
       code.at(0xA1CA);

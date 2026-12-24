@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 6 de 9
-- **Last Action**: las 41 celdas sueltas del partido en campos (23a4713, 49635aa); neto −59; pasan las tres pruebas; 4 celdas sin mutante detectado (KICKOFF_SIDE, EXTRA_TIME, ENERGY_DRAIN, PLAYER2_CONTROLS)
-- **Next Action**: fase 6 según `emlyn-comprension/oop-roles-y-rutinas.md`, commits C1 a C7 (Opus); Fable termina la medición del reloj. Fernando aceptó las 40 a 80 líneas de más de C3
+- **Last Action**: C1 a C7 commiteados (41b8b2c a 35a4f0e): jugadores persistentes, `Driver` disuelto en `Player`, sin direcciones de retorno, conductas que reciben al `Player`, tabla de roles; neto +114. Grabación con las 29,5 M de escrituras iguales y fuzz completo (semillas 13 y 31) igual a la base
+- **Next Action**: paso 5 del modelo destino (tipos que faltan); semillas nuevas del fuzz corriendo (`nightly/runs/emlyn-oop/seeds/summary.txt`)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -17,7 +17,7 @@
 | 4 | Sacar `code.jump` de la lógica | ✅ Commiteado (f469dca) |
 | 4b | Comportamiento en los tipos (Joystick, Role, Identity, Match.State) | ✅ Commiteado (a21a9cf) |
 | 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
-| 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | 🔄 Jugadores persistentes en implementación |
+| 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | 🔄 Pasos 1 a 4 commiteados (35a4f0e); faltan los tipos (paso 5) |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | ⬜ Pendiente; mecanismo escrito y probado por Fable (`nightly/emlyn-tools/reloj`) |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |

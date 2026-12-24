@@ -89,17 +89,22 @@ class Match {
       game.cells.set(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
    }
 
+   /** $B42A (saltando desde from): termina el turno del jugador de la computadora. */
+   void endTurn(int from) {
+      code.jump(from, 0xB42A);
+   }
+
    /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
    void keeperTriesToSave() {
       code.enter(0xBBBC);
       code.at(0xBBBE);
       game.IY(Emlyn.ENTITIES + 6);
       for (int index = 6; index >= 0; index--) {
-         Keeper candidate = new Keeper(game, game.IY());
+         Player candidate = game.iy();
          code.at(0xBBC2);
          game.B(index);
          if (code.branch(0xBBC7, candidate.isKeeper())) {
-            candidate.tryToSave();
+            game.keeper.tryToSave(candidate);
             return;
          }
          code.at(0xBBC9);
@@ -130,7 +135,7 @@ class Match {
          nextEntity(7, 0x9E56, 0x9E58);
       }
       for (int index = 6; index >= 0; index--) {
-         new Player(game, Emlyn.ENTITIES + index).physics();
+         game.player(Emlyn.ENTITIES + index).physics();
          nextEntity(index, 0xA15A, 0xA15C);
          if (!code.branch(0xA15D, index > 0))
             code.at(0xA15D);
@@ -164,7 +169,7 @@ class Match {
       game.wMem(Emlyn.SCRATCH_ENTITY, 6);
       code.at(0xAE77);
       game.IX(Emlyn.ENTITIES + 6);
-      while (new Player(game, game.IX()).contestBall()) {
+      while (game.ix().contestBall()) {
          code.at(0xAFEA);
          game.IX(game.IX() - 1 & 0xFFFF);
          code.at(0xAFEC);
@@ -204,7 +209,7 @@ class Match {
          code.call(game::entityIndexToIX);
          do {
             int gap = gap();
-            if (gap >= 0 && new Player(game, game.IY()).collide(new Player(game, game.IX()), gap))
+            if (gap >= 0 && game.iy().collide(game.ix(), gap))
                return;
             code.at(0xBF72);
             game.IX(game.IX() - 1 & 0xFFFF);

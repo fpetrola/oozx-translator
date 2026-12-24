@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
 import java.util.Arrays;
 
-/** Vista de una entidad (6 jugadores en pantalla y la pelota): una columna de las tablas paralelas, base = ENTITIES + indice. No guarda estado: lee y escribe la memoria del juego. */
+/** Vista de una entidad (6 jugadores en pantalla y la pelota): una columna de las tablas paralelas, base = ENTITIES + indice. Su estado esta en Emlyn.cells, por direccion: dos vistas con la misma base son la misma entidad. */
 class Entity {
    enum Action {
       RUN, BALL_OVERHEAD, READY, JUMP, DIVE, DIVE_OTHER_SIDE, STRETCH, STRETCH_OTHER_SIDE, HEADER, PUNT, CROUCH, SLIDE, VOLLEY, CELEBRATE, FOULED;
@@ -45,7 +45,6 @@ class Entity {
       }
    }
 
-   /** ENTITY_STATE: el rol, indice de la tabla $C778; con el bit 7 marca a la entidad de los otros 7 bits. Los 5 a 12 son reanudaciones (el nibble bajo de MATCH_STATE). */
    /** Un byte del juego con nombre: solo el tipo lo interpreta; afuera se escribe a memoria o se carga en A. */
    interface Cell {
       int code();
@@ -59,6 +58,12 @@ class Entity {
       }
    }
 
+   /** Lo que hace en su turno un jugador de la computadora segun su rol. Toda conducta termina el turno ($B42A). */
+   interface Conduct {
+      void play(Player player);
+   }
+
+   /** ENTITY_STATE: el rol, indice de la tabla $C778; con el bit 7 marca a la entidad de los otros 7 bits. Los 5 a 12 son reanudaciones (el nibble bajo de MATCH_STATE). */
    record Role(int code) implements Cell {
       static final Role FREE = new Role(0), CHASER = new Role(1), SUPPORT_AHEAD = new Role(2), SUPPORT_SIDE = new Role(3), SUPPORT_BEHIND = new Role(4), THROW_IN = new Role(5), CORNER = new Role(6),
             CORNER_AIM = new Role(7), PLACE_BALL = new Role(8), GOAL_KICK = new Role(9), KEEPER_WITH_BALL = new Role(10), FREE_KICK = new Role(11), PENALTY = new Role(12);
@@ -85,6 +90,11 @@ class Entity {
 
       int entryIn(int table) {
          return table + 2 * code;
+      }
+
+      /** Su conducta en una tabla por estado como $C778; outside para un estado que no esta en la tabla. */
+      Conduct conductIn(Conduct[] table, Conduct outside) {
+         return code < table.length ? table[code] : outside;
       }
 
       Match.State restart() {

@@ -2,38 +2,46 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
 /**
  * El perseguidor de la computadora (ENTITY_STATE 1, $CCC1): sin la pelota la intercepta ($CE1B), con ella decide ($CF39): despejar, rematar, pasar, empujarla o gambetear.
- * Cada metodo devuelve por donde sigue el original: $B42A termina el turno, $B4AF, $B4B2, $B4BB y $B521 conducen.
+ * Los metodos que devuelven un booleano dicen si terminaron el turno.
  */
-class Chaser extends Entity {
+class Chaser {
    private static final int BALL_HEIGHT_CLASS = 0x9277;
+   private final Emlyn game;
+   private final Z80Code code;
    private final Geometry geometry;
 
    Chaser(Emlyn game) {
-      super(game, game.IY());
+      this.game = game;
+      code = game.code;
       geometry = game.geometry;
    }
 
    /** $CCC1: con practica, el rival del primer equipo se queda parado; con la pelota decide; en juego abierto la busca; si no, se ubica para la reanudacion. */
-   int play() {
+   void play(Player chaser) {
       code.enter(0xCCC1);
       code.at(0xCCC1);
       if (!code.branch(0xCCC5, game.mem(Emlyn.OPTION_PRACTISE) == 0)) {
          code.at(0xCCC7);
          code.call(game::teamIndexFromFirstTeam);
-         if (code.branch(0xCCCA, game.flag(64, true)))
-            return game.ai.standStill();
+         if (code.branch(0xCCCA, game.flag(64, true))) {
+            chaser.standStill();
+            return;
+         }
       }
       code.at(0xCCCD);
       int owner = game.cells.get(Emlyn.BALL_OWNER);
       code.at(0xCCD1);
-      if (code.branch(0xCCD5, owner == game.match.entityInTurn()))
-         return carry();
+      if (code.branch(0xCCD5, owner == game.match.entityInTurn())) {
+         carry(chaser);
+         return;
+      }
       Match.State state = game.match.state(0xCCD8);
       if (code.branch(0xCCDC, !state.contested()))
-         return chase();
-      if (code.branch(0xCCE1, state.taker().equals(Role.FREE)))
-         return chase();
-      return restart(state.taker());
+         chase(chaser);
+      else if (code.branch(0xCCE1, state.taker().equals(Entity.Role.FREE)))
+         chase(chaser);
+      else
+         restart(chaser, state.taker());
    }
 
    /**
@@ -41,42 +49,48 @@ class Chaser extends Entity {
     * saca el rival: en corner (6, 7) y tiro libre (0x0B) se aleja de la pelota (keepDistance) y marca al lider. Si saca su equipo: en el corner se
     * ubica junto al arco rival (CORNER_SLOT_OFFSETS); el resto se ofrece en un puesto libre alrededor de la salida.
     */
-   private int restart(Role type) {
+   private void restart(Player chaser, Entity.Role type) {
       code.at(0xCCE5);
       geometry.copyA();
-      if (code.branch(0xCCEF, !type.before(Role.PLACE_BALL) && type.before(Role.FREE_KICK)))
-         return game.restart.leaveArea();
-      code.branch(0xCCEB, type.before(Role.PLACE_BALL));
-      if (type.equals(Role.PENALTY)) {
+      if (code.branch(0xCCEF, !type.before(Entity.Role.PLACE_BALL) && type.before(Entity.Role.FREE_KICK))) {
+         game.restart.leaveArea(chaser);
+         return;
+      }
+      code.branch(0xCCEB, type.before(Entity.Role.PLACE_BALL));
+      if (type.equals(Entity.Role.PENALTY)) {
          code.at(0xCCF6);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xCCF9, 0xC914);
-         return game.restart.stepOut();
+         game.restart.stepOut(chaser);
+         return;
       }
       code.jump(0xCCF4, 0xCCFC);
-      Identity touch = game.ball.lastTouch(0xCCFC);
-      if (code.branch(0xCD02, touch.sameTeam(identity(0xCCFF))))
-         return offer(type);
-      boolean away = type.isCorner() || type.equals(Role.FREE_KICK);
-      if (!code.branch(0xCD08, type.before(Role.CORNER)) && !code.branch(0xCD0C, type.before(Role.PLACE_BALL)))
+      Entity.Identity touch = game.ball.lastTouch(0xCCFC);
+      if (code.branch(0xCD02, touch.sameTeam(chaser.identity(0xCCFF)))) {
+         offer(chaser, type);
+         return;
+      }
+      boolean away = type.isCorner() || type.equals(Entity.Role.FREE_KICK);
+      if (!code.branch(0xCD08, type.before(Entity.Role.CORNER)) && !code.branch(0xCD0C, type.before(Entity.Role.PLACE_BALL)))
          code.branch(0xCD10, !away);
       if (away) {
          code.at(0xCD12);
-         int exit = game.restart.keepDistance(0xCD15);
-         if (exit != 0)
-            return exit;
+         if (game.restart.keepDistance(chaser, 0xCD15))
+            return;
       }
       code.at(0xCD15);
       int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
       code.jump(0xCD18, 0xC794);
-      return game.ai.mark(leader);
+      game.ai.mark(chaser, leader);
    }
 
    /** $CD1B: su equipo saca. */
-   private int offer(Role type) {
-      if (code.branch(0xCD22, type.isCorner()))
-         return nearAttackedGoal();
-      code.branch(0xCD1E, !type.before(Role.FREE_KICK));
+   private void offer(Player chaser, Entity.Role type) {
+      if (code.branch(0xCD22, type.isCorner())) {
+         nearAttackedGoal(chaser);
+         return;
+      }
+      code.branch(0xCD1E, !type.before(Entity.Role.FREE_KICK));
       code.at(0xCD24);
       code.call(game::classifyCameraZone);
       code.at(0xCD27);
@@ -88,7 +102,7 @@ class Chaser extends Entity {
       }
       while (true) {
          if (throwIn)
-            slotForThrowIn();
+            slotForThrowIn(chaser);
          int offset = slotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
          code.at(0xCD72);
          int ballY = game.cells.get(Emlyn.BALL_OUT_Y);
@@ -107,12 +121,16 @@ class Chaser extends Entity {
          geometry.bX(x + dx & 0xFFFF);
          code.at(0xCD8F);
          code.call(game::testStoppedAtPositionB);
-         if (game.flag(64, true))
-            return code.jump(0xCD92, 0xB4B2);
+         if (game.flag(64, true)) {
+            chaser.steerFromA(0xCD92);
+            return;
+         }
          code.at(0xCD95);
          code.call(game::testReceiverSpotMarked);
-         if (game.flag(64, false))
-            return code.jump(0xCD98, 0xB521);
+         if (game.flag(64, false)) {
+            chaser.arrived(0xCD98);
+            return;
+         }
          code.at(0xCD9B);
          code.call(game::pickRandomReceiverSlot);
          code.jump(0xCD9E, 0xCD49);
@@ -140,7 +158,7 @@ class Chaser extends Entity {
    }
 
    /** $CD49: en el tiro libre (0xCB) sortea RECEIVER_SLOT hasta uno de su lado (4 o mas para el equipo sin el bit 7, menos de 4 para el otro). Deja el cursor en $CD67, con el puesto leido. */
-   private void slotForThrowIn() {
+   private void slotForThrowIn(Player chaser) {
       while (true) {
          if (code.branch(0xCD4E, !game.match.state(0xCD49).equals(Match.State.FREE_KICK)))
             break;
@@ -148,7 +166,7 @@ class Chaser extends Entity {
          boolean high = game.cells.get(Emlyn.RECEIVER_SLOT) >= 4;
          code.at(0xCD55);
          game.push(0);
-         boolean bit7 = identity(0xCD56).isLeft();
+         boolean bit7 = chaser.identity(0xCD56).isLeft();
          code.at(bit7 ? 0xCD64 : 0xCD5C);
          game.pop();
          if (bit7 != high) {
@@ -165,7 +183,7 @@ class Chaser extends Entity {
    }
 
    /** $CDA0: POSITION_B = el arco rival + CORNER_SLOT_OFFSETS[RECEIVER_SLOT] (la X espejada, CPL, si el arco esta a la derecha), y conduce. */
-   private int nearAttackedGoal() {
+   private void nearAttackedGoal(Player chaser) {
       code.at(0xCDA0);
       geometry.attackedGoalAsB();
       code.at(0xCDA3);
@@ -186,7 +204,7 @@ class Chaser extends Entity {
       int x = geometry.bX();
       code.at(0xCDC4);
       geometry.bX(x + dx & 0xFFFF);
-      return code.jump(0xCDC7, 0xB4AF);
+      chaser.steer(0xCDC7);
    }
 
    /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
@@ -196,34 +214,33 @@ class Chaser extends Entity {
    }
 
    /** $CE1B: con el patear en curso o el disparo apretado mantiene el rumbo; si no, intercepta. */
-   private int chase() {
+   private void chase(Player chaser) {
       code.at(0xCE1B);
-      if (code.branch(0xCE1F, actionTimer() != 0))
-         return holdHeading();
-      if (code.branch(0xCE26, !joystick(0xCE21).isFire()))
-         return intercept();
-      return holdHeading();
+      if (code.branch(0xCE1F, chaser.actionTimer() != 0) || !code.branch(0xCE26, !chaser.joystick(0xCE21).isFire()))
+         holdHeading(chaser);
+      else if (!intercept(chaser))
+         chaser.steerMeasured(0xCEE4);
    }
 
    /** $CE28: el joystick apunta en ENTITY_DIRECTION. */
-   private int holdHeading() {
+   private void holdHeading(Player chaser) {
       code.at(0xCE28);
-      int direction = direction();
+      int direction = chaser.direction();
       code.at(0xCE2B);
       game.A(direction);
       code.call(game::directionToJoystickBits);
       code.at(0xCE2E);
-      set(Emlyn.ENTITY_JOYSTICK, game.A());
-      return code.jump(0xCE31, 0xB42A);
+      chaser.set(Emlyn.ENTITY_JOYSTICK, game.A());
+      game.match.endTurn(0xCE31);
    }
 
    /**
     * $CE34: corre al punto donde va a estar la pelota (POSITION_B adelantada segun la distancia y la velocidad de la pelota). Ya mirando hacia ahi y cerca, la disputa:
-    * barrida si la pelota viene baja y no de frente, volea si viene a media altura y por el costado que corresponde, salto si viene alta hacia el.
+    * barrida si la pelota viene baja y no de frente, volea si viene a media altura y por el costado que corresponde, salto si viene alta hacia el. Devuelve si la disputo; si no, falta conducir hacia ese punto.
     */
-   private int intercept() {
+   private boolean intercept(Player chaser) {
       code.at(0xCE34);
-      int heading = direction();
+      int heading = chaser.direction();
       code.at(0xCE37);
       geometry.workDirection(heading);
       code.at(0xCE3A);
@@ -253,25 +270,27 @@ class Chaser extends Entity {
       code.call(game::projectPositionBAlongHeading);
       code.at(0xCE7B);
       if (geometry.distanceHigh() != 0)
-         return steer(0xCE7F, 0xCEE1);
+         return remeasure(0xCE7F);
       code.at(0xCE81);
       code.call(game::classifyBallHeight);
       int height = game.A();
       code.at(0xCE84);
       game.wMem(BALL_HEIGHT_CLASS, height);
       if (code.branch(0xCE87, height == 0))
-         return jumpToHighBall();
+         return jumpToHighBall(chaser);
       code.at(0xCE8A);
       int before = geometry.distanceLow();
       if (before >= 0x14)
-         return steer(0xCE8F, 0xCEE1);
+         return remeasure(0xCE8F);
       code.at(0xCE91);
       game.wMem(Emlyn.SCRATCH_VALUE, before);
       code.at(0xCE94);
       int toTarget = geometry.measureDirection();
       code.at(0xCE98);
-      if (game.mem(Emlyn.WORK_DIRECTION) != toTarget)
-         return code.jump(0xCE9C, 0xB4BB);
+      if (game.mem(Emlyn.WORK_DIRECTION) != toTarget) {
+         chaser.steerMeasured(0xCE9C);
+         return true;
+      }
       code.at(0xCE9F);
       geometry.measureDistance();
       code.at(0xCEA2);
@@ -279,31 +298,31 @@ class Chaser extends Entity {
       code.at(0xCEA6);
       int closer = geometry.distanceLow() - before;
       if (closer < 0)
-         return steer(0xCEAA, 0xCEE4);
+         return code.no(0xCEAA, 0xCEE4);
       if (closer >= 4)
-         return steer(0xCEAE, 0xCEE4);
+         return code.no(0xCEAE, 0xCEE4);
       code.at(0xCEB0);
       if (!code.branch(0xCEB4, game.cells.get(Emlyn.BALL_OWNER) >= 0x80)) {
-         Identity owner = game.ix().identity(0xCEB6);
-         if (owner.sameTeam(identity(0xCEB9)))
-            return steer(0xCEBC, 0xCEE4);
+         Entity.Identity owner = game.ix().identity(0xCEB6);
+         if (owner.sameTeam(chaser.identity(0xCEB9)))
+            return code.no(0xCEBC, 0xCEE4);
       }
       code.at(0xCEBF);
       if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) >= 2)
-         return steer(0xCEC4, 0xCEE4);
+         return code.no(0xCEC4, 0xCEE4);
       code.at(0xCEC6);
       int ballHeading = game.mem(Emlyn.BALL_DIRECTION);
       code.at(0xCECA);
       if (game.mem(Emlyn.WORK_DIRECTION) == ballHeading)
-         return steer(0xCECE, 0xCEE4);
+         return code.no(0xCECE, 0xCEE4);
       code.at(0xCED0);
       if (code.branch(0xCED4, game.mem(BALL_HEIGHT_CLASS) < 0x80))
-         return volley();
+         return volley(chaser);
       code.at(0xCED7);
       if ((game.mem(Emlyn.WORK_DIRECTION) ^ ballHeading) == 0x40)
-         return steer(0xCEDD, 0xCEE4);
+         return code.no(0xCEDD, 0xCEE4);
       code.jump(0xCEDF, 0xCF03);
-      return slide();
+      return slide(chaser);
    }
 
    /** $CE57: el adelanto se achica a la mitad con la pelota lenta y a un cuarto con la muy lenta; tope 15. */
@@ -321,134 +340,146 @@ class Chaser extends Entity {
    }
 
    /** $CEE7: volea si la pelota cruza hacia el lado de la cancha que le toca segun su altura en la pantalla. */
-   private int volley() {
+   private boolean volley(Player chaser) {
       code.at(0xCEE7);
       boolean low = geometry.aY() >= 0x72;
       code.at(0xCEEC);
       int heading = game.mem(Emlyn.WORK_DIRECTION);
       if (!low) {
          if (heading < 0x20)
-            return steer(0xCEF3, 0xCEE4);
+            return code.no(0xCEF3, 0xCEE4);
          if (heading >= 0x70)
-            return steer(0xCEF7, 0xCEE4);
+            return code.no(0xCEF7, 0xCEE4);
          code.jump(0xCEF9, 0xCF03);
       } else {
          code.jump(0xCEEF, 0xCEFB);
          if (heading < 0x30)
             code.jump(0xCEFD, 0xCF03);
          else if (heading < 0x60)
-            return steer(0xCF01, 0xCEE4);
+            return code.no(0xCF01, 0xCEE4);
       }
-      return slide();
+      return slide(chaser);
    }
 
    /** $CF03: rapido y con la pelota rapida, aprieta el disparo con el joystick hacia arriba ($11). */
-   private int slide() {
+   private boolean slide(Player chaser) {
       code.at(0xCF03);
-      if (speed() < 0x40)
-         return steer(0xCF08, 0xCEE4);
+      if (chaser.speed() < 0x40)
+         return code.no(0xCF08, 0xCEE4);
       code.at(0xCF0A);
       if (game.mem(Emlyn.BALL_SPEED) < 0x50)
-         return steer(0xCF0F, 0xCEE4);
-      return pressFire();
+         return code.no(0xCF0F, 0xCEE4);
+      return pressFire(chaser);
    }
 
-   private int pressFire() {
+   private boolean pressFire(Player chaser) {
       code.at(0xCF11);
-      set(Emlyn.ENTITY_JOYSTICK, 0x11);
-      return code.jump(0xCF15, 0xB42A);
+      chaser.set(Emlyn.ENTITY_JOYSTICK, 0x11);
+      game.match.endTurn(0xCF15);
+      return true;
    }
 
    /** $CF18: la pelota alta viene derecho hacia el (BALL_DIRECTION opuesta a la direccion hacia ella, releida del operando $CF19), casi de frente y cerca: salta. */
-   private int jumpToHighBall() {
+   private boolean jumpToHighBall(Player chaser) {
       code.at(0xCF18);
       int toBall = game.mem(Emlyn.DIRECTION_TO_BALL_OPERAND);
       code.at(0xCF1D);
-      if (game.mem(Emlyn.BALL_DIRECTION) != (toBall ^ HALF_TURN))
-         return steer(0xCF21, 0xCEE4);
+      if (game.mem(Emlyn.BALL_DIRECTION) != (toBall ^ Entity.HALF_TURN))
+         return code.no(0xCF21, 0xCEE4);
       code.at(0xCF26);
-      int heading = direction();
+      int heading = chaser.direction();
       int off = toBall - heading & 0xFF;
       if (!code.branch(0xCF29, toBall >= heading))
          off ^= 0xFF;
       if (off >= 0x2F)
-         return steer(0xCF2E, 0xCEE4);
+         return code.no(0xCF2E, 0xCEE4);
       code.at(0xCF30);
       if (code.branch(0xCF35, geometry.distanceLow() < 0x28))
-         return pressFire();
-      return steer(0xCF37, 0xCEE4);
+         return pressFire(chaser);
+      return code.no(0xCF37, 0xCEE4);
    }
 
-   /** $CEE1 o $CEE4: conduce hacia POSITION_B ($B4BB); desde $CEE1 antes mide la direccion. */
-   private int steer(int jumpAt, int through) {
-      code.jump(jumpAt, through);
-      if (through == 0xCEE1) {
-         code.at(0xCEE1);
-         geometry.measureDirection();
-      }
-      return code.jump(0xCEE4, 0xB4BB);
+   /** $CEE1: mide la direccion a POSITION_B, que falta para conducir. */
+   private boolean remeasure(int jumpAt) {
+      code.jump(jumpAt, 0xCEE1);
+      code.at(0xCEE1);
+      geometry.measureDirection();
+      return false;
    }
 
    /**
     * $CF39: con la pelota. Mientras carga el disparo lo mantiene; una gambeta en curso se termina; parado decide segun la zona de la camara:
     * en la propia despeja hacia arriba si ya mira para alla y va rapido, si no corre al arco; en el area rival remata; en el resto pasa o empuja.
     */
-   private int carry() {
-      if (!code.branch(0xCF3E, !joystick(0xCF39).hasFireBit())) {
+   private void carry(Player chaser) {
+      if (!code.branch(0xCF3E, !chaser.joystick(0xCF39).hasFireBit())) {
          code.at(0xCF40);
-         if (actionTimer() != 0)
-            return code.jump(0xCF44, 0xB42A);
+         if (chaser.actionTimer() != 0) {
+            game.match.endTurn(0xCF44);
+            return;
+         }
          code.jump(0xCF47, 0xCE28);
-         return holdHeading();
+         holdHeading(chaser);
+         return;
       }
       code.at(0xCF4A);
-      if (!code.branch(0xCF4E, get(Emlyn.ENTITY_QUICK_TURN) >= 0x80)) {
+      if (!code.branch(0xCF4E, chaser.get(Emlyn.ENTITY_QUICK_TURN) >= 0x80)) {
          code.at(0xCF50);
-         if (code.branch(0xCF54, get(Emlyn.ENTITY_SIDESTEP) == 0))
-            return decide();
+         if (code.branch(0xCF54, chaser.get(Emlyn.ENTITY_SIDESTEP) == 0)) {
+            decide(chaser);
+            return;
+         }
       }
       code.at(0xCF58);
-      set(Emlyn.ENTITY_SIDESTEP, 0);
+      chaser.set(Emlyn.ENTITY_SIDESTEP, 0);
       code.at(0xCF5B);
-      releaseJoystick();
-      return code.jump(0xCF5E, 0xB42A);
+      chaser.releaseJoystick();
+      game.match.endTurn(0xCF5E);
    }
 
-   private int decide() {
+   private void decide(Player chaser) {
       code.at(0xCF61);
-      if (code.branch(0xCF65, get(Emlyn.ENTITY_ACTION) != 0))
-         return code.jump(0xCF5E, 0xB42A);
+      if (code.branch(0xCF65, chaser.get(Emlyn.ENTITY_ACTION) != 0)) {
+         game.match.endTurn(0xCF5E);
+         return;
+      }
       code.at(0xCF67);
       code.call(game::classifyCameraZone);
       code.at(0xCF6A);
-      if (code.branch(0xCF6E, game.mem(Emlyn.CAMERA_ZONE) != 0))
-         return attack();
+      if (code.branch(0xCF6E, game.mem(Emlyn.CAMERA_ZONE) != 0)) {
+         attack(chaser);
+         return;
+      }
       boolean leftward = game.ball.lastTouch(0xCF70).isLeft();
       code.branch(0xCF76, !leftward);
-      int upfield = leftward ? LEFT : RIGHT;
+      int upfield = leftward ? Entity.LEFT : Entity.RIGHT;
       code.at(0xCF7A);
-      if (upfield != direction())
-         return runAtGoal(0xCF7D);
+      if (upfield != chaser.direction()) {
+         runAtGoal(chaser, 0xCF7D);
+         return;
+      }
       code.at(0xCF7F);
       game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, upfield);
       code.at(0xCF82);
-      if (speed() < 0x30)
-         return runAtGoal(0xCF87);
+      if (chaser.speed() < 0x30) {
+         runAtGoal(chaser, 0xCF87);
+         return;
+      }
       code.jump(0xCF8B, 0xD29D);
-      return kick(0x18);
+      kick(chaser, 0x18);
    }
 
-   private int runAtGoal(int jumpAt) {
+   private void runAtGoal(Player chaser, int jumpAt) {
       code.jump(jumpAt, 0xCF8E);
       code.at(0xCF8E);
       geometry.attackedGoalAsB();
-      return code.jump(0xCF91, 0xB4AF);
+      chaser.steer(0xCF91);
    }
 
    /** $CF94: en el area rival remata al arco con 10 mas de fuerza; en el resto pasa al companero elegido (PASS_TARGET con el bit 7) o busca uno. */
-   private int attack() {
+   private void attack(Player chaser) {
       code.at(0xCF94);
-      int heading = direction();
+      int heading = chaser.direction();
       code.at(0xCF97);
       geometry.workDirection(heading);
       code.at(0xCF9A);
@@ -457,9 +488,11 @@ class Chaser extends Entity {
       if (game.mem(Emlyn.CAMERA_ZONE) != 4) {
          code.at(0xCFBB);
          int target = game.cells.get(Emlyn.PASS_TARGET);
-         if (code.branch(0xCFBF, target < 0x80))
-            return forwardPass();
-         return passTo(target);
+         if (!code.branch(0xCFBF, target < 0x80))
+            passTo(chaser, target);
+         else if (!forwardPass(chaser))
+            rivalInFront(chaser);
+         return;
       }
       code.at(0xCFA4);
       geometry.attackedGoalAsB();
@@ -470,11 +503,11 @@ class Chaser extends Entity {
       code.at(0xCFAD);
       game.wMem(Emlyn.COMPUTER_KICK_POWER, game.A());
       code.jump(0xCFB0, 0xCFEA);
-      return kickWhenFacing();
+      kickWhenFacing(chaser);
    }
 
    /** $CFC2: apunta el pase a la entidad target & 7, adelantado segun la distancia (tope 15). */
-   private int passTo(int target) {
+   private void passTo(Player chaser, int target) {
       code.at(0xCFC4);
       game.A(target & 7);
       code.call(game::entityIndexToIX);
@@ -494,31 +527,33 @@ class Chaser extends Entity {
       code.at(0xCFE7);
       game.A(lead);
       code.call(game::aimKickAtLedTarget);
-      return kickWhenFacing();
+      kickWhenFacing(chaser);
    }
 
    /** $CFEA: patea cuando mira a menos de 0x20 de COMPUTER_KICK_DIRECTION; si no, gira conduciendo. */
-   private int kickWhenFacing() {
+   private void kickWhenFacing(Player chaser) {
       code.at(0xCFEA);
       int aim = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
       code.at(0xCFED);
-      int heading = direction();
+      int heading = chaser.direction();
       int off = aim - heading & 0xFF;
       if (!code.branch(0xCFF0, aim >= heading))
          off = -off & 0xFF;
-      if (off >= 0x20)
-         return code.jump(0xCFF6, 0xB4B2);
+      if (off >= 0x20) {
+         chaser.steerFromA(0xCFF6);
+         return;
+      }
       code.at(0xCFFB);
       game.cells.set(Emlyn.PASS_TARGET, 0);
       code.jump(0xCFFE, 0xD2A0);
-      return kickType();
+      kickType(chaser);
    }
 
-   /** $D001: el apoyo adelantado del mismo equipo, si esta adelante, con suerte, 1 de cada 2 y con el camino libre, es el destino del pase. */
-   private int forwardPass() {
+   /** $D001: el apoyo adelantado del mismo equipo, si esta adelante, con suerte, 1 de cada 2 y con el camino libre, es el destino del pase. Devuelve si pasa. */
+   private boolean forwardPass(Player chaser) {
       code.at(0xD001);
-      if (findRole(0xD003, Role.SUPPORT_AHEAD))
-         return rivalInFront(0xD006);
+      if (findRole(0xD003, Entity.Role.SUPPORT_AHEAD))
+         return code.no(0xD006, 0xD05E);
       code.at(0xD009);
       geometry.copyB();
       code.at(0xD00C);
@@ -531,31 +566,32 @@ class Chaser extends Entity {
       code.at(leftward ? 0xD022 : 0xD01D);
       game.pop();
       if (leftward == behind)
-         return rivalInFront(leftward ? 0xD023 : 0xD01E);
+         return code.no(leftward ? 0xD023 : 0xD01E, 0xD05E);
       code.at(0xD025);
-      if (luck())
-         return rivalInFront(0xD028);
+      if (luck(chaser))
+         return code.no(0xD028, 0xD05E);
       code.at(0xD02A);
       if ((game.R() & 1) != 0)
-         return rivalInFront(0xD02D);
+         return code.no(0xD02D, 0xD05E);
       code.at(0xD02F);
       code.call(game::testPassLaneBlocked);
       if (game.flag(64, true))
-         return rivalInFront(0xD032);
-      return choosePass();
+         return code.no(0xD032, 0xD05E);
+      choosePass(chaser);
+      return true;
    }
 
-   private int choosePass() {
+   private void choosePass(Player chaser) {
       code.at(0xD034);
       int target = game.mem(Emlyn.SCRATCH_ENTITY) | 0x80;
       code.at(0xD039);
       game.cells.set(Emlyn.PASS_TARGET, target);
       code.jump(0xD03C, 0xCFC2);
-      return passTo(target);
+      passTo(chaser, target);
    }
 
    /** CALL $D03F con A = role en la instruccion call: IX en la entidad (6 a 0) con ese ENTITY_STATE y su numero en SCRATCH_ENTITY. Devuelve el signo (M): no la hay o es del otro equipo. */
-   private boolean findRole(int call, Role role) {
+   private boolean findRole(int call, Entity.Role role) {
       code.at(call);
       return code.call(0xD03F, () -> {
          code.at(0xD03F);
@@ -566,7 +602,7 @@ class Chaser extends Entity {
             if (!code.branch(0xD048, !game.ix().role(0xD045).equals(role))) {
                code.at(0xD04B);
                game.wMem(Emlyn.SCRATCH_ENTITY, b);
-               Identity lastTouch = game.ball.lastTouch(0xD04E);
+               Entity.Identity lastTouch = game.ball.lastTouch(0xD04E);
                boolean rival = !lastTouch.sameTeam(game.ix().identity(0xD051));
                code.exit(0xD056);
                return rival;
@@ -584,8 +620,7 @@ class Chaser extends Entity {
    }
 
    /** $D05E: el rival mas cercano que viene de frente, cerca en X (0x16) y en Y (0x0E), en CHOSEN_ENTITY; si hay, gambetea o pasa; si no, empuja la pelota adelante o corre al arco. */
-   private int rivalInFront(int jumpAt) {
-      code.jump(jumpAt, 0xD05E);
+   private void rivalInFront(Player chaser) {
       code.at(0xD05E);
       game.B(7);
       code.at(0xD062);
@@ -595,7 +630,7 @@ class Chaser extends Entity {
       code.at(0xD068);
       game.IX(Emlyn.ENTITIES + 6);
       for (int b = 7; b > 0; b--) {
-         Identity lastTouch = game.ball.lastTouch(0xD06C);
+         Entity.Identity lastTouch = game.ball.lastTouch(0xD06C);
          if (!code.branch(0xD072, lastTouch.sameTeam(game.ix().identity(0xD06F))))
             code.branch(0xD080, !headOn(b));
          code.at(0xD0A0);
@@ -603,9 +638,10 @@ class Chaser extends Entity {
          code.djnz(b, 0xD0A2, 0xD06C);
       }
       code.at(0xD0A4);
-      if (code.branch(0xD0A8, game.mem(Emlyn.CHOSEN_ENTITY) < 0x80))
-         return sidestepOrPass();
-      return pushAhead();
+      if (code.branch(0xD0A8, game.mem(Emlyn.CHOSEN_ENTITY) < 0x80) && (sidestep(chaser) || tryPasses(chaser)))
+         return;
+      if (!pushAhead(chaser))
+         runAtGoal(chaser, 0xD0B8);
    }
 
    /** $D075: el rival en IX viene de frente (su rumbo es el opuesto a la direccion hacia el) y esta cerca; si es el mas cercano hasta ahora, queda en CHOSEN_ENTITY. Devuelve si vino de frente. */
@@ -615,7 +651,7 @@ class Chaser extends Entity {
       code.at(0xD078);
       int toRival = geometry.measureDirection();
       code.at(0xD07D);
-      if ((toRival ^ HALF_TURN) != game.ix().direction())
+      if ((toRival ^ Entity.HALF_TURN) != game.ix().direction())
          return false;
       code.at(0xD082);
       if (!code.branch(0xD087, geometry.deltaY() >= 0x0E)) {
@@ -635,116 +671,103 @@ class Chaser extends Entity {
       return true;
    }
 
-   /** $D0AB: mirando al arco rival, con PUSH_AHEAD_CHANCE (operando $D0C3) y rapido, patea suave hacia adelante; si no, corre al arco. */
-   private int pushAhead() {
+   /** $D0AB: mirando al arco rival, con PUSH_AHEAD_CHANCE (operando $D0C3) y rapido, patea suave hacia adelante. Devuelve si pateo. */
+   private boolean pushAhead(Player chaser) {
       boolean leftward = game.ball.lastTouch(0xD0AB).isLeft();
       code.at(0xD0AF);
-      int heading = direction();
+      int heading = chaser.direction();
       if (code.branch(0xD0B2, leftward)) {
-         if (heading != LEFT)
-            return runAtGoal(0xD0B8, 0xD0BD);
-      } else if (!code.branch(0xD0B6, heading == RIGHT))
-         return runAtGoal(0xD0B8);
+         if (heading != Entity.LEFT)
+            return code.no(0xD0BD, 0xD0B8);
+      } else if (!code.branch(0xD0B6, heading == Entity.RIGHT))
+         return false;
       code.at(0xD0BF);
       int random = game.R();
       code.at(0xD0C2);
       if (((random << 1 | random >> 7) & 0xFF) >= game.mem(Emlyn.PUSH_AHEAD_CHANCE))
-         return runAtGoal(0xD0B8, 0xD0C4);
+         return code.no(0xD0C4, 0xD0B8);
       code.at(0xD0C6);
-      if (speed() < 0x20)
-         return runAtGoal(0xD0B8, 0xD0CB);
+      if (chaser.speed() < 0x20)
+         return code.no(0xD0CB, 0xD0B8);
       code.at(0xD0CD);
-      heading = direction();
+      heading = chaser.direction();
       code.at(0xD0D0);
       game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, heading);
       code.jump(0xD0D5, 0xD29D);
-      return kick(1);
+      kick(chaser, 1);
+      return true;
    }
 
-   private int runAtGoal(int through, int jumpAt) {
-      code.jump(jumpAt, through);
-      return runAtGoal(through);
-   }
-
-   /** $D0D8: con suerte y rapido, si el rival esta dentro de SIDESTEP_RANGE de su rumbo, gambetea 0x20 a un lado al azar; si no, prueba pasar a los apoyos. */
-   private int sidestepOrPass() {
+   /** $D0D8: con suerte y rapido, si el rival esta dentro de SIDESTEP_RANGE de su rumbo, gambetea 0x20 a un lado al azar. Devuelve si lo hizo. */
+   private boolean sidestep(Player chaser) {
       code.at(0xD0D8);
-      if (luck())
-         return tryPasses(0xD0DB);
+      if (luck(chaser))
+         return code.no(0xD0DB, 0xD132);
       code.at(0xD0DD);
-      if (speed() < 0x40)
-         return tryPasses(0xD0E2);
+      if (chaser.speed() < 0x40)
+         return code.no(0xD0E2, 0xD132);
       code.at(0xD0E4);
       geometry.measureDeltas();
       code.at(0xD0E7);
-      int range = Emlyn.SIDESTEP_RANGE + (direction() >> 3 & 6);
+      int range = Emlyn.SIDESTEP_RANGE + (chaser.direction() >> 3 & 6);
       code.at(0xD0F6);
       int dx = geometry.deltaXLow();
       code.at(0xD0F9);
       if (dx >= game.mem(range))
-         return tryPasses(0xD0FA);
+         return code.no(0xD0FA, 0xD132);
       code.at(0xD0FC);
       int dy = geometry.deltaY();
       code.at(0xD100);
       if (dy >= game.mem(range + 1))
-         return tryPasses(0xD101);
+         return code.no(0xD101, 0xD132);
       code.at(0xD103);
       int side = 0x20;
       if (!code.branch(0xD108, (game.R() & 1) != 0))
          side = 0xE0;
       code.at(0xD10C);
-      game.A(side + direction() & 0xFF);
+      game.A(side + chaser.direction() & 0xFF);
       code.at(0xD10F);
       code.call(game::directionToJoystickBits);
       code.at(0xD112);
-      set(Emlyn.ENTITY_JOYSTICK, game.A());
+      chaser.set(Emlyn.ENTITY_JOYSTICK, game.A());
       code.at(0xD115);
-      set(Emlyn.ENTITY_SIDESTEP, game.A());
-      return code.jump(0xD118, 0xB42A);
+      chaser.set(Emlyn.ENTITY_SIDESTEP, game.A());
+      game.match.endTurn(0xD118);
+      return true;
    }
 
-   /** $D132: con suerte, pasa al primer apoyo del mismo equipo (adelante, costado, atras) con el camino libre; si no, empuja. */
-   private int tryPasses(int jumpAt) {
-      code.jump(jumpAt, 0xD132);
+   /** $D132: con suerte, pasa al primer apoyo del mismo equipo (adelante, costado, atras) con el camino libre. Devuelve si paso. */
+   private boolean tryPasses(Player chaser) {
       code.at(0xD132);
-      if (luck())
-         return pushAhead(0xD135);
+      if (luck(chaser))
+         return code.no(0xD135, 0xD161);
       for (int role = 2; role <= 4; role++) {
          int at = 0xD137 + (role - 2) * 13;
-         if (findRole(at + 2, new Role(role)))
-            return pushAhead(at + 5);
+         if (findRole(at + 2, new Entity.Role(role)))
+            return code.no(at + 5, 0xD161);
          code.at(at + 8);
          code.call(game::testPassLaneBlocked);
          boolean free = game.flag(64, false);
-         if (free && role < 4)
-            return choosePass(at + 11);
+         if (free && role < 4) {
+            code.jump(at + 11, 0xD15E);
+            break;
+         }
          if (!free && role == 4)
-            return pushAhead(0xD15C);
+            return code.no(0xD15C, 0xD161);
       }
-      return choosePass(0xD15E);
-   }
-
-   private int pushAhead(int jumpAt) {
-      code.jump(jumpAt, 0xD161);
-      code.jump(0xD161, 0xD0AB);
-      return pushAhead();
-   }
-
-   private int choosePass(int jumpAt) {
-      if (jumpAt != 0xD15E)
-         code.jump(jumpAt, 0xD15E);
       code.jump(0xD15E, 0xD034);
-      return choosePass();
+      choosePass(chaser);
+      return true;
    }
 
    /** CALL $D164 (ya en la instruccion call): suerte segun el nivel. R rotado tiene que ser al menos la velocidad propia y, por debajo de 0x80, al menos SKILL_LUCK_LIMIT (operando $D16D). */
-   private boolean luck() {
+   private boolean luck(Player chaser) {
       return code.call(0xD164, () -> {
          code.at(0xD164);
          int random = game.R();
          random = (random << 1 | random >> 7) & 0xFF;
          code.at(0xD167);
-         if (code.branch(0xD16A, random < speed())) {
+         if (code.branch(0xD16A, random < chaser.speed())) {
             code.exit(0xD177);
             return false;
          }
@@ -759,17 +782,17 @@ class Chaser extends Entity {
    }
 
    /** $D29D: COMPUTER_KICK_POWER = power y patea. */
-   private int kick(int power) {
+   private void kick(Player chaser, int power) {
       code.at(0xD29D);
       game.wMem(Emlyn.COMPUTER_KICK_POWER, power);
-      return kickType();
+      kickType(chaser);
    }
 
    /**
     * $D2A0: KICK_TYPE 1 con la pelota en el aire, si no al azar (0 a 2). La fuerza que pasa del nivel (10 en demostracion u OPTION_SKILL_LEVEL) se carga
     * apretando el disparo un ciclo cada 3; si no pasa, patea en el acto con la fuerza pedida.
     */
-   private int kickType() {
+   private void kickType(Player chaser) {
       code.at(0xD2A0);
       int type = 1;
       if (!code.branch(0xD2A6, game.mem(Emlyn.BALL_HEIGHT) != 0)) {
@@ -800,21 +823,22 @@ class Chaser extends Entity {
                break;
          }
          code.at(0xD2D4);
-         actionTimer(count);
+         chaser.actionTimer(count);
          code.at(0xD2D7);
-         set(Emlyn.ENTITY_JOYSTICK, 0x10);
+         chaser.set(Emlyn.ENTITY_JOYSTICK, 0x10);
          code.jump(0xD2DC, 0xD2E5);
-         return storeKickPower(skill);
+         storeKickPower(skill);
+         return;
       }
       code.at(0xD2DE);
-      releaseJoystick();
+      chaser.releaseJoystick();
       code.at(0xD2E2);
-      return storeKickPower(game.mem(Emlyn.COMPUTER_KICK_POWER));
+      storeKickPower(game.mem(Emlyn.COMPUTER_KICK_POWER));
    }
 
-   private int storeKickPower(int power) {
+   private void storeKickPower(int power) {
       code.at(0xD2E5);
       game.cells.set(Emlyn.KICK_POWER, power);
-      return code.jump(0xD2E8, 0xB42A);
+      game.match.endTurn(0xD2E8);
    }
 }
