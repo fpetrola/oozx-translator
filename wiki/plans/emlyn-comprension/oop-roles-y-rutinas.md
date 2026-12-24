@@ -767,3 +767,63 @@ de `oop-modelo-destino.md` (dejar de compararlas) **y** que el fuzz deje de pisa
    primera vez que el partido la llama.
 10. **Dos cosas que no pude comprobar sin correr nada**: que el fuzz no escribe la tabla `$C778`, y que mantiene
     `ROUND_ROBIN_ENTITY` igual al lugar de `IY`. Las dos las contesta el propio fuzz en C5, C6 y C7.
+
+---
+
+# Hecho: C1 a C7
+
+Fecha: 2026-12-24. Código en `translator/src/annotated-oop`. C8 no se hizo.
+
+| commit | qué | neto | mutante detectado (vtanda; fuzz de 4.000 corridas) |
+|---|---|---|---|
+| C1 `41b8b2c` | un `Player` por lugar, vista por dirección afuera | +7 | `player()` sin la vista: cuadro 8839; 2.879 difieren |
+| C2 `cfaa9dc` | `Driver` se disuelve en `Player` | -1 | `steer()` saltea `$B4B2`: cuadro 8190; 1.880 |
+| C3 `b304fec` | salidas por llamada directa | +119 | `intercept()` negado: cuadro 8839; 145 |
+| C4 `33bef1d` | `Chaser` recibe al `Player` | +4 | recibe `ix()`: cuadro 8839; 947 |
+| C5 `cacd433` | `Keeper` recibe al `Player` | +4 | la atajada recibe `ix()`: cuadro 9937; 13 |
+| C6 `ba94aca` | conductas de `Ai` y `Restart` | -10 | `markTarget` conduce a `ix()`: cuadro 8829; 39 |
+| C7 `35a4f0e` | la tabla de roles | -9 | roles 2 y 4 cambiados: cuadro 8828; 144 |
+
+Neto: +114.
+
+## Con qué se verificó
+
+- **vtanda**, los siete: PASS, cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 cuadros sueltos. Desde C2
+  compara además las 29.560.122 escrituras en orden (0 cuadros distintos); C1 corrió con la versión anterior.
+- **Fuzz**, siempre 0 diferencias y los "over 3M" de la base (`49635aa`):
+  - C1: los 13 modos completos, semillas 13 y 31.
+  - C2: los 13 modos completos, semilla 13. La semilla 31 se cortó.
+  - C3 a C7: los 13 modos cortos (1.000 corridas, 250 en `-Ddraw`), semilla 13; ahí los "over 3M" se compararon entre
+    las copias, no con la base. Completos con semilla 13: chaser, restart, keeper y taker en C3; chaser en C4;
+    keeper en C5; support, restart y taker en C6.
+  - Código final: los 13 modos completos, semillas 13 y 31.
+
+## Mutantes que no se detectaron
+
+- **`c5iy` y `c6iy`: equivalentes** (leído en el código). Cambian `game.iy()` por el parámetro después de `$D8C8` (`takePosition`) y de
+  `$CB79` (`freeKick`). Ahí `IY` se recarga desde `ROUND_ROBIN_ENTITY`, la misma celda de la que lo cargó el bucle, y
+  esa celda solo cambia al terminar el turno. El fuzz la conserva a propósito cuando pisa el estado (`$92A7`). La
+  excepción de A.4 se puede sacar.
+- **`c3doble`: hueco de las pruebas.** Vuelve a `break label1206` después de `ai.markTarget()` en `Emlyn.java`: si se
+  ejecutara conduciría dos veces. Medido con una copia instrumentada de C7: ni la grabación ni los 13 modos (2.857
+  corridas, 714 en `-Ddraw`, semilla 13) pasan por ese sitio, ni por los de `keeper.holdBall`, `ai.support`, `ai.mark` y `ai.place`.
+  Esos cinco cambios de `Emlyn.java` están verificados solo por lectura. No se probó que sean inalcanzables.
+
+## Qué cambió respecto de la especificación
+
+- **C3 agrega 119 líneas, no 40 a 80.** La cuenta miraba los 58 `return code.jump(`, pero también pasan a dos sentencias con
+  llaves los `return otroMetodo(...)`. La conversión literal daba unas 141.
+- **Métodos privados que devuelven `boolean`** ("terminó el turno", como `keepDistance`): en `Chaser`, `intercept`,
+  `forwardPass`, `sidestep`, `tryPasses`, `pushAhead` y otros; en `Keeper`, `watchBall` y los que llama. Con `false` el
+  llamador toma la salida común. Las conductas siguen siendo `void`.
+- `no(desde, hasta)` pasó de `Keeper` a `Z80Code`, porque ahora también lo usan `Chaser` y `Ai`. `Restart.atSpot` conduce si no llegó.
+- En `Player`, dos nombres chocaban: el `steer` de la física es `obeyJoystick` y el `turn` de `Driver` es `turnToTarget`.
+- Sin `import ...Entity.*`: `refresh-catalogue.sh` solo cambia la línea `package`, y el import seguiría apuntando al paquete original. Se escribe
+  `Entity.Role`, como ya hacían `Ai` y `Restart`.
+- La duda 10 queda contestada: el fuzz conserva `ROUND_ROBIN_ENTITY`, y C7 no dio diferencias con la tabla por estado.
+
+## Qué queda
+
+- C8: el nivel con el técnico (`Chaser.luck` y `Player.gradualChaser` a `Ai`).
+- Sacar la excepción de `takePosition` y `freeKick`.
+- Averiguar si los cinco sitios de `Emlyn.java` son alcanzables: si no, se borran; si lo son, falta un modo del fuzz.
