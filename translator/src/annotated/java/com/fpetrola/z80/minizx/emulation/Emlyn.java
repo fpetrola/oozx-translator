@@ -1861,6 +1861,14 @@ public class Emlyn extends MiniZX {
       printMenuChar();
    }
 
+   // $5D22: imprime el caracter 13: baja de renglon.
+   // @abstraccion MenuTexto
+   public void printMenuNewLine() {
+      pc(23842, 1, 7);
+      A(13);
+      printMenuChar();
+   }
+
    // $5D24: imprime el caracter A en MENU_PRINT_POS (C = columna de 0 a 41, B = fila) y avanza: 13 baja de linea, 8 retrocede, a la columna 42 pasa a la fila siguiente (tope 24).
    // Conserva BC, DE, HL e IX.
    // Evidencia: llama a drawMenuGlyph; 42 columnas porque la fuente del menu es de 6 pixeles.
@@ -3216,7 +3224,7 @@ public class Emlyn extends MiniZX {
    // El bucle ($5F9E-$5FE4) espera el disparo sobre una pestana, guarda su numero en MENU_PAGE y llama a enterMenuPage.
    // @abstraccion Menu
    public void runCurrentScreen() {
-      label103:
+      label115:
       while(true) {
          pc(24558, 1, 16);
          HL(mem16(CURRENT_SCREEN, 24558));
@@ -3227,6 +3235,16 @@ public class Emlyn extends MiniZX {
          int var2 = HL();
          if(var2 == 23744) {
             clearMenuScreen();
+         } else if(var2 == 25736) {
+            drawTeamsScreen();
+            if(unwinding()) {
+               return;
+            }
+         } else if(var2 == 26038) {
+            drawFixturesOrResults();
+            if(unwinding()) {
+               return;
+            }
          } else {
             jump(var2);
             if(unwinding()) {
@@ -3408,7 +3426,7 @@ public class Emlyn extends MiniZX {
                            if(returned(var23)) {
                               return;
                            }
-                           continue label103;
+                           continue label115;
                         }
 
                         tstates(5);
@@ -3527,7 +3545,7 @@ public class Emlyn extends MiniZX {
 
    // $603C: bucle de una pagina: mueve el cursor, resalta el renglon donde esta (paintMenuItemRow con 0x39) y apaga el anterior (0x0F); con el disparo en la fila 0 vuelve a la barra; en un renglon llama a su rutina.
    // La rutina sale de MENU_PAGE_HANDLERS[pagina][renglon - 1] y se llama con CALL $162C. Pagina 0 OPTIONS: 14 opciones con changeOption y EXIT MENU. Pagina 1 COLOURS: PITCH COLOUR, PLAYER COLOUR. Pagina 2 GAME: PLAY MATCH playMatch, ARRANGE FRIENDLY arrangeFriendly,
-   // PICK TEAM $6844, POSTPONE MATCH $711A, START CUP / LEAGUE / SEASON $6B33, EDIT TEAM editTeam, TEAM $62E1, LOAD TEAM / SAVE TEAM / LOAD ALL / SAVE ALL $6A89. Pagina 3 DISPLAYS: SHOW TEAMS $6485, SHOW PLAYERS $6407, TEAM, SHOW FIXTURES $65A0, SHOW RESULTS $65B3, SHOW TABLE $652E, BY TEAM / BY WEEK $6134, WEEK $629C.
+   // PICK TEAM pickTeam, POSTPONE MATCH $711A, START CUP / LEAGUE / SEASON $6B33, EDIT TEAM editTeam, TEAM adjustTeamNumber, LOAD TEAM / SAVE TEAM / LOAD ALL / SAVE ALL $6A89. Pagina 3 DISPLAYS: SHOW TEAMS showTeamsScreen, SHOW PLAYERS $6407, TEAM, SHOW FIXTURES $65A0, SHOW RESULTS $65B3, SHOW TABLE $652E, BY TEAM / BY WEEK $6134, WEEK $629C.
    // Evidencia: 1123 corridas; los rotulos salen de desempaquetar los descriptores de MENU_PAGE_DESCRIPTORS ($5B00, $7502, $5B7D, $74B5).
    // @abstraccion Menu
    public void menuPageLoop() {
@@ -3655,13 +3673,30 @@ public class Emlyn extends MiniZX {
                int var15 = SP();
                pc(5676, 1, 4);
                int var16 = HL();
-               if(var16 == 25251) {
+               if(var16 == 25238) {
+                  exitMenu();
+               } else if(var16 == 25251) {
                   changeOption();
+                  if(unwinding()) {
+                     return;
+                  }
+               } else if(var16 == 25313) {
+                  adjustTeamNumber();
+                  if(unwinding()) {
+                     return;
+                  }
+               } else if(var16 == 25733) {
+                  showTeamsScreen();
                   if(unwinding()) {
                      return;
                   }
                } else if(var16 == 26685) {
                   editTeam();
+                  if(unwinding()) {
+                     return;
+                  }
+               } else if(var16 == 26692) {
+                  pickTeam();
                   if(unwinding()) {
                      return;
                   }
@@ -4203,16 +4238,16 @@ public class Emlyn extends MiniZX {
             pc(25077, 1, 4);
             A(B());
             pc(25078, 1, 7);
-            int var45 = A();
-            alu("cp", var45, 15);
+            int var48 = A();
+            alu("cp", var48, 15);
             pc(25080, 1, 5);
             if(flag(64, false)) {
                tstates(6);
-               int var57 = pop();
-               if(var57 == 26125) {
+               int var60 = pop();
+               if(var60 == 26125) {
                   swapRegistersAndReturn();
                } else {
-                  jump(var57);
+                  jump(var60);
                   if(unwinding()) {
                      ;
                   }
@@ -4221,12 +4256,12 @@ public class Emlyn extends MiniZX {
             } else {
                pc(25081, 1, 17);
                push(25084);
-               int var46 = SP();
+               int var49 = SP();
                loadOptionDescriptor();
-               if(!returned(var46)) {
+               if(!returned(var49)) {
                   pc(25084, 1, 7);
-                  int var47 = A();
-                  alu("cp", var47, 66);
+                  int var50 = A();
+                  alu("cp", var50, 66);
                   pc(25086, 1, 7);
                   if(flag(64, false)) {
                      tstates(5);
@@ -4234,19 +4269,19 @@ public class Emlyn extends MiniZX {
                      A(mem(32076, 25101));
                      pc(25104, 1, 17);
                      push(25107);
-                     int var55 = SP();
+                     int var58 = SP();
                      durationIndexToDoubleMinutes();
-                     if(!returned(var55)) {
+                     if(!returned(var58)) {
                         pc(25107, 1, 12);
                         printOptionNumber();
                         if(peek() == 26125) {
-                           int var56 = pop();
-                           if(var56 == 26125) {
+                           int var59 = pop();
+                           if(var59 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var56);
+                           jump(var59);
                            if(unwinding()) {
                               return;
                            }
@@ -4259,13 +4294,13 @@ public class Emlyn extends MiniZX {
                         tstates(5);
                         printToggleValue();
                         if(peek() == 26125) {
-                           int var54 = pop();
-                           if(var54 == 26125) {
+                           int var57 = pop();
+                           if(var57 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var54);
+                           jump(var57);
                            if(unwinding()) {
                               return;
                            }
@@ -4273,20 +4308,20 @@ public class Emlyn extends MiniZX {
 
                      } else {
                         pc(25090, 1, 7);
-                        int var48 = A();
-                        alu("cp", var48, 113);
+                        int var51 = A();
+                        alu("cp", var51, 113);
                         pc(25092, 1, 7);
                         if(flag(64, true)) {
                            tstates(5);
                            printOptionByte();
                            if(peek() == 26125) {
-                              int var53 = pop();
-                              if(var53 == 26125) {
+                              int var56 = pop();
+                              if(var56 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var53);
+                              jump(var56);
                               if(unwinding()) {
                                  return;
                               }
@@ -4296,22 +4331,22 @@ public class Emlyn extends MiniZX {
                            pc(25094, 1, 13);
                            A(mem(32075, 25094));
                            pc(25097, 1, 4);
-                           int var49 = A();
-                           int var50 = A();
-                           A(alu("add", var50, var49));
+                           int var52 = A();
+                           int var53 = A();
+                           A(alu("add", var53, var52));
                            pc(25098, 1, 4);
-                           int var51 = A();
-                           A(alu("dec", var51));
+                           int var54 = A();
+                           A(alu("dec", var54));
                            pc(25099, 1, 12);
                            printOptionNumber();
                            if(peek() == 26125) {
-                              int var52 = pop();
-                              if(var52 == 26125) {
+                              int var55 = pop();
+                              if(var55 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var52);
+                              jump(var55);
                               if(unwinding()) {
                                  return;
                               }
@@ -4334,45 +4369,45 @@ public class Emlyn extends MiniZX {
                pc(25035, 1, 4);
                A(L());
                pc(25036, 1, 4);
-               int var33 = A();
-               int var34 = A();
-               A(alu("add", var34, var33));
-               pc(25037, 1, 4);
-               int var35 = A();
                int var36 = A();
-               A(alu("add", var36, var35));
-               pc(25038, 1, 4);
                int var37 = A();
+               A(alu("add", var37, var36));
+               pc(25037, 1, 4);
                int var38 = A();
-               A(alu("add", var38, var37));
-               pc(25039, 1, 4);
-               int var39 = H();
+               int var39 = A();
+               A(alu("add", var39, var38));
+               pc(25038, 1, 4);
                int var40 = A();
-               A(alu("add", var40, var39));
-               pc(25040, 1, 13);
                int var41 = A();
-               wMem(MENU_ATTR, var41, 25040);
+               A(alu("add", var41, var40));
+               pc(25039, 1, 4);
+               int var42 = H();
+               int var43 = A();
+               A(alu("add", var43, var42));
+               pc(25040, 1, 13);
+               int var44 = A();
+               wMem(MENU_ATTR, var44, 25040);
                pc(25043, 1, 17);
                push(25046);
-               int var42 = SP();
+               int var45 = SP();
                clearInverseVideo();
-               if(!returned(var42)) {
+               if(!returned(var45)) {
                   pc(25046, 1, 17);
                   push(25049);
-                  int var43 = SP();
+                  int var46 = SP();
                   printInlineTextAt();
                   if(!unwinding()) {
-                     returned(var43);
+                     returned(var46);
                      pc(25061, 1, 10);
                      setNormalMenuAttribute();
                      if(peek() == 26125) {
-                        int var44 = pop();
-                        if(var44 == 26125) {
+                        int var47 = pop();
+                        if(var47 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var44);
+                        jump(var47);
                         if(unwinding()) {
                            return;
                         }
@@ -4390,43 +4425,54 @@ public class Emlyn extends MiniZX {
                   pc(24995, 1, 4);
                   A(B());
                   pc(24996, 1, 7);
-                  int var22 = A();
-                  alu("cp", var22, 3);
+                  int var24 = A();
+                  alu("cp", var24, 3);
                   pc(24998, 1, 7);
                   if(!flag(64, false)) {
                      pc(25000, 1, 10);
                      HL(32090);
                      pc(25003, 1, 7);
-                     int var23 = A();
-                     alu("cp", var23, 7);
+                     int var25 = A();
+                     alu("cp", var25, 7);
                      pc(25005, 1, 7);
                      if(flag(64, false)) {
                         tstates(5);
                      } else {
                         pc(25007, 1, 7);
-                        int var24 = A();
-                        alu("cp", var24, 8);
+                        int var26 = A();
+                        alu("cp", var26, 8);
                         pc(25009, 1, 7);
                         if(!flag(64, false)) {
                            pc(25011, 1, 7);
-                           int var25 = A();
-                           alu("cp", var25, 9);
+                           int var27 = A();
+                           alu("cp", var27, 9);
                            pc(25013, 1, 5);
                            if(flag(64, true)) {
                               tstates(6);
+                              int var29 = pop();
+                              if(var29 == 26125) {
+                                 swapRegistersAndReturn();
+                                 return;
+                              }
+
+                              jump(var29);
+                              if(unwinding()) {
+                                 ;
+                              }
+
                               return;
                            }
 
                            pc(25014, 1, 10);
                            printCurrentWeek();
                            if(peek() == 26125) {
-                              int var26 = pop();
-                              if(var26 == 26125) {
+                              int var28 = pop();
+                              if(var28 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var26);
+                              jump(var28);
                               if(unwinding()) {
                                  return;
                               }
@@ -4442,32 +4488,32 @@ public class Emlyn extends MiniZX {
                      wMem(IY() + -27, 7, 25017);
                      pc(25021, 1, 17);
                      push(25024);
-                     int var27 = SP();
+                     int var30 = SP();
                      printToggleValue();
-                     if(returned(var27)) {
+                     if(returned(var30)) {
                         return;
                      }
 
                      pc(25024, 2, 23);
-                     int var28 = IY() + -27;
-                     int var29 = mem(var28, 25024);
-                     int var30 = alu("inc", var29);
-                     wMem(var28, var30, 25024);
+                     int var31 = IY() + -27;
+                     int var32 = mem(var31, 25024);
+                     int var33 = alu("inc", var32);
+                     wMem(var31, var33, 25024);
                      pc(25027, 1, 7);
                      A(mem(HL(), 25027));
                      pc(25028, 1, 4);
-                     int var31 = A();
-                     A(alu("cpl", var31));
+                     int var34 = A();
+                     A(alu("cpl", var34));
                      pc(25029, 1, 10);
                      printToggleChar();
                      if(peek() == 26125) {
-                        int var32 = pop();
-                        if(var32 == 26125) {
+                        int var35 = pop();
+                        if(var35 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var32);
+                        jump(var35);
                         if(unwinding()) {
                            return;
                         }
@@ -4492,25 +4538,25 @@ public class Emlyn extends MiniZX {
                      if(flag(64, true)) {
                         tstates(5);
                         pc(24982, 1, 7);
-                        int var14 = A();
-                        alu("cp", var14, 8);
+                        int var16 = A();
+                        alu("cp", var16, 8);
                         pc(24984, 1, 7);
                         if(flag(64, false)) {
                            tstates(5);
                         } else {
                            pc(24986, 1, 7);
-                           int var15 = A();
-                           alu("cp", var15, 10);
+                           int var17 = A();
+                           alu("cp", var17, 10);
                            pc(24988, 1, 5);
                            if(flag(64, true)) {
                               tstates(6);
-                              int var18 = pop();
-                              if(var18 == 26125) {
+                              int var20 = pop();
+                              if(var20 == 26125) {
                                  swapRegistersAndReturn();
                                  return;
                               }
 
-                              jump(var18);
+                              jump(var20);
                               if(unwinding()) {
                                  ;
                               }
@@ -4521,22 +4567,22 @@ public class Emlyn extends MiniZX {
 
                         pc(24989, 1, 17);
                         push(24992);
-                        int var16 = SP();
+                        int var18 = SP();
                         testSeasonStarted();
-                        if(returned(var16)) {
+                        if(returned(var18)) {
                            return;
                         }
 
                         pc(24992, 1, 5);
                         if(flag(1, false)) {
                            tstates(6);
-                           int var17 = pop();
-                           if(var17 == 26125) {
+                           int var19 = pop();
+                           if(var19 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var17);
+                           jump(var19);
                            if(unwinding()) {
                               ;
                            }
@@ -4557,13 +4603,13 @@ public class Emlyn extends MiniZX {
                         pc(24979, 1, 5);
                         if(flag(64, true)) {
                            tstates(6);
-                           int var13 = pop();
-                           if(var13 == 26125) {
+                           int var15 = pop();
+                           if(var15 == 26125) {
                               swapRegistersAndReturn();
                               return;
                            }
 
-                           jump(var13);
+                           jump(var15);
                            if(unwinding()) {
                               ;
                            }
@@ -4579,7 +4625,13 @@ public class Emlyn extends MiniZX {
                      pc(24917, 1, 7);
                      C(14);
                      pc(24919, 1, 17);
+                     push(24922);
+                     int var9 = SP();
                      menuCellPixelAddress();
+                     if(returned(var9)) {
+                        return;
+                     }
+
                      pc(24922, 1, 7);
                      E(85);
                      pc(24924, 1, 10);
@@ -4597,12 +4649,12 @@ public class Emlyn extends MiniZX {
                            pc(24930, 1, 7);
                            A(mem(HL(), 24930));
                            pc(24931, 1, 4);
-                           int var9 = E();
-                           int var10 = A();
-                           A(alu("and", var10, var9));
-                           pc(24932, 1, 7);
+                           int var10 = E();
                            int var11 = A();
-                           wMem(HL(), var11, 24932);
+                           A(alu("and", var11, var10));
+                           pc(24932, 1, 7);
+                           int var12 = A();
+                           wMem(HL(), var12, 24932);
                            pc(24933, 1, 6);
                            HL(inc16(HL()));
                            pc(24934, 1, 8);
@@ -4613,12 +4665,23 @@ public class Emlyn extends MiniZX {
                               pc(24937, 1, 10);
                               BC(pop());
                               pc(24938, 1, 4);
-                              int var12 = H();
-                              H(alu("inc", var12));
+                              int var13 = H();
+                              H(alu("inc", var13));
                               pc(24939, 1, 8);
                               B(B() - 1 & 255);
                               if(B() == 0) {
                                  pc(24941, 1, 10);
+                                 int var14 = pop();
+                                 if(var14 == 26125) {
+                                    swapRegistersAndReturn();
+                                    return;
+                                 }
+
+                                 jump(var14);
+                                 if(unwinding()) {
+                                    ;
+                                 }
+
                                  return;
                               }
 
@@ -4640,9 +4703,9 @@ public class Emlyn extends MiniZX {
                while(true) {
                   pc(25066, 1, 17);
                   push(25069);
-                  int var19 = SP();
+                  int var21 = SP();
                   printMenuBackspace();
-                  if(returned(var19)) {
+                  if(returned(var21)) {
                      return;
                   }
 
@@ -4651,22 +4714,22 @@ public class Emlyn extends MiniZX {
                   if(B() == 0) {
                      pc(25071, 1, 17);
                      push(25074);
-                     int var20 = SP();
+                     int var22 = SP();
                      locateTeamListEntry();
-                     if(returned(var20)) {
+                     if(returned(var22)) {
                         return;
                      }
 
                      pc(25074, 1, 10);
                      printPackedName();
                      if(peek() == 26125) {
-                        int var21 = pop();
-                        if(var21 == 26125) {
+                        int var23 = pop();
+                        if(var23 == 26125) {
                            swapRegistersAndReturn();
                            return;
                         }
 
-                        jump(var21);
+                        jump(var23);
                         if(unwinding()) {
                            return;
                         }
@@ -4908,6 +4971,21 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6296: EXIT MENU: descarta la vuelta a menuPageLoop (POP HL), pone $5C40 en 0 y vuelve a quien llamo al menu.
+   // @abstraccion Menu
+   public void exitMenu() {
+      pc(25238, 1, 10);
+      HL(pop());
+      pc(25239, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("xor", var2, var1));
+      pc(25240, 1, 13);
+      int var3 = A();
+      wMem(23616, var3, 25240);
+      pc(25243, 1, 10);
+   }
+
    // $62A3: rutina de los 14 renglones de OPTIONS: segun el descriptor invierte un si / no o ajusta un numero entre sus limites mientras se mantenga apretado (adjustValueWhileHeld).
    // Evidencia: 10 corridas.
    // @abstraccion Opciones
@@ -5000,6 +5078,19 @@ public class Emlyn extends MiniZX {
                }
             }
          }
+      }
+   }
+
+   // $62E1: renglon TEAM: ajusta SELECTED_TEAM ($5C2F) entre 0 y 7 con adjustValueWhileHeld.
+   // @abstraccion Opciones
+   public void adjustTeamNumber() {
+      pc(25313, 1, 10);
+      HL(23599);
+      pc(25316, 1, 10);
+      DE(2048);
+      adjustValueWhileHeld();
+      if(!unwinding()) {
+         ;
       }
    }
 
@@ -5748,34 +5839,9 @@ public class Emlyn extends MiniZX {
                            printPackedName();
                            if(!returned(var8)) {
                               pc(25647, 1, 12);
-                              pc(25742, 1, 17);
-                              push(25745);
-                              int var9 = SP();
-                              printInlineTextAt();
+                              printNextMatchLine();
                               if(!unwinding()) {
-                                 returned(var9);
-                                 pc(25762, 1, 17);
-                                 push(25765);
-                                 int var10 = SP();
-                                 printMatchTitle();
-                                 if(!returned(var10)) {
-                                    pc(25765, 1, 17);
-                                    push(25768);
-                                    int var11 = SP();
-                                    currentFixturePointer();
-                                    if(!returned(var11)) {
-                                       pc(25768, 1, 17);
-                                       push(25771);
-                                       int var12 = SP();
-                                       drawFixtureIfSet();
-                                       if(!unwinding()) {
-                                          if(!returned(var12)) {
-                                             pc(25771, 1, 10);
-                                             setNormalMenuAttribute();
-                                          }
-                                       }
-                                    }
-                                 }
+                                 ;
                               }
                            }
                         }
@@ -5958,6 +6024,77 @@ public class Emlyn extends MiniZX {
             pc(25687, 1, 7);
             B(8);
             drawPackedColumn();
+         }
+      }
+   }
+
+   // $6485: SHOW TEAMS: queda como CURRENT_SCREEN y sigue en drawTeamsScreen.
+   // @abstraccion Equipos
+   public void showTeamsScreen() {
+      pc(25733, 1, 17);
+      push(25736);
+      int var1 = SP();
+      setCurrentScreen();
+      if(!unwinding()) {
+         returned(var1);
+         drawTeamsScreen();
+         if(!unwinding()) {
+            ;
+         }
+      }
+   }
+
+   // $6488: dibuja los equipos con quien los maneja y el rotulo "Played by:"; sigue en printNextMatchLine.
+   // @abstraccion Equipos
+   public void drawTeamsScreen() {
+      pc(25736, 1, 17);
+      push(25739);
+      int var1 = SP();
+      showTeamsAndManagersScreen();
+      if(!returned(var1)) {
+         pc(25739, 1, 17);
+         push(25742);
+         int var2 = SP();
+         printPlayedByLabel();
+         if(!returned(var2)) {
+            printNextMatchLine();
+            if(!unwinding()) {
+               ;
+            }
+         }
+      }
+   }
+
+   // $648E: escribe "NEXT MATCH" en la fila 22, el titulo del partido y sus dos equipos si hay uno, y deja el atributo normal.
+   // @abstraccion Competencia
+   public void printNextMatchLine() {
+      pc(25742, 1, 17);
+      push(25745);
+      int var1 = SP();
+      printInlineTextAt();
+      if(!unwinding()) {
+         returned(var1);
+         pc(25762, 1, 17);
+         push(25765);
+         int var2 = SP();
+         printMatchTitle();
+         if(!returned(var2)) {
+            pc(25765, 1, 17);
+            push(25768);
+            int var3 = SP();
+            currentFixturePointer();
+            if(!returned(var3)) {
+               pc(25768, 1, 17);
+               push(25771);
+               int var4 = SP();
+               drawFixtureIfSet();
+               if(!unwinding()) {
+                  if(!returned(var4)) {
+                     pc(25771, 1, 10);
+                     setNormalMenuAttribute();
+                  }
+               }
+            }
          }
       }
    }
@@ -6155,6 +6292,315 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $65B6: SHOW FIXTURES y SHOW RESULTS despues de setCurrentScreen: borra y guarda en $5C2E cual es (0 o 0xFF). Por semana ($7D5A en 0): titulo, los cuatro partidos y printNextMatchLine. Por equipo: el nombre del equipo y, por cada semana en la que juega (fixtureSideOfSelectedTeam), el numero, " vs ", el rival, de local o visitante (H o A) y el resultado si se jugo.
+   // El texto en linea de $66AE lleva en $66B0 la letra que se acaba de escribir.
+   // @abstraccion Competencia
+   public void drawFixturesOrResults() {
+      pc(26038, 1, 17);
+      push(26041);
+      int var1 = SP();
+      clearMenuScreen();
+      if(!returned(var1)) {
+         pc(26041, 1, 7);
+         A(255);
+         pc(26043, 1, 12);
+         pc(26023, 1, 13);
+         int var2 = A();
+         wMem(23598, var2, 26023);
+         pc(26026, 1, 13);
+         A(mem(32090, 26026));
+         pc(26029, 1, 4);
+         int var3 = A();
+         int var4 = A();
+         A(alu("and", var4, var3));
+         pc(26030, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            pc(26142, 1, 17);
+            push(26145);
+            int var29 = SP();
+            printWeekTitle();
+            if(!returned(var29)) {
+               pc(26145, 1, 17);
+               push(26148);
+               int var30 = SP();
+               drawWeekFixtures();
+               if(!unwinding()) {
+                  if(!returned(var30)) {
+                     pc(26148, 1, 10);
+                     printNextMatchLine();
+                     if(!unwinding()) {
+                        ;
+                     }
+                  }
+               }
+            }
+         } else {
+            pc(26032, 1, 10);
+            pc(26209, 1, 10);
+            DE(519);
+            pc(26212, 1, 17);
+            push(26215);
+            int var5 = SP();
+            setMenuPrintPosition();
+            if(!returned(var5)) {
+               pc(26215, 1, 17);
+               push(26218);
+               int var6 = SP();
+               locateTeamListEntry();
+               if(!returned(var6)) {
+                  pc(26218, 1, 17);
+                  push(26221);
+                  int var7 = SP();
+                  printPackedTextTrimmed();
+                  if(!returned(var7)) {
+                     pc(26221, 2, 20);
+                     int var8 = mem(IY() + -12, 26221);
+                     bit(0, var8);
+                     pc(26225, 1, 10);
+                     HL(26186);
+                     pc(26228, 1, 7);
+                     if(flag(64, false)) {
+                        tstates(5);
+                     } else {
+                        pc(26230, 1, 10);
+                        HL(26201);
+                     }
+
+                     pc(26233, 1, 17);
+                     push(26236);
+                     int var9 = SP();
+                     printTextUntilBang();
+                     if(!returned(var9)) {
+                        pc(26236, 1, 7);
+                        E(1);
+
+                        while(true) {
+                           pc(26238, 1, 4);
+                           A(E());
+                           pc(26239, 1, 17);
+                           push(26242);
+                           int var10 = SP();
+                           fixtureSideOfSelectedTeam();
+                           if(returned(var10)) {
+                              return;
+                           }
+
+                           pc(26242, 1, 7);
+                           if(flag(64, true)) {
+                              tstates(5);
+                              pc(26249, 1, 7);
+                              A(mem(HL(), 26249));
+                              pc(26250, 1, 11);
+                              push(DE());
+                              pc(26251, 1, 11);
+                              push(HL());
+                              pc(26252, 1, 11);
+                              push(AF());
+                              pc(26253, 1, 4);
+                              A(E());
+                              pc(26254, 1, 17);
+                              push(26257);
+                              int var12 = SP();
+                              printTwoDigits();
+                              if(returned(var12)) {
+                                 return;
+                              }
+
+                              pc(26257, 1, 17);
+                              push(26260);
+                              int var13 = SP();
+                              printVersus();
+                              if(unwinding()) {
+                                 return;
+                              }
+
+                              if(returned(var13)) {
+                                 return;
+                              }
+
+                              pc(26260, 1, 10);
+                              AF(pop());
+                              pc(26261, 1, 11);
+                              push(AF());
+                              pc(26262, 1, 10);
+                              if(flag(1, true)) {
+                                 tstates(7);
+                                 push(26265);
+                                 int var28 = SP();
+                                 highNibble();
+                                 if(returned(var28)) {
+                                    return;
+                                 }
+                              }
+
+                              pc(26265, 1, 7);
+                              int var14 = A();
+                              A(alu("and", var14, 15));
+                              pc(26267, 1, 17);
+                              push(26270);
+                              int var15 = SP();
+                              locateTeamRecord();
+                              if(returned(var15)) {
+                                 return;
+                              }
+
+                              pc(26270, 1, 17);
+                              push(26273);
+                              int var16 = SP();
+                              printPackedText();
+                              if(returned(var16)) {
+                                 return;
+                              }
+
+                              pc(26273, 1, 10);
+                              AF(pop());
+                              pc(26274, 1, 4);
+                              int var17 = A();
+                              int var18 = A();
+                              A(alu("sbc", var18, var17));
+                              pc(26275, 1, 4);
+                              int var19 = A();
+                              A(alu("cpl", var19));
+                              pc(26276, 1, 7);
+                              int var20 = A();
+                              A(alu("and", var20, 7));
+                              pc(26278, 1, 7);
+                              int var21 = A();
+                              A(alu("add", var21, 65));
+                              pc(26280, 1, 13);
+                              int var22 = A();
+                              wMem(26288, var22, 26280);
+                              pc(26283, 1, 17);
+                              push(26286);
+                              int var23 = SP();
+                              printInlineText();
+                              if(unwinding()) {
+                                 return;
+                              }
+
+                              returned(var23);
+                              pc(26291, 1, 10);
+                              HL(pop());
+                              pc(26292, 2, 20);
+                              int var24 = mem(IY() + -12, 26292);
+                              bit(0, var24);
+                              pc(26296, 1, 7);
+                              if(flag(64, false)) {
+                                 tstates(5);
+                              } else {
+                                 pc(26298, 1, 6);
+                                 HL(inc16(HL()));
+                                 pc(26299, 1, 17);
+                                 push(26302);
+                                 int var25 = SP();
+                                 formatFixtureScore();
+                                 if(returned(var25)) {
+                                    return;
+                                 }
+
+                                 pc(26302, 2, 19);
+                                 wMem(IY() + -28, 28, 26302);
+                                 pc(26306, 1, 10);
+                                 HL(26319);
+                                 pc(26309, 1, 17);
+                                 push(26312);
+                                 int var26 = SP();
+                                 printTextUntilBang();
+                                 if(returned(var26)) {
+                                    return;
+                                 }
+                              }
+
+                              pc(26312, 1, 17);
+                              push(26315);
+                              int var27 = SP();
+                              printMenuNewLine();
+                              if(returned(var27)) {
+                                 return;
+                              }
+
+                              pc(26315, 1, 10);
+                              DE(pop());
+                           } else {
+                              pc(26244, 1, 7);
+                              if(!flag(1, false)) {
+                                 pc(26246, 1, 10);
+                                 printNextMatchLine();
+                                 if(unwinding()) {
+                                    return;
+                                 }
+
+                                 return;
+                              }
+
+                              tstates(5);
+                           }
+
+                           pc(26316, 1, 4);
+                           int var11 = E();
+                           E(alu("inc", var11));
+                           pc(26317, 1, 12);
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   // $65BD: los cuatro partidos de la semana $7D5B, uno por renglon desde la fila 6.
+   // @abstraccion Competencia
+   public void drawWeekFixtures() {
+      pc(26045, 1, 13);
+      A(mem(32091, 26045));
+      pc(26048, 1, 17);
+      push(26051);
+      int var1 = SP();
+      fixtureOfWeek();
+      if(!returned(var1)) {
+         pc(26051, 1, 6);
+         HL(inc16(HL()));
+         pc(26052, 1, 10);
+         DE(1538);
+         pc(26055, 1, 7);
+         B(4);
+
+         while(true) {
+            pc(26057, 1, 17);
+            push(26060);
+            int var2 = SP();
+            drawFixtureLine();
+            if(unwinding()) {
+               return;
+            }
+
+            if(returned(var2)) {
+               return;
+            }
+
+            pc(26060, 1, 6);
+            HL(inc16(HL()));
+            pc(26061, 1, 6);
+            HL(inc16(HL()));
+            pc(26062, 1, 6);
+            HL(inc16(HL()));
+            pc(26063, 1, 4);
+            int var3 = D();
+            D(alu("inc", var3));
+            pc(26064, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
+               pc(26066, 1, 10);
+               return;
+            }
+
+            tstates(5);
+         }
+      }
+   }
+
    // $65D3: escribe "EQUIPO vs EQUIPO" del partido (HL) en la posicion DE.
    // @abstraccion Competencia
    public void drawFixtureLine() {
@@ -6329,6 +6775,92 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6627: busca al equipo de IY-11 en los cuatro partidos de la semana A: Z y A = 2 de local, 1 de visitante; carry si no juega o la semana no existe.
+   // @abstraccion Competencia
+   public void fixtureSideOfSelectedTeam() {
+      pc(26151, 1, 17);
+      push(26154);
+      int var1 = SP();
+      fixtureOfWeek();
+      if(!returned(var1)) {
+         pc(26154, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
+         } else {
+            pc(26155, 2, 19);
+            C(mem(IY() + -11, 26155));
+            pc(26158, 1, 7);
+            B(4);
+
+            while(true) {
+               pc(26160, 1, 6);
+               HL(inc16(HL()));
+               pc(26161, 1, 7);
+               A(mem(HL(), 26161));
+               pc(26162, 1, 7);
+               int var2 = A();
+               A(alu("and", var2, 15));
+               pc(26164, 1, 4);
+               int var3 = C();
+               int var4 = A();
+               alu("cp", var4, var3);
+               pc(26165, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  break;
+               }
+
+               pc(26167, 1, 7);
+               A(mem(HL(), 26167));
+               pc(26168, 1, 17);
+               push(26171);
+               int var5 = SP();
+               highNibble();
+               if(returned(var5)) {
+                  return;
+               }
+
+               pc(26171, 1, 4);
+               int var6 = C();
+               int var7 = A();
+               alu("cp", var7, var6);
+               pc(26172, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  pc(26181, 1, 7);
+                  A(255);
+                  break;
+               }
+
+               pc(26174, 1, 6);
+               HL(inc16(HL()));
+               pc(26175, 1, 6);
+               HL(inc16(HL()));
+               pc(26176, 1, 8);
+               B(B() - 1 & 255);
+               if(B() == 0) {
+                  pc(26178, 1, 4);
+                  int var8 = A();
+                  int var9 = A();
+                  A(alu("xor", var9, var8));
+                  pc(26179, 1, 4);
+                  int var10 = A();
+                  alu("scf", var10);
+                  pc(26180, 1, 10);
+                  return;
+               }
+
+               tstates(5);
+            }
+
+            pc(26183, 1, 7);
+            int var11 = A();
+            A(alu("add", var11, 2));
+            pc(26185, 1, 10);
+         }
+      }
+   }
+
    // $66D8: pone los dos goles en el texto "LL -LL" ($66CF).
    // INCIERTO: no corrio en r4, leido solo del codigo.
    // @abstraccion Competencia
@@ -6348,7 +6880,12 @@ public class Emlyn extends MiniZX {
          pc(26337, 1, 10);
          if(flag(1, false)) {
             tstates(7);
+            push(26340);
+            int var4 = SP();
             scoreDigitsOrBlank();
+            if(returned(var4)) {
+               return;
+            }
          }
 
          pc(26340, 2, 20);
@@ -6771,34 +7308,60 @@ public class Emlyn extends MiniZX {
             int var3 = A();
             A(alu("xor", var3, var2));
             pc(26690, 1, 12);
-            pc(26697, 1, 13);
-            int var4 = A();
-            wMem(27175, var4, 26697);
-            pc(26700, 1, 17);
-            push(26703);
-            int var5 = SP();
-            showEditTeamScreenAsCurrent();
+            editTeamWithMode();
             if(!unwinding()) {
-               if(!returned(var5)) {
-                  pc(26703, 1, 17);
-                  push(26706);
-                  int var6 = SP();
-                  teamBackupArguments();
-                  if(!returned(var6)) {
-                     pc(26706, 2, 21);
-                     ldir(26706);
-                     pc(26708, 1, 17);
-                     push(26711);
-                     int var7 = SP();
-                     squadBackupArguments();
-                     if(!returned(var7)) {
-                        pc(26711, 2, 21);
-                        ldir(26711);
-                        editTeamLoop();
-                        if(!unwinding()) {
-                           ;
-                        }
-                     }
+               ;
+            }
+         }
+      }
+   }
+
+   // $6844: PICK TEAM: cursor al comienzo y editTeamWithMode con A = 1.
+   // @abstraccion Equipos
+   public void pickTeam() {
+      pc(26692, 1, 7);
+      A(1);
+      pc(26694, 1, 17);
+      push(26697);
+      int var1 = SP();
+      resetMenuCursor();
+      if(!returned(var1)) {
+         editTeamWithMode();
+         if(!unwinding()) {
+            ;
+         }
+      }
+   }
+
+   // $6849: guarda el modo en $6A27, dibuja la pantalla del equipo, copia TEAM_LIST y el plantel al respaldo y sigue en editTeamLoop.
+   // @abstraccion Equipos
+   public void editTeamWithMode() {
+      pc(26697, 1, 13);
+      int var1 = A();
+      wMem(27175, var1, 26697);
+      pc(26700, 1, 17);
+      push(26703);
+      int var2 = SP();
+      showEditTeamScreenAsCurrent();
+      if(!unwinding()) {
+         if(!returned(var2)) {
+            pc(26703, 1, 17);
+            push(26706);
+            int var3 = SP();
+            teamBackupArguments();
+            if(!returned(var3)) {
+               pc(26706, 2, 21);
+               ldir(26706);
+               pc(26708, 1, 17);
+               push(26711);
+               int var4 = SP();
+               squadBackupArguments();
+               if(!returned(var4)) {
+                  pc(26711, 2, 21);
+                  ldir(26711);
+                  editTeamLoop();
+                  if(!unwinding()) {
+                     ;
                   }
                }
             }
@@ -8052,6 +8615,37 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6CAA: en la fila 2, columna 8, el titulo de la semana $7D5B: su primer byte dice de que competencia es.
+   // @abstraccion Competencia
+   public void printWeekTitle() {
+      pc(27818, 1, 10);
+      DE(520);
+      pc(27821, 1, 17);
+      push(27824);
+      int var1 = SP();
+      setMenuPrintPosition();
+      if(!returned(var1)) {
+         pc(27824, 1, 13);
+         A(mem(32091, 27824));
+         pc(27827, 1, 4);
+         C(A());
+         pc(27828, 1, 11);
+         push(BC());
+         pc(27829, 1, 17);
+         push(27832);
+         int var2 = SP();
+         fixtureOfWeek();
+         if(!returned(var2)) {
+            pc(27832, 1, 7);
+            A(mem(HL(), 27832));
+            pc(27833, 1, 10);
+            BC(pop());
+            pc(27834, 1, 12);
+            printCompetitionAndRound();
+         }
+      }
+   }
+
    // $6CBC: titulo del partido: FRIENDLY, o el nombre de la competencia con la semana o la ronda.
    // Evidencia: 5 corridas (en r4 siempre FRIENDLY).
    // @abstraccion Competencia
@@ -8082,84 +8676,90 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                   printCompetitionWord();
                } else {
-                  pc(27852, 1, 4);
-                  L(A());
-                  pc(27853, 1, 7);
-                  A(1);
-                  pc(27855, 1, 17);
-                  push(27858);
-                  int var3 = SP();
-                  printCompetitionWord();
-                  if(!returned(var3)) {
-                     pc(27858, 2, 8);
-                     int var4 = L();
-                     bit(2, var4);
-                     pc(27860, 1, 7);
+                  printCompetitionAndRound();
+               }
+            }
+         }
+      }
+   }
+
+   // $6CCC: con el byte A de la semana: ASL y, si el bit 2 esta en 0, LEAGUE - WEEK y el numero C; si no, CUP y la ronda segun la semana (QUARTER FINAL, SEMI o FINAL).
+   // @abstraccion Competencia
+   public void printCompetitionAndRound() {
+      pc(27852, 1, 4);
+      L(A());
+      pc(27853, 1, 7);
+      A(1);
+      pc(27855, 1, 17);
+      push(27858);
+      int var1 = SP();
+      printCompetitionWord();
+      if(!returned(var1)) {
+         pc(27858, 2, 8);
+         int var2 = L();
+         bit(2, var2);
+         pc(27860, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            pc(27871, 1, 7);
+            A(2);
+            pc(27873, 1, 17);
+            push(27876);
+            int var4 = SP();
+            printCompetitionWord();
+            if(!returned(var4)) {
+               pc(27876, 1, 4);
+               A(C());
+               pc(27877, 1, 17);
+               push(27880);
+               int var5 = SP();
+               fixtureOfWeek();
+               if(!returned(var5)) {
+                  pc(27880, 1, 7);
+                  int var6 = A();
+                  alu("cp", var6, 6);
+                  pc(27882, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     printCompetitionWord();
+                  } else {
+                     pc(27884, 1, 7);
+                     int var7 = A();
+                     alu("cp", var7, 13);
+                     pc(27886, 1, 7);
                      if(flag(64, true)) {
                         tstates(5);
-                        pc(27871, 1, 7);
-                        A(2);
-                        pc(27873, 1, 17);
-                        push(27876);
-                        int var6 = SP();
-                        printCompetitionWord();
-                        if(!returned(var6)) {
-                           pc(27876, 1, 4);
-                           A(C());
-                           pc(27877, 1, 17);
-                           push(27880);
-                           int var7 = SP();
-                           fixtureOfWeek();
-                           if(!returned(var7)) {
-                              pc(27880, 1, 7);
-                              int var8 = A();
-                              alu("cp", var8, 6);
-                              pc(27882, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                                 printCompetitionWord();
-                              } else {
-                                 pc(27884, 1, 7);
-                                 int var9 = A();
-                                 alu("cp", var9, 13);
-                                 pc(27886, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(27888, 1, 7);
-                                    A(5);
-                                    pc(27890, 1, 17);
-                                    push(27893);
-                                    int var10 = SP();
-                                    printCompetitionWord();
-                                    if(returned(var10)) {
-                                       return;
-                                    }
-                                 }
-
-                                 pc(27893, 1, 7);
-                                 A(7);
-                                 pc(27895, 1, 12);
-                                 printCompetitionWord();
-                              }
-                           }
-                        }
                      } else {
-                        pc(27862, 1, 7);
-                        A(3);
-                        pc(27864, 1, 17);
-                        push(27867);
-                        int var5 = SP();
+                        pc(27888, 1, 7);
+                        A(5);
+                        pc(27890, 1, 17);
+                        push(27893);
+                        int var8 = SP();
                         printCompetitionWord();
-                        if(!returned(var5)) {
-                           pc(27867, 1, 4);
-                           A(C());
-                           pc(27868, 1, 10);
-                           printTwoDigits();
+                        if(returned(var8)) {
+                           return;
                         }
                      }
+
+                     pc(27893, 1, 7);
+                     A(7);
+                     pc(27895, 1, 12);
+                     printCompetitionWord();
                   }
                }
+            }
+         } else {
+            pc(27862, 1, 7);
+            A(3);
+            pc(27864, 1, 17);
+            push(27867);
+            int var3 = SP();
+            printCompetitionWord();
+            if(!returned(var3)) {
+               pc(27867, 1, 4);
+               A(C());
+               pc(27868, 1, 10);
+               printTwoDigits();
             }
          }
       }
@@ -8764,56 +9364,110 @@ public class Emlyn extends MiniZX {
                      }
                   }
 
-                  label62: {
-                     pc(28171, 1, 17);
-                     push(28174);
-                     int var12 = SP();
-                     pc(5676, 1, 4);
-                     int var13 = HL();
-                     int var2;
-                     if(var13 == 32759) {
-                        newMatchVector();
-                        if(unwinding()) {
-                           var2 = var12 + 2;
+                  pc(28171, 1, 17);
+                  push(28174);
+                  int var12 = SP();
+                  pc(5676, 1, 4);
+                  int var13 = HL();
+                  int var2;
+                  if(var13 == 32759) {
+                     newMatchVector();
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var17 = new int[]{28174};
                            if(ownAddress(var1, var2, var17) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     } else if(var13 == 32762) {
-                        resumeMatchVector();
-                        if(unwinding()) {
+
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
                            var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
+                  } else if(var13 == 32762) {
+                     resumeMatchVector();
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var16 = new int[]{28174};
                            if(ownAddress(var1, var2, var16) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     } else {
-                        jump(var13);
-                        if(unwinding()) {
+
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
                            var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
+                  } else {
+                     jump(var13);
+                     if(unwinding()) {
+                        var2 = var12 + 2;
+
+                        while(true) {
                            int[] var15 = new int[]{28174};
                            if(ownAddress(var1, var2, var15) != 28174) {
-                              return;
+                              break;
                            }
-                           break label62;
-                        }
-                     }
 
-                     returned(var12);
+                           returnFromMatch();
+                           if(!unwinding()) {
+                              break;
+                           }
+
+                           var2 = var12 + 2;
+                        }
+
+                        return;
+                     }
                   }
 
-                  pc(28174, 1, 10);
-                  SP(56417);
-                  Runnable var14 = this::handleMatchResult;
-                  unwind(28177, var14);
+                  returned(var12);
+                  returnFromMatch();
+                  if(unwinding()) {
+                     var2 = var1;
+
+                     while(true) {
+                        int[] var14 = new int[]{28174};
+                        if(ownAddress(var1, var2, var14) != 28174) {
+                           break;
+                        }
+
+                        returnFromMatch();
+                        if(!unwinding()) {
+                           break;
+                        }
+
+                        var2 = var1;
+                     }
+
+                  }
                }
             }
          }
       }
+   }
+
+   // $6E0E: entrada del partido al menu: SP = $DC61 y sigue en handleMatchResult.
+   // @abstraccion Competencia
+   public void returnFromMatch() {
+      pc(28174, 1, 10);
+      SP(56417);
+      Runnable var1 = this::handleMatchResult;
+      unwind(28177, var1);
    }
 
    // $6E11: vuelta del partido (E = como termino, BC = goles; la pila vuelve a $DC61): con T o un amistoso no se anota nada; E = 1 deja el partido marcado como empezado; si termino, pasa goles y partidos jugados al plantel, anota el resultado en la lista y actualiza la tabla.
@@ -8821,7 +9475,7 @@ public class Emlyn extends MiniZX {
    // INCIERTO: las ramas de partido terminado no corrieron.
    // @abstraccion Competencia
    public void handleMatchResult() {
-      label81: {
+      label88: {
          pc(28177, 1, 13);
          A(mem(OPTION_PRACTISE, 28177));
          pc(28180, 1, 4);
@@ -8864,13 +9518,13 @@ public class Emlyn extends MiniZX {
                if(flag(64, true)) {
                   tstates(7);
                   push(28197);
-                  int var16 = SP();
+                  int var18 = SP();
                   storeEnergiesAsFitness();
                   if(unwinding()) {
                      return;
                   }
 
-                  if(returned(var16)) {
+                  if(returned(var18)) {
                      return;
                   }
                }
@@ -8913,55 +9567,67 @@ public class Emlyn extends MiniZX {
                int var10 = mem(var9, 28210) | 1;
                wMem(var9, var10, 28210);
                pc(28214, 1, 12);
-               break label81;
+               break label88;
             }
 
             tstates(5);
             pc(28216, 1, 17);
+            push(28219);
+            int var11 = SP();
             testFriendlyArranged();
+            if(returned(var11)) {
+               return;
+            }
+
             pc(28219, 1, 7);
             if(!flag(64, true)) {
                pc(28221, 1, 13);
                A(mem(COMPETITION_WEEK, 28221));
                pc(28224, 1, 13);
-               int var11 = A();
-               wMem(32091, var11, 28224);
+               int var12 = A();
+               wMem(32091, var12, 28224);
                pc(28227, 1, 11);
                push(BC());
                pc(28228, 1, 17);
+               push(28231);
+               int var13 = SP();
                updateLeagueTable();
+               if(returned(var13)) {
+                  return;
+               }
+
                pc(28231, 1, 10);
                BC(pop());
                pc(28232, 1, 17);
                push(28235);
-               int var12 = SP();
+               int var14 = SP();
                storeResultInFixture();
-               if(returned(var12)) {
+               if(returned(var14)) {
                   return;
                }
 
                pc(28235, 1, 17);
                push(28238);
-               int var13 = SP();
+               int var15 = SP();
                countMatchPlayed();
                if(unwinding()) {
                   return;
                }
 
-               if(returned(var13)) {
+               if(returned(var15)) {
                   return;
                }
 
                pc(28238, 1, 17);
                push(28241);
-               int var14 = SP();
+               int var16 = SP();
                resetAfterMatch();
-               if(returned(var14)) {
+               if(returned(var16)) {
                   return;
                }
 
                pc(28241, 1, 12);
-               break label81;
+               break label88;
             }
 
             tstates(5);
@@ -8971,9 +9637,9 @@ public class Emlyn extends MiniZX {
          HL(23744);
          pc(28246, 1, 17);
          push(28249);
-         int var15 = SP();
+         int var17 = SP();
          setCurrentScreenTo();
-         if(returned(var15)) {
+         if(returned(var17)) {
             return;
          }
       }
@@ -9558,6 +10224,20 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $6FEA: suma 1 a los partidos jugados ($6A1F) de los 11 de la formacion (forEachLineupPlayer con $6FF4).
+   // @abstraccion Equipos
+   public void countMatchesPlayed() {
+      pc(28650, 1, 10);
+      DE(27167);
+      pc(28653, 2, 14);
+      IX(28660);
+      pc(28657, 1, 10);
+      forEachLineupPlayer();
+      if(!unwinding()) {
+         ;
+      }
+   }
+
    // $6FF4: (DE)++.
    // INCIERTO: no corrio en r4, leido solo del codigo.
    // @abstraccion Equipos
@@ -9669,6 +10349,11 @@ public class Emlyn extends MiniZX {
          if(!unwinding()) {
             ;
          }
+      } else if(var1 == 28650) {
+         countMatchesPlayed();
+         if(!unwinding()) {
+            ;
+         }
       } else if(var1 == 27980) {
          addMatchGoalsToPlayers();
          if(!unwinding()) {
@@ -9739,12 +10424,16 @@ public class Emlyn extends MiniZX {
                   pc(28787, 1, 10);
                   DE(4112);
                   pc(28790, 1, 17);
+                  push(28793);
+                  int var9 = SP();
                   addDrawToTeamRecord();
-                  pc(28793, 1, 10);
-                  HL(pop());
-                  pc(28794, 1, 4);
-                  D(E());
-                  addDrawToTeamRecord();
+                  if(!returned(var9)) {
+                     pc(28793, 1, 10);
+                     HL(pop());
+                     pc(28794, 1, 4);
+                     D(E());
+                     addDrawToTeamRecord();
+                  }
                } else {
                   pc(28733, 1, 7);
                   if(flag(1, false)) {
@@ -9767,33 +10456,29 @@ public class Emlyn extends MiniZX {
                   pc(28741, 1, 10);
                   DE(17);
                   pc(28744, 1, 17);
-                  push(28747);
-                  int var6 = SP();
                   addResultToTeamRecord();
-                  if(!returned(var6)) {
-                     pc(28747, 1, 6);
-                     HL(dec16(HL()));
-                     pc(28748, 1, 13);
-                     A(mem(23581, 28748));
-                     pc(28751, 1, 7);
-                     int var7 = mem(HL(), 28751);
-                     int var8 = A();
-                     A(alu("add", var8, var7));
-                     pc(28752, 1, 7);
-                     int var9 = A();
-                     wMem(HL(), var9, 28752);
-                     pc(28753, 1, 10);
-                     HL(pop());
-                     pc(28754, 1, 4);
-                     A(B());
-                     pc(28755, 1, 4);
-                     B(C());
-                     pc(28756, 1, 4);
-                     C(A());
-                     pc(28757, 1, 10);
-                     DE(272);
-                     addResultToTeamRecord();
-                  }
+                  pc(28747, 1, 6);
+                  HL(dec16(HL()));
+                  pc(28748, 1, 13);
+                  A(mem(23581, 28748));
+                  pc(28751, 1, 7);
+                  int var6 = mem(HL(), 28751);
+                  int var7 = A();
+                  A(alu("add", var7, var6));
+                  pc(28752, 1, 7);
+                  int var8 = A();
+                  wMem(HL(), var8, 28752);
+                  pc(28753, 1, 10);
+                  HL(pop());
+                  pc(28754, 1, 4);
+                  A(B());
+                  pc(28755, 1, 4);
+                  B(C());
+                  pc(28756, 1, 4);
+                  C(A());
+                  pc(28757, 1, 10);
+                  DE(272);
+                  addResultToTeamRecord();
                }
             }
          }
@@ -9874,14 +10559,18 @@ public class Emlyn extends MiniZX {
    // @abstraccion Competencia
    public void addDrawToTeamRecord() {
       pc(28795, 1, 17);
+      push(28798);
+      int var1 = SP();
       addResultToTeamRecord();
-      pc(28798, 1, 6);
-      HL(dec16(HL()));
-      pc(28799, 1, 11);
-      int var1 = mem(HL(), 28799);
-      int var2 = alu("inc", var1);
-      wMem(HL(), var2, 28799);
-      pc(28800, 1, 10);
+      if(!returned(var1)) {
+         pc(28798, 1, 6);
+         HL(dec16(HL()));
+         pc(28799, 1, 11);
+         int var2 = mem(HL(), 28799);
+         int var3 = alu("inc", var2);
+         wMem(HL(), var3, 28799);
+         pc(28800, 1, 10);
+      }
    }
 
    // $7081: lee un partido jugado y devuelve el equipo que gano.
@@ -11147,47 +11836,47 @@ public class Emlyn extends MiniZX {
    // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
    // @abstraccion Planificador
    public void matchMainLoop() {
-      boolean entry5 = false;
+      byte entry5 = 0;
       byte entry4 = 0;
       byte entry3 = 0;
       byte entry2 = 0;
       byte entry = 0;
       int[] shared = new int[3];
       Object[] sharedReferences = new Object[0];
-      boolean var217 = false;
+      boolean var226 = false;
       shared[2] = 0;
-      byte var215 = 0;
-      byte var214 = 0;
+      byte var224 = 0;
+      byte var223 = 0;
       shared[0] = SP();
       shared[1] = shared[0];
 
-      label1921:
+      label2069:
       while(true) {
-         switch($93CB_33(shared, sharedReferences)) {
+         switch($93CB_36(shared, sharedReferences)) {
          case 0:
          default:
             while(true) {
-               label1888:
+               label2044:
                while(true) {
-                  label1886:
+                  label2041:
                   while(true) {
-                     label1880:
+                     label2036:
                      while(true) {
-                        label1858:
+                        label2020:
                         while(true) {
-                           label1926: {
-                              label1854: {
-                                 label1853: {
-                                    label1852: {
-                                       label1851: {
-                                          label1850: {
-                                             label1849: {
-                                                label1848: {
-                                                   label1847: {
-                                                      label1846: {
-                                                         label1845:
+                           label2293: {
+                              label2074: {
+                                 label1999: {
+                                    label1998: {
+                                       label1997: {
+                                          label1996: {
+                                             label1995: {
+                                                label1994: {
+                                                   label1993: {
+                                                      label1992: {
+                                                         label1991:
                                                          while(true) {
-                                                            label1843:
+                                                            label1989:
                                                             while(true) {
                                                                // planificador: una vuelta por tarea; cada tarea termina saltando aca
                                                                pc(38058, 1, 13);
@@ -11195,2193 +11884,2415 @@ public class Emlyn extends MiniZX {
                                                                testQuitRequested();
                                                                pc(38064, 1, 10);
                                                                if(flag(64, true)) {
-                                                                  var214 = 1;
+                                                                  entry = 18;
                                                                   break;
                                                                }
 
-                                                               label2079: {
-                                                                  label1805: {
-                                                                     label1804: {
-                                                                        label1929: {
-                                                                           label1802: {
-                                                                              label2080: {
-                                                                                 label1799: {
-                                                                                    label1798: {
-                                                                                       label1931: {
-                                                                                          label1778:
-                                                                                          switch($93CB_37(shared, sharedReferences)) {
-                                                                                          case 0:
-                                                                                          default:
-                                                                                             entry = 1;
-                                                                                             break label1843;
-                                                                                          case 1:
-                                                                                             return;
-                                                                                          case 2:
-                                                                                             continue;
-                                                                                          case 3:
-                                                                                             switch($93CB_35(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                entry = 17;
-                                                                                                break label1843;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                pc(32201, 1, 7);
-                                                                                                if(flag(64, false)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   drawScore();
-                                                                                                }
-
-                                                                                                testClockRunning();
-                                                                                                pc(32219, 1, 7);
-                                                                                                if(flag(1, false)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   testSecondElapsed();
-                                                                                                   pc(32231, 1, 7);
-                                                                                                   if(flag(1, false)) {
-                                                                                                      tstates(5);
-                                                                                                      break label1858;
-                                                                                                   }
-
-                                                                                                   switch($93CB_52(shared, sharedReferences)) {
-                                                                                                   case 0:
-                                                                                                   default:
-                                                                                                      break label1854;
-                                                                                                   case 1:
-                                                                                                      return;
-                                                                                                   case 2:
-                                                                                                      break label1858;
-                                                                                                   case 3:
-                                                                                                   }
-                                                                                                }
-                                                                                                break label1850;
-                                                                                             case 3:
-                                                                                                pc(32162, 1, 7);
-                                                                                                if(flag(1, true)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   testVKey();
-                                                                                                   pc(32171, 1, 7);
-                                                                                                   if(flag(64, true)) {
-                                                                                                      tstates(5);
-                                                                                                   } else {
-                                                                                                      skipClockToEndOfHalf();
-                                                                                                   }
-                                                                                                }
-                                                                                                break label1850;
-                                                                                             case 4:
-                                                                                                break label1886;
-                                                                                             case 5:
-                                                                                                var214 = 1;
-                                                                                                break label1843;
-                                                                                             }
-                                                                                          case 4:
-                                                                                             switch($93CB_47(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1843;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                continue;
-                                                                                             }
-                                                                                          case 6:
-                                                                                             // tarea 2 (periodo 3): a quien se manda a la pelota (IA, fase 4h)
-                                                                                             // tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor
-                                                                                             pc(45288, 2, 14);
-                                                                                             IY(37729);
-                                                                                             beginOrderScan();
-
-                                                                                             label1776:
-                                                                                             while(true) {
-                                                                                                label1774:
-                                                                                                while(true) {
-                                                                                                   resetSwitchSearch();
-                                                                                                   pc(45312, 1, 7);
-                                                                                                   if(flag(64, true)) {
-                                                                                                      tstates(5);
-                                                                                                   } else {
-                                                                                                      testEntityOrderPending();
-                                                                                                      pc(45325, 1, 10);
-                                                                                                      if(flag(128, false)) {
-                                                                                                         testOrderEntityOwnsBall();
-                                                                                                         break;
-                                                                                                      }
-
-                                                                                                      checkHumanLeftCamera();
-                                                                                                      switch($93CB_25(shared, sharedReferences)) {
-                                                                                                      case 0:
-                                                                                                      default:
-                                                                                                         break label1776;
-                                                                                                      case 1:
-                                                                                                         return;
-                                                                                                      case 3:
-                                                                                                         testSwitchCandidateChosen();
-                                                                                                         pc(45697, 1, 10);
-                                                                                                         if(flag(128, false)) {
-                                                                                                            break;
-                                                                                                         }
-
-                                                                                                         loadSwitchCandidate();
-                                                                                                         transferHumanControl();
-                                                                                                      case 2:
-                                                                                                         pc(45723, 1, 10);
-                                                                                                      }
-                                                                                                   }
-
-                                                                                                   pc(45331, 1, 7);
-                                                                                                   A(0);
-
-                                                                                                   while(true) {
-                                                                                                      switch($93CB_32(shared, sharedReferences)) {
-                                                                                                      case 0:
-                                                                                                      default:
-                                                                                                         break label1774;
-                                                                                                      case 1:
-                                                                                                         return;
-                                                                                                      case 2:
-                                                                                                         continue label1774;
-                                                                                                      case 3:
-                                                                                                         pc(45723, 1, 10);
-                                                                                                         pc(45331, 1, 7);
-                                                                                                         A(0);
-                                                                                                         break;
-                                                                                                      case 4:
-                                                                                                         continue label1843;
-                                                                                                      }
-                                                                                                   }
-                                                                                                }
-
-                                                                                                label1747:
-                                                                                                while(true) {
-                                                                                                   label2081: {
-                                                                                                      switch($93CB_12(shared, sharedReferences)) {
-                                                                                                      case 0:
-                                                                                                      default:
-                                                                                                         label1730:
-                                                                                                         while(true) {
-                                                                                                            scanSwitchCandidates();
-                                                                                                            pc(45547, 1, 7);
-                                                                                                            if(flag(64, false)) {
-                                                                                                               tstates(5);
-                                                                                                            } else {
-                                                                                                               testSwitchCandidateEntity();
-                                                                                                               pc(45557, 1, 7);
-                                                                                                               if(flag(1, true)) {
-                                                                                                                  tstates(5);
-                                                                                                                  testCandidateOnCamera();
-                                                                                                                  switch($93CB_18(shared, sharedReferences)) {
-                                                                                                                  case 0:
-                                                                                                                  default:
-                                                                                                                     break label1730;
-                                                                                                                  case 1:
-                                                                                                                     return;
-                                                                                                                  case 2:
-                                                                                                                  }
-                                                                                                               }
-                                                                                                            }
-
-                                                                                                            pc(45559, 1, 8);
-                                                                                                            B(B() - 1 & 255);
-                                                                                                            if(B() == 0) {
-                                                                                                               pc(45561, 1, 10);
-                                                                                                               testSwitchCandidateChosen();
-                                                                                                               break;
-                                                                                                            }
-
-                                                                                                            tstates(5);
-                                                                                                         }
-
-                                                                                                         pc(45697, 1, 10);
-                                                                                                         if(!flag(128, false)) {
-                                                                                                            loadSwitchCandidate();
-                                                                                                            transferHumanControl();
-                                                                                                            pc(45723, 1, 10);
-                                                                                                         }
-                                                                                                         break;
-                                                                                                      case 1:
-                                                                                                         return;
-                                                                                                      case 2:
-                                                                                                         break;
-                                                                                                      case 3:
-                                                                                                         break label2081;
-                                                                                                      }
-
-                                                                                                      pc(45331, 1, 7);
-                                                                                                      A(0);
-                                                                                                   }
-
-                                                                                                   while(true) {
-                                                                                                      switch($93CB_32(shared, sharedReferences)) {
-                                                                                                      case 0:
-                                                                                                      default:
-                                                                                                         continue label1747;
-                                                                                                      case 1:
-                                                                                                         return;
-                                                                                                      case 2:
-                                                                                                         continue label1776;
-                                                                                                      case 3:
-                                                                                                         pc(45723, 1, 10);
-                                                                                                         pc(45331, 1, 7);
-                                                                                                         A(0);
-                                                                                                         break;
-                                                                                                      case 4:
-                                                                                                         continue label1843;
-                                                                                                      }
-                                                                                                   }
-                                                                                                }
-                                                                                             }
-                                                                                          case 5:
-                                                                                             // tarea 6 (siempre): jugador en turno (ROUND_ROBIN_ENTITY)
-                                                                                             // tarea 6: el jugador en turno. Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C
-                                                                                             pc(46020, 1, 13);
-                                                                                             A(mem(ROUND_ROBIN_ENTITY, 46020));
-                                                                                             testTurnEntityLeftPitch();
-                                                                                             pc(46031, 1, 7);
-                                                                                             if(!flag(1, true)) {
-                                                                                                stopEntityOffPitch();
-                                                                                                pc(46045, 1, 7);
-                                                                                                if(flag(64, true)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   switch($93CB_16(shared, sharedReferences)) {
-                                                                                                   case 0:
-                                                                                                   default:
-                                                                                                      break label1880;
-                                                                                                   case 1:
-                                                                                                      return;
-                                                                                                   case 2:
-                                                                                                   }
-                                                                                                }
-                                                                                                break label1853;
-                                                                                             }
-
-                                                                                             tstates(5);
-                                                                                             switch($93CB_24(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1804;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                break label1853;
-                                                                                             case 3:
-                                                                                                break label1778;
-                                                                                             case 4:
-                                                                                                switch($93CB_21(shared, sharedReferences)) {
-                                                                                                case 0:
-                                                                                                default:
-                                                                                                   entry = 5;
-                                                                                                   break label1843;
-                                                                                                case 1:
-                                                                                                   return;
-                                                                                                case 2:
-                                                                                                   break label1804;
-                                                                                                case 3:
-                                                                                                   entry = 2;
-                                                                                                   break label1843;
-                                                                                                case 4:
-                                                                                                   break label1931;
-                                                                                                case 5:
-                                                                                                   entry = 3;
-                                                                                                   break label1843;
-                                                                                                }
-                                                                                             }
-                                                                                          case 7:
-                                                                                             switch($93CB_14(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1926;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                continue;
-                                                                                             case 3:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 4:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 5:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             }
-                                                                                          case 8:
-                                                                                             entry = 7;
-                                                                                             break label1843;
-                                                                                          case 9:
-                                                                                             break label1926;
-                                                                                          case 10:
-                                                                                             switch($93CB_8(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1778;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                continue;
-                                                                                             }
-                                                                                          case 11:
-                                                                                             var214 = 8;
-                                                                                             break label1843;
-                                                                                          }
-
-                                                                                          pc(50208, 1, 7);
-                                                                                          if(flag(64, true)) {
-                                                                                             tstates(5);
-                                                                                          } else {
-                                                                                             testKeeperWhileInPlay();
-                                                                                          }
-
-                                                                                          label1690: {
-                                                                                             label1689: {
-                                                                                                loadLastTouchSide();
-                                                                                                pc(50230, 1, 7);
-                                                                                                if(flag(64, true)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   testRefereeTick();
-                                                                                                   pc(50237, 1, 7);
-                                                                                                   if(flag(64, false)) {
-                                                                                                      tstates(5);
-                                                                                                   } else {
-                                                                                                      testBallJustOut();
-                                                                                                      pc(50243, 1, 10);
-                                                                                                      if(flag(1, true)) {
-                                                                                                         break label1689;
-                                                                                                      }
-                                                                                                   }
-                                                                                                }
-
-                                                                                                clearStaleRestartRoles();
-                                                                                                switch($93CB_5(shared, sharedReferences)) {
-                                                                                                case 0:
-                                                                                                default:
-                                                                                                   entry5 = true;
-                                                                                                   break label1690;
-                                                                                                case 1:
-                                                                                                   return;
-                                                                                                case 2:
-                                                                                                   var214 = 8;
-                                                                                                   break label1843;
-                                                                                                case 3:
-                                                                                                   break;
-                                                                                                case 4:
-                                                                                                   continue;
-                                                                                                }
-                                                                                             }
-
-                                                                                             beginTurnEntity();
-                                                                                          }
-
-                                                                                          label1673:
-                                                                                          while(true) {
-                                                                                             if(entry5) {
-                                                                                                entry5 = false;
-                                                                                             } else {
-                                                                                                loadTurnEntity();
-                                                                                             }
-
-                                                                                             label1936: {
-                                                                                                label1669: {
-                                                                                                   pc(50823, 1, 7);
-                                                                                                   if(flag(64, true)) {
-                                                                                                      tstates(5);
-                                                                                                      testComputerEntityRole();
-                                                                                                      switch($93CB_34(shared, sharedReferences)) {
-                                                                                                      case 1:
-                                                                                                         return;
-                                                                                                      case 2:
-                                                                                                         break label1673;
-                                                                                                      case 3:
-                                                                                                         pc(51007, 1, 10);
-                                                                                                         if(flag(64, true)) {
-                                                                                                            entry = 8;
-                                                                                                            break label1843;
-                                                                                                         }
-
-                                                                                                         pc(51010, 1, 7);
-                                                                                                         A(mem(PERIOD_INDEX_OPERAND, 51010));
-                                                                                                         break;
-                                                                                                      case 4:
-                                                                                                         loadOptionSkillLevel();
-                                                                                                      case 0:
-                                                                                                      default:
-                                                                                                         applySkillLevel();
-                                                                                                      }
-
-                                                                                                      testDecisionPeriodElapsed();
-                                                                                                      pc(51031, 1, 10);
-                                                                                                      if(!flag(1, false)) {
-                                                                                                         stampDecision();
-                                                                                                         break;
-                                                                                                      }
-                                                                                                   } else {
-                                                                                                      testHumanActsInRestart();
-                                                                                                      pc(50830, 1, 7);
-                                                                                                      if(flag(1, false)) {
-                                                                                                         tstates(5);
-                                                                                                      } else {
-                                                                                                         label1666: {
-                                                                                                            pc(50832, 1, 7);
-                                                                                                            int var84 = A();
-                                                                                                            alu("cp", var84, 200);
-                                                                                                            pc(50834, 1, 7);
-                                                                                                            if(flag(1, true)) {
-                                                                                                               tstates(5);
-                                                                                                               switch($93CB_42(shared, sharedReferences)) {
+                                                               label2234: {
+                                                                  label2235: {
+                                                                     label2236: {
+                                                                        label2237: {
+                                                                           label2238: {
+                                                                              label2239: {
+                                                                                 label1948: {
+                                                                                    label1947: {
+                                                                                       label1946: {
+                                                                                          label1945: {
+                                                                                             label2240: {
+                                                                                                label1942: {
+                                                                                                   label1941: {
+                                                                                                      label1940: {
+                                                                                                         label1939: {
+                                                                                                            label2080: {
+                                                                                                               label1919:
+                                                                                                               switch($93CB_40(shared, sharedReferences)) {
                                                                                                                case 0:
                                                                                                                default:
-                                                                                                                  break label1669;
+                                                                                                                  entry = 1;
+                                                                                                                  break label1989;
                                                                                                                case 1:
                                                                                                                   return;
                                                                                                                case 2:
-                                                                                                                  break label1936;
+                                                                                                                  continue;
                                                                                                                case 3:
-                                                                                                                  break;
-                                                                                                               case 4:
-                                                                                                                  break label1666;
-                                                                                                               }
-                                                                                                            }
-
-                                                                                                            testHumanOnDefendingSide();
-                                                                                                            pc(50842, 1, 10);
-                                                                                                            if(!flag(128, true)) {
-                                                                                                               break label1936;
-                                                                                                            }
-                                                                                                         }
-                                                                                                      }
-                                                                                                   }
-
-                                                                                                   skipToNextTurnEntity();
-                                                                                                }
-
-                                                                                                pc(50864, 1, 10);
-                                                                                                if(!flag(128, true)) {
-                                                                                                   wrapTurnEntity();
-                                                                                                }
-
-                                                                                                storeTurnEntity();
-                                                                                                continue;
-                                                                                             }
-
-                                                                                             pc(50845, 1, 10);
-                                                                                             break;
-                                                                                          }
-
-                                                                                          dispatchByEntityState();
-                                                                                          label1616:
-                                                                                          switch($93CB_36(shared, sharedReferences)) {
-                                                                                          case 0:
-                                                                                          default:
-                                                                                             entry = 9;
-                                                                                             break label1843;
-                                                                                          case 1:
-                                                                                             return;
-                                                                                          case 2:
-                                                                                             // ENTITY_STATE 4: apoyo retrasado, 35 unidades por detras del lider
-                                                                                             pc(51648, 1, 7);
-                                                                                             A(221);
-                                                                                             pc(51650, 1, 10);
-                                                                                             entry = 13;
-                                                                                             break label1843;
-                                                                                          case 3:
-                                                                                             switch($93CB_46(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                break label1799;
-                                                                                             case 3:
-                                                                                                break label1805;
-                                                                                             case 4:
-                                                                                                entry = 3;
-                                                                                                break label1843;
-                                                                                             }
-                                                                                          case 10:
-                                                                                             // ENTITY_STATE 7: apunta el corner
-                                                                                             // ENTITY_STATE 7: apunta y patea el corner
-                                                                                             pc(51878, 1, 13);
-                                                                                             A(mem(CORNER_AIM_DIRECTION, 51878));
-                                                                                             testFacingCornerAim();
-                                                                                             pc(51887, 1, 10);
-                                                                                             if(!flag(64, false)) {
-                                                                                                break label1929;
-                                                                                             }
-
-                                                                                             testCornerKickReady();
-                                                                                             switch($93CB_58(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1799;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                break label1929;
-                                                                                             case 3:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 4:
-                                                                                                break label1845;
-                                                                                             }
-                                                                                          case 4:
-                                                                                             label1454:
-                                                                                             switch($93CB_10(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                entry = 16;
-                                                                                                break label1843;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                entry = 10;
-                                                                                                break label1843;
-                                                                                             case 3:
-                                                                                                break;
-                                                                                             case 4:
-                                                                                                pc(52767, 1, 7);
-                                                                                                if(flag(64, true)) {
-                                                                                                   tstates(5);
-                                                                                                   break label1849;
-                                                                                                }
-
-                                                                                                switch($93CB_6(shared, sharedReferences)) {
-                                                                                                case 0:
-                                                                                                default:
-                                                                                                   break label1454;
-                                                                                                case 1:
-                                                                                                   return;
-                                                                                                case 2:
-                                                                                                   break label1849;
-                                                                                                case 3:
-                                                                                                   var214 = 8;
-                                                                                                   break label1843;
-                                                                                                case 4:
-                                                                                                   entry = 4;
-                                                                                                   break label1843;
-                                                                                                case 5:
-                                                                                                   break label1853;
-                                                                                                }
-                                                                                             case 5:
-                                                                                                entry = 11;
-                                                                                                break label1843;
-                                                                                             case 6:
-                                                                                                entry = 14;
-                                                                                                break label1843;
-                                                                                             case 7:
-                                                                                                label1938: {
-                                                                                                   switch($93CB_51(shared, sharedReferences)) {
-                                                                                                   case 1:
-                                                                                                      return;
-                                                                                                   case 2:
-                                                                                                      break label1938;
-                                                                                                   case 3:
-                                                                                                      pc(52525, 1, 7);
-                                                                                                      int var135 = A();
-                                                                                                      alu("cp", var135, 4);
-                                                                                                      pc(52527, 1, 7);
-                                                                                                      if(flag(64, true)) {
-                                                                                                         tstates(5);
-                                                                                                         var217 = true;
-                                                                                                         break;
-                                                                                                      }
-                                                                                                   case 0:
-                                                                                                   default:
-                                                                                                      while(true) {
-                                                                                                         testReceiverSlotForEnd();
-                                                                                                         pc(52536, 1, 7);
-                                                                                                         if(flag(64, true)) {
-                                                                                                            tstates(5);
-                                                                                                            pc(52544, 1, 7);
-                                                                                                            int var141 = A();
-                                                                                                            alu("cp", var141, 2);
-                                                                                                            pc(52546, 1, 7);
-                                                                                                            if(flag(1, false)) {
-                                                                                                               tstates(5);
-                                                                                                               break;
-                                                                                                            }
-                                                                                                         } else {
-                                                                                                            pc(52538, 1, 7);
-                                                                                                            int var136 = A();
-                                                                                                            alu("cp", var136, 6);
-                                                                                                            pc(52540, 1, 7);
-                                                                                                            if(flag(1, true)) {
-                                                                                                               tstates(5);
-                                                                                                               break;
-                                                                                                            }
-
-                                                                                                            pc(52542, 1, 12);
-                                                                                                         }
-
-                                                                                                         rerollReceiverSlotForEnd();
-                                                                                                      }
-                                                                                                   }
-
-                                                                                                   label1403: {
-                                                                                                      label1402: {
-                                                                                                         label1401:
-                                                                                                         while(true) {
-                                                                                                            if(var217) {
-                                                                                                               var217 = false;
-                                                                                                            } else {
-                                                                                                               targetReceiverSlot();
-                                                                                                               switch($93CB_28(shared, sharedReferences)) {
-                                                                                                               case 0:
-                                                                                                               default:
-                                                                                                                  break label1938;
-                                                                                                               case 1:
-                                                                                                                  return;
-                                                                                                               case 2:
-                                                                                                                  break label1402;
-                                                                                                               case 3:
-                                                                                                                  break label1401;
-                                                                                                               case 4:
-                                                                                                                  break label1403;
-                                                                                                               case 5:
-                                                                                                               }
-                                                                                                            }
-
-                                                                                                            while(true) {
-                                                                                                               testFreeKickReceiverSlot();
-                                                                                                               switch($93CB_43(shared, sharedReferences)) {
-                                                                                                               case 0:
-                                                                                                               default:
-                                                                                                                  switch($93CB_28(shared, sharedReferences)) {
+                                                                                                                  switch($93CB_38(shared, sharedReferences)) {
                                                                                                                   case 0:
                                                                                                                   default:
-                                                                                                                     break label1938;
+                                                                                                                     entry = 17;
+                                                                                                                     break label1989;
                                                                                                                   case 1:
                                                                                                                      return;
                                                                                                                   case 2:
-                                                                                                                     break label1402;
+                                                                                                                     pc(32201, 1, 7);
+                                                                                                                     if(flag(64, false)) {
+                                                                                                                        tstates(5);
+                                                                                                                     } else {
+                                                                                                                        drawScore();
+                                                                                                                     }
+
+                                                                                                                     testClockRunning();
+                                                                                                                     pc(32219, 1, 7);
+                                                                                                                     if(flag(1, false)) {
+                                                                                                                        tstates(5);
+                                                                                                                     } else {
+                                                                                                                        testSecondElapsed();
+                                                                                                                        pc(32231, 1, 7);
+                                                                                                                        if(flag(1, false)) {
+                                                                                                                           tstates(5);
+                                                                                                                           break label2020;
+                                                                                                                        }
+
+                                                                                                                        switch($93CB_55(shared, sharedReferences)) {
+                                                                                                                        case 0:
+                                                                                                                        default:
+                                                                                                                           break label1999;
+                                                                                                                        case 1:
+                                                                                                                           return;
+                                                                                                                        case 2:
+                                                                                                                           break label2020;
+                                                                                                                        case 3:
+                                                                                                                        }
+                                                                                                                     }
+                                                                                                                     break label1997;
                                                                                                                   case 3:
-                                                                                                                     break label1401;
+                                                                                                                     pc(32162, 1, 7);
+                                                                                                                     if(flag(1, true)) {
+                                                                                                                        tstates(5);
+                                                                                                                     } else {
+                                                                                                                        testVKey();
+                                                                                                                        pc(32171, 1, 7);
+                                                                                                                        if(flag(64, true)) {
+                                                                                                                           tstates(5);
+                                                                                                                        } else {
+                                                                                                                           skipClockToEndOfHalf();
+                                                                                                                        }
+                                                                                                                     }
+                                                                                                                     break label1997;
                                                                                                                   case 4:
-                                                                                                                     break label1403;
+                                                                                                                     break label2041;
                                                                                                                   case 5:
+                                                                                                                     var223 = 1;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  }
+                                                                                                               case 4:
+                                                                                                                  switch($93CB_50(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
                                                                                                                      continue;
                                                                                                                   }
+                                                                                                               case 6:
+                                                                                                                  // tarea 2 (periodo 3): a quien se manda a la pelota (IA, fase 4h)
+                                                                                                                  // tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor
+                                                                                                                  pc(45288, 2, 14);
+                                                                                                                  IY(37729);
+                                                                                                                  beginOrderScan();
+
+                                                                                                                  label1917:
+                                                                                                                  while(true) {
+                                                                                                                     label1871:
+                                                                                                                     while(true) {
+                                                                                                                        resetSwitchSearch();
+                                                                                                                        pc(45312, 1, 7);
+                                                                                                                        if(flag(64, true)) {
+                                                                                                                           tstates(5);
+                                                                                                                        } else {
+                                                                                                                           testEntityOrderPending();
+                                                                                                                           pc(45325, 1, 10);
+                                                                                                                           if(flag(128, false)) {
+                                                                                                                              testOrderEntityOwnsBall();
+                                                                                                                              break;
+                                                                                                                           }
+
+                                                                                                                           checkHumanLeftCamera();
+                                                                                                                           switch($93CB_28(shared, sharedReferences)) {
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              break label1917;
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 3:
+                                                                                                                              testSwitchCandidateChosen();
+                                                                                                                              pc(45697, 1, 10);
+                                                                                                                              if(flag(128, false)) {
+                                                                                                                                 break;
+                                                                                                                              }
+
+                                                                                                                              loadSwitchCandidate();
+                                                                                                                              transferHumanControl();
+                                                                                                                           case 2:
+                                                                                                                              pc(45723, 1, 10);
+                                                                                                                           }
+                                                                                                                        }
+
+                                                                                                                        pc(45331, 1, 7);
+                                                                                                                        A(0);
+
+                                                                                                                        while(true) {
+                                                                                                                           switch($93CB_35(shared, sharedReferences)) {
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              break label1871;
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 2:
+                                                                                                                              continue label1871;
+                                                                                                                           case 3:
+                                                                                                                              pc(45723, 1, 10);
+                                                                                                                              pc(45331, 1, 7);
+                                                                                                                              A(0);
+                                                                                                                              break;
+                                                                                                                           case 4:
+                                                                                                                              continue label1989;
+                                                                                                                           }
+                                                                                                                        }
+                                                                                                                     }
+
+                                                                                                                     label1915:
+                                                                                                                     while(true) {
+                                                                                                                        label2241: {
+                                                                                                                           switch($93CB_13(shared, sharedReferences)) {
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              label1898:
+                                                                                                                              while(true) {
+                                                                                                                                 scanSwitchCandidates();
+                                                                                                                                 pc(45547, 1, 7);
+                                                                                                                                 if(flag(64, false)) {
+                                                                                                                                    tstates(5);
+                                                                                                                                 } else {
+                                                                                                                                    testSwitchCandidateEntity();
+                                                                                                                                    pc(45557, 1, 7);
+                                                                                                                                    if(flag(1, true)) {
+                                                                                                                                       tstates(5);
+                                                                                                                                       testCandidateOnCamera();
+                                                                                                                                       switch($93CB_20(shared, sharedReferences)) {
+                                                                                                                                       case 0:
+                                                                                                                                       default:
+                                                                                                                                          break label1898;
+                                                                                                                                       case 1:
+                                                                                                                                          return;
+                                                                                                                                       case 2:
+                                                                                                                                       }
+                                                                                                                                    }
+                                                                                                                                 }
+
+                                                                                                                                 pc(45559, 1, 8);
+                                                                                                                                 B(B() - 1 & 255);
+                                                                                                                                 if(B() == 0) {
+                                                                                                                                    pc(45561, 1, 10);
+                                                                                                                                    testSwitchCandidateChosen();
+                                                                                                                                    break;
+                                                                                                                                 }
+
+                                                                                                                                 tstates(5);
+                                                                                                                              }
+
+                                                                                                                              pc(45697, 1, 10);
+                                                                                                                              if(!flag(128, false)) {
+                                                                                                                                 loadSwitchCandidate();
+                                                                                                                                 transferHumanControl();
+                                                                                                                                 pc(45723, 1, 10);
+                                                                                                                              }
+                                                                                                                              break;
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 2:
+                                                                                                                              break;
+                                                                                                                           case 3:
+                                                                                                                              break label2241;
+                                                                                                                           }
+
+                                                                                                                           pc(45331, 1, 7);
+                                                                                                                           A(0);
+                                                                                                                        }
+
+                                                                                                                        while(true) {
+                                                                                                                           switch($93CB_35(shared, sharedReferences)) {
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              continue label1915;
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 2:
+                                                                                                                              continue label1917;
+                                                                                                                           case 3:
+                                                                                                                              pc(45723, 1, 10);
+                                                                                                                              pc(45331, 1, 7);
+                                                                                                                              A(0);
+                                                                                                                              break;
+                                                                                                                           case 4:
+                                                                                                                              continue label1989;
+                                                                                                                           }
+                                                                                                                        }
+                                                                                                                     }
+                                                                                                                  }
+                                                                                                               case 5:
+                                                                                                                  // tarea 6 (siempre): jugador en turno (ROUND_ROBIN_ENTITY)
+                                                                                                                  // tarea 6: el jugador en turno. Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C
+                                                                                                                  pc(46020, 1, 13);
+                                                                                                                  A(mem(ROUND_ROBIN_ENTITY, 46020));
+                                                                                                                  testTurnEntityLeftPitch();
+                                                                                                                  pc(46031, 1, 7);
+                                                                                                                  if(!flag(1, true)) {
+                                                                                                                     stopEntityOffPitch();
+                                                                                                                     pc(46045, 1, 7);
+                                                                                                                     if(flag(64, true)) {
+                                                                                                                        tstates(5);
+                                                                                                                     } else {
+                                                                                                                        switch($93CB_18(shared, sharedReferences)) {
+                                                                                                                        case 0:
+                                                                                                                        default:
+                                                                                                                           break label2036;
+                                                                                                                        case 1:
+                                                                                                                           return;
+                                                                                                                        case 2:
+                                                                                                                        }
+                                                                                                                     }
+                                                                                                                     break label2074;
+                                                                                                                  }
+
+                                                                                                                  tstates(5);
+                                                                                                                  switch($93CB_26(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label2237;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     break label2074;
+                                                                                                                  case 3:
+                                                                                                                     break label1919;
+                                                                                                                  case 4:
+                                                                                                                     switch($93CB_23(shared, sharedReferences)) {
+                                                                                                                     case 0:
+                                                                                                                     default:
+                                                                                                                        entry = 6;
+                                                                                                                        break label1989;
+                                                                                                                     case 1:
+                                                                                                                        return;
+                                                                                                                     case 2:
+                                                                                                                        break label2237;
+                                                                                                                     case 3:
+                                                                                                                        entry = 3;
+                                                                                                                        break label1989;
+                                                                                                                     case 4:
+                                                                                                                        break label2080;
+                                                                                                                     case 5:
+                                                                                                                        entry = 4;
+                                                                                                                        break label1989;
+                                                                                                                     }
+                                                                                                                  }
+                                                                                                               case 7:
+                                                                                                                  switch($93CB_16(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label2293;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     continue;
+                                                                                                                  case 3:
+                                                                                                                     var223 = 8;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 4:
+                                                                                                                     var223 = 8;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 5:
+                                                                                                                     var223 = 8;
+                                                                                                                     entry = 2;
+                                                                                                                  }
+                                                                                                               case 8:
+                                                                                                                  break label1989;
+                                                                                                               case 9:
+                                                                                                                  break label2293;
+                                                                                                               case 10:
+                                                                                                                  switch($93CB_8(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label1919;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     continue;
+                                                                                                                  }
+                                                                                                               case 11:
+                                                                                                                  var223 = 8;
+                                                                                                                  entry = 2;
+                                                                                                                  break label1989;
+                                                                                                               }
+
+                                                                                                               pc(50208, 1, 7);
+                                                                                                               if(flag(64, true)) {
+                                                                                                                  tstates(5);
+                                                                                                               } else {
+                                                                                                                  testKeeperWhileInPlay();
+                                                                                                               }
+
+                                                                                                               label1841: {
+                                                                                                                  label1840: {
+                                                                                                                     loadLastTouchSide();
+                                                                                                                     pc(50230, 1, 7);
+                                                                                                                     if(flag(64, true)) {
+                                                                                                                        tstates(5);
+                                                                                                                     } else {
+                                                                                                                        testRefereeTick();
+                                                                                                                        pc(50237, 1, 7);
+                                                                                                                        if(flag(64, false)) {
+                                                                                                                           tstates(5);
+                                                                                                                        } else {
+                                                                                                                           testBallJustOut();
+                                                                                                                           pc(50243, 1, 10);
+                                                                                                                           if(flag(1, true)) {
+                                                                                                                              break label1840;
+                                                                                                                           }
+                                                                                                                        }
+                                                                                                                     }
+
+                                                                                                                     clearStaleRestartRoles();
+                                                                                                                     switch($93CB_5(shared, sharedReferences)) {
+                                                                                                                     case 0:
+                                                                                                                     default:
+                                                                                                                        break label1841;
+                                                                                                                     case 1:
+                                                                                                                        return;
+                                                                                                                     case 2:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 3:
+                                                                                                                        break;
+                                                                                                                     case 4:
+                                                                                                                        continue;
+                                                                                                                     }
+                                                                                                                  }
+
+                                                                                                                  beginTurnEntity();
+                                                                                                                  loadTurnEntity();
+                                                                                                               }
+
+                                                                                                               label1822:
+                                                                                                               while(true) {
+                                                                                                                  label2112: {
+                                                                                                                     pc(50823, 1, 7);
+                                                                                                                     if(flag(64, true)) {
+                                                                                                                        tstates(5);
+                                                                                                                        testComputerEntityRole();
+                                                                                                                        switch($93CB_37(shared, sharedReferences)) {
+                                                                                                                        case 1:
+                                                                                                                           return;
+                                                                                                                        case 2:
+                                                                                                                           break label1822;
+                                                                                                                        case 3:
+                                                                                                                           pc(51007, 1, 10);
+                                                                                                                           if(flag(64, true)) {
+                                                                                                                              entry = 8;
+                                                                                                                              break label1989;
+                                                                                                                           }
+
+                                                                                                                           pc(51010, 1, 7);
+                                                                                                                           A(mem(PERIOD_INDEX_OPERAND, 51010));
+                                                                                                                           break;
+                                                                                                                        case 4:
+                                                                                                                           loadOptionSkillLevel();
+                                                                                                                        case 0:
+                                                                                                                        default:
+                                                                                                                           applySkillLevel();
+                                                                                                                        }
+
+                                                                                                                        testDecisionPeriodElapsed();
+                                                                                                                        pc(51031, 1, 10);
+                                                                                                                        if(!flag(1, false)) {
+                                                                                                                           stampDecision();
+                                                                                                                           break;
+                                                                                                                        }
+                                                                                                                     } else {
+                                                                                                                        testHumanActsInRestart();
+                                                                                                                        pc(50830, 1, 7);
+                                                                                                                        if(flag(1, false)) {
+                                                                                                                           tstates(5);
+                                                                                                                        } else {
+                                                                                                                           label2109: {
+                                                                                                                              label1815: {
+                                                                                                                                 pc(50832, 1, 7);
+                                                                                                                                 int var84 = A();
+                                                                                                                                 alu("cp", var84, 200);
+                                                                                                                                 pc(50834, 1, 7);
+                                                                                                                                 if(flag(1, true)) {
+                                                                                                                                    tstates(5);
+                                                                                                                                    switch($93CB_45(shared, sharedReferences)) {
+                                                                                                                                    case 0:
+                                                                                                                                    default:
+                                                                                                                                       break label2112;
+                                                                                                                                    case 1:
+                                                                                                                                       return;
+                                                                                                                                    case 2:
+                                                                                                                                       break label1815;
+                                                                                                                                    case 3:
+                                                                                                                                       break;
+                                                                                                                                    case 4:
+                                                                                                                                       break label2109;
+                                                                                                                                    }
+                                                                                                                                 }
+
+                                                                                                                                 testHumanOnDefendingSide();
+                                                                                                                                 pc(50842, 1, 10);
+                                                                                                                                 if(flag(128, true)) {
+                                                                                                                                    break label2109;
+                                                                                                                                 }
+                                                                                                                              }
+
+                                                                                                                              pc(50845, 1, 10);
+                                                                                                                              break;
+                                                                                                                           }
+                                                                                                                        }
+                                                                                                                     }
+
+                                                                                                                     skipToNextTurnEntity();
+                                                                                                                  }
+
+                                                                                                                  pc(50864, 1, 10);
+                                                                                                                  if(!flag(128, true)) {
+                                                                                                                     wrapTurnEntity();
+                                                                                                                  }
+
+                                                                                                                  storeTurnEntity();
+                                                                                                                  loadTurnEntity();
+                                                                                                               }
+
+                                                                                                               dispatchByEntityState();
+                                                                                                               label1745:
+                                                                                                               switch($93CB_39(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  entry = 9;
+                                                                                                                  break label1989;
                                                                                                                case 1:
                                                                                                                   return;
                                                                                                                case 2:
-                                                                                                                  continue label1401;
+                                                                                                                  // ENTITY_STATE 4: apoyo retrasado, 35 unidades por detras del lider
+                                                                                                                  pc(51648, 1, 7);
+                                                                                                                  A(221);
+                                                                                                                  pc(51650, 1, 10);
+                                                                                                                  entry = 13;
+                                                                                                                  break label1989;
                                                                                                                case 3:
+                                                                                                                  switch($93CB_49(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label1942;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     break label1947;
+                                                                                                                  case 3:
+                                                                                                                     break label2235;
+                                                                                                                  case 4:
+                                                                                                                     entry = 4;
+                                                                                                                     break label1989;
+                                                                                                                  }
+                                                                                                               case 4:
+                                                                                                                  entry = 12;
+                                                                                                                  break label1989;
+                                                                                                               case 5:
+                                                                                                                  label1549:
+                                                                                                                  switch($93CB_10(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     entry = 16;
+                                                                                                                     break label1989;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     entry = 10;
+                                                                                                                     break label1989;
+                                                                                                                  case 3:
+                                                                                                                     break;
+                                                                                                                  case 4:
+                                                                                                                     pc(52767, 1, 7);
+                                                                                                                     if(flag(64, true)) {
+                                                                                                                        tstates(5);
+                                                                                                                        break label1994;
+                                                                                                                     }
+
+                                                                                                                     switch($93CB_6(shared, sharedReferences)) {
+                                                                                                                     case 0:
+                                                                                                                     default:
+                                                                                                                        break label1549;
+                                                                                                                     case 1:
+                                                                                                                        return;
+                                                                                                                     case 2:
+                                                                                                                        break label1994;
+                                                                                                                     case 3:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 4:
+                                                                                                                        entry = 5;
+                                                                                                                        break label1989;
+                                                                                                                     case 5:
+                                                                                                                        break label2074;
+                                                                                                                     }
+                                                                                                                  case 5:
+                                                                                                                     entry = 11;
+                                                                                                                     break label1989;
+                                                                                                                  case 6:
+                                                                                                                     entry = 14;
+                                                                                                                     break label1989;
+                                                                                                                  case 7:
+                                                                                                                     label2086: {
+                                                                                                                        label2087: {
+                                                                                                                           switch($93CB_54(shared, sharedReferences)) {
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 2:
+                                                                                                                              break label2087;
+                                                                                                                           case 3:
+                                                                                                                              pc(52525, 1, 7);
+                                                                                                                              int var135 = A();
+                                                                                                                              alu("cp", var135, 4);
+                                                                                                                              pc(52527, 1, 7);
+                                                                                                                              if(flag(64, true)) {
+                                                                                                                                 tstates(5);
+                                                                                                                                 var226 = true;
+                                                                                                                                 break;
+                                                                                                                              }
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              while(true) {
+                                                                                                                                 testReceiverSlotForEnd();
+                                                                                                                                 pc(52536, 1, 7);
+                                                                                                                                 if(flag(64, true)) {
+                                                                                                                                    tstates(5);
+                                                                                                                                    pc(52544, 1, 7);
+                                                                                                                                    int var141 = A();
+                                                                                                                                    alu("cp", var141, 2);
+                                                                                                                                    pc(52546, 1, 7);
+                                                                                                                                    if(flag(1, false)) {
+                                                                                                                                       tstates(5);
+                                                                                                                                       break;
+                                                                                                                                    }
+                                                                                                                                 } else {
+                                                                                                                                    pc(52538, 1, 7);
+                                                                                                                                    int var136 = A();
+                                                                                                                                    alu("cp", var136, 6);
+                                                                                                                                    pc(52540, 1, 7);
+                                                                                                                                    if(flag(1, true)) {
+                                                                                                                                       tstates(5);
+                                                                                                                                       break;
+                                                                                                                                    }
+
+                                                                                                                                    pc(52542, 1, 12);
+                                                                                                                                 }
+
+                                                                                                                                 rerollReceiverSlotForEnd();
+                                                                                                                              }
+                                                                                                                           }
+
+                                                                                                                           label1497: {
+                                                                                                                              label1496:
+                                                                                                                              while(true) {
+                                                                                                                                 if(var226) {
+                                                                                                                                    var226 = false;
+                                                                                                                                 } else {
+                                                                                                                                    targetReceiverSlot();
+                                                                                                                                    switch($93CB_30(shared, sharedReferences)) {
+                                                                                                                                    case 0:
+                                                                                                                                    default:
+                                                                                                                                       break label2087;
+                                                                                                                                    case 1:
+                                                                                                                                       return;
+                                                                                                                                    case 2:
+                                                                                                                                       break label1497;
+                                                                                                                                    case 3:
+                                                                                                                                       break label1496;
+                                                                                                                                    case 4:
+                                                                                                                                       break label2086;
+                                                                                                                                    case 5:
+                                                                                                                                    }
+                                                                                                                                 }
+
+                                                                                                                                 while(true) {
+                                                                                                                                    testFreeKickReceiverSlot();
+                                                                                                                                    switch($93CB_46(shared, sharedReferences)) {
+                                                                                                                                    case 0:
+                                                                                                                                    default:
+                                                                                                                                       switch($93CB_30(shared, sharedReferences)) {
+                                                                                                                                       case 0:
+                                                                                                                                       default:
+                                                                                                                                          break label2087;
+                                                                                                                                       case 1:
+                                                                                                                                          return;
+                                                                                                                                       case 2:
+                                                                                                                                          break label1497;
+                                                                                                                                       case 3:
+                                                                                                                                          break label1496;
+                                                                                                                                       case 4:
+                                                                                                                                          break label2086;
+                                                                                                                                       case 5:
+                                                                                                                                          continue;
+                                                                                                                                       }
+                                                                                                                                    case 1:
+                                                                                                                                       return;
+                                                                                                                                    case 2:
+                                                                                                                                       continue label1496;
+                                                                                                                                    case 3:
+                                                                                                                                    }
+                                                                                                                                 }
+                                                                                                                              }
+
+                                                                                                                              var223 = 8;
+                                                                                                                              entry = 2;
+                                                                                                                              break label1989;
+                                                                                                                           }
+
+                                                                                                                           entry = 4;
+                                                                                                                           break label1989;
+                                                                                                                        }
+
+                                                                                                                        pc(52667, 1, 7);
+                                                                                                                        if(flag(64, false)) {
+                                                                                                                           tstates(5);
+                                                                                                                        } else {
+                                                                                                                           pc(52669, 1, 4);
+                                                                                                                           int var142 = A();
+                                                                                                                           A(alu("cpl", var142));
+                                                                                                                           pc(52670, 1, 4);
+                                                                                                                           int var143 = D();
+                                                                                                                           D(alu("dec", var143));
+                                                                                                                        }
+
+                                                                                                                        storeCornerReceiverX();
+                                                                                                                        entry = 3;
+                                                                                                                        break label1989;
+                                                                                                                     }
+
+                                                                                                                     entry = 7;
+                                                                                                                     break label1989;
+                                                                                                                  case 8:
+                                                                                                                     var223 = 7;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 9:
+                                                                                                                     var223 = 7;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 10:
+                                                                                                                     break label1992;
+                                                                                                                  case 11:
+                                                                                                                     entry = 15;
+                                                                                                                     break label1989;
+                                                                                                                  case 12:
+                                                                                                                     var223 = 7;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 13:
+                                                                                                                     var223 = 8;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 14:
+                                                                                                                     var223 = 7;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  }
+
+                                                                                                                  switch($93CB_27(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label2234;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     break label2074;
+                                                                                                                  case 3:
+                                                                                                                     break label1994;
+                                                                                                                  case 4:
+                                                                                                                     switch($93CB_3(shared, sharedReferences)) {
+                                                                                                                     case 0:
+                                                                                                                     default:
+                                                                                                                        break label1745;
+                                                                                                                     case 1:
+                                                                                                                        return;
+                                                                                                                     case 2:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 3:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 4:
+                                                                                                                        entry = 4;
+                                                                                                                        break label1989;
+                                                                                                                     case 5:
+                                                                                                                        break label1940;
+                                                                                                                     case 6:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 7:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 8:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 9:
+                                                                                                                        break label2234;
+                                                                                                                     case 10:
+                                                                                                                        break label1939;
+                                                                                                                     case 11:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 12:
+                                                                                                                        break label2074;
+                                                                                                                     case 13:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 14:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 15:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     case 16:
+                                                                                                                        var223 = 8;
+                                                                                                                        entry = 2;
+                                                                                                                        break label1989;
+                                                                                                                     }
+                                                                                                                  case 5:
+                                                                                                                     clearUpfield();
+                                                                                                                     pc(53127, 1, 7);
+                                                                                                                     if(flag(1, false)) {
+                                                                                                                        tstates(5);
+                                                                                                                        break label2234;
+                                                                                                                     }
+
+                                                                                                                     pc(53129, 1, 7);
+                                                                                                                     A(24);
+                                                                                                                     pc(53131, 1, 10);
+                                                                                                                     break label1939;
+                                                                                                                  }
+                                                                                                               case 6:
+                                                                                                                  break label1948;
+                                                                                                               case 7:
+                                                                                                                  break label1941;
+                                                                                                               case 8:
+                                                                                                                  // ENTITY_STATE 3: apoyo al costado, a la altura del lider y 50 lineas arriba o abajo
+                                                                                                                  pc(51653, 1, 17);
+                                                                                                                  push(51656);
+                                                                                                                  int var167 = SP();
+                                                                                                                  copyEntityIYPosition();
+                                                                                                                  if(returned(var167)) {
+                                                                                                                     return;
+                                                                                                                  }
+
+                                                                                                                  alignWithPossessionLeader();
+                                                                                                                  pc(51676, 1, 7);
+                                                                                                                  if(flag(1, true)) {
+                                                                                                                     tstates(5);
+                                                                                                                  } else {
+                                                                                                                     label2110: {
+                                                                                                                        label1525: {
+                                                                                                                           chooseSquareSide();
+                                                                                                                           pc(51683, 1, 7);
+                                                                                                                           if(flag(1, true)) {
+                                                                                                                              tstates(5);
+                                                                                                                           } else {
+                                                                                                                              squareBelowLeader();
+                                                                                                                              pc(51689, 1, 7);
+                                                                                                                              if(flag(1, false)) {
+                                                                                                                                 break label1525;
+                                                                                                                              }
+                                                                                                                           }
+
+                                                                                                                           do {
+                                                                                                                              squareAboveLeader();
+                                                                                                                              pc(51695, 1, 7);
+                                                                                                                              if(!flag(1, false)) {
+                                                                                                                                 break label2110;
+                                                                                                                              }
+
+                                                                                                                              tstates(5);
+                                                                                                                              squareBelowLeader();
+                                                                                                                              pc(51689, 1, 7);
+                                                                                                                           } while(!flag(1, false));
+                                                                                                                        }
+
+                                                                                                                        tstates(5);
+                                                                                                                     }
+                                                                                                                  }
+
+                                                                                                                  storeSquareSupportY();
+                                                                                                                  entry = 13;
+                                                                                                                  break label1989;
+                                                                                                               case 9:
+                                                                                                                  break label1942;
+                                                                                                               case 10:
+                                                                                                                  break label1945;
+                                                                                                               case 11:
+                                                                                                                  break label2239;
+                                                                                                               case 12:
+                                                                                                                  break label1947;
+                                                                                                               case 13:
+                                                                                                                  break label1946;
+                                                                                                               case 14:
+                                                                                                                  // ENTITY_STATE 5: saca el lateral
+                                                                                                                  // ENTITY_STATE 5: saca el lateral
+                                                                                                                  pc(51705, 1, 13);
+                                                                                                                  A(mem(ROUND_ROBIN_ENTITY, 51705));
+                                                                                                                  testThrowInTakerOwnsBall();
+                                                                                                                  pc(51713, 1, 7);
+                                                                                                                  if(!flag(64, false)) {
+                                                                                                                     break label2235;
+                                                                                                                  }
+
+                                                                                                                  tstates(5);
+                                                                                                                  testThrowInStance();
+                                                                                                                  switch($93CB_31(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label2236;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     entry = 4;
+                                                                                                                     break label1989;
+                                                                                                                  case 3:
+                                                                                                                     var223 = 8;
+                                                                                                                     entry = 2;
+                                                                                                                     break label1989;
+                                                                                                                  case 4:
+                                                                                                                     break label2238;
+                                                                                                                  }
+                                                                                                               case 15:
+                                                                                                                  var223 = 8;
+                                                                                                                  entry = 2;
+                                                                                                                  break label1989;
+                                                                                                               case 16:
+                                                                                                                  var223 = 6;
+                                                                                                                  entry = 2;
+                                                                                                                  break label1989;
                                                                                                                }
+                                                                                                            }
+
+                                                                                                            switch($93CB_12(shared, sharedReferences)) {
+                                                                                                            case 0:
+                                                                                                            default:
+                                                                                                               break label1941;
+                                                                                                            case 1:
+                                                                                                               return;
+                                                                                                            case 2:
+                                                                                                               break label2074;
+                                                                                                            case 3:
+                                                                                                               entry = 7;
+                                                                                                               break label1989;
+                                                                                                            case 4:
+                                                                                                               entry = 4;
+                                                                                                               break label1989;
                                                                                                             }
                                                                                                          }
 
-                                                                                                         var214 = 8;
-                                                                                                         break label1843;
+                                                                                                         startComputerKick();
                                                                                                       }
 
+                                                                                                      chooseKickType();
+                                                                                                      break label2240;
+                                                                                                   }
+
+                                                                                                   switch($93CB_22(shared, sharedReferences)) {
+                                                                                                   case 0:
+                                                                                                   default:
+                                                                                                      break label2240;
+                                                                                                   case 1:
+                                                                                                      return;
+                                                                                                   case 2:
+                                                                                                      break label1948;
+                                                                                                   case 3:
+                                                                                                      entry = 7;
+                                                                                                      break label1989;
+                                                                                                   case 4:
+                                                                                                      break label1995;
+                                                                                                   case 5:
                                                                                                       entry = 3;
-                                                                                                      break label1843;
+                                                                                                      break label1989;
                                                                                                    }
-
-                                                                                                   entry = 6;
-                                                                                                   break label1843;
                                                                                                 }
 
-                                                                                                pc(52667, 1, 7);
-                                                                                                if(flag(64, false)) {
-                                                                                                   tstates(5);
-                                                                                                } else {
-                                                                                                   pc(52669, 1, 4);
-                                                                                                   int var142 = A();
-                                                                                                   A(alu("cpl", var142));
-                                                                                                   pc(52670, 1, 4);
-                                                                                                   int var143 = D();
-                                                                                                   D(alu("dec", var143));
+                                                                                                // ENTITY_STATE 7: apunta el corner
+                                                                                                // ENTITY_STATE 7: apunta y patea el corner
+                                                                                                pc(51878, 1, 13);
+                                                                                                A(mem(CORNER_AIM_DIRECTION, 51878));
+                                                                                                testFacingCornerAim();
+                                                                                                pc(51887, 1, 10);
+                                                                                                if(!flag(64, false)) {
+                                                                                                   break label2238;
                                                                                                 }
 
-                                                                                                storeCornerReceiverX();
-                                                                                                entry = 2;
-                                                                                                break label1843;
-                                                                                             case 8:
-                                                                                                var214 = 7;
-                                                                                                break label1843;
-                                                                                             case 9:
-                                                                                                var214 = 7;
-                                                                                                break label1843;
-                                                                                             case 10:
-                                                                                                break label1846;
-                                                                                             case 11:
-                                                                                                entry = 15;
-                                                                                                break label1843;
-                                                                                             case 12:
-                                                                                                var214 = 7;
-                                                                                                break label1843;
-                                                                                             case 13:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 14:
-                                                                                                var214 = 7;
-                                                                                                break label1843;
+                                                                                                testCornerKickReady();
+                                                                                                switch($93CB_61(shared, sharedReferences)) {
+                                                                                                case 0:
+                                                                                                default:
+                                                                                                   break label1946;
+                                                                                                case 1:
+                                                                                                   return;
+                                                                                                case 2:
+                                                                                                   break label2238;
+                                                                                                case 3:
+                                                                                                   var223 = 8;
+                                                                                                   entry = 2;
+                                                                                                   break label1989;
+                                                                                                case 4:
+                                                                                                   break label1991;
+                                                                                                }
                                                                                              }
 
-                                                                                             switch($93CB_3(shared, sharedReferences)) {
+                                                                                             switch($93CB_34(shared, sharedReferences)) {
                                                                                              case 0:
                                                                                              default:
-                                                                                                break label1616;
+                                                                                                break;
                                                                                              case 1:
                                                                                                 return;
                                                                                              case 2:
-                                                                                                break label1853;
-                                                                                             case 3:
-                                                                                                break label1849;
-                                                                                             case 4:
-                                                                                                entry = 2;
-                                                                                                break label1843;
-                                                                                             case 5:
-                                                                                                break label2080;
-                                                                                             case 6:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 7:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 8:
-                                                                                                entry = 3;
-                                                                                                break label1843;
-                                                                                             case 9:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 10:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 11:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 12:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 13:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 14:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 15:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 16:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
+                                                                                                break label2074;
                                                                                              }
+                                                                                          }
+
+                                                                                          switch($93CB_11(shared, sharedReferences)) {
+                                                                                          case 0:
+                                                                                          default:
+                                                                                             break label1948;
+                                                                                          case 1:
+                                                                                             return;
+                                                                                          case 2:
+                                                                                             break label1947;
+                                                                                          case 3:
+                                                                                             entry = 4;
+                                                                                             break label1989;
+                                                                                          case 4:
+                                                                                             entry = 7;
+                                                                                             break label1989;
                                                                                           case 5:
-                                                                                             entry = 12;
-                                                                                             break label1843;
+                                                                                             break label2074;
                                                                                           case 6:
-                                                                                             break label2079;
+                                                                                             break label2234;
                                                                                           case 7:
-                                                                                             break label1799;
-                                                                                          case 8:
-                                                                                             break label1798;
-                                                                                          case 9:
-                                                                                             // ENTITY_STATE 3: apoyo al costado, a la altura del lider y 50 lineas arriba o abajo
-                                                                                             pc(51653, 1, 17);
-                                                                                             push(51656);
-                                                                                             int var167 = SP();
-                                                                                             copyEntityIYPosition();
-                                                                                             if(returned(var167)) {
-                                                                                                return;
-                                                                                             }
-
-                                                                                             alignWithPossessionLeader();
-                                                                                             pc(51676, 1, 7);
-                                                                                             if(flag(1, true)) {
-                                                                                                tstates(5);
-                                                                                             } else {
-                                                                                                label1954: {
-                                                                                                   label1430: {
-                                                                                                      chooseSquareSide();
-                                                                                                      pc(51683, 1, 7);
-                                                                                                      if(flag(1, true)) {
-                                                                                                         tstates(5);
-                                                                                                      } else {
-                                                                                                         squareBelowLeader();
-                                                                                                         pc(51689, 1, 7);
-                                                                                                         if(flag(1, false)) {
-                                                                                                            break label1430;
-                                                                                                         }
-                                                                                                      }
-
-                                                                                                      do {
-                                                                                                         squareAboveLeader();
-                                                                                                         pc(51695, 1, 7);
-                                                                                                         if(!flag(1, false)) {
-                                                                                                            break label1954;
-                                                                                                         }
-
-                                                                                                         tstates(5);
-                                                                                                         squareBelowLeader();
-                                                                                                         pc(51689, 1, 7);
-                                                                                                      } while(!flag(1, false));
-                                                                                                   }
-
-                                                                                                   tstates(5);
-                                                                                                }
-                                                                                             }
-
-                                                                                             storeSquareSupportY();
-                                                                                             entry = 13;
-                                                                                             break label1843;
-                                                                                          case 11:
-                                                                                             // ENTITY_STATE 5: saca el lateral
-                                                                                             // ENTITY_STATE 5: saca el lateral
-                                                                                             pc(51705, 1, 13);
-                                                                                             A(mem(ROUND_ROBIN_ENTITY, 51705));
-                                                                                             testThrowInTakerOwnsBall();
-                                                                                             pc(51713, 1, 7);
-                                                                                             if(!flag(64, false)) {
-                                                                                                break label1805;
-                                                                                             }
-
-                                                                                             tstates(5);
-                                                                                             testThrowInStance();
-                                                                                             switch($93CB_26(shared, sharedReferences)) {
-                                                                                             case 0:
-                                                                                             default:
-                                                                                                break label1845;
-                                                                                             case 1:
-                                                                                                return;
-                                                                                             case 2:
-                                                                                                entry = 3;
-                                                                                                break label1843;
-                                                                                             case 3:
-                                                                                                var214 = 8;
-                                                                                                break label1843;
-                                                                                             case 4:
-                                                                                                break label1929;
-                                                                                             }
-                                                                                          case 12:
-                                                                                             break label1802;
-                                                                                          case 13:
-                                                                                             var214 = 8;
-                                                                                             break label1843;
-                                                                                          case 14:
-                                                                                             var214 = 6;
-                                                                                             break label1843;
+                                                                                             break label1995;
                                                                                           }
                                                                                        }
 
-                                                                                       switch($93CB_11(shared, sharedReferences)) {
+                                                                                       switch($93CB_15(shared, sharedReferences)) {
                                                                                        case 0:
                                                                                        default:
                                                                                           break;
                                                                                        case 1:
                                                                                           return;
                                                                                        case 2:
-                                                                                          break label1853;
+                                                                                          entry = 4;
+                                                                                          break label1989;
                                                                                        case 3:
-                                                                                          entry = 6;
-                                                                                          break label1843;
+                                                                                          var223 = 8;
+                                                                                          entry = 2;
+                                                                                          break label1989;
                                                                                        case 4:
-                                                                                          entry = 3;
-                                                                                          break label1843;
+                                                                                          entry = 7;
+                                                                                          break label1989;
+                                                                                       case 5:
+                                                                                          var223 = 8;
+                                                                                          entry = 2;
+                                                                                          break label1989;
+                                                                                       case 6:
+                                                                                          break label2236;
+                                                                                       case 7:
+                                                                                          var223 = 8;
+                                                                                          entry = 2;
+                                                                                          break label1989;
                                                                                        }
                                                                                     }
 
-                                                                                    switch($93CB_20(shared, sharedReferences)) {
+                                                                                    switch($93CB_29(shared, sharedReferences)) {
                                                                                     case 0:
                                                                                     default:
-                                                                                       break label2080;
+                                                                                       break label2239;
                                                                                     case 1:
                                                                                        return;
                                                                                     case 2:
-                                                                                       break label2079;
+                                                                                       break;
                                                                                     case 3:
-                                                                                       entry = 6;
-                                                                                       break label1843;
+                                                                                       entry = 3;
+                                                                                       break label1989;
                                                                                     case 4:
-                                                                                       break label1848;
+                                                                                       break label2074;
                                                                                     case 5:
-                                                                                       entry = 2;
-                                                                                       break label1843;
+                                                                                       entry = 4;
+                                                                                       break label1989;
                                                                                     }
                                                                                  }
 
-                                                                                 switch($93CB_27(shared, sharedReferences)) {
+                                                                                 switch($93CB_2(shared, sharedReferences)) {
                                                                                  case 0:
                                                                                  default:
-                                                                                    break label1802;
+                                                                                    break label2041;
                                                                                  case 1:
                                                                                     return;
                                                                                  case 2:
-                                                                                    break label2079;
+                                                                                    break label2074;
                                                                                  case 3:
+                                                                                    var223 = 8;
                                                                                     entry = 2;
-                                                                                    break label1843;
+                                                                                    break label1989;
                                                                                  case 4:
-                                                                                    break label1853;
+                                                                                    entry = 5;
+                                                                                    break label1989;
                                                                                  case 5:
-                                                                                    entry = 3;
-                                                                                    break label1843;
+                                                                                    entry = 7;
+                                                                                    break label1989;
                                                                                  }
                                                                               }
 
-                                                                              switch($93CB_31(shared, sharedReferences)) {
-                                                                              case 0:
-                                                                              default:
-                                                                                 break label2079;
-                                                                              case 1:
-                                                                                 return;
-                                                                              case 2:
-                                                                                 break label1853;
+                                                                              // ENTITY_STATE 9: corre a patear el saque de arco
+                                                                              pc(52332, 1, 7);
+                                                                              A(7);
+                                                                              runToBallForGoalKick();
+                                                                              pc(52344, 1, 10);
+                                                                              if(!flag(64, false)) {
+                                                                                 pc(52347, 1, 10);
+                                                                                 break label1995;
                                                                               }
+
+                                                                              entry = 3;
+                                                                              break;
                                                                            }
 
-                                                                           // ENTITY_STATE 9: corre a patear el saque de arco
-                                                                           pc(52332, 1, 7);
-                                                                           A(7);
-                                                                           runToBallForGoalKick();
-                                                                           pc(52344, 1, 10);
-                                                                           if(!flag(64, false)) {
-                                                                              pc(52347, 1, 10);
-                                                                              break label1848;
-                                                                           }
-
-                                                                           entry = 2;
+                                                                           pc(51890, 1, 10);
+                                                                           entry = 7;
                                                                            break;
                                                                         }
 
-                                                                        pc(51890, 1, 10);
-                                                                        entry = 6;
+                                                                        targetFormationPosition();
+                                                                        entry = 3;
                                                                         break;
                                                                      }
 
-                                                                     targetFormationPosition();
-                                                                     entry = 2;
-                                                                     break;
+                                                                     pc(51797, 1, 7);
+                                                                     A(0);
+                                                                     break label1991;
                                                                   }
 
                                                                   runToBallForRestart();
-                                                                  entry = 2;
+                                                                  entry = 3;
                                                                   break;
                                                                }
 
-                                                               switch($93CB_2(shared, sharedReferences)) {
-                                                               case 0:
-                                                               default:
-                                                                  break label1886;
-                                                               case 1:
-                                                                  return;
-                                                               case 2:
-                                                                  break label1853;
-                                                               case 3:
-                                                                  var214 = 8;
-                                                                  break label1843;
-                                                               case 4:
-                                                                  entry = 4;
-                                                                  break label1843;
-                                                               case 5:
-                                                                  entry = 6;
-                                                                  break label1843;
-                                                               }
+                                                               runAtGoal();
+                                                               entry = 3;
+                                                               break;
                                                             }
 
+                                                            label1452:
                                                             while(true) {
-                                                               do {
-                                                                  label1353:
-                                                                  while(true) {
+                                                               switch(entry) {
+                                                               case 1:
+                                                                  entry = 0;
+                                                                  entry2 = 1;
+                                                                  break;
+                                                               case 2:
+                                                                  entry = 0;
+                                                                  break;
+                                                               case 3:
+                                                                  entry = 0;
+                                                                  entry2 = 2;
+                                                                  break;
+                                                               case 4:
+                                                                  entry = 0;
+                                                                  entry2 = 3;
+                                                                  break;
+                                                               case 5:
+                                                                  entry = 0;
+                                                                  entry2 = 4;
+                                                                  break;
+                                                               case 6:
+                                                                  entry = 0;
+                                                                  entry2 = 5;
+                                                                  break;
+                                                               case 7:
+                                                                  entry = 0;
+                                                                  entry2 = 6;
+                                                                  break;
+                                                               case 8:
+                                                                  entry = 0;
+                                                                  entry2 = 8;
+                                                                  break;
+                                                               case 9:
+                                                                  entry = 0;
+                                                                  entry2 = 9;
+                                                                  break;
+                                                               case 10:
+                                                                  entry = 0;
+                                                                  entry2 = 10;
+                                                                  break;
+                                                               case 11:
+                                                                  entry = 0;
+                                                                  entry2 = 11;
+                                                                  break;
+                                                               case 12:
+                                                                  entry = 0;
+                                                                  entry2 = 12;
+                                                                  break;
+                                                               case 13:
+                                                                  entry = 0;
+                                                                  entry2 = 13;
+                                                                  break;
+                                                               case 14:
+                                                                  entry = 0;
+                                                                  entry2 = 14;
+                                                                  break;
+                                                               case 15:
+                                                                  entry = 0;
+                                                                  entry2 = 15;
+                                                                  break;
+                                                               case 16:
+                                                                  entry = 0;
+                                                                  entry2 = 16;
+                                                                  break;
+                                                               case 17:
+                                                                  entry = 0;
+                                                                  entry2 = 17;
+                                                                  break;
+                                                               case 18:
+                                                                  entry = 0;
+                                                                  var223 = 1;
+                                                                  break;
+                                                               default:
+                                                                  // tarea 7 (periodo 6): choques entre jugadores; fuera del juego (bit 7 de MATCH_STATE en 0) solo el paso del arbitro
+                                                                  // tarea 7 (periodo 6): choques entre jugadores (falta, disputa, esquive, empujon) y despues refereeStep
+                                                                  pc(48939, 1, 13);
+                                                                  A(mem(MATCH_STATE, 48939));
+                                                                  pc(48942, 1, 4);
+                                                                  int var197 = A();
+                                                                  A(alu("rlca", var197));
+                                                                  pc(48943, 1, 10);
+                                                                  if(flag(1, true)) {
+                                                                     var223 = 2;
+                                                                  } else {
+                                                                     beginCollisionScan();
+
+                                                                     label1447:
                                                                      while(true) {
-                                                                        label1348:
-                                                                        while(true) {
-                                                                           label1346:
+                                                                        beginCollisionPairs();
+
+                                                                        label1444: {
+                                                                           label1443:
                                                                            while(true) {
-                                                                              label1344: {
-                                                                                 label1343:
-                                                                                 while(true) {
-                                                                                    label1341:
+                                                                              label1425:
+                                                                              switch($93CB_43(shared, sharedReferences)) {
+                                                                              case 0:
+                                                                              default:
+                                                                                 switch($93CB_58(shared, sharedReferences)) {
+                                                                                 case 0:
+                                                                                 default:
+                                                                                    break label1425;
+                                                                                 case 1:
+                                                                                    return;
+                                                                                 case 2:
+                                                                                    continue;
+                                                                                 case 3:
+                                                                                    continue label1447;
+                                                                                 case 4:
+                                                                                    break label1443;
+                                                                                 }
+                                                                              case 1:
+                                                                                 return;
+                                                                              case 2:
+                                                                              }
+
+                                                                              label1440:
+                                                                              while(true) {
+                                                                                 pc(49032, 1, 10);
+                                                                                 if(flag(128, true)) {
+                                                                                    testSlideTackleInPair();
+                                                                                    switch($93CB_44(shared, sharedReferences)) {
+                                                                                    case 0:
+                                                                                    default:
+                                                                                       break label1444;
+                                                                                    case 1:
+                                                                                       return;
+                                                                                    case 3:
+                                                                                       switch($93CB_58(shared, sharedReferences)) {
+                                                                                       case 0:
+                                                                                       default:
+                                                                                          continue;
+                                                                                       case 1:
+                                                                                          return;
+                                                                                       case 2:
+                                                                                          continue label1443;
+                                                                                       case 3:
+                                                                                          continue label1447;
+                                                                                       case 4:
+                                                                                          break label1443;
+                                                                                       }
+                                                                                    case 4:
+                                                                                       switch($93CB_47(shared, sharedReferences)) {
+                                                                                       case 0:
+                                                                                       default:
+                                                                                          break;
+                                                                                       case 1:
+                                                                                          return;
+                                                                                       case 2:
+                                                                                          break label1444;
+                                                                                       case 3:
+                                                                                          var223 = 2;
+                                                                                          break label1447;
+                                                                                       }
+                                                                                    case 2:
+                                                                                       pc(49184, 1, 7);
+                                                                                       if(flag(1, true)) {
+                                                                                          tstates(5);
+                                                                                          break label1440;
+                                                                                       }
+                                                                                    }
+                                                                                 } else {
+                                                                                    testFirstIsDodging();
+                                                                                    pc(49039, 1, 10);
+                                                                                    if(!flag(128, true)) {
+                                                                                       pc(49042, 1, 10);
+                                                                                       break;
+                                                                                    }
+                                                                                 }
+
+                                                                                 swapSoFasterIsFirst();
+                                                                                 break;
+                                                                              }
+
+                                                                              while(true) {
+                                                                                 loadCollisionHeadings();
+                                                                                 pc(49215, 1, 7);
+                                                                                 if(!flag(64, true)) {
+                                                                                    label1383: {
+                                                                                       label2093: {
+                                                                                          testRunningIntoRival();
+                                                                                          pc(49224, 1, 7);
+                                                                                          if(flag(64, true)) {
+                                                                                             tstates(5);
+                                                                                          } else {
+                                                                                             testSameHeadingCollision();
+                                                                                             pc(49230, 1, 10);
+                                                                                             if(flag(64, false)) {
+                                                                                                matchSpeedOfRivalAhead();
+                                                                                                break label2093;
+                                                                                             }
+
+                                                                                             testHeadOnCollision();
+                                                                                             pc(49236, 1, 7);
+                                                                                             if(!flag(64, true)) {
+                                                                                                stopRivalHeadOn();
+                                                                                                break label2093;
+                                                                                             }
+
+                                                                                             tstates(5);
+                                                                                          }
+
+                                                                                          testDodgingDuringCollision();
+                                                                                          label1354:
+                                                                                          switch($93CB_25(shared, sharedReferences)) {
+                                                                                          case 0:
+                                                                                          default:
+                                                                                             entry2 = 7;
+                                                                                             break label1447;
+                                                                                          case 1:
+                                                                                             return;
+                                                                                          case 2:
+                                                                                             switch($93CB_19(shared, sharedReferences)) {
+                                                                                             case 0:
+                                                                                             default:
+                                                                                                break label1383;
+                                                                                             case 1:
+                                                                                                return;
+                                                                                             case 2:
+                                                                                                var223 = 3;
+                                                                                                break label1447;
+                                                                                             case 3:
+                                                                                                break label1354;
+                                                                                             }
+                                                                                          case 3:
+                                                                                             var223 = 5;
+                                                                                             break label1447;
+                                                                                          case 4:
+                                                                                             var223 = 4;
+                                                                                             break label1447;
+                                                                                          case 5:
+                                                                                             var223 = 8;
+                                                                                             break label1447;
+                                                                                          case 6:
+                                                                                             var223 = 4;
+                                                                                             break label1447;
+                                                                                          }
+                                                                                       }
+
+                                                                                       storeCollisionSpeed();
+                                                                                       randomPushDirection();
+                                                                                    }
+
                                                                                     while(true) {
-                                                                                       while(true) {
-                                                                                          label1337:
-                                                                                          while(true) {
+                                                                                       pc(49400, 1, 7);
+                                                                                       if(flag(1, false)) {
+                                                                                          tstates(5);
+                                                                                          var223 = 3;
+                                                                                          break label1447;
+                                                                                       }
+
+                                                                                       rerollPushDirection();
+                                                                                       pc(49406, 1, 7);
+                                                                                       if(!flag(64, false)) {
+                                                                                          applyPushDirection();
+                                                                                          var223 = 3;
+                                                                                          break label1447;
+                                                                                       }
+
+                                                                                       tstates(5);
+                                                                                       randomPushDirection();
+                                                                                    }
+                                                                                 }
+
+                                                                                 tstates(5);
+                                                                              }
+                                                                           }
+
+                                                                           var223 = 2;
+                                                                           break;
+                                                                        }
+
+                                                                        pc(49090, 1, 10);
+                                                                        var223 = 3;
+                                                                        break;
+                                                                     }
+                                                                  }
+                                                               }
+
+                                                               label1349:
+                                                               while(true) {
+                                                                  label1346:
+                                                                  while(true) {
+                                                                     label1344: {
+                                                                        label1343: {
+                                                                           label1342: {
+                                                                              label1341: {
+                                                                                 label2243: {
+                                                                                    label1338: {
+                                                                                       label2097: {
+                                                                                          label1336: {
+                                                                                             label1335:
                                                                                              while(true) {
-                                                                                                label1332: {
-                                                                                                   label1331: {
-                                                                                                      label1330: {
-                                                                                                         label1329: {
-                                                                                                            label1940: {
-                                                                                                               label1327: {
-                                                                                                                  label1326: {
-                                                                                                                     label1325: {
-                                                                                                                        label1941: {
-                                                                                                                           label1323:
-                                                                                                                           while(true) {
-                                                                                                                              switch(entry) {
-                                                                                                                              case 1:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 1;
-                                                                                                                                 break;
-                                                                                                                              case 2:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 2;
-                                                                                                                                 break;
-                                                                                                                              case 3:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 3;
-                                                                                                                                 break;
-                                                                                                                              case 4:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 4;
-                                                                                                                                 break;
-                                                                                                                              case 5:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 5;
-                                                                                                                                 break;
-                                                                                                                              case 6:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 6;
-                                                                                                                                 break;
-                                                                                                                              case 7:
-                                                                                                                                 entry = 0;
-                                                                                                                                 break;
-                                                                                                                              case 8:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 8;
-                                                                                                                                 break;
-                                                                                                                              case 9:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 9;
-                                                                                                                                 break;
-                                                                                                                              case 10:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 10;
-                                                                                                                                 break;
-                                                                                                                              case 11:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 11;
-                                                                                                                                 break;
-                                                                                                                              case 12:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 12;
-                                                                                                                                 break;
-                                                                                                                              case 13:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 13;
-                                                                                                                                 break;
-                                                                                                                              case 14:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 14;
-                                                                                                                                 break;
-                                                                                                                              case 15:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 15;
-                                                                                                                                 break;
-                                                                                                                              case 16:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 16;
-                                                                                                                                 break;
-                                                                                                                              case 17:
-                                                                                                                                 entry = 0;
-                                                                                                                                 entry2 = 17;
-                                                                                                                                 break;
-                                                                                                                              default:
-                                                                                                                                 label1320: {
-                                                                                                                                    label1319: {
-                                                                                                                                       switch(var214) {
-                                                                                                                                       case 1:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          var215 = 1;
-                                                                                                                                          entry2 = 7;
-                                                                                                                                          break label1320;
-                                                                                                                                       case 2:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          entry2 = 7;
-                                                                                                                                          break label1320;
-                                                                                                                                       case 3:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          break label1319;
-                                                                                                                                       case 4:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          pc(49294, 1, 7);
-                                                                                                                                          if(flag(1, false)) {
-                                                                                                                                             tstates(5);
-                                                                                                                                          } else {
-                                                                                                                                             looseBallAfterChallenge();
-                                                                                                                                          }
-                                                                                                                                          break;
-                                                                                                                                       case 5:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          break;
-                                                                                                                                       case 6:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          var215 = 2;
-                                                                                                                                          entry2 = 7;
-                                                                                                                                          break label1320;
-                                                                                                                                       case 7:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          var215 = 3;
-                                                                                                                                          entry2 = 7;
-                                                                                                                                          break label1320;
-                                                                                                                                       case 8:
-                                                                                                                                          var214 = 0;
-                                                                                                                                          var215 = 4;
-                                                                                                                                          entry2 = 7;
-                                                                                                                                          break label1320;
-                                                                                                                                       default:
-                                                                                                                                          testEntityIsBallOwner();
-                                                                                                                                          pc(44675, 1, 7);
-                                                                                                                                          if(!flag(64, true)) {
-                                                                                                                                             break label1329;
-                                                                                                                                          }
-
-                                                                                                                                          tstates(5);
-                                                                                                                                          testEntityMayTouchBall();
-                                                                                                                                          switch($93CB_7(shared, sharedReferences)) {
-                                                                                                                                          case 0:
-                                                                                                                                          default:
-                                                                                                                                             break label1323;
-                                                                                                                                          case 1:
-                                                                                                                                             return;
-                                                                                                                                          case 2:
-                                                                                                                                             break label1329;
-                                                                                                                                          case 3:
-                                                                                                                                             switch($93CB_30(shared, sharedReferences)) {
-                                                                                                                                             case 0:
-                                                                                                                                             default:
-                                                                                                                                                break label1941;
-                                                                                                                                             case 1:
-                                                                                                                                                return;
-                                                                                                                                             case 2:
-                                                                                                                                                var215 = 4;
-                                                                                                                                                entry2 = 7;
-                                                                                                                                                break label1320;
-                                                                                                                                             case 3:
-                                                                                                                                                break label1353;
-                                                                                                                                             case 4:
-                                                                                                                                                switch($93CB_29(shared, sharedReferences)) {
-                                                                                                                                                case 0:
-                                                                                                                                                default:
-                                                                                                                                                   break label1330;
-                                                                                                                                                case 1:
-                                                                                                                                                   return;
-                                                                                                                                                case 2:
-                                                                                                                                                   break label1353;
-                                                                                                                                                case 3:
-                                                                                                                                                   break label1343;
-                                                                                                                                                }
-                                                                                                                                             case 5:
-                                                                                                                                                break label1330;
-                                                                                                                                             case 6:
-                                                                                                                                                var215 = 4;
-                                                                                                                                                entry2 = 7;
-                                                                                                                                                break label1320;
-                                                                                                                                             }
-                                                                                                                                          case 5:
-                                                                                                                                             switch($93CB_39(shared, sharedReferences)) {
-                                                                                                                                             case 0:
-                                                                                                                                             default:
-                                                                                                                                                break;
-                                                                                                                                             case 1:
-                                                                                                                                                return;
-                                                                                                                                             case 2:
-                                                                                                                                                break label1332;
-                                                                                                                                             case 3:
-                                                                                                                                                var215 = 4;
-                                                                                                                                                entry2 = 7;
-                                                                                                                                                break label1320;
-                                                                                                                                             case 4:
-                                                                                                                                                break label1327;
-                                                                                                                                             }
-                                                                                                                                          case 4:
-                                                                                                                                             switch($93CB_56(shared, sharedReferences)) {
-                                                                                                                                             case 0:
-                                                                                                                                             default:
-                                                                                                                                                break label1851;
-                                                                                                                                             case 1:
-                                                                                                                                                return;
-                                                                                                                                             case 2:
-                                                                                                                                                var215 = 4;
-                                                                                                                                                entry2 = 7;
-                                                                                                                                                break label1320;
-                                                                                                                                             case 3:
-                                                                                                                                                break label1332;
-                                                                                                                                             }
-                                                                                                                                          case 6:
-                                                                                                                                             var215 = 4;
-                                                                                                                                             entry2 = 7;
-                                                                                                                                             break label1320;
-                                                                                                                                          case 7:
-                                                                                                                                             break label1330;
-                                                                                                                                          case 8:
-                                                                                                                                             var215 = 4;
-                                                                                                                                             entry2 = 7;
-                                                                                                                                             break label1320;
-                                                                                                                                          }
-                                                                                                                                       }
-
-                                                                                                                                       pc(49301, 1, 10);
-                                                                                                                                    }
-
-                                                                                                                                    pushRivalOneStep();
-                                                                                                                                    entry2 = 7;
-                                                                                                                                 }
-                                                                                                                              }
-
-                                                                                                                              label1295:
-                                                                                                                              while(true) {
-                                                                                                                                 switch(entry2) {
-                                                                                                                                 case 1:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 1;
-                                                                                                                                    break;
-                                                                                                                                 case 2:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 2;
-                                                                                                                                    break;
-                                                                                                                                 case 3:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 3;
-                                                                                                                                    break;
-                                                                                                                                 case 4:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 4;
-                                                                                                                                    break;
-                                                                                                                                 case 5:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 5;
-                                                                                                                                    break;
-                                                                                                                                 case 6:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 6;
-                                                                                                                                    break;
-                                                                                                                                 case 7:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 7;
-                                                                                                                                    break;
-                                                                                                                                 case 8:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 9;
-                                                                                                                                    break;
-                                                                                                                                 case 9:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 10;
-                                                                                                                                    break;
-                                                                                                                                 case 10:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 11;
-                                                                                                                                    break;
-                                                                                                                                 case 11:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 12;
-                                                                                                                                    break;
-                                                                                                                                 case 12:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    // ENTITY_STATE 2: apoyo adelantado, 35 unidades por delante del lider (runSupportRole)
-                                                                                                                                    pc(51265, 1, 7);
-                                                                                                                                    A(35);
-                                                                                                                                    break;
-                                                                                                                                 case 13:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    break;
-                                                                                                                                 case 14:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 13;
-                                                                                                                                    break;
-                                                                                                                                 case 15:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 14;
-                                                                                                                                    break;
-                                                                                                                                 case 16:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 15;
-                                                                                                                                    break;
-                                                                                                                                 case 17:
-                                                                                                                                    entry2 = 0;
-                                                                                                                                    entry3 = 16;
-                                                                                                                                    break;
-                                                                                                                                 default:
-                                                                                                                                    // tarea 7 (periodo 6): choques entre jugadores; fuera del juego (bit 7 de MATCH_STATE en 0) solo el paso del arbitro
-                                                                                                                                    // tarea 7 (periodo 6): choques entre jugadores (falta, disputa, esquive, empujon) y despues refereeStep
-                                                                                                                                    pc(48939, 1, 13);
-                                                                                                                                    A(mem(MATCH_STATE, 48939));
-                                                                                                                                    pc(48942, 1, 4);
-                                                                                                                                    int var188 = A();
-                                                                                                                                    A(alu("rlca", var188));
-                                                                                                                                    pc(48943, 1, 10);
-                                                                                                                                    if(flag(1, true)) {
-                                                                                                                                       var214 = 2;
-                                                                                                                                       continue label1323;
-                                                                                                                                    }
-
-                                                                                                                                    beginCollisionScan();
-
-                                                                                                                                    label1290: {
-                                                                                                                                       label1289:
-                                                                                                                                       while(true) {
-                                                                                                                                          beginCollisionPairs();
-
-                                                                                                                                          label1287:
-                                                                                                                                          while(true) {
-                                                                                                                                             label1271:
-                                                                                                                                             while(true) {
-                                                                                                                                                switch($93CB_40(shared, sharedReferences)) {
-                                                                                                                                                case 0:
-                                                                                                                                                default:
-                                                                                                                                                   switch($93CB_55(shared, sharedReferences)) {
-                                                                                                                                                   case 0:
-                                                                                                                                                   default:
-                                                                                                                                                      break label1271;
-                                                                                                                                                   case 1:
-                                                                                                                                                      return;
-                                                                                                                                                   case 2:
-                                                                                                                                                      continue;
-                                                                                                                                                   case 3:
-                                                                                                                                                      continue label1289;
-                                                                                                                                                   case 4:
-                                                                                                                                                      break label1337;
-                                                                                                                                                   }
-                                                                                                                                                case 1:
-                                                                                                                                                   return;
-                                                                                                                                                case 2:
-                                                                                                                                                   break label1271;
-                                                                                                                                                }
-                                                                                                                                             }
-
-                                                                                                                                             while(true) {
-                                                                                                                                                pc(49032, 1, 10);
-                                                                                                                                                if(!flag(128, true)) {
-                                                                                                                                                   testFirstIsDodging();
-                                                                                                                                                   pc(49039, 1, 10);
-                                                                                                                                                   if(!flag(128, true)) {
-                                                                                                                                                      pc(49042, 1, 10);
-                                                                                                                                                      break label1290;
-                                                                                                                                                   }
-                                                                                                                                                   break label1289;
-                                                                                                                                                }
-
-                                                                                                                                                testSlideTackleInPair();
-                                                                                                                                                switch($93CB_41(shared, sharedReferences)) {
-                                                                                                                                                case 0:
-                                                                                                                                                default:
-                                                                                                                                                   break label1344;
-                                                                                                                                                case 1:
-                                                                                                                                                   return;
-                                                                                                                                                case 3:
-                                                                                                                                                   switch($93CB_55(shared, sharedReferences)) {
-                                                                                                                                                   case 0:
-                                                                                                                                                   default:
-                                                                                                                                                      continue;
-                                                                                                                                                   case 1:
-                                                                                                                                                      return;
-                                                                                                                                                   case 2:
-                                                                                                                                                      continue label1287;
-                                                                                                                                                   case 3:
-                                                                                                                                                      continue label1289;
-                                                                                                                                                   case 4:
-                                                                                                                                                      break label1337;
-                                                                                                                                                   }
-                                                                                                                                                case 4:
-                                                                                                                                                   switch($93CB_44(shared, sharedReferences)) {
-                                                                                                                                                   case 0:
-                                                                                                                                                   default:
-                                                                                                                                                      break;
-                                                                                                                                                   case 1:
-                                                                                                                                                      return;
-                                                                                                                                                   case 2:
-                                                                                                                                                      break label1344;
-                                                                                                                                                   case 3:
-                                                                                                                                                      var214 = 2;
-                                                                                                                                                      continue label1323;
-                                                                                                                                                   }
-                                                                                                                                                case 2:
-                                                                                                                                                   pc(49184, 1, 7);
-                                                                                                                                                   if(flag(1, true)) {
-                                                                                                                                                      tstates(5);
-                                                                                                                                                      break label1290;
-                                                                                                                                                   }
-                                                                                                                                                   break label1289;
-                                                                                                                                                }
-                                                                                                                                             }
-                                                                                                                                          }
-                                                                                                                                       }
-
-                                                                                                                                       swapSoFasterIsFirst();
-                                                                                                                                    }
-
-                                                                                                                                    label1011:
-                                                                                                                                    while(true) {
-                                                                                                                                       loadCollisionHeadings();
-                                                                                                                                       pc(49215, 1, 7);
-                                                                                                                                       if(!flag(64, true)) {
-                                                                                                                                          testRunningIntoRival();
-                                                                                                                                          pc(49224, 1, 7);
-                                                                                                                                          if(flag(64, true)) {
-                                                                                                                                             tstates(5);
-                                                                                                                                          } else {
-                                                                                                                                             testSameHeadingCollision();
-                                                                                                                                             pc(49230, 1, 10);
-                                                                                                                                             if(flag(64, false)) {
-                                                                                                                                                matchSpeedOfRivalAhead();
-                                                                                                                                                break label1325;
-                                                                                                                                             }
-
-                                                                                                                                             testHeadOnCollision();
-                                                                                                                                             pc(49236, 1, 7);
-                                                                                                                                             if(!flag(64, true)) {
-                                                                                                                                                stopRivalHeadOn();
-                                                                                                                                                break label1325;
-                                                                                                                                             }
-
-                                                                                                                                             tstates(5);
-                                                                                                                                          }
-
-                                                                                                                                          testDodgingDuringCollision();
-                                                                                                                                          switch($93CB_23(shared, sharedReferences)) {
-                                                                                                                                          case 0:
-                                                                                                                                          default:
-                                                                                                                                             entry3 = 8;
-                                                                                                                                             break label1011;
-                                                                                                                                          case 1:
-                                                                                                                                             return;
-                                                                                                                                          case 2:
-                                                                                                                                             switch($93CB_17(shared, sharedReferences)) {
-                                                                                                                                             case 0:
-                                                                                                                                             default:
-                                                                                                                                                pc(49400, 1, 7);
-                                                                                                                                                if(flag(1, false)) {
-                                                                                                                                                   break label1346;
-                                                                                                                                                }
-
-                                                                                                                                                rerollPushDirection();
-                                                                                                                                                pc(49406, 1, 7);
-                                                                                                                                                if(!flag(64, false)) {
-                                                                                                                                                   break label1341;
-                                                                                                                                                }
-
-                                                                                                                                                tstates(5);
-                                                                                                                                                break label1331;
-                                                                                                                                             case 1:
-                                                                                                                                                return;
-                                                                                                                                             case 2:
-                                                                                                                                                var214 = 3;
-                                                                                                                                                continue label1323;
-                                                                                                                                             case 3:
-                                                                                                                                                break label1325;
-                                                                                                                                             }
-                                                                                                                                          case 3:
-                                                                                                                                             var214 = 5;
-                                                                                                                                             continue label1323;
-                                                                                                                                          case 4:
-                                                                                                                                             var214 = 4;
-                                                                                                                                             continue label1323;
-                                                                                                                                          case 5:
-                                                                                                                                             var214 = 8;
-                                                                                                                                             continue label1323;
-                                                                                                                                          case 6:
-                                                                                                                                             var214 = 4;
-                                                                                                                                             continue label1323;
-                                                                                                                                          }
-                                                                                                                                       }
-
-                                                                                                                                       tstates(5);
-                                                                                                                                    }
-                                                                                                                                 }
-
-                                                                                                                                 label1240:
-                                                                                                                                 while(true) {
-                                                                                                                                    switch(entry3) {
-                                                                                                                                    case 1:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       pc(38222, 1, 4);
-                                                                                                                                       if(HL() != 28174) {
-                                                                                                                                          return;
-                                                                                                                                       }
-
-                                                                                                                                       unwind(28174);
-                                                                                                                                       shared[1] = shared[0];
-                                                                                                                                       shared[2] = 1;
-                                                                                                                                       break;
-                                                                                                                                    case 2:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 1;
-                                                                                                                                       break;
-                                                                                                                                    case 3:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 2;
-                                                                                                                                       break;
-                                                                                                                                    case 4:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 3;
-                                                                                                                                       break;
-                                                                                                                                    case 5:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 4;
-                                                                                                                                       break;
-                                                                                                                                    case 6:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 5;
-                                                                                                                                       break;
-                                                                                                                                    case 7:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 6;
-                                                                                                                                       break;
-                                                                                                                                    case 8:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 7;
-                                                                                                                                       break;
-                                                                                                                                    case 9:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 8;
-                                                                                                                                       break;
-                                                                                                                                    case 10:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       break;
-                                                                                                                                    case 11:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 9;
-                                                                                                                                       break;
-                                                                                                                                    case 12:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 10;
-                                                                                                                                       break;
-                                                                                                                                    case 13:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 14;
-                                                                                                                                       break;
-                                                                                                                                    case 14:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 15;
-                                                                                                                                       break;
-                                                                                                                                    case 15:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       pc(52501, 1, 13);
-                                                                                                                                       A(mem(POSSESSION_LEADER, 52501));
-                                                                                                                                       pc(52504, 1, 10);
-                                                                                                                                       break;
-                                                                                                                                    case 16:
-                                                                                                                                       entry3 = 0;
-                                                                                                                                       entry4 = 16;
-                                                                                                                                       break;
-                                                                                                                                    default:
-                                                                                                                                       runSupportRole();
-                                                                                                                                       pc(51278, 1, 7);
-                                                                                                                                       if(!flag(1, false)) {
-                                                                                                                                          supporterReleasesFire();
-                                                                                                                                          break label1853;
-                                                                                                                                       }
-
-                                                                                                                                       tstates(5);
-                                                                                                                                       chooseSupportBehaviourByMatchState();
-                                                                                                                                       pc(51295, 1, 7);
-                                                                                                                                       if(flag(1, false)) {
-                                                                                                                                          tstates(5);
-                                                                                                                                          entry4 = 11;
-                                                                                                                                       } else {
-                                                                                                                                          label1955: {
-                                                                                                                                             pc(51297, 1, 7);
-                                                                                                                                             int var86 = A();
-                                                                                                                                             alu("cp", var86, 200);
-                                                                                                                                             pc(51299, 1, 7);
-                                                                                                                                             if(flag(1, true)) {
-                                                                                                                                                tstates(5);
-                                                                                                                                                switch($93CB_38(shared, sharedReferences)) {
-                                                                                                                                                case 0:
-                                                                                                                                                default:
-                                                                                                                                                   entry4 = 13;
-                                                                                                                                                   break label1955;
-                                                                                                                                                case 1:
-                                                                                                                                                   return;
-                                                                                                                                                case 2:
-                                                                                                                                                   entry4 = 10;
-                                                                                                                                                   break label1955;
-                                                                                                                                                case 3:
-                                                                                                                                                   break;
-                                                                                                                                                case 4:
-                                                                                                                                                   entry4 = 11;
-                                                                                                                                                   break label1955;
-                                                                                                                                                case 5:
-                                                                                                                                                   entry4 = 11;
-                                                                                                                                                   break label1955;
-                                                                                                                                                }
-                                                                                                                                             }
-
-                                                                                                                                             switch($93CB_45(shared, sharedReferences)) {
-                                                                                                                                             case 0:
-                                                                                                                                             default:
-                                                                                                                                                entry4 = 12;
-                                                                                                                                                break;
-                                                                                                                                             case 1:
-                                                                                                                                                return;
-                                                                                                                                             case 2:
-                                                                                                                                                break label1846;
-                                                                                                                                             case 3:
-                                                                                                                                                entry4 = 15;
-                                                                                                                                                break;
-                                                                                                                                             case 4:
-                                                                                                                                                var214 = 8;
-                                                                                                                                                continue label1323;
-                                                                                                                                             }
-                                                                                                                                          }
-                                                                                                                                       }
-                                                                                                                                    }
-
-                                                                                                                                    while(true) {
-                                                                                                                                       while(true) {
-                                                                                                                                          while(true) {
-                                                                                                                                             while(true) {
-                                                                                                                                                while(true) {
-                                                                                                                                                   label1227:
-                                                                                                                                                   while(true) {
-                                                                                                                                                      label1225: {
-                                                                                                                                                         label2084: {
-                                                                                                                                                            label1948: {
-                                                                                                                                                               label1221: {
-                                                                                                                                                                  label2085: {
-                                                                                                                                                                     label2086: {
-                                                                                                                                                                        label2087: {
-                                                                                                                                                                           label1213: {
-                                                                                                                                                                              label1212: {
-                                                                                                                                                                                 label1211: {
-                                                                                                                                                                                    label1950: {
-                                                                                                                                                                                       label2088: {
-                                                                                                                                                                                          label1206: {
-                                                                                                                                                                                             label1205: {
-                                                                                                                                                                                                label2089: {
-                                                                                                                                                                                                   label1202: {
-                                                                                                                                                                                                      label2090: {
-                                                                                                                                                                                                         label2091: {
-                                                                                                                                                                                                            label2092: {
-                                                                                                                                                                                                               label1194: {
-                                                                                                                                                                                                                  label1193: {
-                                                                                                                                                                                                                     switch(entry4) {
-                                                                                                                                                                                                                     case 1:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1206;
-                                                                                                                                                                                                                     case 2:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1212;
-                                                                                                                                                                                                                     case 3:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1213;
-                                                                                                                                                                                                                     case 4:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label2087;
-                                                                                                                                                                                                                     case 5:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label2086;
-                                                                                                                                                                                                                     case 6:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1948;
-                                                                                                                                                                                                                     case 7:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1221;
-                                                                                                                                                                                                                     case 8:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1202;
-                                                                                                                                                                                                                     case 9:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1205;
-                                                                                                                                                                                                                     case 10:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1194;
-                                                                                                                                                                                                                     case 11:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label2090;
-                                                                                                                                                                                                                     case 12:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1193;
-                                                                                                                                                                                                                     case 13:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label2088;
-                                                                                                                                                                                                                     case 14:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label2089;
-                                                                                                                                                                                                                     case 15:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break label1211;
-                                                                                                                                                                                                                     case 16:
-                                                                                                                                                                                                                        entry4 = 0;
-                                                                                                                                                                                                                        break;
-                                                                                                                                                                                                                     default:
-                                                                                                                                                                                                                        switch($93CB_50(shared, sharedReferences)) {
-                                                                                                                                                                                                                        case 0:
-                                                                                                                                                                                                                        default:
-                                                                                                                                                                                                                           break label1205;
-                                                                                                                                                                                                                        case 1:
-                                                                                                                                                                                                                           return;
-                                                                                                                                                                                                                        case 2:
-                                                                                                                                                                                                                           break;
-                                                                                                                                                                                                                        case 3:
-                                                                                                                                                                                                                           break label1853;
-                                                                                                                                                                                                                        case 4:
-                                                                                                                                                                                                                           pc(51137, 1, 7);
-                                                                                                                                                                                                                           if(!flag(64, false)) {
-                                                                                                                                                                                                                              break label2092;
-                                                                                                                                                                                                                           }
-
-                                                                                                                                                                                                                           tstates(5);
-                                                                                                                                                                                                                           chooseMarkerBehaviourByMatchState();
-                                                                                                                                                                                                                           switch($93CB_22(shared, sharedReferences)) {
-                                                                                                                                                                                                                           case 0:
-                                                                                                                                                                                                                           default:
-                                                                                                                                                                                                                              break label2091;
-                                                                                                                                                                                                                           case 1:
-                                                                                                                                                                                                                              return;
-                                                                                                                                                                                                                           case 2:
-                                                                                                                                                                                                                              pc(51145, 1, 7);
-                                                                                                                                                                                                                              if(flag(64, true)) {
-                                                                                                                                                                                                                                 tstates(5);
-                                                                                                                                                                                                                                 break label2092;
-                                                                                                                                                                                                                              }
-
-                                                                                                                                                                                                                              pc(51147, 1, 10);
-                                                                                                                                                                                                                              break label1194;
-                                                                                                                                                                                                                           case 3:
-                                                                                                                                                                                                                              break label2089;
-                                                                                                                                                                                                                           case 4:
-                                                                                                                                                                                                                              break label1846;
-                                                                                                                                                                                                                           case 5:
-                                                                                                                                                                                                                              break label1211;
-                                                                                                                                                                                                                           case 6:
-                                                                                                                                                                                                                           }
-                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                     }
-
-                                                                                                                                                                                                                     switch($93CB_53(shared, sharedReferences)) {
-                                                                                                                                                                                                                     case 0:
-                                                                                                                                                                                                                     default:
-                                                                                                                                                                                                                        var214 = 1;
-                                                                                                                                                                                                                        continue label1323;
-                                                                                                                                                                                                                     case 1:
-                                                                                                                                                                                                                        return;
-                                                                                                                                                                                                                     case 2:
-                                                                                                                                                                                                                        break label1323;
-                                                                                                                                                                                                                     case 3:
-                                                                                                                                                                                                                        break label1941;
-                                                                                                                                                                                                                     case 4:
-                                                                                                                                                                                                                        break label1221;
-                                                                                                                                                                                                                     case 5:
-                                                                                                                                                                                                                        break label2091;
-                                                                                                                                                                                                                     case 6:
-                                                                                                                                                                                                                        break;
-                                                                                                                                                                                                                     case 7:
-                                                                                                                                                                                                                        pc(52501, 1, 13);
-                                                                                                                                                                                                                        A(mem(POSSESSION_LEADER, 52501));
-                                                                                                                                                                                                                        pc(52504, 1, 10);
-                                                                                                                                                                                                                        continue;
-                                                                                                                                                                                                                     }
-                                                                                                                                                                                                                  }
-
-                                                                                                                                                                                                                  pc(51311, 1, 10);
-                                                                                                                                                                                                                  break label2090;
-                                                                                                                                                                                                               }
-
-                                                                                                                                                                                                               testInsideAreaDuringKeeperRestart();
-                                                                                                                                                                                                               break label2089;
-                                                                                                                                                                                                            }
-
-                                                                                                                                                                                                            pc(51139, 1, 10);
-                                                                                                                                                                                                            break label1202;
-                                                                                                                                                                                                         }
-
-                                                                                                                                                                                                         switch($93CB_48(shared, sharedReferences)) {
-                                                                                                                                                                                                         case 0:
-                                                                                                                                                                                                         default:
-                                                                                                                                                                                                            // ENTITY_STATE 2: apoyo adelantado, 35 unidades por delante del lider (runSupportRole)
-                                                                                                                                                                                                            pc(51265, 1, 7);
-                                                                                                                                                                                                            A(35);
-                                                                                                                                                                                                            continue label1240;
-                                                                                                                                                                                                         case 1:
-                                                                                                                                                                                                            return;
-                                                                                                                                                                                                         case 2:
-                                                                                                                                                                                                            break label1206;
-                                                                                                                                                                                                         }
-                                                                                                                                                                                                      }
-
-                                                                                                                                                                                                      testSupporterNearGoalLine();
-                                                                                                                                                                                                      switch($93CB_15(shared, sharedReferences)) {
-                                                                                                                                                                                                      case 1:
-                                                                                                                                                                                                         return;
-                                                                                                                                                                                                      case 2:
-                                                                                                                                                                                                         break label1212;
-                                                                                                                                                                                                      case 3:
-                                                                                                                                                                                                         pc(51456, 1, 7);
-                                                                                                                                                                                                         A(mem(SQUARE_SUPPORT_Y, 51456));
-                                                                                                                                                                                                         pc(51458, 1, 12);
-                                                                                                                                                                                                      case 0:
-                                                                                                                                                                                                      default:
-                                                                                                                                                                                                         storeSupportY();
-                                                                                                                                                                                                         break label1950;
-                                                                                                                                                                                                      }
-                                                                                                                                                                                                   }
-
-                                                                                                                                                                                                   returnToFormation();
-                                                                                                                                                                                                   break label1206;
-                                                                                                                                                                                                }
-
-                                                                                                                                                                                                pc(51476, 1, 7);
-                                                                                                                                                                                                if(flag(1, true)) {
-                                                                                                                                                                                                   tstates(5);
-                                                                                                                                                                                                   break label1950;
-                                                                                                                                                                                                }
-                                                                                                                                                                                                break label2088;
-                                                                                                                                                                                             }
-
-                                                                                                                                                                                             standStill();
-                                                                                                                                                                                          }
-
-                                                                                                                                                                                          steerFromEntityPosition();
-                                                                                                                                                                                          break label1212;
-                                                                                                                                                                                       }
-
-                                                                                                                                                                                       walkOutOfArea();
-                                                                                                                                                                                       pc(51483, 1, 7);
-                                                                                                                                                                                       if(flag(1, true)) {
-                                                                                                                                                                                          tstates(5);
-                                                                                                                                                                                          stepOutTowardLeft();
-                                                                                                                                                                                       } else {
-                                                                                                                                                                                          stepOutTowardRight();
-                                                                                                                                                                                       }
-
-                                                                                                                                                                                       storeWalkOutTarget();
-                                                                                                                                                                                       break label1212;
-                                                                                                                                                                                    }
-
-                                                                                                                                                                                    releaseHumanAndSteer();
-                                                                                                                                                                                    break label1212;
-                                                                                                                                                                                 }
-
-                                                                                                                                                                                 pc(51631, 2, 19);
-                                                                                                                                                                                 A(mem(IY() + ENTITY_DIRECTION, 51631));
-                                                                                                                                                                                 steerKeepingHeading();
-                                                                                                                                                                                 break label1213;
-                                                                                                                                                                              }
-
-                                                                                                                                                                              steerTowardPositionB();
-                                                                                                                                                                           }
-
-                                                                                                                                                                           testAlwaysArrivedState();
-                                                                                                                                                                        }
-
-                                                                                                                                                                        switch($93CB_54(shared, sharedReferences)) {
-                                                                                                                                                                        case 0:
-                                                                                                                                                                        default:
-                                                                                                                                                                           break label2084;
-                                                                                                                                                                        case 1:
-                                                                                                                                                                           return;
-                                                                                                                                                                        case 2:
-                                                                                                                                                                        }
-
-                                                                                                                                                                        pc(46312, 1, 10);
-                                                                                                                                                                        if(!flag(128, true)) {
-                                                                                                                                                                           switch($93CB_19(shared, sharedReferences)) {
-                                                                                                                                                                           case 0:
-                                                                                                                                                                           default:
-                                                                                                                                                                              break label2085;
-                                                                                                                                                                           case 1:
-                                                                                                                                                                              return;
-                                                                                                                                                                           case 2:
-                                                                                                                                                                              break;
-                                                                                                                                                                           case 3:
-                                                                                                                                                                              break label2084;
-                                                                                                                                                                           }
-                                                                                                                                                                        }
-                                                                                                                                                                     }
-
-                                                                                                                                                                     brakeAtTarget();
-                                                                                                                                                                  }
-
-                                                                                                                                                                  switch($93CB_13(shared, sharedReferences)) {
-                                                                                                                                                                  case 0:
-                                                                                                                                                                  default:
-                                                                                                                                                                     break label1847;
-                                                                                                                                                                  case 1:
-                                                                                                                                                                     return;
-                                                                                                                                                                  case 2:
-                                                                                                                                                                     break label2084;
-                                                                                                                                                                  }
-                                                                                                                                                               }
-
-                                                                                                                                                               pc(49294, 1, 7);
-                                                                                                                                                               if(flag(1, false)) {
-                                                                                                                                                                  tstates(5);
-                                                                                                                                                               } else {
-                                                                                                                                                                  looseBallAfterChallenge();
-                                                                                                                                                               }
-
-                                                                                                                                                               pc(49301, 1, 10);
-                                                                                                                                                               pushRivalOneStep();
-                                                                                                                                                            }
-
-                                                                                                                                                            switch(var215) {
-                                                                                                                                                            case 1:
-                                                                                                                                                               var215 = 0;
-                                                                                                                                                               break label1227;
-                                                                                                                                                            case 2:
-                                                                                                                                                               var215 = 0;
-                                                                                                                                                               continue;
-                                                                                                                                                            case 3:
-                                                                                                                                                               var215 = 0;
-                                                                                                                                                               pc(52501, 1, 13);
-                                                                                                                                                               A(mem(POSSESSION_LEADER, 52501));
-                                                                                                                                                               pc(52504, 1, 10);
-                                                                                                                                                               continue;
-                                                                                                                                                            case 4:
-                                                                                                                                                               var215 = 0;
-                                                                                                                                                               shared[2] = 1;
-                                                                                                                                                               continue;
-                                                                                                                                                            default:
-                                                                                                                                                               refereeStep();
-                                                                                                                                                               break label1225;
-                                                                                                                                                            }
-                                                                                                                                                         }
-
-                                                                                                                                                         chooseTurnStyle();
-                                                                                                                                                         switch($93CB_9(shared, sharedReferences)) {
-                                                                                                                                                         case 0:
-                                                                                                                                                         default:
-                                                                                                                                                            break;
-                                                                                                                                                         case 1:
-                                                                                                                                                            return;
-                                                                                                                                                         case 2:
-                                                                                                                                                            break label1847;
-                                                                                                                                                         case 3:
-                                                                                                                                                            break label1853;
-                                                                                                                                                         }
-                                                                                                                                                      }
-
-                                                                                                                                                      switch($93CB_1(shared, sharedReferences)) {
-                                                                                                                                                      case 0:
-                                                                                                                                                      default:
-                                                                                                                                                         continue label1295;
-                                                                                                                                                      case 1:
-                                                                                                                                                         return;
-                                                                                                                                                      case 2:
-                                                                                                                                                         continue label1845;
-                                                                                                                                                      case 3:
-                                                                                                                                                         shared[2] = 1;
-                                                                                                                                                         break;
-                                                                                                                                                      case 4:
-                                                                                                                                                         shared[2] = 1;
-                                                                                                                                                         break;
-                                                                                                                                                      case 5:
-                                                                                                                                                         break label1227;
-                                                                                                                                                      case 6:
-                                                                                                                                                         continue label1921;
-                                                                                                                                                      }
-                                                                                                                                                   }
-
-                                                                                                                                                   leaveMatch();
-                                                                                                                                                   if(unwinding()) {
-                                                                                                                                                      shared[1] = shared[0];
-                                                                                                                                                      shared[2] = 1;
-                                                                                                                                                   } else {
-                                                                                                                                                      pc(38222, 1, 4);
-                                                                                                                                                      if(HL() != 28174) {
-                                                                                                                                                         return;
-                                                                                                                                                      }
-
-                                                                                                                                                      unwind(28174);
-                                                                                                                                                      shared[1] = shared[0];
-                                                                                                                                                      shared[2] = 1;
-                                                                                                                                                   }
-                                                                                                                                                }
-                                                                                                                                             }
-                                                                                                                                          }
-                                                                                                                                       }
-                                                                                                                                    }
-                                                                                                                                 }
-                                                                                                                              }
-                                                                                                                           }
-
-                                                                                                                           pc(44802, 1, 7);
-                                                                                                                           if(!flag(1, true)) {
-                                                                                                                              testSlideOnRival();
-                                                                                                                              pc(44810, 1, 10);
-                                                                                                                              if(flag(128, true)) {
-                                                                                                                                 break label1332;
-                                                                                                                              }
-
-                                                                                                                              testSlideFromBehind();
-                                                                                                                              pc(44819, 1, 7);
-                                                                                                                              if(flag(64, false)) {
-                                                                                                                                 tstates(5);
-                                                                                                                                 break label1332;
-                                                                                                                              }
-
-                                                                                                                              randomSlideOutcome();
-                                                                                                                              pc(44825, 1, 7);
-                                                                                                                              if(flag(64, false)) {
-                                                                                                                                 tstates(5);
-                                                                                                                                 break label1940;
-                                                                                                                              }
-
-                                                                                                                              knockBallLoose();
-                                                                                                                              break label1327;
-                                                                                                                           }
-
-                                                                                                                           tstates(5);
-                                                                                                                           break label1326;
-                                                                                                                        }
-
-                                                                                                                        pc(44919, 1, 7);
-                                                                                                                        if(flag(1, false)) {
-                                                                                                                           tstates(5);
-                                                                                                                           break label1940;
-                                                                                                                        }
-                                                                                                                        break label1326;
-                                                                                                                     }
-
-                                                                                                                     storeCollisionSpeed();
-                                                                                                                     break label1331;
-                                                                                                                  }
-
-                                                                                                                  ownerKeepsBall();
-                                                                                                                  break label1940;
-                                                                                                               }
-
-                                                                                                               strikeBallSpeed();
-                                                                                                               pc(44888, 1, 7);
-                                                                                                               if(flag(1, true)) {
-                                                                                                                  tstates(5);
-                                                                                                               } else {
-                                                                                                                  raiseBallSpeedToStrike();
-                                                                                                               }
-
-                                                                                                               strikeBallInFacingDirection();
-                                                                                                               break label1343;
+                                                                                                switch(entry2) {
+                                                                                                case 1:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 1;
+                                                                                                   break;
+                                                                                                case 2:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 2;
+                                                                                                   break;
+                                                                                                case 3:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 3;
+                                                                                                   break;
+                                                                                                case 4:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 4;
+                                                                                                   break;
+                                                                                                case 5:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 5;
+                                                                                                   break;
+                                                                                                case 6:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 6;
+                                                                                                   break;
+                                                                                                case 7:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 8;
+                                                                                                   break;
+                                                                                                case 8:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 9;
+                                                                                                   break;
+                                                                                                case 9:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 10;
+                                                                                                   break;
+                                                                                                case 10:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 11;
+                                                                                                   break;
+                                                                                                case 11:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 12;
+                                                                                                   break;
+                                                                                                case 12:
+                                                                                                   entry2 = 0;
+                                                                                                   // ENTITY_STATE 2: apoyo adelantado, 35 unidades por delante del lider (runSupportRole)
+                                                                                                   pc(51265, 1, 7);
+                                                                                                   A(35);
+                                                                                                   break;
+                                                                                                case 13:
+                                                                                                   entry2 = 0;
+                                                                                                   break;
+                                                                                                case 14:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 13;
+                                                                                                   break;
+                                                                                                case 15:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 14;
+                                                                                                   break;
+                                                                                                case 16:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 15;
+                                                                                                   break;
+                                                                                                case 17:
+                                                                                                   entry2 = 0;
+                                                                                                   entry3 = 16;
+                                                                                                   break;
+                                                                                                default:
+                                                                                                   label1332: {
+                                                                                                      label1331: {
+                                                                                                         switch(var223) {
+                                                                                                         case 1:
+                                                                                                            var223 = 0;
+                                                                                                            var224 = 1;
+                                                                                                            entry3 = 7;
+                                                                                                            break label1332;
+                                                                                                         case 2:
+                                                                                                            var223 = 0;
+                                                                                                            entry3 = 7;
+                                                                                                            break label1332;
+                                                                                                         case 3:
+                                                                                                            var223 = 0;
+                                                                                                            break label1331;
+                                                                                                         case 4:
+                                                                                                            var223 = 0;
+                                                                                                            pc(49294, 1, 7);
+                                                                                                            if(flag(1, false)) {
+                                                                                                               tstates(5);
+                                                                                                            } else {
+                                                                                                               looseBallAfterChallenge();
+                                                                                                            }
+                                                                                                            break;
+                                                                                                         case 5:
+                                                                                                            var223 = 0;
+                                                                                                            break;
+                                                                                                         case 6:
+                                                                                                            var223 = 0;
+                                                                                                            var224 = 2;
+                                                                                                            entry3 = 7;
+                                                                                                            break label1332;
+                                                                                                         case 7:
+                                                                                                            var223 = 0;
+                                                                                                            var224 = 3;
+                                                                                                            entry3 = 7;
+                                                                                                            break label1332;
+                                                                                                         case 8:
+                                                                                                            var223 = 0;
+                                                                                                            var224 = 4;
+                                                                                                            entry3 = 7;
+                                                                                                            break label1332;
+                                                                                                         default:
+                                                                                                            testEntityIsBallOwner();
+                                                                                                            pc(44675, 1, 7);
+                                                                                                            if(!flag(64, true)) {
+                                                                                                               break label1342;
                                                                                                             }
 
-                                                                                                            pc(44925, 1, 7);
-                                                                                                            E(5);
-                                                                                                            pc(44927, 1, 12);
-                                                                                                            break label1348;
+                                                                                                            tstates(5);
+                                                                                                            testEntityMayTouchBall();
+                                                                                                            switch($93CB_7(shared, sharedReferences)) {
+                                                                                                            case 0:
+                                                                                                            default:
+                                                                                                               break label1336;
+                                                                                                            case 1:
+                                                                                                               return;
+                                                                                                            case 2:
+                                                                                                               break label1342;
+                                                                                                            case 3:
+                                                                                                               switch($93CB_33(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  break label1335;
+                                                                                                               case 1:
+                                                                                                                  return;
+                                                                                                               case 2:
+                                                                                                                  var224 = 4;
+                                                                                                                  entry3 = 7;
+                                                                                                                  break label1332;
+                                                                                                               case 3:
+                                                                                                                  break label1344;
+                                                                                                               case 4:
+                                                                                                                  switch($93CB_32(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     break label1343;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     break label1344;
+                                                                                                                  case 3:
+                                                                                                                     break label1346;
+                                                                                                                  }
+                                                                                                               case 5:
+                                                                                                                  break label1343;
+                                                                                                               case 6:
+                                                                                                                  var224 = 4;
+                                                                                                                  entry3 = 7;
+                                                                                                                  break label1332;
+                                                                                                               }
+                                                                                                            case 5:
+                                                                                                               switch($93CB_42(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  break;
+                                                                                                               case 1:
+                                                                                                                  return;
+                                                                                                               case 2:
+                                                                                                                  break label2243;
+                                                                                                               case 3:
+                                                                                                                  var224 = 4;
+                                                                                                                  entry3 = 7;
+                                                                                                                  break label1332;
+                                                                                                               case 4:
+                                                                                                                  break label1338;
+                                                                                                               }
+                                                                                                            case 4:
+                                                                                                               switch($93CB_59(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  break label1996;
+                                                                                                               case 1:
+                                                                                                                  return;
+                                                                                                               case 2:
+                                                                                                                  var224 = 4;
+                                                                                                                  entry3 = 7;
+                                                                                                                  break label1332;
+                                                                                                               case 3:
+                                                                                                                  break label2243;
+                                                                                                               }
+                                                                                                            case 6:
+                                                                                                               var224 = 4;
+                                                                                                               entry3 = 7;
+                                                                                                               break label1332;
+                                                                                                            case 7:
+                                                                                                               break label1343;
+                                                                                                            case 8:
+                                                                                                               var224 = 4;
+                                                                                                               entry3 = 7;
+                                                                                                               break label1332;
+                                                                                                            }
                                                                                                          }
 
-                                                                                                         pc(44677, 1, 10);
-                                                                                                         break label1353;
+                                                                                                         pc(49301, 1, 10);
                                                                                                       }
 
-                                                                                                      pc(45224, 1, 10);
-                                                                                                      pc(44929, 1, 7);
-                                                                                                      E(3);
-                                                                                                      break label1348;
-                                                                                                   }
-
-                                                                                                   while(true) {
-                                                                                                      randomPushDirection();
-                                                                                                      pc(49400, 1, 7);
-                                                                                                      if(flag(1, false)) {
-                                                                                                         break label1346;
-                                                                                                      }
-
-                                                                                                      rerollPushDirection();
-                                                                                                      pc(49406, 1, 7);
-                                                                                                      if(!flag(64, false)) {
-                                                                                                         break label1341;
-                                                                                                      }
-
-                                                                                                      tstates(5);
+                                                                                                      pushRivalOneStep();
+                                                                                                      entry3 = 7;
                                                                                                    }
                                                                                                 }
 
-                                                                                                pc(44858, 1, 10);
-                                                                                                break label1353;
+                                                                                                label1307:
+                                                                                                while(true) {
+                                                                                                   switch(entry3) {
+                                                                                                   case 1:
+                                                                                                      entry3 = 0;
+                                                                                                      break;
+                                                                                                   case 2:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 1;
+                                                                                                      break;
+                                                                                                   case 3:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 2;
+                                                                                                      break;
+                                                                                                   case 4:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 3;
+                                                                                                      break;
+                                                                                                   case 5:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 4;
+                                                                                                      break;
+                                                                                                   case 6:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 5;
+                                                                                                      break;
+                                                                                                   case 7:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 6;
+                                                                                                      break;
+                                                                                                   case 8:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 7;
+                                                                                                      break;
+                                                                                                   case 9:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 8;
+                                                                                                      break;
+                                                                                                   case 10:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 9;
+                                                                                                      break;
+                                                                                                   case 11:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 10;
+                                                                                                      break;
+                                                                                                   case 12:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 11;
+                                                                                                      break;
+                                                                                                   case 13:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 15;
+                                                                                                      break;
+                                                                                                   case 14:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 16;
+                                                                                                      break;
+                                                                                                   case 15:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 17;
+                                                                                                      break;
+                                                                                                   case 16:
+                                                                                                      entry3 = 0;
+                                                                                                      entry4 = 18;
+                                                                                                      break;
+                                                                                                   default:
+                                                                                                      runSupportRole();
+                                                                                                      pc(51278, 1, 7);
+                                                                                                      if(!flag(1, false)) {
+                                                                                                         supporterReleasesFire();
+                                                                                                         break label2074;
+                                                                                                      }
+
+                                                                                                      tstates(5);
+                                                                                                      chooseSupportBehaviourByMatchState();
+                                                                                                      pc(51295, 1, 7);
+                                                                                                      if(flag(1, false)) {
+                                                                                                         tstates(5);
+                                                                                                         entry4 = 12;
+                                                                                                      } else {
+                                                                                                         label1301: {
+                                                                                                            pc(51297, 1, 7);
+                                                                                                            int var86 = A();
+                                                                                                            alu("cp", var86, 200);
+                                                                                                            pc(51299, 1, 7);
+                                                                                                            if(flag(1, true)) {
+                                                                                                               tstates(5);
+                                                                                                               switch($93CB_41(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  entry4 = 14;
+                                                                                                                  break label1301;
+                                                                                                               case 1:
+                                                                                                                  return;
+                                                                                                               case 2:
+                                                                                                                  entry4 = 11;
+                                                                                                                  break label1301;
+                                                                                                               case 3:
+                                                                                                                  break;
+                                                                                                               case 4:
+                                                                                                                  entry4 = 12;
+                                                                                                                  break label1301;
+                                                                                                               case 5:
+                                                                                                                  entry4 = 12;
+                                                                                                                  break label1301;
+                                                                                                               }
+                                                                                                            }
+
+                                                                                                            switch($93CB_48(shared, sharedReferences)) {
+                                                                                                            case 0:
+                                                                                                            default:
+                                                                                                               entry4 = 13;
+                                                                                                               break;
+                                                                                                            case 1:
+                                                                                                               return;
+                                                                                                            case 2:
+                                                                                                               break label1992;
+                                                                                                            case 3:
+                                                                                                               entry4 = 16;
+                                                                                                               break;
+                                                                                                            case 4:
+                                                                                                               var223 = 8;
+                                                                                                               continue label1335;
+                                                                                                            }
+                                                                                                         }
+                                                                                                      }
+                                                                                                   }
+
+                                                                                                   label1293:
+                                                                                                   while(true) {
+                                                                                                      label1099:
+                                                                                                      while(true) {
+                                                                                                         switch(entry4) {
+                                                                                                         case 1:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 1;
+                                                                                                            break label1099;
+                                                                                                         case 2:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 2;
+                                                                                                            break label1099;
+                                                                                                         case 3:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 3;
+                                                                                                            break label1099;
+                                                                                                         case 4:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 4;
+                                                                                                            break label1099;
+                                                                                                         case 5:
+                                                                                                            entry4 = 0;
+                                                                                                            brakeAtTarget();
+                                                                                                            switch($93CB_14(shared, sharedReferences)) {
+                                                                                                            case 0:
+                                                                                                            default:
+                                                                                                               break label1993;
+                                                                                                            case 1:
+                                                                                                               return;
+                                                                                                            case 2:
+                                                                                                               chooseTurnStyle();
+                                                                                                               switch($93CB_9(shared, sharedReferences)) {
+                                                                                                               case 0:
+                                                                                                               default:
+                                                                                                                  switch($93CB_1(shared, sharedReferences)) {
+                                                                                                                  case 0:
+                                                                                                                  default:
+                                                                                                                     continue label1452;
+                                                                                                                  case 1:
+                                                                                                                     return;
+                                                                                                                  case 2:
+                                                                                                                     continue label1991;
+                                                                                                                  case 3:
+                                                                                                                     shared[2] = 1;
+                                                                                                                     break label1099;
+                                                                                                                  case 4:
+                                                                                                                     shared[2] = 1;
+                                                                                                                     break label1099;
+                                                                                                                  case 5:
+                                                                                                                     leaveMatch();
+                                                                                                                     if(!unwinding()) {
+                                                                                                                        continue;
+                                                                                                                     }
+
+                                                                                                                     shared[1] = shared[0];
+                                                                                                                     shared[2] = 1;
+                                                                                                                     break label1099;
+                                                                                                                  case 6:
+                                                                                                                     continue label2069;
+                                                                                                                  }
+                                                                                                               case 1:
+                                                                                                                  return;
+                                                                                                               case 2:
+                                                                                                                  break label1993;
+                                                                                                               case 3:
+                                                                                                                  break label2074;
+                                                                                                               }
+                                                                                                            }
+                                                                                                         case 6:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 5;
+                                                                                                            break label1099;
+                                                                                                         case 7:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 6;
+                                                                                                            break label1099;
+                                                                                                         case 8:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 7;
+                                                                                                            break label1099;
+                                                                                                         case 9:
+                                                                                                            entry4 = 0;
+                                                                                                            break label1099;
+                                                                                                         case 10:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 8;
+                                                                                                            break label1099;
+                                                                                                         case 11:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 9;
+                                                                                                            break label1099;
+                                                                                                         case 12:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 10;
+                                                                                                            break label1099;
+                                                                                                         case 13:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 11;
+                                                                                                            break label1099;
+                                                                                                         case 14:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 12;
+                                                                                                            break label1099;
+                                                                                                         case 15:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 13;
+                                                                                                            break label1099;
+                                                                                                         case 16:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 14;
+                                                                                                            break label1099;
+                                                                                                         case 17:
+                                                                                                            entry4 = 0;
+                                                                                                            pc(52501, 1, 13);
+                                                                                                            A(mem(POSSESSION_LEADER, 52501));
+                                                                                                            pc(52504, 1, 10);
+                                                                                                            break label1099;
+                                                                                                         case 18:
+                                                                                                            entry4 = 0;
+                                                                                                            entry5 = 15;
+                                                                                                            break label1099;
+                                                                                                         default:
+                                                                                                            pc(38222, 1, 4);
+                                                                                                            if(HL() == 28174) {
+                                                                                                               unwind(28174);
+                                                                                                               shared[1] = shared[0];
+                                                                                                               shared[2] = 1;
+                                                                                                            } else {
+                                                                                                               if(HL() != 28174) {
+                                                                                                                  return;
+                                                                                                               }
+
+                                                                                                               returnFromMatch();
+                                                                                                               if(!unwinding()) {
+                                                                                                                  return;
+                                                                                                               }
+
+                                                                                                               shared[1] = shared[0];
+                                                                                                               shared[2] = 1;
+                                                                                                            }
+                                                                                                            break label1099;
+                                                                                                         }
+                                                                                                      }
+
+                                                                                                      while(true) {
+                                                                                                         while(true) {
+                                                                                                            while(true) {
+                                                                                                               while(true) {
+                                                                                                                  while(true) {
+                                                                                                                     label1281:
+                                                                                                                     while(true) {
+                                                                                                                        label2101: {
+                                                                                                                           label1278: {
+                                                                                                                              label1277: {
+                                                                                                                                 label2244: {
+                                                                                                                                    label1271: {
+                                                                                                                                       label2245: {
+                                                                                                                                          label2246: {
+                                                                                                                                             label1266: {
+                                                                                                                                                label1265: {
+                                                                                                                                                   label2104: {
+                                                                                                                                                      label2247: {
+                                                                                                                                                         label1261: {
+                                                                                                                                                            label1260: {
+                                                                                                                                                               label2248: {
+                                                                                                                                                                  label2249: {
+                                                                                                                                                                     label2250: {
+                                                                                                                                                                        label1252: {
+                                                                                                                                                                           label1251: {
+                                                                                                                                                                              switch(entry5) {
+                                                                                                                                                                              case 1:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2104;
+                                                                                                                                                                              case 2:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2245;
+                                                                                                                                                                              case 3:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2244;
+                                                                                                                                                                              case 4:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1278;
+                                                                                                                                                                              case 5:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1277;
+                                                                                                                                                                              case 6:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1271;
+                                                                                                                                                                              case 7:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2249;
+                                                                                                                                                                              case 8:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1260;
+                                                                                                                                                                              case 9:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1252;
+                                                                                                                                                                              case 10:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2248;
+                                                                                                                                                                              case 11:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1251;
+                                                                                                                                                                              case 12:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label1266;
+                                                                                                                                                                              case 13:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2247;
+                                                                                                                                                                              case 14:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break label2246;
+                                                                                                                                                                              case 15:
+                                                                                                                                                                                 entry5 = 0;
+                                                                                                                                                                                 break;
+                                                                                                                                                                              default:
+                                                                                                                                                                                 switch($93CB_53(shared, sharedReferences)) {
+                                                                                                                                                                                 case 0:
+                                                                                                                                                                                 default:
+                                                                                                                                                                                    break label1260;
+                                                                                                                                                                                 case 1:
+                                                                                                                                                                                    return;
+                                                                                                                                                                                 case 2:
+                                                                                                                                                                                    break;
+                                                                                                                                                                                 case 3:
+                                                                                                                                                                                    break label2074;
+                                                                                                                                                                                 case 4:
+                                                                                                                                                                                    pc(51137, 1, 7);
+                                                                                                                                                                                    if(!flag(64, false)) {
+                                                                                                                                                                                       break label2250;
+                                                                                                                                                                                    }
+
+                                                                                                                                                                                    tstates(5);
+                                                                                                                                                                                    chooseMarkerBehaviourByMatchState();
+                                                                                                                                                                                    switch($93CB_24(shared, sharedReferences)) {
+                                                                                                                                                                                    case 0:
+                                                                                                                                                                                    default:
+                                                                                                                                                                                       break label1261;
+                                                                                                                                                                                    case 1:
+                                                                                                                                                                                       return;
+                                                                                                                                                                                    case 2:
+                                                                                                                                                                                       pc(51145, 1, 7);
+                                                                                                                                                                                       if(flag(64, true)) {
+                                                                                                                                                                                          tstates(5);
+                                                                                                                                                                                          break label2250;
+                                                                                                                                                                                       }
+
+                                                                                                                                                                                       pc(51147, 1, 10);
+                                                                                                                                                                                       break label1252;
+                                                                                                                                                                                    case 3:
+                                                                                                                                                                                       break label2247;
+                                                                                                                                                                                    case 4:
+                                                                                                                                                                                       break label1992;
+                                                                                                                                                                                    case 5:
+                                                                                                                                                                                       break label2246;
+                                                                                                                                                                                    case 6:
+                                                                                                                                                                                    }
+                                                                                                                                                                                 }
+                                                                                                                                                                              }
+
+                                                                                                                                                                              switch($93CB_56(shared, sharedReferences)) {
+                                                                                                                                                                              case 0:
+                                                                                                                                                                              default:
+                                                                                                                                                                                 var223 = 1;
+                                                                                                                                                                                 continue label1335;
+                                                                                                                                                                              case 1:
+                                                                                                                                                                                 return;
+                                                                                                                                                                              case 2:
+                                                                                                                                                                                 break label1336;
+                                                                                                                                                                              case 3:
+                                                                                                                                                                                 break label1335;
+                                                                                                                                                                              case 4:
+                                                                                                                                                                                 break label1271;
+                                                                                                                                                                              case 5:
+                                                                                                                                                                                 break label1261;
+                                                                                                                                                                              case 6:
+                                                                                                                                                                                 break;
+                                                                                                                                                                              case 7:
+                                                                                                                                                                                 pc(52501, 1, 13);
+                                                                                                                                                                                 A(mem(POSSESSION_LEADER, 52501));
+                                                                                                                                                                                 pc(52504, 1, 10);
+                                                                                                                                                                                 continue;
+                                                                                                                                                                              }
+                                                                                                                                                                           }
+
+                                                                                                                                                                           pc(51311, 1, 10);
+                                                                                                                                                                           break label2248;
+                                                                                                                                                                        }
+
+                                                                                                                                                                        testInsideAreaDuringKeeperRestart();
+                                                                                                                                                                        break label2247;
+                                                                                                                                                                     }
+
+                                                                                                                                                                     pc(51139, 1, 10);
+                                                                                                                                                                  }
+
+                                                                                                                                                                  returnToFormation();
+                                                                                                                                                                  break label2104;
+                                                                                                                                                               }
+
+                                                                                                                                                               testSupporterNearGoalLine();
+                                                                                                                                                               switch($93CB_17(shared, sharedReferences)) {
+                                                                                                                                                               case 1:
+                                                                                                                                                                  return;
+                                                                                                                                                               case 2:
+                                                                                                                                                                  break label2245;
+                                                                                                                                                               case 3:
+                                                                                                                                                                  pc(51456, 1, 7);
+                                                                                                                                                                  A(mem(SQUARE_SUPPORT_Y, 51456));
+                                                                                                                                                                  pc(51458, 1, 12);
+                                                                                                                                                               case 0:
+                                                                                                                                                               default:
+                                                                                                                                                                  storeSupportY();
+                                                                                                                                                                  break label1265;
+                                                                                                                                                               }
+                                                                                                                                                            }
+
+                                                                                                                                                            standStill();
+                                                                                                                                                            break label2104;
+                                                                                                                                                         }
+
+                                                                                                                                                         switch($93CB_51(shared, sharedReferences)) {
+                                                                                                                                                         case 0:
+                                                                                                                                                         default:
+                                                                                                                                                            // ENTITY_STATE 2: apoyo adelantado, 35 unidades por delante del lider (runSupportRole)
+                                                                                                                                                            pc(51265, 1, 7);
+                                                                                                                                                            A(35);
+                                                                                                                                                            continue label1307;
+                                                                                                                                                         case 1:
+                                                                                                                                                            return;
+                                                                                                                                                         case 2:
+                                                                                                                                                            break label2104;
+                                                                                                                                                         }
+                                                                                                                                                      }
+
+                                                                                                                                                      pc(51476, 1, 7);
+                                                                                                                                                      if(!flag(1, true)) {
+                                                                                                                                                         break label1266;
+                                                                                                                                                      }
+
+                                                                                                                                                      tstates(5);
+                                                                                                                                                      break label1265;
+                                                                                                                                                   }
+
+                                                                                                                                                   steerFromEntityPosition();
+                                                                                                                                                   break label2245;
+                                                                                                                                                }
+
+                                                                                                                                                releaseHumanAndSteer();
+                                                                                                                                                break label2245;
+                                                                                                                                             }
+
+                                                                                                                                             walkOutOfArea();
+                                                                                                                                             pc(51483, 1, 7);
+                                                                                                                                             if(flag(1, true)) {
+                                                                                                                                                tstates(5);
+                                                                                                                                                stepOutTowardLeft();
+                                                                                                                                             } else {
+                                                                                                                                                stepOutTowardRight();
+                                                                                                                                             }
+
+                                                                                                                                             storeWalkOutTarget();
+                                                                                                                                             break label2245;
+                                                                                                                                          }
+
+                                                                                                                                          pc(51631, 2, 19);
+                                                                                                                                          A(mem(IY() + ENTITY_DIRECTION, 51631));
+                                                                                                                                          steerKeepingHeading();
+                                                                                                                                          break label2244;
+                                                                                                                                       }
+
+                                                                                                                                       steerTowardPositionB();
+                                                                                                                                       break label2244;
+                                                                                                                                    }
+
+                                                                                                                                    pc(49294, 1, 7);
+                                                                                                                                    if(flag(1, false)) {
+                                                                                                                                       tstates(5);
+                                                                                                                                    } else {
+                                                                                                                                       looseBallAfterChallenge();
+                                                                                                                                    }
+
+                                                                                                                                    pc(49301, 1, 10);
+                                                                                                                                    pushRivalOneStep();
+                                                                                                                                    break label1277;
+                                                                                                                                 }
+
+                                                                                                                                 testAlwaysArrivedState();
+                                                                                                                                 break label1278;
+                                                                                                                              }
+
+                                                                                                                              switch(var224) {
+                                                                                                                              case 1:
+                                                                                                                                 var224 = 0;
+                                                                                                                                 break label1281;
+                                                                                                                              case 2:
+                                                                                                                                 var224 = 0;
+                                                                                                                                 continue;
+                                                                                                                              case 3:
+                                                                                                                                 var224 = 0;
+                                                                                                                                 pc(52501, 1, 13);
+                                                                                                                                 A(mem(POSSESSION_LEADER, 52501));
+                                                                                                                                 pc(52504, 1, 10);
+                                                                                                                                 continue;
+                                                                                                                              case 4:
+                                                                                                                                 var224 = 0;
+                                                                                                                                 shared[2] = 1;
+                                                                                                                                 continue;
+                                                                                                                              default:
+                                                                                                                                 refereeStep();
+                                                                                                                                 break label2101;
+                                                                                                                              }
+                                                                                                                           }
+
+                                                                                                                           label2105: {
+                                                                                                                              switch($93CB_57(shared, sharedReferences)) {
+                                                                                                                              case 0:
+                                                                                                                              default:
+                                                                                                                                 break label2105;
+                                                                                                                              case 1:
+                                                                                                                                 return;
+                                                                                                                              case 2:
+                                                                                                                              }
+
+                                                                                                                              label1145: {
+                                                                                                                                 pc(46312, 1, 10);
+                                                                                                                                 if(!flag(128, true)) {
+                                                                                                                                    switch($93CB_21(shared, sharedReferences)) {
+                                                                                                                                    case 0:
+                                                                                                                                    default:
+                                                                                                                                       break label1145;
+                                                                                                                                    case 1:
+                                                                                                                                       return;
+                                                                                                                                    case 2:
+                                                                                                                                       break;
+                                                                                                                                    case 3:
+                                                                                                                                       break label2105;
+                                                                                                                                    }
+                                                                                                                                 }
+
+                                                                                                                                 brakeAtTarget();
+                                                                                                                              }
+
+                                                                                                                              switch($93CB_14(shared, sharedReferences)) {
+                                                                                                                              case 0:
+                                                                                                                              default:
+                                                                                                                                 break label1993;
+                                                                                                                              case 1:
+                                                                                                                                 return;
+                                                                                                                              case 2:
+                                                                                                                              }
+                                                                                                                           }
+
+                                                                                                                           chooseTurnStyle();
+                                                                                                                           switch($93CB_9(shared, sharedReferences)) {
+                                                                                                                           case 0:
+                                                                                                                           default:
+                                                                                                                              break;
+                                                                                                                           case 1:
+                                                                                                                              return;
+                                                                                                                           case 2:
+                                                                                                                              break label1993;
+                                                                                                                           case 3:
+                                                                                                                              break label2074;
+                                                                                                                           }
+                                                                                                                        }
+
+                                                                                                                        switch($93CB_1(shared, sharedReferences)) {
+                                                                                                                        case 0:
+                                                                                                                        default:
+                                                                                                                           continue label1452;
+                                                                                                                        case 1:
+                                                                                                                           return;
+                                                                                                                        case 2:
+                                                                                                                           continue label1991;
+                                                                                                                        case 3:
+                                                                                                                           shared[2] = 1;
+                                                                                                                           break;
+                                                                                                                        case 4:
+                                                                                                                           shared[2] = 1;
+                                                                                                                           break;
+                                                                                                                        case 5:
+                                                                                                                           break label1281;
+                                                                                                                        case 6:
+                                                                                                                           continue label2069;
+                                                                                                                        }
+                                                                                                                     }
+
+                                                                                                                     leaveMatch();
+                                                                                                                     if(!unwinding()) {
+                                                                                                                        continue label1293;
+                                                                                                                     }
+
+                                                                                                                     shared[1] = shared[0];
+                                                                                                                     shared[2] = 1;
+                                                                                                                  }
+                                                                                                               }
+                                                                                                            }
+                                                                                                         }
+                                                                                                      }
+                                                                                                   }
+                                                                                                }
                                                                                              }
+
+                                                                                             pc(44919, 1, 7);
+                                                                                             if(flag(1, false)) {
+                                                                                                tstates(5);
+                                                                                                break label1341;
+                                                                                             }
+                                                                                             break label2097;
                                                                                           }
 
-                                                                                          var214 = 2;
+                                                                                          pc(44802, 1, 7);
+                                                                                          if(!flag(1, true)) {
+                                                                                             testSlideOnRival();
+                                                                                             pc(44810, 1, 10);
+                                                                                             if(flag(128, true)) {
+                                                                                                break label2243;
+                                                                                             }
+
+                                                                                             testSlideFromBehind();
+                                                                                             pc(44819, 1, 7);
+                                                                                             if(flag(64, false)) {
+                                                                                                tstates(5);
+                                                                                                break label2243;
+                                                                                             }
+
+                                                                                             randomSlideOutcome();
+                                                                                             pc(44825, 1, 7);
+                                                                                             if(flag(64, false)) {
+                                                                                                tstates(5);
+                                                                                                break label1341;
+                                                                                             }
+
+                                                                                             knockBallLoose();
+                                                                                             break label1338;
+                                                                                          }
+
+                                                                                          tstates(5);
                                                                                        }
+
+                                                                                       ownerKeepsBall();
+                                                                                       break label1341;
                                                                                     }
 
-                                                                                    applyPushDirection();
-                                                                                    var214 = 3;
+                                                                                    strikeBallSpeed();
+                                                                                    pc(44888, 1, 7);
+                                                                                    if(flag(1, true)) {
+                                                                                       tstates(5);
+                                                                                    } else {
+                                                                                       raiseBallSpeedToStrike();
+                                                                                    }
+
+                                                                                    strikeBallInFacingDirection();
+                                                                                    break;
                                                                                  }
 
-                                                                                 triggerTouchSound();
-                                                                                 break label1851;
+                                                                                 pc(44858, 1, 10);
+                                                                                 break label1344;
                                                                               }
 
-                                                                              pc(49090, 1, 10);
-                                                                              var214 = 3;
+                                                                              pc(44925, 1, 7);
+                                                                              E(5);
+                                                                              pc(44927, 1, 12);
+                                                                              break label1349;
                                                                            }
 
-                                                                           tstates(5);
-                                                                           var214 = 3;
+                                                                           pc(44677, 1, 10);
+                                                                           break label1344;
                                                                         }
 
-                                                                        testTouchCooldownBeforePossession();
-                                                                        switch($93CB_57(shared, sharedReferences)) {
-                                                                        case 0:
-                                                                        default:
-                                                                           break label1852;
-                                                                        case 1:
-                                                                           return;
-                                                                        case 2:
-                                                                           break label1888;
-                                                                        case 3:
-                                                                           break label1851;
-                                                                        }
+                                                                        pc(45224, 1, 10);
+                                                                        pc(44929, 1, 7);
+                                                                        E(3);
+                                                                        break label1349;
+                                                                     }
+
+                                                                     nextEntityInContactScan();
+                                                                     pc(45043, 1, 10);
+                                                                     if(!flag(128, true)) {
+                                                                        pc(45046, 1, 10);
+                                                                        continue label1991;
                                                                      }
                                                                   }
 
-                                                                  nextEntityInContactScan();
-                                                                  pc(45043, 1, 10);
-                                                               } while(flag(128, true));
+                                                                  triggerTouchSound();
+                                                                  break label1996;
+                                                               }
 
-                                                               pc(45046, 1, 10);
-                                                               break;
+                                                               testTouchCooldownBeforePossession();
+                                                               switch($93CB_60(shared, sharedReferences)) {
+                                                               case 0:
+                                                               default:
+                                                                  break label1998;
+                                                               case 1:
+                                                                  return;
+                                                               case 2:
+                                                                  break label2044;
+                                                               case 3:
+                                                                  break label1996;
+                                                               }
                                                             }
                                                          }
 
                                                          loadRestartKick();
-                                                         break label1848;
+                                                         break label1995;
                                                       }
 
                                                       pc(51513, 1, 10);
-                                                      break label1853;
+                                                      break label2074;
                                                    }
 
                                                    pc(46498, 1, 10);
-                                                   break label1853;
+                                                   break label2074;
                                                 }
 
-                                                resumePlay();
-                                                break label1853;
+                                                holdHeading();
+                                                break label2074;
                                              }
 
-                                             holdHeading();
-                                             break label1853;
+                                             resumePlay();
+                                             break label2074;
                                           }
 
-                                          formatClockMinutes();
-                                          break label1854;
+                                          recordLastTouch();
+                                          break label1998;
                                        }
 
-                                       recordLastTouch();
+                                       formatClockMinutes();
+                                       break label1999;
                                     }
 
-                                    switch($93CB_49(shared, sharedReferences)) {
+                                    switch($93CB_52(shared, sharedReferences)) {
                                     case 0:
                                     default:
-                                       break label1888;
+                                       break label2044;
                                     case 1:
                                        return;
                                     }
                                  }
 
-                                 advanceRoundRobin();
-                                 break label1880;
+                                 pc(32287, 1, 7);
+                                 if(flag(64, true)) {
+                                    tstates(5);
+                                 } else {
+                                    pc(32289, 1, 7);
+                                    A(32);
+                                 }
+
+                                 formatClockSeconds();
+                                 break;
                               }
 
-                              pc(32287, 1, 7);
-                              if(flag(64, true)) {
-                                 tstates(5);
-                              } else {
-                                 pc(32289, 1, 7);
-                                 A(32);
-                              }
-
-                              formatClockSeconds();
-                              break;
+                              advanceRoundRobin();
+                              break label2036;
                            }
 
                            switch($93CB_4(shared, sharedReferences)) {
@@ -13395,8 +14306,8 @@ public class Emlyn extends MiniZX {
                               if(flag(1, true)) {
                                  tstates(5);
                               } else {
-                                 label758: {
-                                    label757: {
+                                 label851: {
+                                    label850: {
                                        testFormationInLeftHalfOfWindow();
                                        pc(44429, 1, 7);
                                        if(flag(1, true)) {
@@ -13405,7 +14316,7 @@ public class Emlyn extends MiniZX {
                                           testLeftEdgeInsidePitch();
                                           pc(44447, 1, 7);
                                           if(!flag(1, false)) {
-                                             break label757;
+                                             break label850;
                                           }
 
                                           tstates(5);
@@ -13416,7 +14327,7 @@ public class Emlyn extends MiniZX {
                                           pc(44475, 1, 7);
                                           if(!flag(1, false)) {
                                              placeAtRightCameraEdge();
-                                             break label758;
+                                             break label851;
                                           }
 
                                           tstates(5);
@@ -26325,7 +27236,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    public void testReassignCandidateOffCamera() {
       pc(44170, 1, 17);
+      push(44173);
+      int var1 = SP();
       testEntityOutsideCamera();
+      if(!returned(var1)) {
+         ;
+      }
    }
 
    // $AC96: la reasigna (assignPlayerToEntity) con A = ATTACKING_SIDE.
@@ -33367,7 +34283,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Choque
    public void swapPairForTackler() {
       pc(49073, 1, 17);
+      push(49076);
+      int var1 = SP();
       swapCollisionPair();
+      if(!returned(var1)) {
+         ;
+      }
    }
 
    // $BFB4: si el que se barre es el que tiene la pelota no pasa nada.
@@ -33375,13 +34296,30 @@ public class Emlyn extends MiniZX {
    // @abstraccion Choque
    public void testTacklerOwnsBall() {
       pc(49076, 1, 17);
+      push(49079);
+      int var1 = SP();
       copyEntityIYPosition();
-      pc(49079, 1, 17);
-      copyEntityIXPosition();
-      pc(49082, 1, 17);
-      directionToTarget();
-      pc(49085, 1, 17);
-      testFirstOwnsBall();
+      if(!returned(var1)) {
+         pc(49079, 1, 17);
+         push(49082);
+         int var2 = SP();
+         copyEntityIXPosition();
+         if(!returned(var2)) {
+            pc(49082, 1, 17);
+            push(49085);
+            int var3 = SP();
+            directionToTarget();
+            if(!returned(var3)) {
+               pc(49085, 1, 17);
+               push(49088);
+               int var4 = SP();
+               testFirstOwnsBall();
+               if(!returned(var4)) {
+                  ;
+               }
+            }
+         }
+      }
    }
 
    // $BFC5: si el otro tambien se barre, nada.
@@ -33412,7 +34350,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Choque
    public void testVictimOwnsBall() {
       pc(49109, 1, 17);
+      push(49112);
+      int var1 = SP();
       testSecondOwnsBall();
+      if(!returned(var1)) {
+         ;
+      }
    }
 
    // $BFDA: la pelota tiene que estar adentro.
@@ -33456,34 +34399,38 @@ public class Emlyn extends MiniZX {
       pc(49139, 2, 14);
       IX(37730);
       pc(49143, 1, 17);
+      push(49146);
+      int var4 = SP();
       copyEntityIXPosition();
-      pc(49146, 1, 16);
-      HL(mem16(POSITION_B, 49146));
-      pc(49149, 1, 13);
-      A(mem(POSITION_B + 2, 49149));
-      pc(49152, 1, 16);
-      int var4 = HL();
-      wMem16(BALL_OUT_X, var4, 49152);
-      pc(49155, 1, 13);
-      int var5 = A();
-      wMem(BALL_OUT_Y, var5, 49155);
-      pc(49158, 1, 7);
-      A(129);
-      pc(49160, 1, 13);
-      int var6 = A();
-      wMem(BALL_OUT, var6, 49160);
-      pc(49163, 1, 13);
-      int var7 = A();
-      wMem(BALL_OWNER, var7, 49163);
-      pc(49166, 1, 13);
-      int var8 = A();
-      wMem(SOUND_TRIGGERS + 5, var8, 49166);
-      pc(49169, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 49169));
-      pc(49172, 1, 13);
-      int var9 = A();
-      wMem(LAST_TOUCH_IDENTITY, var9, 49172);
-      pc(49175, 1, 10);
+      if(!returned(var4)) {
+         pc(49146, 1, 16);
+         HL(mem16(POSITION_B, 49146));
+         pc(49149, 1, 13);
+         A(mem(37480, 49149));
+         pc(49152, 1, 16);
+         int var5 = HL();
+         wMem16(BALL_OUT_X, var5, 49152);
+         pc(49155, 1, 13);
+         int var6 = A();
+         wMem(BALL_OUT_Y, var6, 49155);
+         pc(49158, 1, 7);
+         A(129);
+         pc(49160, 1, 13);
+         int var7 = A();
+         wMem(BALL_OUT, var7, 49160);
+         pc(49163, 1, 13);
+         int var8 = A();
+         wMem(BALL_OWNER, var8, 49163);
+         pc(49166, 1, 13);
+         int var9 = A();
+         wMem(37600, var9, 49166);
+         pc(49169, 2, 19);
+         A(mem(IY() + ENTITY_IDENTITY, 49169));
+         pc(49172, 1, 13);
+         int var10 = A();
+         wMem(LAST_TOUCH_IDENTITY, var10, 49172);
+         pc(49175, 1, 10);
+      }
    }
 
    // $C01A: choque comun: el mas rapido pasa a ser IY.
@@ -35415,11 +36362,20 @@ public class Emlyn extends MiniZX {
    // @abstraccion Arbitro
    public void awardFoul() {
       pc(50586, 1, 17);
+      push(50589);
+      int var1 = SP();
       startTimer();
-      pc(50589, 2, 14);
-      IY(37730);
-      pc(50593, 1, 17);
-      testInsidePenaltyArea();
+      if(!returned(var1)) {
+         pc(50589, 2, 14);
+         IY(37730);
+         pc(50593, 1, 17);
+         push(50596);
+         int var2 = SP();
+         testInsidePenaltyArea();
+         if(!returned(var2)) {
+            ;
+         }
+      }
    }
 
    // $C5A6: el penal solo vale si la falta es del equipo que defiende ese fondo.
@@ -35575,7 +36531,12 @@ public class Emlyn extends MiniZX {
       pc(50695, 1, 7);
       A(4);
       pc(50697, 1, 17);
+      push(50700);
+      int var2 = SP();
       testBeyondSlantedLine();
+      if(!returned(var2)) {
+         ;
+      }
    }
 
    // $C60E: guarda la X corregida.
@@ -36194,10 +37155,18 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Marca
    public void markerLeavesBoxForPenalty() {
       pc(51163, 1, 17);
+      push(51166);
+      int var1 = SP();
       copyEntityIYPosition();
-      pc(51166, 1, 17);
-      testInsideAreaOrArc();
-      pc(51169, 1, 10);
+      if(!returned(var1)) {
+         pc(51166, 1, 17);
+         push(51169);
+         int var2 = SP();
+         testInsideAreaOrArc();
+         if(!returned(var2)) {
+            pc(51169, 1, 10);
+         }
+      }
    }
 
    // $C7E8: corner y tiro libre: keepDistanceFromRestartBall.
@@ -36390,7 +37359,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Apoyo
    public void supporterLeavesBoxForPenalty() {
       pc(51327, 1, 17);
+      push(51330);
+      int var1 = SP();
       testInsideAreaOrArc();
+      if(!returned(var1)) {
+         ;
+      }
    }
 
    // $C885: el jugador paso la linea inclinada a 19 unidades del fondo (testBeyondSlantedLine).
@@ -37547,6 +38521,218 @@ public class Emlyn extends MiniZX {
       }
    }
 
+   // $CB5F: tiro libre (rol 11) con la pelota colocada: elige a quien tirarle (aimAtHumanTeammateOrLeader), anota su identidad en CAMERA_LEAD y la direccion de la pelota hacia el en el operando de $CB9F, y va a pararse detras de la pelota, del lado opuesto; termina en testStoppedAtPositionB.
+   // Evidencia: emlyn_r2.
+   // @abstraccion Reanudacion
+   public void approachFreeKick() {
+      pc(52063, 1, 17);
+      push(52066);
+      int var1 = SP();
+      aimAtHumanTeammateOrLeader();
+      if(!returned(var1)) {
+         pc(52066, 2, 19);
+         A(mem(IY() + ENTITY_IDENTITY, 52066));
+         pc(52069, 1, 13);
+         int var2 = A();
+         wMem(CAMERA_LEAD, var2, 52069);
+         pc(52072, 1, 7);
+         A(7);
+         pc(52074, 1, 17);
+         push(52077);
+         int var3 = SP();
+         entityIndexToIY();
+         if(!returned(var3)) {
+            pc(52077, 1, 17);
+            push(52080);
+            int var4 = SP();
+            copyEntityIYPosition();
+            if(!returned(var4)) {
+               pc(52080, 2, 19);
+               A(mem(IX() + ENTITY_DIRECTION, 52080));
+               pc(52083, 1, 13);
+               int var5 = A();
+               wMem(WORK_DIRECTION, var5, 52083);
+               pc(52086, 1, 13);
+               A(mem(ROUND_ROBIN_ENTITY, 52086));
+               pc(52089, 1, 17);
+               push(52092);
+               int var6 = SP();
+               entityIndexToIY();
+               if(!returned(var6)) {
+                  pc(52092, 1, 17);
+                  push(52095);
+                  int var7 = SP();
+                  directionToTarget();
+                  if(!returned(var7)) {
+                     pc(52095, 2, 14);
+                     IX(37730);
+                     pc(52099, 1, 17);
+                     push(52102);
+                     int var8 = SP();
+                     copyEntityIXPosition();
+                     if(!returned(var8)) {
+                        pc(52102, 1, 13);
+                        A(mem(DIRECTION_TO_TARGET, 52102));
+                        pc(52105, 1, 13);
+                        int var9 = A();
+                        wMem(52128, var9, 52105);
+                        pc(52108, 1, 7);
+                        int var10 = A();
+                        A(alu("xor", var10, 64));
+                        pc(52110, 1, 13);
+                        int var11 = A();
+                        wMem(BALL_DIRECTION, var11, 52110);
+                        pc(52113, 1, 7);
+                        A(1);
+                        pc(52115, 1, 17);
+                        push(52118);
+                        int var12 = SP();
+                        projectPositionBAlongHeading();
+                        if(!returned(var12)) {
+                           pc(52118, 1, 17);
+                           push(52121);
+                           int var13 = SP();
+                           testStoppedAtPositionB();
+                           if(!returned(var13)) {
+                              ;
+                           }
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   // $CB9C: decide RESTART_KICK_READY y compara su rumbo con la direccion anotada, que deja en DIRECTION_TO_TARGET.
+   // @abstraccion Reanudacion
+   public void faceFreeKickTarget() {
+      pc(52124, 1, 17);
+      push(52127);
+      int var1 = SP();
+      testRestartKickReady();
+      if(!returned(var1)) {
+         pc(52127, 1, 7);
+         A(mem(52128, 52127));
+         pc(52129, 1, 13);
+         int var2 = A();
+         wMem(DIRECTION_TO_TARGET, var2, 52129);
+         pc(52132, 2, 19);
+         int var3 = mem(IY() + ENTITY_DIRECTION, 52132);
+         int var4 = A();
+         alu("cp", var4, var3);
+      }
+   }
+
+   // $CBA9: RESTART_KICK_READY distinto de 0.
+   // @abstraccion Reanudacion
+   public void testFreeKickReady() {
+      pc(52137, 1, 13);
+      A(mem(RESTART_KICK_READY, 52137));
+      pc(52140, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("and", var2, var1));
+   }
+
+   // $CBB2: bit 0 de R: en 1 pasa, en 0 puede tirar al arco.
+   // @abstraccion Reanudacion
+   public void drawFreeKickShot() {
+      pc(52146, 2, 9);
+      A(ldAR());
+      pc(52148, 1, 4);
+      int var1 = A();
+      A(alu("rrca", var1));
+   }
+
+   // $CBB7: la camara en la zona 4.
+   // @abstraccion Reanudacion
+   public void testFreeKickNearGoal() {
+      pc(52151, 1, 17);
+      push(52154);
+      int var1 = SP();
+      classifyCameraZone();
+      if(!returned(var1)) {
+         pc(52154, 1, 13);
+         A(mem(CAMERA_ZONE, 52154));
+         pc(52157, 1, 7);
+         int var2 = A();
+         alu("cp", var2, 4);
+      }
+   }
+
+   // $CBC1: apunta al arco que ataca.
+   // @abstraccion Reanudacion
+   public void aimFreeKickAtGoal() {
+      pc(52161, 1, 17);
+      push(52164);
+      int var1 = SP();
+      loadAttackedGoalPosition();
+      if(!returned(var1)) {
+         ;
+      }
+   }
+
+   // $CBC7: 10 mas de potencia; carry si el arco queda a menos de 0x1A de su rumbo.
+   // @abstraccion Reanudacion
+   public void testGoalInFront() {
+      pc(52167, 1, 17);
+      push(52170);
+      int var1 = SP();
+      addTenToKickPower();
+      if(!returned(var1)) {
+         pc(52170, 1, 13);
+         int var2 = A();
+         wMem(COMPUTER_KICK_POWER, var2, 52170);
+         pc(52173, 1, 13);
+         A(mem(COMPUTER_KICK_DIRECTION, 52173));
+         pc(52176, 2, 19);
+         int var3 = mem(IY() + ENTITY_DIRECTION, 52176);
+         int var4 = A();
+         A(alu("sub", var4, var3));
+         pc(52179, 1, 7);
+         int var5 = A();
+         A(alu("add", var5, 26));
+         pc(52181, 1, 7);
+         int var6 = A();
+         alu("cp", var6, 56);
+      }
+   }
+
+   // $CBD9: apunta a quien eligio aimAtHumanTeammateOrLeader.
+   // @abstraccion Reanudacion
+   public void aimFreeKickAtTeammate() {
+      pc(52185, 1, 17);
+      push(52188);
+      int var1 = SP();
+      aimAtHumanTeammateOrLeader();
+      if(!returned(var1)) {
+         ;
+      }
+   }
+
+   // $CBDF: saca: se anota como ultimo en tocarla, traba al pateador (KICKER_LOCKOUT = 0xFF) y queda como dueno de la pelota.
+   // @abstraccion Reanudacion
+   public void takeFreeKick() {
+      pc(52191, 2, 19);
+      A(mem(IY() + ENTITY_IDENTITY, 52191));
+      pc(52194, 1, 13);
+      int var1 = A();
+      wMem(LAST_TOUCH_IDENTITY, var1, 52194);
+      pc(52197, 1, 7);
+      A(255);
+      pc(52199, 1, 13);
+      int var2 = A();
+      wMem(KICKER_LOCKOUT, var2, 52199);
+      pc(52202, 1, 13);
+      A(mem(ROUND_ROBIN_ENTITY, 52202));
+      pc(52205, 1, 13);
+      int var3 = A();
+      wMem(BALL_OWNER, var3, 52205);
+      pc(52208, 1, 10);
+   }
+
    // $CBFA: ENTITY_STATE 8 (colocar la pelota): el arquero con una accion en curso sigue con su rutina normal.
    // @abstraccion Reanudacion
    public void testKeeperBusy() {
@@ -37879,8 +39065,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Perseguidor
    public void chaserLeavesBoxForPenalty() {
       pc(52470, 1, 17);
+      push(52473);
+      int var1 = SP();
       testInsideAreaOrArc();
-      pc(52473, 1, 10);
+      if(!returned(var1)) {
+         pc(52473, 1, 10);
+      }
    }
 
    // $CCFC: el equipo que saca es el de LAST_TOUCH_IDENTITY.
@@ -38075,8 +39265,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Perseguidor
    public void rerollMarkedReceiverSlot() {
       pc(52635, 1, 17);
+      push(52638);
+      int var1 = SP();
       pickRandomReceiverSlot();
-      pc(52638, 1, 12);
+      if(!returned(var1)) {
+         pc(52638, 1, 12);
+      }
    }
 
    // $CDA0: corner a favor: destino = arco atacado + CORNER_SLOT_OFFSETS[RECEIVER_SLOT].
@@ -39286,16 +40480,20 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       A(alu("add", var2, var1));
       pc(53519, 1, 17);
+      push(53522);
+      int var3 = SP();
       directionToJoystickBits();
-      pc(53522, 2, 19);
-      int var3 = IY() + ENTITY_JOYSTICK;
-      int var4 = A();
-      wMem(var3, var4, 53522);
-      pc(53525, 2, 19);
-      int var5 = IY() + ENTITY_SIDESTEP;
-      int var6 = A();
-      wMem(var5, var6, 53525);
-      pc(53528, 1, 10);
+      if(!returned(var3)) {
+         pc(53522, 2, 19);
+         int var4 = IY() + ENTITY_JOYSTICK;
+         int var5 = A();
+         wMem(var4, var5, 53522);
+         pc(53525, 2, 19);
+         int var6 = IY() + ENTITY_SIDESTEP;
+         int var7 = A();
+         wMem(var6, var7, 53525);
+         pc(53528, 1, 10);
+      }
    }
 
    // $D11B: convierte una direccion (A = 0x00..0x70, de a 0x10) en bits de joystick con la tabla DIRECTION_TO_JOYSTICK.
@@ -39649,8 +40847,12 @@ public class Emlyn extends MiniZX {
    // @abstraccion Partido
    public void scorerRunsAtGoal() {
       pc(53791, 1, 17);
+      push(53794);
+      int var1 = SP();
       loadAttackedGoalPosition();
-      pc(53794, 1, 10);
+      if(!returned(var1)) {
+         pc(53794, 1, 10);
+      }
    }
 
    // $D24B: estado 10: mientras dura la accion o esta en el aire sigue la rutina del arquero (estado 0).
@@ -39904,6 +41106,242 @@ public class Emlyn extends MiniZX {
       int var1 = A();
       wMem(KICK_POWER, var1, 53989);
       pc(53992, 1, 10);
+   }
+
+   // $D2F0: penal (rol 12): si el que patea es de un humano le saca el mando (ENTITY_FROZEN).
+   // Evidencia: rzx/emlyn-penal2.
+   // @abstraccion Reanudacion
+   public void freezePenaltyTaker() {
+      pc(54000, 2, 19);
+      int var1 = IY() + ENTITY_FROZEN;
+      int var2 = A();
+      wMem(var1, var2, 54000);
+   }
+
+   // $D2F3: BALL_PLACED: 0 coloca la pelota, 1 va al punto, 2 espera, 3 patea, despues vuelve al juego.
+   // @abstraccion Reanudacion
+   public void testPenaltyStep() {
+      pc(54003, 1, 13);
+      A(mem(BALL_PLACED, 54003));
+      pc(54006, 1, 4);
+      int var1 = A();
+      int var2 = A();
+      A(alu("and", var2, var1));
+   }
+
+   // $D2FD: HL = X del punto del penal, 0x1FD; carry si el ultimo en tocarla es del otro lado.
+   // @abstraccion Reanudacion
+   public void penaltySpotRight() {
+      pc(54013, 1, 10);
+      HL(509);
+      pc(54016, 1, 13);
+      A(mem(LAST_TOUCH_IDENTITY, 54016));
+      pc(54019, 1, 4);
+      int var1 = A();
+      A(alu("rlca", var1));
+   }
+
+   // $D306: HL = 0x67.
+   // @abstraccion Reanudacion
+   public void penaltySpotLeft() {
+      pc(54022, 1, 10);
+      HL(103);
+   }
+
+   // $D309: BALL_OUT_X = el punto; Z si ya esta parado ahi.
+   // @abstraccion Reanudacion
+   public void testAtPenaltySpot() {
+      pc(54025, 1, 16);
+      int var1 = HL();
+      wMem16(BALL_OUT_X, var1, 54025);
+      pc(54028, 1, 17);
+      push(54031);
+      int var2 = SP();
+      testAtRestartSpot();
+      if(!returned(var2)) {
+         ;
+      }
+   }
+
+   // $D312: A = 0x20, el rumbo hacia el arco; carry si es 0x60.
+   // @abstraccion Reanudacion
+   public void penaltyFacing() {
+      pc(54034, 1, 13);
+      A(mem(LAST_TOUCH_IDENTITY, 54034));
+      pc(54037, 1, 4);
+      int var1 = A();
+      A(alu("rlca", var1));
+      pc(54038, 1, 7);
+      A(32);
+   }
+
+   // $D31C: compara con su rumbo y deja el del arco en DIRECTION_TO_TARGET.
+   // @abstraccion Reanudacion
+   public void testFacingGoal() {
+      pc(54044, 2, 19);
+      int var1 = mem(IY() + ENTITY_DIRECTION, 54044);
+      int var2 = A();
+      alu("cp", var2, var1);
+      pc(54047, 1, 13);
+      int var3 = A();
+      wMem(DIRECTION_TO_TARGET, var3, 54047);
+   }
+
+   // $D325: suelta el joystick, pasa a la espera (BALL_PLACED++) y arranca el temporizador.
+   // @abstraccion Reanudacion
+   public void startPenaltyWait() {
+      pc(54053, 2, 19);
+      wMem(IY() + ENTITY_JOYSTICK, 0, 54053);
+      pc(54057, 1, 10);
+      HL(BALL_PLACED);
+      pc(54060, 1, 11);
+      int var1 = mem(HL(), 54060);
+      int var2 = alu("inc", var1);
+      wMem(HL(), var2, 54060);
+      pc(54061, 1, 17);
+      push(54064);
+      int var3 = SP();
+      startTimer();
+      if(!returned(var3)) {
+         ;
+      }
+   }
+
+   // $D336: Z cuando pasaron 100 ticks.
+   // @abstraccion Reanudacion
+   public void testPenaltyWaitOver() {
+      pc(54070, 1, 7);
+      A(100);
+      pc(54072, 1, 17);
+      push(54075);
+      int var1 = SP();
+      testTimerElapsed();
+      if(!returned(var1)) {
+         ;
+      }
+   }
+
+   // $D341: desde el tick 0x4B deja el valor en SOUND_TRIGGERS.
+   // @abstraccion Reanudacion
+   public void soundPenaltyWhistle() {
+      pc(54081, 1, 13);
+      int var1 = A();
+      wMem(SOUND_TRIGGERS, var1, 54081);
+      pc(54084, 1, 12);
+   }
+
+   // $D346: BALL_PLACED++.
+   // @abstraccion Reanudacion
+   public void nextPenaltyStep() {
+      pc(54086, 1, 10);
+      HL(BALL_PLACED);
+      pc(54089, 1, 11);
+      int var1 = mem(HL(), 54089);
+      int var2 = alu("inc", var1);
+      wMem(HL(), var2, 54089);
+      pc(54090, 1, 12);
+   }
+
+   // $D34F: ROUND_ROBIN_ENTITY es el dueno de la pelota ($9296); si no, va hacia ella.
+   // @abstraccion Reanudacion
+   public void testPenaltyTakerHasBall() {
+      pc(54095, 1, 10);
+      HL(37526);
+      pc(54098, 1, 13);
+      A(mem(ROUND_ROBIN_ENTITY, 54098));
+      pc(54101, 1, 7);
+      int var1 = mem(HL(), 54101);
+      int var2 = A();
+      alu("cp", var2, var1);
+   }
+
+   // $D359: se anota en LAST_KICKER_IDENTITY; KICK_POWER distinto de 0.
+   // @abstraccion Reanudacion
+   public void testPenaltyKickDrawn() {
+      pc(54105, 2, 19);
+      A(mem(IY() + ENTITY_IDENTITY, 54105));
+      pc(54108, 1, 13);
+      int var1 = A();
+      wMem(LAST_KICKER_IDENTITY, var1, 54108);
+      pc(54111, 1, 13);
+      A(mem(KICK_POWER, 54111));
+      pc(54114, 1, 4);
+      int var2 = A();
+      int var3 = A();
+      A(alu("and", var3, var2));
+   }
+
+   // $D365: sortea con R una de las 8 filas de $D396: direccion (sumada a su rumbo), KICK_TYPE y KICK_POWER.
+   // @abstraccion Reanudacion
+   public void drawPenaltyKick() {
+      pc(54117, 2, 9);
+      A(ldAR());
+      pc(54119, 1, 7);
+      int var1 = A();
+      A(alu("and", var1, 7));
+      pc(54121, 1, 4);
+      E(A());
+      pc(54122, 1, 4);
+      int var2 = A();
+      A(alu("rlca", var2));
+      pc(54123, 1, 4);
+      int var3 = E();
+      int var4 = A();
+      A(alu("add", var4, var3));
+      pc(54124, 1, 4);
+      E(A());
+      pc(54125, 1, 7);
+      D(0);
+      pc(54127, 1, 10);
+      HL(54166);
+      pc(54130, 1, 11);
+      int var5 = DE();
+      int var6 = HL();
+      HL(alu("add16", var6, var5));
+      pc(54131, 2, 19);
+      A(mem(IY() + ENTITY_DIRECTION, 54131));
+      pc(54134, 1, 7);
+      int var7 = mem(HL(), 54134);
+      int var8 = A();
+      A(alu("add", var8, var7));
+      pc(54135, 1, 13);
+      int var9 = A();
+      wMem(COMPUTER_KICK_DIRECTION, var9, 54135);
+      pc(54138, 1, 6);
+      HL(inc16(HL()));
+      pc(54139, 1, 7);
+      A(mem(HL(), 54139));
+      pc(54140, 1, 13);
+      int var10 = A();
+      wMem(KICK_TYPE, var10, 54140);
+      pc(54143, 1, 6);
+      HL(inc16(HL()));
+      pc(54144, 1, 7);
+      A(mem(HL(), 54144));
+      pc(54145, 1, 13);
+      int var11 = A();
+      wMem(KICK_POWER, var11, 54145);
+   }
+
+   // $D384: ENTITY_JOYSTICK = 0.
+   // @abstraccion Reanudacion
+   public void releasePenaltyJoystick() {
+      pc(54148, 2, 19);
+      wMem(IY() + ENTITY_JOYSTICK, 0, 54148);
+      pc(54152, 1, 12);
+   }
+
+   // $D38A: despues de patear: Z mientras siga siendo el dueno de la pelota; si no, vuelve al juego.
+   // @abstraccion Reanudacion
+   public void testPenaltyBallGone() {
+      pc(54154, 1, 10);
+      HL(37526);
+      pc(54157, 1, 13);
+      A(mem(ROUND_ROBIN_ENTITY, 54157));
+      pc(54160, 1, 7);
+      int var1 = mem(HL(), 54160);
+      int var2 = A();
+      alu("cp", var2, var1);
    }
 
    // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
@@ -41085,9 +42523,9 @@ public class Emlyn extends MiniZX {
       int var2 = SP();
       copyEntityIXPosition();
       if(!returned(var2)) {
-         label39: {
+         label43: {
             pc(54922, 1, 13);
-            A(mem(POSITION_B + 2, 54922));
+            A(mem(37480, 54922));
             pc(54925, 1, 7);
             int var3 = A();
             alu("cp", var3, 76);
@@ -41115,7 +42553,7 @@ public class Emlyn extends MiniZX {
                   pc(54938, 1, 7);
                   if(flag(1, false)) {
                      tstates(5);
-                     break label39;
+                     break label43;
                   }
 
                   pc(54940, 1, 13);
@@ -41128,7 +42566,7 @@ public class Emlyn extends MiniZX {
                      tstates(5);
                   } else {
                      pc(54946, 1, 13);
-                     A(mem(POSITION_B + 2, 54946));
+                     A(mem(37480, 54946));
                      pc(54949, 1, 7);
                      int var7 = A();
                      alu("cp", var7, 86);
@@ -41146,10 +42584,16 @@ public class Emlyn extends MiniZX {
                            pc(54957, 1, 7);
                            A(89);
                            pc(54959, 1, 17);
+                           push(54962);
+                           int var9 = SP();
                            testBeyondSlantedLine();
+                           if(returned(var9)) {
+                              return;
+                           }
+
                            pc(54962, 1, 7);
                            if(!flag(1, true)) {
-                              break label39;
+                              break label43;
                            }
 
                            tstates(5);
@@ -41160,16 +42604,16 @@ public class Emlyn extends MiniZX {
             }
 
             pc(54966, 1, 4);
-            int var10 = A();
             int var11 = A();
-            A(alu("and", var11, var10));
+            int var12 = A();
+            A(alu("and", var12, var11));
             pc(54967, 1, 10);
             return;
          }
 
          pc(54964, 1, 4);
-         int var9 = A();
-         alu("scf", var9);
+         int var10 = A();
+         alu("scf", var10);
          pc(54965, 1, 10);
       }
    }
@@ -43573,70 +45017,45 @@ public class Emlyn extends MiniZX {
    // Evidencia: las preguntas "(K/S)" y "(Y/N)" de la pantalla de teclas.
    // @abstraccion Teclado
    public void waitKeyOneOfTwo() {
-      label32: {
-         label31: {
-            int var1;
-            int var2;
-            int var3;
-            int var4;
-            if(isNextPC(65115)) {
-               pc(65115, 1, 4);
-               var1 = E();
-               var2 = A();
-               alu("cp", var2, var1);
-               pc(65116, 1, 5);
-               if(flag(64, false)) {
-                  break label32;
-               }
-
-               pc(65117, 1, 4);
-               var3 = D();
-               var4 = A();
-               alu("cp", var4, var3);
-               pc(65118, 1, 7);
-               if(!flag(64, true)) {
-                  break label31;
-               }
-
-               tstates(5);
-            }
-
-            while(true) {
-               pc(65112, 1, 17);
-               push(65115);
-               int var5 = SP();
-               waitKeyUppercase();
-               if(returned(var5)) {
-                  return;
-               }
-
-               pc(65115, 1, 4);
-               var1 = E();
-               var2 = A();
-               alu("cp", var2, var1);
-               pc(65116, 1, 5);
-               if(flag(64, false)) {
-                  break label32;
-               }
-
-               pc(65117, 1, 4);
-               var3 = D();
-               var4 = A();
-               alu("cp", var4, var3);
-               pc(65118, 1, 7);
-               if(!flag(64, true)) {
-                  break;
-               }
-
-               tstates(5);
-            }
+      int var5;
+      if(!isNextPC(65115)) {
+         pc(65112, 1, 17);
+         push(65115);
+         var5 = SP();
+         waitKeyUppercase();
+         if(returned(var5)) {
+            return;
          }
-
-         pc(65120, 1, 10);
-         return;
       }
 
-      tstates(6);
+      do {
+         pc(65115, 1, 4);
+         int var1 = E();
+         int var2 = A();
+         alu("cp", var2, var1);
+         pc(65116, 1, 5);
+         if(flag(64, false)) {
+            tstates(6);
+            return;
+         }
+
+         pc(65117, 1, 4);
+         int var3 = D();
+         int var4 = A();
+         alu("cp", var4, var3);
+         pc(65118, 1, 7);
+         if(!flag(64, true)) {
+            pc(65120, 1, 10);
+            return;
+         }
+
+         tstates(5);
+         pc(65112, 1, 17);
+         push(65115);
+         var5 = SP();
+         waitKeyUppercase();
+      } while(!returned(var5));
+
    }
 
    // $FE61: menu: espera una tecla nueva de la ROM (bit 5 de FLAGS, IY+1), la toma de LAST_K ($5C08) y la pasa a mayuscula.
@@ -45066,493 +46485,420 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_3(int[] var1, Object[] var2) {
-      label361: {
-         pc(53054, 1, 7);
-         if(!flag(64, false)) {
-            testKickWindUpDone();
-            pc(53060, 1, 10);
-            if(!flag(64, true)) {
-               pc(53063, 1, 10);
-               return 3;
-            }
-         } else {
-            label333: {
+      pc(53154, 1, 7);
+      if(!flag(64, true)) {
+         aimShotAtGoal();
+         pc(53159, 1, 17);
+         push(53162);
+         int var152 = SP();
+         aimKickAtPositionB();
+         if(unwinding()) {
+            var1[1] = var152 + 2;
+            return 2;
+         }
+
+         if(returned(var152)) {
+            return 1;
+         }
+
+         boostShotPower();
+      } else {
+         label307: {
+            label299: {
                tstates(5);
-               testCarrierDodging();
-               pc(53070, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  testSidestepHeld();
-                  pc(53076, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     testCarrierIdle();
-                     pc(53093, 1, 7);
-                     if(!flag(64, true)) {
-                        label343: {
-                           label362: {
-                              chooseCarrierPlanByZone();
-                              pc(53102, 1, 7);
-                              if(flag(64, true)) {
-                                 label363: {
+               testPassTargetChosen();
+               pc(53183, 1, 10);
+               if(flag(128, true)) {
+                  label297: {
+                     label272: {
+                        label289: {
+                           findForwardPassTarget();
+                           pc(53254, 1, 10);
+                           if(!flag(128, false)) {
+                              label290: {
+                                 testForwardMateAhead();
+                                 pc(53275, 1, 7);
+                                 if(flag(1, false)) {
                                     tstates(5);
-                                    planInAttackingZones();
-                                    pc(53154, 1, 7);
-                                    if(!flag(64, true)) {
-                                       aimShotAtGoal();
-                                       pc(53159, 1, 17);
-                                       push(53162);
-                                       int var152 = SP();
-                                       aimKickAtPositionB();
+                                    pc(53282, 1, 10);
+                                    AF(pop());
+                                    pc(53283, 1, 7);
+                                    if(flag(1, false)) {
+                                       tstates(5);
+                                       break label290;
+                                    }
+                                 } else {
+                                    pc(53277, 1, 10);
+                                    AF(pop());
+                                    pc(53278, 1, 7);
+                                    if(flag(1, true)) {
+                                       tstates(5);
+                                       break label290;
+                                    }
+
+                                    pc(53280, 1, 12);
+                                 }
+
+                                 pc(53285, 1, 17);
+                                 push(53288);
+                                 int var157 = SP();
+                                 testSkillLuck();
+                                 if(unwinding()) {
+                                    var1[1] = var157 + 2;
+                                    return 6;
+                                 }
+
+                                 if(returned(var157)) {
+                                    return 1;
+                                 }
+
+                                 pc(53288, 1, 7);
+                                 if(flag(1, false)) {
+                                    tstates(5);
+                                 } else {
+                                    coinFlipForPass();
+                                    pc(53293, 1, 7);
+                                    if(flag(1, false)) {
+                                       tstates(5);
+                                    } else {
+                                       pc(53295, 1, 17);
+                                       push(53298);
+                                       int var158 = SP();
+                                       testPassLaneBlocked();
                                        if(unwinding()) {
-                                          var1[1] = var152 + 2;
-                                          return 6;
+                                          var1[1] = var158 + 2;
+                                          return 7;
                                        }
 
-                                       if(returned(var152)) {
+                                       if(returned(var158)) {
                                           return 1;
                                        }
 
-                                       boostShotPower();
-                                       break label362;
-                                    }
-
-                                    tstates(5);
-                                    testPassTargetChosen();
-                                    pc(53183, 1, 10);
-                                    if(flag(128, true)) {
-                                       label348: {
-                                          findForwardPassTarget();
-                                          pc(53254, 1, 10);
-                                          if(!flag(128, false)) {
-                                             label349: {
-                                                testForwardMateAhead();
-                                                pc(53275, 1, 7);
-                                                if(flag(1, false)) {
-                                                   tstates(5);
-                                                   pc(53282, 1, 10);
-                                                   AF(pop());
-                                                   pc(53283, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                      break label349;
-                                                   }
-                                                } else {
-                                                   pc(53277, 1, 10);
-                                                   AF(pop());
-                                                   pc(53278, 1, 7);
-                                                   if(flag(1, true)) {
-                                                      tstates(5);
-                                                      break label349;
-                                                   }
-
-                                                   pc(53280, 1, 12);
-                                                }
-
-                                                pc(53285, 1, 17);
-                                                push(53288);
-                                                int var157 = SP();
-                                                testSkillLuck();
-                                                if(unwinding()) {
-                                                   var1[1] = var157 + 2;
-                                                   return 9;
-                                                }
-
-                                                if(returned(var157)) {
-                                                   return 1;
-                                                }
-
-                                                pc(53288, 1, 7);
-                                                if(flag(1, false)) {
-                                                   tstates(5);
-                                                } else {
-                                                   coinFlipForPass();
-                                                   pc(53293, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                   } else {
-                                                      pc(53295, 1, 17);
-                                                      push(53298);
-                                                      int var158 = SP();
-                                                      testPassLaneBlocked();
-                                                      if(unwinding()) {
-                                                         var1[1] = var158 + 2;
-                                                         return 10;
-                                                      }
-
-                                                      if(returned(var158)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53298, 1, 7);
-                                                      if(!flag(64, true)) {
-                                                         break label348;
-                                                      }
-
-                                                      tstates(5);
-                                                   }
-                                                }
-                                             }
-                                          }
-
-                                          findRivalInFront();
-
-                                          while(true) {
-                                             testRivalTeam();
-                                             pc(53362, 1, 10);
-                                             if(!flag(128, true)) {
-                                                testRivalHeadOn();
-                                                pc(53376, 1, 7);
-                                                if(flag(64, true)) {
-                                                   tstates(5);
-                                                } else {
-                                                   testRivalCloseInY();
-                                                   pc(53383, 1, 7);
-                                                   if(flag(1, true)) {
-                                                      tstates(5);
-                                                   } else {
-                                                      testRivalDeltaXHigh();
-                                                      pc(53389, 1, 7);
-                                                      if(flag(64, true)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testRivalCloseInX();
-                                                         pc(53396, 1, 7);
-                                                         if(flag(1, true)) {
-                                                            tstates(5);
-                                                         } else {
-                                                            testRivalNearest();
-                                                            pc(53401, 1, 7);
-                                                            if(flag(1, false)) {
-                                                               tstates(5);
-                                                            } else {
-                                                               storeRivalInFront();
-                                                            }
-                                                         }
-                                                      }
-                                                   }
-                                                }
-                                             }
-
-                                             pc(53408, 2, 10);
-                                             IX(dec16(IX()));
-                                             pc(53410, 1, 8);
-                                             B(B() - 1 & 255);
-                                             if(B() == 0) {
-                                                label352: {
-                                                   testRivalFound();
-                                                   pc(53416, 1, 10);
-                                                   if(flag(128, true)) {
-                                                      pc(53464, 1, 17);
-                                                      push(53467);
-                                                      int var159 = SP();
-                                                      testSkillLuck();
-                                                      if(unwinding()) {
-                                                         var1[1] = var159 + 2;
-                                                         return 12;
-                                                      }
-
-                                                      if(returned(var159)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53467, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testSpeedToSidestep();
-                                                         pc(53474, 1, 7);
-                                                         if(flag(1, false)) {
-                                                            tstates(5);
-                                                         } else {
-                                                            testRivalWithinSidestepRange();
-                                                            pc(53498, 1, 7);
-                                                            if(flag(1, true)) {
-                                                               tstates(5);
-                                                            } else {
-                                                               testRivalWithinSidestepY();
-                                                               pc(53505, 1, 7);
-                                                               if(!flag(1, true)) {
-                                                                  randomSidestepSide();
-                                                                  pc(53512, 1, 7);
-                                                                  if(flag(1, false)) {
-                                                                     tstates(5);
-                                                                  } else {
-                                                                     pc(53514, 1, 7);
-                                                                     A(224);
-                                                                  }
-
-                                                                  sidestep();
-                                                                  return 2;
-                                                               }
-
-                                                               tstates(5);
-                                                            }
-                                                         }
-                                                      }
-
-                                                      pc(53554, 1, 17);
-                                                      push(53557);
-                                                      int var160 = SP();
-                                                      testSkillLuck();
-                                                      if(unwinding()) {
-                                                         var1[1] = var160 + 2;
-                                                         return 13;
-                                                      }
-
-                                                      if(returned(var160)) {
-                                                         return 1;
-                                                      }
-
-                                                      pc(53557, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         tryPassToAdvancedSupporter();
-                                                         pc(53564, 1, 10);
-                                                         if(!flag(128, false)) {
-                                                            pc(53567, 1, 17);
-                                                            push(53570);
-                                                            int var163 = SP();
-                                                            testPassLaneBlocked();
-                                                            if(unwinding()) {
-                                                               var1[1] = var163 + 2;
-                                                               return 14;
-                                                            }
-
-                                                            if(returned(var163)) {
-                                                               return 1;
-                                                            }
-
-                                                            pc(53570, 1, 7);
-                                                            if(flag(64, false)) {
-                                                               tstates(5);
-                                                               break label352;
-                                                            }
-
-                                                            tryPassToSquareSupporter();
-                                                            pc(53577, 1, 10);
-                                                            if(!flag(128, false)) {
-                                                               pc(53580, 1, 17);
-                                                               push(53583);
-                                                               int var164 = SP();
-                                                               testPassLaneBlocked();
-                                                               if(unwinding()) {
-                                                                  var1[1] = var164 + 2;
-                                                                  return 15;
-                                                               }
-
-                                                               if(returned(var164)) {
-                                                                  return 1;
-                                                               }
-
-                                                               pc(53583, 1, 7);
-                                                               if(flag(64, false)) {
-                                                                  tstates(5);
-                                                                  break label352;
-                                                               }
-
-                                                               tryPassToTrailingSupporter();
-                                                               pc(53590, 1, 10);
-                                                               if(!flag(128, false)) {
-                                                                  pc(53593, 1, 17);
-                                                                  push(53596);
-                                                                  int var165 = SP();
-                                                                  testPassLaneBlocked();
-                                                                  if(unwinding()) {
-                                                                     var1[1] = var165 + 2;
-                                                                     return 16;
-                                                                  }
-
-                                                                  if(returned(var165)) {
-                                                                     return 1;
-                                                                  }
-
-                                                                  pc(53596, 1, 7);
-                                                                  if(!flag(64, true)) {
-                                                                     break label352;
-                                                                  }
-
-                                                                  tstates(5);
-                                                               }
-                                                            }
-                                                         }
-                                                      }
-
-                                                      pc(53601, 1, 10);
-                                                   }
-
-                                                   label357: {
-                                                      testFacingGoalToPushAhead();
-                                                      pc(53426, 1, 7);
-                                                      if(flag(1, false)) {
-                                                         tstates(5);
-                                                         pc(53435, 1, 7);
-                                                         int var162 = A();
-                                                         alu("cp", var162, 96);
-                                                         pc(53437, 1, 7);
-                                                         if(flag(64, true)) {
-                                                            tstates(5);
-                                                            break label357;
-                                                         }
-                                                      } else {
-                                                         pc(53428, 1, 7);
-                                                         int var161 = A();
-                                                         alu("cp", var161, 32);
-                                                         pc(53430, 1, 7);
-                                                         if(!flag(64, false)) {
-                                                            break label357;
-                                                         }
-
-                                                         tstates(5);
-                                                      }
-
-                                                      randomPushAhead();
-                                                      if(unwinding()) {
-                                                         var1[1] = var1[0];
-                                                         return 11;
-                                                      }
-
-                                                      pc(53444, 1, 7);
-                                                      if(flag(1, true)) {
-                                                         tstates(5);
-                                                      } else {
-                                                         testSpeedToPushAhead();
-                                                         pc(53451, 1, 7);
-                                                         if(!flag(1, false)) {
-                                                            pushBallAhead();
-                                                            break label343;
-                                                         }
-
-                                                         tstates(5);
-                                                      }
-                                                   }
-
-                                                   pc(53432, 1, 10);
-                                                   break label363;
-                                                }
-
-                                                pc(53598, 1, 10);
-                                                break;
-                                             }
-
-                                             tstates(5);
-                                          }
+                                       pc(53298, 1, 7);
+                                       if(!flag(64, true)) {
+                                          break label289;
                                        }
 
-                                       choosePassTarget();
+                                       tstates(5);
                                     }
-
-                                    label247: {
-                                       aimPassAtTarget();
-                                       pc(53204, 1, 7);
-                                       if(flag(64, true)) {
-                                          tstates(5);
-                                       } else {
-                                          leadFromPassDistance();
-                                          pc(53219, 1, 7);
-                                          if(flag(1, false)) {
-                                             tstates(5);
-                                             break label247;
-                                          }
-                                       }
-
-                                       pc(53221, 1, 7);
-                                       A(15);
-                                    }
-
-                                    pc(53223, 1, 17);
-                                    push(53226);
-                                    int var156 = SP();
-                                    aimKickAtLedTarget();
-                                    if(unwinding()) {
-                                       var1[1] = var156 + 2;
-                                       return 7;
-                                    }
-
-                                    if(returned(var156)) {
-                                       return 1;
-                                    }
-                                    break label362;
                                  }
-                              } else {
-                                 testFacingUpfieldToClear();
-                                 pc(53110, 1, 7);
-                                 if(flag(1, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(53112, 1, 7);
-                                    A(96);
-                                 }
+                              }
+                           }
 
-                                 testCarrierFacesUpfield();
-                                 pc(53117, 1, 7);
+                           findRivalInFront();
+
+                           while(true) {
+                              testRivalTeam();
+                              pc(53362, 1, 10);
+                              if(!flag(128, true)) {
+                                 testRivalHeadOn();
+                                 pc(53376, 1, 7);
                                  if(flag(64, true)) {
                                     tstates(5);
                                  } else {
-                                    clearUpfield();
-                                    pc(53127, 1, 7);
-                                    if(!flag(1, false)) {
-                                       pc(53129, 1, 7);
-                                       A(24);
-                                       pc(53131, 1, 10);
-                                       break label343;
+                                    testRivalCloseInY();
+                                    pc(53383, 1, 7);
+                                    if(flag(1, true)) {
+                                       tstates(5);
+                                    } else {
+                                       testRivalDeltaXHigh();
+                                       pc(53389, 1, 7);
+                                       if(flag(64, true)) {
+                                          tstates(5);
+                                       } else {
+                                          testRivalCloseInX();
+                                          pc(53396, 1, 7);
+                                          if(flag(1, true)) {
+                                             tstates(5);
+                                          } else {
+                                             testRivalNearest();
+                                             pc(53401, 1, 7);
+                                             if(flag(1, false)) {
+                                                tstates(5);
+                                             } else {
+                                                storeRivalInFront();
+                                             }
+                                          }
+                                       }
                                     }
-
-                                    tstates(5);
                                  }
                               }
 
-                              runAtGoal();
-                              return 4;
-                           }
+                              pc(53408, 2, 10);
+                              IX(dec16(IX()));
+                              pc(53410, 1, 8);
+                              B(B() - 1 & 255);
+                              if(B() == 0) {
+                                 testRivalFound();
+                                 pc(53416, 1, 10);
+                                 if(!flag(128, true)) {
+                                    break label299;
+                                 }
 
-                           testFacingKickDirection();
-                           pc(53232, 1, 7);
-                           if(flag(1, true)) {
+                                 pc(53464, 1, 17);
+                                 push(53467);
+                                 int var159 = SP();
+                                 testSkillLuck();
+                                 if(unwinding()) {
+                                    var1[1] = var159 + 2;
+                                    return 11;
+                                 }
+
+                                 if(returned(var159)) {
+                                    return 1;
+                                 }
+
+                                 pc(53467, 1, 7);
+                                 if(flag(1, false)) {
+                                    tstates(5);
+                                 } else {
+                                    testSpeedToSidestep();
+                                    pc(53474, 1, 7);
+                                    if(flag(1, false)) {
+                                       tstates(5);
+                                    } else {
+                                       testRivalWithinSidestepRange();
+                                       pc(53498, 1, 7);
+                                       if(flag(1, true)) {
+                                          tstates(5);
+                                       } else {
+                                          testRivalWithinSidestepY();
+                                          pc(53505, 1, 7);
+                                          if(!flag(1, true)) {
+                                             randomSidestepSide();
+                                             pc(53512, 1, 7);
+                                             if(flag(1, false)) {
+                                                tstates(5);
+                                             } else {
+                                                pc(53514, 1, 7);
+                                                A(224);
+                                             }
+
+                                             sidestep();
+                                             return 12;
+                                          }
+
+                                          tstates(5);
+                                       }
+                                    }
+                                 }
+
+                                 pc(53554, 1, 17);
+                                 push(53557);
+                                 int var160 = SP();
+                                 testSkillLuck();
+                                 if(unwinding()) {
+                                    var1[1] = var160 + 2;
+                                    return 13;
+                                 }
+
+                                 if(returned(var160)) {
+                                    return 1;
+                                 }
+
+                                 pc(53557, 1, 7);
+                                 if(flag(1, false)) {
+                                    tstates(5);
+                                    break label272;
+                                 }
+
+                                 tryPassToAdvancedSupporter();
+                                 pc(53564, 1, 10);
+                                 if(flag(128, false)) {
+                                    break label272;
+                                 }
+
+                                 pc(53567, 1, 17);
+                                 push(53570);
+                                 int var163 = SP();
+                                 testPassLaneBlocked();
+                                 if(unwinding()) {
+                                    var1[1] = var163 + 2;
+                                    return 14;
+                                 }
+
+                                 if(returned(var163)) {
+                                    return 1;
+                                 }
+
+                                 pc(53570, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                 } else {
+                                    tryPassToSquareSupporter();
+                                    pc(53577, 1, 10);
+                                    if(flag(128, false)) {
+                                       break label272;
+                                    }
+
+                                    pc(53580, 1, 17);
+                                    push(53583);
+                                    int var164 = SP();
+                                    testPassLaneBlocked();
+                                    if(unwinding()) {
+                                       var1[1] = var164 + 2;
+                                       return 15;
+                                    }
+
+                                    if(returned(var164)) {
+                                       return 1;
+                                    }
+
+                                    pc(53583, 1, 7);
+                                    if(flag(64, false)) {
+                                       tstates(5);
+                                    } else {
+                                       tryPassToTrailingSupporter();
+                                       pc(53590, 1, 10);
+                                       if(flag(128, false)) {
+                                          break label272;
+                                       }
+
+                                       pc(53593, 1, 17);
+                                       push(53596);
+                                       int var165 = SP();
+                                       testPassLaneBlocked();
+                                       if(unwinding()) {
+                                          var1[1] = var165 + 2;
+                                          return 16;
+                                       }
+
+                                       if(returned(var165)) {
+                                          return 1;
+                                       }
+
+                                       pc(53596, 1, 7);
+                                       if(flag(64, true)) {
+                                          tstates(5);
+                                          break label272;
+                                       }
+                                    }
+                                 }
+
+                                 pc(53598, 1, 10);
+                                 break;
+                              }
+
                               tstates(5);
-                           } else {
-                              pc(53234, 1, 4);
-                              int var153 = A();
-                              A(alu("cpl", var153));
-                              pc(53235, 1, 4);
-                              int var154 = A();
-                              A(alu("inc", var154));
                            }
-
-                           pc(53236, 1, 7);
-                           int var155 = A();
-                           alu("cp", var155, 32);
-                           pc(53238, 1, 10);
-                           if(flag(1, true)) {
-                              return 8;
-                           }
-
-                           kickAsAimed();
-                           break label361;
                         }
 
-                        startComputerKick();
-                        break label361;
+                        choosePassTarget();
+                        break label297;
                      }
 
-                     tstates(5);
-                     break label333;
+                     pc(53601, 1, 10);
+                     break label299;
                   }
                }
 
-               endSidestep();
+               label201: {
+                  aimPassAtTarget();
+                  pc(53204, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                  } else {
+                     leadFromPassDistance();
+                     pc(53219, 1, 7);
+                     if(flag(1, false)) {
+                        tstates(5);
+                        break label201;
+                     }
+                  }
+
+                  pc(53221, 1, 7);
+                  A(15);
+               }
+
+               pc(53223, 1, 17);
+               push(53226);
+               int var156 = SP();
+               aimKickAtLedTarget();
+               if(unwinding()) {
+                  var1[1] = var156 + 2;
+                  return 3;
+               }
+
+               if(returned(var156)) {
+                  return 1;
+               }
+               break label307;
             }
 
-            pc(53086, 1, 10);
-         }
+            label295: {
+               testFacingGoalToPushAhead();
+               pc(53426, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+                  pc(53435, 1, 7);
+                  int var162 = A();
+                  alu("cp", var162, 96);
+                  pc(53437, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                     break label295;
+                  }
+               } else {
+                  pc(53428, 1, 7);
+                  int var161 = A();
+                  alu("cp", var161, 32);
+                  pc(53430, 1, 7);
+                  if(!flag(64, false)) {
+                     break label295;
+                  }
 
-         return 2;
+                  tstates(5);
+               }
+
+               randomPushAhead();
+               if(unwinding()) {
+                  var1[1] = var1[0];
+                  return 8;
+               }
+
+               pc(53444, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  testSpeedToPushAhead();
+                  pc(53451, 1, 7);
+                  if(!flag(1, false)) {
+                     pushBallAhead();
+                     return 10;
+                  }
+
+                  tstates(5);
+               }
+            }
+
+            pc(53432, 1, 10);
+            return 9;
+         }
       }
 
-      chooseKickType();
-      return 5;
+      testFacingKickDirection();
+      pc(53232, 1, 7);
+      if(flag(1, true)) {
+         tstates(5);
+      } else {
+         pc(53234, 1, 4);
+         int var153 = A();
+         A(alu("cpl", var153));
+         pc(53235, 1, 4);
+         int var154 = A();
+         A(alu("inc", var154));
+      }
+
+      pc(53236, 1, 7);
+      int var155 = A();
+      alu("cp", var155, 32);
+      pc(53238, 1, 10);
+      if(flag(1, true)) {
+         return 4;
+      } else {
+         kickAsAimed();
+         return 5;
+      }
    }
 
    private int $93CB_4(int[] var1, Object[] var2) {
@@ -45562,9 +46908,9 @@ public class Emlyn extends MiniZX {
             pc(43964, 1, 13);
             A(mem(ROSTER_FROZEN, 43964));
             pc(43967, 1, 4);
-            int var196 = A();
-            int var197 = A();
-            A(alu("and", var197, var196));
+            int var205 = A();
+            int var206 = A();
+            A(alu("and", var206, var205));
             pc(43968, 1, 10);
             if(!flag(128, false)) {
                label289: {
@@ -45582,8 +46928,8 @@ public class Emlyn extends MiniZX {
                            pc(43988, 1, 10);
                            if(!flag(128, false)) {
                               pc(43991, 1, 7);
-                              int var198 = A();
-                              alu("cp", var198, 5);
+                              int var207 = A();
+                              alu("cp", var207, 5);
                               pc(43993, 1, 7);
                               if(flag(1, true)) {
                                  tstates(5);
@@ -45609,9 +46955,9 @@ public class Emlyn extends MiniZX {
                                        pc(44217, 1, 7);
                                        A(mem(HL(), 44217));
                                        pc(44218, 1, 4);
-                                       int var204 = A();
-                                       int var205 = A();
-                                       A(alu("and", var205, var204));
+                                       int var213 = A();
+                                       int var214 = A();
+                                       A(alu("and", var214, var213));
                                        pc(44219, 1, 7);
                                        if(flag(64, false)) {
                                           tstates(5);
@@ -45639,9 +46985,9 @@ public class Emlyn extends MiniZX {
                                  pc(44317, 1, 4);
                                  A(E());
                                  pc(44318, 1, 4);
-                                 int var206 = A();
-                                 int var207 = A();
-                                 A(alu("and", var207, var206));
+                                 int var215 = A();
+                                 int var216 = A();
+                                 A(alu("and", var216, var215));
                                  pc(44319, 1, 7);
                                  if(flag(64, false)) {
                                     tstates(5);
@@ -45773,8 +47119,8 @@ public class Emlyn extends MiniZX {
                               pc(44077, 1, 10);
                               if(!flag(128, false)) {
                                  pc(44080, 1, 7);
-                                 int var199 = A();
-                                 alu("cp", var199, 5);
+                                 int var208 = A();
+                                 alu("cp", var208, 5);
                                  pc(44082, 1, 7);
                                  if(flag(1, true)) {
                                     tstates(5);
@@ -45845,9 +47191,9 @@ public class Emlyn extends MiniZX {
                                           pc(44156, 1, 4);
                                           A(C());
                                           pc(44157, 1, 4);
-                                          int var202 = A();
-                                          int var203 = A();
-                                          A(alu("and", var203, var202));
+                                          int var211 = A();
+                                          int var212 = A();
+                                          A(alu("and", var212, var211));
                                           pc(44158, 1, 10);
                                           if(flag(128, true)) {
                                              break label272;
@@ -45858,9 +47204,9 @@ public class Emlyn extends MiniZX {
                                           pc(44163, 1, 4);
                                           A(C());
                                           pc(44164, 1, 4);
-                                          int var200 = A();
-                                          int var201 = A();
-                                          A(alu("and", var201, var200));
+                                          int var209 = A();
+                                          int var210 = A();
+                                          A(alu("and", var210, var209));
                                           pc(44165, 1, 10);
                                           if(flag(128, false)) {
                                              break label272;
@@ -46068,20 +47414,20 @@ public class Emlyn extends MiniZX {
                                  pc(50328, 1, 10);
                                  if(!flag(1, false)) {
                                     pc(50331, 1, 7);
-                                    int var175 = A();
-                                    alu("cp", var175, 166);
+                                    int var184 = A();
+                                    alu("cp", var184, 166);
                                     pc(50333, 1, 10);
                                     if(!flag(1, true)) {
                                        pc(50336, 1, 7);
-                                       int var176 = A();
-                                       alu("cp", var176, 94);
+                                       int var185 = A();
+                                       alu("cp", var185, 94);
                                        pc(50338, 1, 7);
                                        if(flag(1, false)) {
                                           tstates(5);
                                        } else {
                                           pc(50340, 1, 7);
-                                          int var177 = A();
-                                          alu("cp", var177, 129);
+                                          int var186 = A();
+                                          alu("cp", var186, 129);
                                           pc(50342, 1, 7);
                                           if(flag(1, true)) {
                                              tstates(5);
@@ -46197,8 +47543,8 @@ public class Emlyn extends MiniZX {
                               pc(50514, 1, 10);
                               if(!flag(128, true)) {
                                  pc(50517, 1, 7);
-                                 int var174 = A();
-                                 A(alu("and", var174, 127));
+                                 int var183 = A();
+                                 A(alu("and", var183, 127));
                                  pc(50519, 1, 7);
                                  if(flag(64, false)) {
                                     tstates(5);
@@ -46653,9 +47999,9 @@ public class Emlyn extends MiniZX {
       pc(49758, 1, 13);
       A(mem(PAUSE_STATE, 49758));
       pc(49761, 1, 4);
-      int var208 = A();
-      int var209 = A();
-      A(alu("and", var209, var208));
+      int var217 = A();
+      int var218 = A();
+      A(alu("and", var218, var217));
       pc(49762, 1, 10);
       if(flag(64, true)) {
          testPausedBanner();
@@ -46688,9 +48034,9 @@ public class Emlyn extends MiniZX {
          label100:
          while(true) {
             pc(49773, 1, 7);
-            int var210 = mem(HL(), 49773);
-            int var211 = A();
-            alu("cp", var211, var210);
+            int var219 = mem(HL(), 49773);
+            int var220 = A();
+            alu("cp", var220, var219);
             pc(49774, 1, 10);
             if(flag(64, false)) {
                testRestartBanner();
@@ -46757,8 +48103,8 @@ public class Emlyn extends MiniZX {
                            pc(50175, 1, 6);
                            DE(inc16(DE()));
                            pc(50176, 1, 7);
-                           int var212 = A();
-                           wMem(DE(), var212, 50176);
+                           int var221 = A();
+                           wMem(DE(), var221, 50176);
                            pc(50177, 1, 8);
                            B(B() - 1 & 255);
                            if(B() == 0) {
@@ -46766,8 +48112,8 @@ public class Emlyn extends MiniZX {
                               pc(50187, 1, 10);
                               if(!flag(128, true)) {
                                  pc(50190, 1, 7);
-                                 int var213 = A();
-                                 A(alu("add", var213, 139));
+                                 int var222 = A();
+                                 A(alu("add", var222, 139));
                               }
 
                               incrementPlayerGoals();
@@ -47076,6 +48422,131 @@ public class Emlyn extends MiniZX {
    }
 
    private int $93CB_11(int[] var1, Object[] var2) {
+      pc(53995, 1, 17);
+      push(53998);
+      int var168 = SP();
+      testEntityIsHumanPlayer();
+      if(returned(var168)) {
+         return 1;
+      } else {
+         pc(53998, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            freezePenaltyTaker();
+         }
+
+         testPenaltyStep();
+         pc(54007, 1, 10);
+         if(flag(64, false)) {
+            return 2;
+         } else {
+            pc(54010, 1, 4);
+            int var169 = A();
+            A(alu("dec", var169));
+            pc(54011, 1, 7);
+            if(flag(64, true)) {
+               label81: {
+                  tstates(5);
+                  pc(54067, 1, 4);
+                  int var170 = A();
+                  A(alu("dec", var170));
+                  pc(54068, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                     pc(54092, 1, 4);
+                     int var172 = A();
+                     A(alu("dec", var172));
+                     pc(54093, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                        testPenaltyBallGone();
+                        pc(54161, 1, 7);
+                        if(!flag(64, false)) {
+                           pc(54163, 1, 10);
+                           return 7;
+                        }
+
+                        tstates(5);
+                        break label81;
+                     }
+
+                     testPenaltyTakerHasBall();
+                     pc(54102, 1, 10);
+                     if(flag(64, true)) {
+                        return 6;
+                     }
+
+                     testPenaltyKickDrawn();
+                     pc(54115, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                     } else {
+                        drawPenaltyKick();
+                     }
+
+                     releasePenaltyJoystick();
+                  } else {
+                     testPenaltyWaitOver();
+                     pc(54075, 1, 7);
+                     if(!flag(64, false)) {
+                        pc(54077, 1, 7);
+                        int var171 = A();
+                        alu("cp", var171, 75);
+                        pc(54079, 1, 7);
+                        if(flag(1, false)) {
+                           tstates(5);
+                        } else {
+                           soundPenaltyWhistle();
+                        }
+                        break label81;
+                     }
+
+                     tstates(5);
+                  }
+
+                  nextPenaltyStep();
+               }
+            } else {
+               penaltySpotRight();
+               pc(54020, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  penaltySpotLeft();
+               }
+
+               testAtPenaltySpot();
+               pc(54031, 1, 10);
+               if(flag(64, true)) {
+                  return 3;
+               }
+
+               penaltyFacing();
+               pc(54040, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(54042, 1, 7);
+                  A(96);
+               }
+
+               testFacingGoal();
+               pc(54050, 1, 10);
+               if(flag(64, true)) {
+                  return 4;
+               }
+
+               startPenaltyWait();
+            }
+
+            pc(54064, 1, 10);
+            return 5;
+         }
+      }
+   }
+
+   private int $93CB_12(int[] var1, Object[] var2) {
       pc(53637, 1, 10);
       if(!flag(128, true)) {
          testCelebrationTimer();
@@ -47192,7 +48663,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_12(int[] var1, Object[] var2) {
+   private int $93CB_13(int[] var1, Object[] var2) {
       pc(45408, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -47247,9 +48718,9 @@ public class Emlyn extends MiniZX {
                            }
 
                            pc(45481, 1, 4);
-                           int var178 = A();
-                           int var179 = A();
-                           A(alu("and", var179, var178));
+                           int var187 = A();
+                           int var188 = A();
+                           A(alu("and", var188, var187));
                            pc(45482, 1, 7);
                            if(!flag(64, true)) {
                               startJump();
@@ -47303,7 +48774,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_13(int[] var1, Object[] var2) {
+   private int $93CB_14(int[] var1, Object[] var2) {
       pc(46374, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -47407,22 +48878,112 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_14(int[] var1, Object[] var2) {
+   private int $93CB_15(int[] var1, Object[] var2) {
+      pc(52056, 1, 13);
+      A(mem(BALL_PLACED, 52056));
+      pc(52059, 1, 4);
+      int var173 = A();
+      int var174 = A();
+      A(alu("and", var174, var173));
+      pc(52060, 1, 10);
+      if(flag(64, false)) {
+         return 0;
+      } else {
+         approachFreeKick();
+         pc(52121, 1, 10);
+         if(flag(64, true)) {
+            return 2;
+         } else {
+            faceFreeKickTarget();
+            if(unwinding()) {
+               var1[1] = var1[0];
+               return 3;
+            } else {
+               pc(52135, 1, 7);
+               if(flag(64, true)) {
+                  tstates(5);
+               } else {
+                  testFreeKickReady();
+                  pc(52141, 1, 7);
+                  if(flag(64, true)) {
+                     label66: {
+                        tstates(5);
+                        drawFreeKickShot();
+                        pc(52149, 1, 7);
+                        if(flag(1, false)) {
+                           tstates(5);
+                        } else {
+                           testFreeKickNearGoal();
+                           pc(52159, 1, 7);
+                           if(flag(64, true)) {
+                              tstates(5);
+                           } else {
+                              aimFreeKickAtGoal();
+                              pc(52164, 1, 17);
+                              push(52167);
+                              int var175 = SP();
+                              aimKickAtPositionB();
+                              if(unwinding()) {
+                                 var1[1] = var175 + 2;
+                                 return 5;
+                              }
+
+                              if(returned(var175)) {
+                                 return 1;
+                              }
+
+                              testGoalInFront();
+                              pc(52183, 1, 7);
+                              if(flag(1, false)) {
+                                 tstates(5);
+                                 break label66;
+                              }
+                           }
+                        }
+
+                        aimFreeKickAtTeammate();
+                        pc(52188, 1, 17);
+                        push(52191);
+                        int var176 = SP();
+                        chooseRestartKick();
+                        if(unwinding()) {
+                           var1[1] = var176 + 2;
+                           return 7;
+                        }
+
+                        if(returned(var176)) {
+                           return 1;
+                        }
+                     }
+
+                     takeFreeKick();
+                     return 6;
+                  }
+               }
+
+               pc(52143, 1, 10);
+               return 4;
+            }
+         }
+      }
+   }
+
+   private int $93CB_16(int[] var1, Object[] var2) {
       // tarea 0 (periodo 12): orden de dibujo por profundidad
       pc(43866, 1, 13);
       A(mem(DRAW_ORDER_READY, 43866));
       pc(43869, 1, 4);
-      int var185 = A();
-      int var186 = A();
-      A(alu("and", var186, var185));
+      int var194 = A();
+      int var195 = A();
+      A(alu("and", var195, var194));
       pc(43870, 1, 10);
       if(!flag(64, true)) {
          clearDrawOrderNext();
 
          while(true) {
             pc(43880, 1, 7);
-            int var187 = A();
-            wMem(HL(), var187, 43880);
+            int var196 = A();
+            wMem(HL(), var196, 43880);
             pc(43881, 1, 6);
             HL(inc16(HL()));
             pc(43882, 1, 8);
@@ -47491,7 +49052,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_15(int[] var1, Object[] var2) {
+   private int $93CB_17(int[] var1, Object[] var2) {
       pc(51345, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -47580,7 +49141,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_16(int[] var1, Object[] var2) {
+   private int $93CB_18(int[] var1, Object[] var2) {
       markPlayerLeftPitch();
 
       while(true) {
@@ -47643,7 +49204,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_17(int[] var1, Object[] var2) {
+   private int $93CB_19(int[] var1, Object[] var2) {
       pc(49309, 1, 7);
       if(flag(1, false)) {
          tstates(5);
@@ -47668,11 +49229,11 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                } else {
                   pc(49334, 1, 4);
-                  int var193 = A();
-                  A(alu("cpl", var193));
+                  int var202 = A();
+                  A(alu("cpl", var202));
                   pc(49335, 1, 4);
-                  int var194 = A();
-                  A(alu("inc", var194));
+                  int var203 = A();
+                  A(alu("inc", var203));
                }
 
                dodgeSideFromAngle();
@@ -47698,8 +49259,8 @@ public class Emlyn extends MiniZX {
                   }
 
                   pc(49367, 1, 7);
-                  int var195 = A();
-                  A(alu("add", var195, 5));
+                  int var204 = A();
+                  A(alu("add", var204, 5));
                }
 
                storeDodgeState();
@@ -47711,7 +49272,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_18(int[] var1, Object[] var2) {
+   private int $93CB_20(int[] var1, Object[] var2) {
       pc(45579, 1, 7);
       if(flag(1, false)) {
          tstates(5);
@@ -47722,23 +49283,23 @@ public class Emlyn extends MiniZX {
             tstates(5);
          } else {
             pc(45600, 1, 4);
-            int var180 = A();
-            A(alu("cpl", var180));
+            int var189 = A();
+            A(alu("cpl", var189));
             pc(45601, 1, 4);
-            int var181 = A();
-            A(alu("inc", var181));
+            int var190 = A();
+            A(alu("inc", var190));
          }
 
          pc(45602, 1, 7);
-         int var182 = A();
-         alu("cp", var182, 32);
+         int var191 = A();
+         alu("cp", var191, 32);
          pc(45604, 1, 7);
          if(flag(1, false)) {
             tstates(5);
          } else {
             pc(45606, 1, 7);
-            int var183 = A();
-            alu("cp", var183, 112);
+            int var192 = A();
+            alu("cp", var192, 112);
             pc(45608, 1, 7);
             if(flag(1, false)) {
                tstates(5);
@@ -47746,8 +49307,8 @@ public class Emlyn extends MiniZX {
             }
 
             pc(45610, 1, 7);
-            int var184 = A();
-            A(alu("and", var184, 16));
+            int var193 = A();
+            A(alu("and", var193, 16));
          }
 
          compareCandidateAngle();
@@ -47776,7 +49337,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_19(int[] var1, Object[] var2) {
+   private int $93CB_21(int[] var1, Object[] var2) {
       label44: {
          testArrivedEntityOwnsBall();
          pc(46324, 1, 7);
@@ -47846,7 +49407,7 @@ public class Emlyn extends MiniZX {
       return 3;
    }
 
-   private int $93CB_20(int[] var1, Object[] var2) {
+   private int $93CB_22(int[] var1, Object[] var2) {
       // ENTITY_STATE 10: arquero con la pelota: la retiene 100 ticks mirando al campo rival y saca largo
       pc(53828, 2, 19);
       A(mem(IY() + ENTITY_ACTION, 53828));
@@ -47913,7 +49474,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_21(int[] var1, Object[] var2) {
+   private int $93CB_23(int[] var1, Object[] var2) {
       pc(46183, 1, 4);
       int var74 = A();
       A(alu("dec", var74));
@@ -47976,7 +49537,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_22(int[] var1, Object[] var2) {
+   private int $93CB_24(int[] var1, Object[] var2) {
       pc(51155, 1, 7);
       if(flag(1, false)) {
          tstates(5);
@@ -48036,7 +49597,7 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_23(int[] var1, Object[] var2) {
+   private int $93CB_25(int[] var1, Object[] var2) {
       pc(49249, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -48079,19 +49640,19 @@ public class Emlyn extends MiniZX {
 
                pc(49291, 1, 17);
                push(49294);
-               int var191 = SP();
+               int var200 = SP();
                drainBothChallengers();
                if(unwinding()) {
-                  var1[1] = var191 + 2;
-                  int[] var192 = new int[]{49294};
-                  if(ownAddress(var1[0], var1[1], var192) == -1) {
+                  var1[1] = var200 + 2;
+                  int[] var201 = new int[]{49294};
+                  if(ownAddress(var1[0], var1[1], var201) == -1) {
                      return 5;
                   }
 
                   return 4;
                }
 
-               if(returned(var191)) {
+               if(returned(var200)) {
                   return 1;
                }
 
@@ -48106,7 +49667,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_24(int[] var1, Object[] var2) {
+   private int $93CB_26(int[] var1, Object[] var2) {
       pc(46138, 1, 7);
       int var72 = A();
       alu("cp", var72, 65);
@@ -48168,7 +49729,72 @@ public class Emlyn extends MiniZX {
       return 3;
    }
 
-   private int $93CB_25(int[] var1, Object[] var2) {
+   private int $93CB_27(int[] var1, Object[] var2) {
+      pc(53054, 1, 7);
+      if(flag(64, false)) {
+         label46: {
+            tstates(5);
+            testCarrierDodging();
+            pc(53070, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               testSidestepHeld();
+               pc(53076, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+                  testCarrierIdle();
+                  pc(53093, 1, 7);
+                  if(!flag(64, true)) {
+                     chooseCarrierPlanByZone();
+                     pc(53102, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                        planInAttackingZones();
+                        return 4;
+                     }
+
+                     testFacingUpfieldToClear();
+                     pc(53110, 1, 7);
+                     if(flag(1, true)) {
+                        tstates(5);
+                     } else {
+                        pc(53112, 1, 7);
+                        A(96);
+                     }
+
+                     testCarrierFacesUpfield();
+                     pc(53117, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                        return 0;
+                     }
+
+                     return 5;
+                  }
+
+                  tstates(5);
+                  break label46;
+               }
+            }
+
+            endSidestep();
+         }
+
+         pc(53086, 1, 10);
+      } else {
+         testKickWindUpDone();
+         pc(53060, 1, 10);
+         if(!flag(64, true)) {
+            pc(53063, 1, 10);
+            return 3;
+         }
+      }
+
+      return 2;
+   }
+
+   private int $93CB_28(int[] var1, Object[] var2) {
       pc(45730, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -48224,62 +49850,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_26(int[] var1, Object[] var2) {
-      pc(51727, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         walkToRestartSpot();
-         pc(51732, 1, 7);
-         if(!flag(64, false)) {
-            pc(51734, 1, 10);
-            return 2;
-         }
-
-         tstates(5);
-      }
-
-      aimThrowIn();
-      pc(51752, 1, 17);
-      push(51755);
-      int var168 = SP();
-      chooseRestartKick();
-      if(unwinding()) {
-         var1[1] = var168 + 2;
-         return 3;
-      } else if(returned(var168)) {
-         return 1;
-      } else {
-         clampThrowInDirection();
-         pc(51773, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            pc(51775, 1, 7);
-            A(0);
-         }
-
-         testFacingRestartDirection();
-         pc(51785, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            raiseBallForThrow();
-            pc(51795, 1, 7);
-            if(!flag(64, false)) {
-               pc(51797, 1, 7);
-               A(0);
-               return 0;
-            }
-
-            tstates(5);
-         }
-
-         return 4;
-      }
-   }
-
-   private int $93CB_27(int[] var1, Object[] var2) {
+   private int $93CB_29(int[] var1, Object[] var2) {
       // ENTITY_STATE 8: coloca la pelota (saque de arco)
       // ENTITY_STATE 8: espera 100 ticks y coloca la pelota (saque de arco, tiro libre, penal)
       pc(52211, 2, 19);
@@ -48331,7 +49902,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_28(int[] var1, Object[] var2) {
+   private int $93CB_30(int[] var1, Object[] var2) {
       pc(52600, 1, 10);
       if(!flag(128, true)) {
          pc(52603, 1, 4);
@@ -48378,7 +49949,60 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_29(int[] var1, Object[] var2) {
+   private int $93CB_31(int[] var1, Object[] var2) {
+      pc(51727, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
+      } else {
+         walkToRestartSpot();
+         pc(51732, 1, 7);
+         if(!flag(64, false)) {
+            pc(51734, 1, 10);
+            return 2;
+         }
+
+         tstates(5);
+      }
+
+      aimThrowIn();
+      pc(51752, 1, 17);
+      push(51755);
+      int var177 = SP();
+      chooseRestartKick();
+      if(unwinding()) {
+         var1[1] = var177 + 2;
+         return 3;
+      } else if(returned(var177)) {
+         return 1;
+      } else {
+         clampThrowInDirection();
+         pc(51773, 1, 7);
+         if(flag(1, true)) {
+            tstates(5);
+         } else {
+            pc(51775, 1, 7);
+            A(0);
+         }
+
+         testFacingRestartDirection();
+         pc(51785, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            raiseBallForThrow();
+            pc(51795, 1, 7);
+            if(!flag(64, false)) {
+               return 0;
+            }
+
+            tstates(5);
+         }
+
+         return 4;
+      }
+   }
+
+   private int $93CB_32(int[] var1, Object[] var2) {
       pc(45057, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -48425,7 +50049,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_30(int[] var1, Object[] var2) {
+   private int $93CB_33(int[] var1, Object[] var2) {
       pc(44903, 1, 17);
       push(44906);
       int var12 = SP();
@@ -48472,7 +50096,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_31(int[] var1, Object[] var2) {
+   private int $93CB_34(int[] var1, Object[] var2) {
       pc(53926, 1, 7);
       if(flag(64, true)) {
          tstates(5);
@@ -48530,7 +50154,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_32(int[] var1, Object[] var2) {
+   private int $93CB_35(int[] var1, Object[] var2) {
       storeOrderAndNextEntity();
       pc(45342, 1, 10);
       if(flag(128, true)) {
@@ -48578,7 +50202,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_33(int[] var1, Object[] var2) {
+   private int $93CB_36(int[] var1, Object[] var2) {
       pc(37835, 1, 4);
       di();
       enterMatch();
@@ -48627,7 +50251,7 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_34(int[] var1, Object[] var2) {
+   private int $93CB_37(int[] var1, Object[] var2) {
       pc(50934, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -48638,8 +50262,8 @@ public class Emlyn extends MiniZX {
             markerPeriodIndex();
          } else {
             pc(50946, 1, 7);
-            int var172 = A();
-            alu("cp", var172, 5);
+            int var181 = A();
+            alu("cp", var181, 5);
             pc(50948, 1, 7);
             if(flag(1, true)) {
                tstates(5);
@@ -48647,8 +50271,8 @@ public class Emlyn extends MiniZX {
             }
 
             pc(50950, 1, 7);
-            int var173 = A();
-            alu("cp", var173, 1);
+            int var182 = A();
+            alu("cp", var182, 1);
             pc(50952, 1, 7);
             if(!flag(64, true)) {
                testChaserSkillLimited();
@@ -48675,7 +50299,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_35(int[] var1, Object[] var2) {
+   private int $93CB_38(int[] var1, Object[] var2) {
       // tarea 4 (periodo 9): marcador, reloj y teclas de pausa
       pc(56880, 1, 13);
       A(mem(PAUSE_STATE, 56880));
@@ -48714,28 +50338,36 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_36(int[] var1, Object[] var2) {
+   private int $93CB_39(int[] var1, Object[] var2) {
       pc(51048, 1, 10);
       if(!flag(128, false)) {
          jumpToStateRoutine();
          pc(51063, 1, 4);
          if(HL() != 51648) {
             if(HL() != 51840) {
-               if(HL() != 52417) {
-                  if(HL() != 51265) {
+               if(HL() != 51265) {
+                  if(HL() != 52417) {
                      if(HL() != 55011) {
-                        if(HL() != 52211) {
-                           if(HL() != 53828) {
-                              if(HL() != 51653) {
-                                 if(HL() != 51878) {
-                                    if(HL() != 51705) {
-                                       if(HL() != 52332) {
-                                          jump(HL());
-                                          if(unwinding()) {
-                                             var1[1] = var1[0];
-                                             return 13;
+                        if(HL() != 53828) {
+                           if(HL() != 51653) {
+                              if(HL() != 51878) {
+                                 if(HL() != 53995) {
+                                    if(HL() != 52332) {
+                                       if(HL() != 52211) {
+                                          if(HL() != 52056) {
+                                             if(HL() != 51705) {
+                                                jump(HL());
+                                                if(unwinding()) {
+                                                   var1[1] = var1[0];
+                                                   return 15;
+                                                } else {
+                                                   return 1;
+                                                }
+                                             } else {
+                                                return 14;
+                                             }
                                           } else {
-                                             return 1;
+                                             return 13;
                                           }
                                        } else {
                                           return 12;
@@ -48774,11 +50406,11 @@ public class Emlyn extends MiniZX {
          pc(51090, 1, 7);
          int var85 = A();
          A(alu("and", var85, 127));
-         return 14;
+         return 16;
       }
    }
 
-   private int $93CB_37(int[] var1, Object[] var2) {
+   private int $93CB_40(int[] var1, Object[] var2) {
       selectNextTask();
       pc(38084, 1, 7);
       if(flag(64, true)) {
@@ -48837,7 +50469,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_38(int[] var1, Object[] var2) {
+   private int $93CB_41(int[] var1, Object[] var2) {
       pc(51314, 1, 7);
       int var91 = A();
       alu("cp", var91, 202);
@@ -48869,7 +50501,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_39(int[] var1, Object[] var2) {
+   private int $93CB_42(int[] var1, Object[] var2) {
       pc(44840, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -48906,7 +50538,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_40(int[] var1, Object[] var2) {
+   private int $93CB_43(int[] var1, Object[] var2) {
       testPairCloseInY();
       pc(48972, 1, 7);
       if(flag(1, true)) {
@@ -48917,9 +50549,9 @@ public class Emlyn extends MiniZX {
             pc(48997, 1, 7);
             if(!flag(64, true)) {
                pc(48999, 2, 15);
-               int var189 = DE();
-               int var190 = HL();
-               HL(alu("sbc16", var190, var189));
+               int var198 = DE();
+               int var199 = HL();
+               HL(alu("sbc16", var199, var198));
                pc(49001, 1, 7);
                if(flag(1, false)) {
                   tstates(5);
@@ -48942,7 +50574,7 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_41(int[] var1, Object[] var2) {
+   private int $93CB_44(int[] var1, Object[] var2) {
       pc(49050, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -48981,17 +50613,17 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_42(int[] var1, Object[] var2) {
+   private int $93CB_45(int[] var1, Object[] var2) {
       pc(50848, 1, 7);
-      int var169 = A();
-      alu("cp", var169, 202);
+      int var178 = A();
+      alu("cp", var178, 202);
       pc(50850, 1, 7);
       if(flag(1, false)) {
          tstates(5);
       } else {
          pc(50852, 1, 7);
-         int var170 = A();
-         alu("cp", var170, 203);
+         int var179 = A();
+         alu("cp", var179, 203);
          pc(50854, 1, 7);
          if(flag(64, false)) {
             tstates(5);
@@ -48999,8 +50631,8 @@ public class Emlyn extends MiniZX {
          }
 
          pc(50856, 1, 7);
-         int var171 = A();
-         alu("cp", var171, 204);
+         int var180 = A();
+         alu("cp", var180, 204);
          pc(50858, 1, 7);
          if(!flag(64, false)) {
             return 4;
@@ -49012,7 +50644,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_43(int[] var1, Object[] var2) {
+   private int $93CB_46(int[] var1, Object[] var2) {
       label23: {
          pc(52558, 1, 7);
          if(flag(64, true)) {
@@ -49048,7 +50680,7 @@ public class Emlyn extends MiniZX {
       return 3;
    }
 
-   private int $93CB_44(int[] var1, Object[] var2) {
+   private int $93CB_47(int[] var1, Object[] var2) {
       pc(49098, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -49082,7 +50714,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_45(int[] var1, Object[] var2) {
+   private int $93CB_48(int[] var1, Object[] var2) {
       supporterKeepsDistanceFromBall();
       pc(51308, 1, 17);
       push(51311);
@@ -49111,7 +50743,7 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_46(int[] var1, Object[] var2) {
+   private int $93CB_49(int[] var1, Object[] var2) {
       // ENTITY_STATE 6: va a sacar el corner
       // ENTITY_STATE 6: va a sacar el corner
       pc(51840, 1, 13);
@@ -49141,7 +50773,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_47(int[] var1, Object[] var2) {
+   private int $93CB_50(int[] var1, Object[] var2) {
       // tarea 1 (periodo 3): toma y disputa de la pelota
       pc(44643, 1, 13);
       A(mem(BALL_TOUCH_COOLDOWN, 44643));
@@ -49166,7 +50798,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_48(int[] var1, Object[] var2) {
+   private int $93CB_51(int[] var1, Object[] var2) {
       pc(51182, 1, 7);
       A(mem(MARKED_ENTITY_OPERAND, 51182));
       loadMarkedEntityPosition();
@@ -49191,7 +50823,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_49(int[] var1, Object[] var2) {
+   private int $93CB_52(int[] var1, Object[] var2) {
       pc(44992, 1, 7);
       if(flag(1, false)) {
          tstates(5);
@@ -49219,7 +50851,7 @@ public class Emlyn extends MiniZX {
       return 0;
    }
 
-   private int $93CB_50(int[] var1, Object[] var2) {
+   private int $93CB_53(int[] var1, Object[] var2) {
       if(var1[2] != 0) {
          var1[2] = 0;
          return 2;
@@ -49251,7 +50883,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_51(int[] var1, Object[] var2) {
+   private int $93CB_54(int[] var1, Object[] var2) {
       pc(52510, 1, 7);
       if(flag(1, true)) {
          tstates(5);
@@ -49277,7 +50909,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_52(int[] var1, Object[] var2) {
+   private int $93CB_55(int[] var1, Object[] var2) {
       loadClock();
       pc(32248, 1, 7);
       if(flag(64, true)) {
@@ -49303,13 +50935,13 @@ public class Emlyn extends MiniZX {
       return 3;
    }
 
-   private int $93CB_53(int[] var1, Object[] var2) {
+   private int $93CB_56(int[] var1, Object[] var2) {
       int[] var6 = new int[]{44802, 44919, 49294, 51182, 51311, 52501};
       int var7 = ownAddress(var1[0], var1[1], var6);
       return var7 != 44802?(var7 != 44919?(var7 != 49294?(var7 != 51182?(var7 != 51311?(var7 != 52501?1:7):6):5):4):3):2;
    }
 
-   private int $93CB_54(int[] var1, Object[] var2) {
+   private int $93CB_57(int[] var1, Object[] var2) {
       pc(46272, 1, 7);
       if(flag(64, false)) {
          tstates(5);
@@ -49337,7 +50969,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private int $93CB_55(int[] var1, Object[] var2) {
+   private int $93CB_58(int[] var1, Object[] var2) {
       pc(49010, 2, 10);
       IX(dec16(IX()));
       pc(49012, 1, 8);
@@ -49357,7 +50989,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_56(int[] var1, Object[] var2) {
+   private int $93CB_59(int[] var1, Object[] var2) {
       pc(44851, 1, 7);
       A(16);
       pc(44853, 1, 17);
@@ -49381,7 +51013,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_57(int[] var1, Object[] var2) {
+   private int $93CB_60(int[] var1, Object[] var2) {
       pc(44935, 1, 7);
       if(flag(64, true)) {
          tstates(5);
@@ -49407,7 +51039,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_58(int[] var1, Object[] var2) {
+   private int $93CB_61(int[] var1, Object[] var2) {
       pc(51900, 1, 7);
       if(flag(64, false)) {
          tstates(5);
