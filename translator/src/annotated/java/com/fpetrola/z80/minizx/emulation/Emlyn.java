@@ -10,7 +10,7 @@ import com.fpetrola.z80.minizx.MiniZX;
  * Convenciones (plan wiki/plans/emlyn-comprension-plan.md, 2.3):
  * - nombres de metodo en ingles, comentarios en castellano;
  * - primera linea del comentario de un metodo: su direccion original ($93CB, o $c0_93CB en codigo automodificado);
- * - INCIERTO: <que falta> marca un nombre probable; la evidencia va en una linea; @abstraccion <Nombre> si pertenece a una;
+ * - INCIERTO: <que falta> marca un nombre probable; la evidencia va en una linea: N corridas = veces que se ejecuto la direccion de entrada en las reproducciones fieles de r1, r3, r4 y rzx/emlyn-penal2 (r2 se desfasa); "replay viejo" = medido con la reproduccion anterior de r4, que se desfasaba desde el cuadro 9138 (una partida valida, no la grabada); @abstraccion <Nombre> si pertenece a una;
  * - cada constante de direccion lleva en su comentario la direccion original en hexadecimal.
  */
 
@@ -38,7 +38,7 @@ public class Emlyn extends MiniZX {
    static final int DIRECTION_TO_JOYSTICK = 46649;
    // Campo de entidad (IX o IY = $935B + numero de entidad, 0-6 jugadores en pantalla): desplazamiento -74 (arreglo en $9311) = byte de joystick de la entidad, con los mismos bits que PLAYER1_CONTROLS. Lo escribe la fisica para un humano y la IA para el resto. @abstraccion Jugador
    static final int ENTITY_JOYSTICK = -74;
-   // Campo de entidad: desplazamiento -60 (arreglo en $931F) = control: bit 7 tiene el mando (indicador en pantalla), bit 0 cual jugador (0 = 1, 1 = 2). Fase 4h: bit 6 = ese mando lo ejerce la computadora: 0x80 / 0x81 es un humano, 0xC1 el jugador activo del equipo rival (lo recibe el perseguidor, chooseChaser; 18 veces en la entidad 0 en r4), 0xC0 / 0xC1 los dos en demostracion. @abstraccion Jugador
+   // Campo de entidad: desplazamiento -60 (arreglo en $931F) = control: bit 7 tiene el mando (indicador en pantalla), bit 0 cual jugador (0 = 1, 1 = 2). Fase 4h: bit 6 = ese mando lo ejerce la computadora: 0x80 / 0x81 es un humano, 0xC1 el jugador activo del equipo rival (lo recibe el perseguidor, chooseChaser; 18 veces en la entidad 0 en el replay viejo de r4), 0xC0 / 0xC1 los dos en demostracion. @abstraccion Jugador
    static final int ENTITY_CONTROL = -60;
    // Campo de entidad: desplazamiento 0 (arreglo en $935B) = orden para el jugador; bit 7 = pendiente. Fase 4h: bits 0-3 = direccion del joystick al soltar el disparo sin pelota, bits 4-6 = pasadas esperando una direccion; la atiende la tarea 2 (barrida, salto o cambio de jugador). Solo se nombro en los accesos leidos en el piloto. @abstraccion Jugador
    static final int ENTITY_ORDER = 0;
@@ -46,7 +46,7 @@ public class Emlyn extends MiniZX {
    // ---- Constantes de la fase 4a/4b: pantalla y sonido ----
    // $9247: ultimo valor sacado por el puerto 0xFE; el bit 4 es el parlante. @abstraccion Sonido (3 accesos)
    static final int SPEAKER_STATE = 37447;
-   // $92DB-$92E0: 6 disparadores de sonido, uno por canal: el juego escribe un valor distinto de 0 y la ISR arranca el canal y lo borra. Escritores en r4: canal 0 (tono corto) $B82C, $B9DF, $C585; canal 1 (tono con trino, 50 ticks) $B99F; canal 2 (rafaga de ruido) $BA2B, $D17E; canal 3 (tono con ritmo) $B72A; canal 4 (ruido con ritmo) $B725; canal 5 (golpe) $A2ED, $A333, $A55E, $B042 (la fisica de la pelota). Corridas en r4: $B82C 28 (tambien reinicia el segundo del reloj: reanudacion del juego), $B9DF 4 (junto al incremento de SCORE + 1: gol), $B99F 1 (cuadro 19625, justo antes de salir del partido), $BA2B 44, $D17E 294 (cuadros 14291-16899), $B725 6 (la primera en el cuadro 7999, el arranque del partido). INCIERTO: el evento de cada canal; por esos datos y la forma serian 0 = silbato, 1 = silbato largo del final, 2 = tribuna, 3 y 4 = canto y palmas, 5 = pique o patada de la pelota. @abstraccion Sonido (18 accesos)
+   // $92DB-$92E0: 6 disparadores de sonido, uno por canal: el juego escribe un valor distinto de 0 y la ISR arranca el canal y lo borra. Escritores en el replay viejo de r4: canal 0 (tono corto) $B82C, $B9DF, $C585; canal 1 (tono con trino, 50 ticks) $B99F; canal 2 (rafaga de ruido) $BA2B, $D17E; canal 3 (tono con ritmo) $B72A; canal 4 (ruido con ritmo) $B725; canal 5 (golpe) $A2ED, $A333, $A55E, $B042 (la fisica de la pelota). Corridas en el replay viejo de r4: $B82C 28 (tambien reinicia el segundo del reloj: reanudacion del juego), $B9DF 4 (junto al incremento de SCORE + 1: gol), $B99F 1 (cuadro 19625, justo antes de salir del partido), $BA2B 44, $D17E 294 (cuadros 14291-16899), $B725 6 (la primera en el cuadro 7999, el arranque del partido). INCIERTO: el evento de cada canal; por esos datos y la forma serian 0 = silbato, 1 = silbato largo del final, 2 = tribuna, 3 y 4 = canto y palmas, 5 = pique o patada de la pelota. @abstraccion Sonido (18 accesos)
    static final int SOUND_TRIGGERS = 37595;
    // $9572: tabla de 6 punteros, el generador de cada canal ($958A, $958F, $95AC, $95B3, $95BC, $95A3). @abstraccion Sonido (1 accesos)
    static final int SOUND_HANDLERS = 38258;
@@ -146,7 +146,7 @@ public class Emlyn extends MiniZX {
    static final int ENTITY_SPRITE_BUFFER_HIGH = 90;
 
    // ---- Constantes de la fase 4c/4d: pelota, jugadores y equipos ----
-   // $9296: poseedor de la pelota: 0 a 6 = entidad que la lleva; bit 7 = suelta (0xFF nadie, 0xC0 recien pateada). En r4: 107 tomas ($AF9B 99, saque $B891 6, arquero $BC35 2) y 74 patadas ($A353). @abstraccion Pelota (40 accesos)
+   // $9296: poseedor de la pelota: 0 a 6 = entidad que la lleva; bit 7 = suelta (0xFF nadie, 0xC0 recien pateada). En el replay viejo de r4: 107 tomas ($AF9B 99, saque $B891 6, arquero $BC35 2) y 74 patadas ($A353). @abstraccion Pelota (40 accesos)
    static final int BALL_OWNER = 37526;
    // $9299: potencia de la patada que se esta cargando: +3 por ciclo con el disparo apretado, tope 28; 0 = sin carga. @abstraccion Pelota (13 accesos)
    static final int KICK_POWER = 37529;
@@ -190,7 +190,7 @@ public class Emlyn extends MiniZX {
    static final int BALL_SPEED = 37677;
    // $934C: acumulador de la animacion de rodar. @abstraccion Pelota (2 accesos)
    static final int BALL_SPIN_ACCUMULATOR = 37708;
-   // $937E: altura de la pelota sobre el suelo en pixeles (0 a 50 en r4). @abstraccion Pelota (16 accesos)
+   // $937E: altura de la pelota sobre el suelo en pixeles (0 a 50 en el replay viejo de r4). @abstraccion Pelota (16 accesos)
    static final int BALL_HEIGHT = 37758;
    // $9386: fase del pique, indice en HEIGHT_STEPS: 0 a 19 sube, 20 es el punto mas alto o el reposo, 21 a 39 baja. @abstraccion Pelota (18 accesos)
    static final int BALL_BOUNCE_PHASE = 37766;
@@ -220,7 +220,7 @@ public class Emlyn extends MiniZX {
    static final int ATTACKING_SIDE = 37490;
    // $9273: zona de la cancha (0 a 4) donde esta la camara, vista desde el equipo en estudio. @abstraccion Plantel (9 accesos)
    static final int CAMERA_ZONE = 37491;
-   // $9283: bit de equipo (bit 7 de la identidad) que corresponde al primer equipo de PLAYER_RECORDS; cambia en el entretiempo (0 -> 0x80 en el cuadro 19675 de r4): el bit 7 de la identidad es el lado de la cancha, no el equipo. INCIERTO: el nombre. @abstraccion Plantel (17 accesos)
+   // $9283: bit de equipo (bit 7 de la identidad) que corresponde al primer equipo de PLAYER_RECORDS; cambia en el entretiempo (0 -> 0x80 en el cuadro 19930 de r4): el bit 7 de la identidad es el lado de la cancha, no el equipo. INCIERTO: el nombre. @abstraccion Plantel (17 accesos)
    static final int FIRST_TEAM_SIDE = 37507;
    // $7E80: plantel, 22 registros de 13 bytes (11 por equipo): 12 caracteres de nombre y un byte de habilidad (bits 2-3 aceleracion, 4-5 disputa, 6-7 velocidad; mas alto = peor). El registro 0 de cada equipo lleva el nombre del equipo. INCIERTO: los bits 0-1. @abstraccion Plantel (5 accesos)
    static final int PLAYER_RECORDS = 32384;
@@ -338,7 +338,7 @@ public class Emlyn extends MiniZX {
    static final int OUT_RECHECK_COUNTDOWN = 37594;
    // $7F9E: 22 bytes, goles de cada jugador en este partido. @abstraccion Plantel (2 accesos)
    static final int PLAYER_GOALS = 32670;
-   // $7FDE: modo de juego, 0 a 3: 0 un humano contra la computadora, 1 dos humanos enfrentados, 2 dos humanos en el mismo equipo, 3 demostracion (ver assignKickoffControl). INCIERTO: 2 y 3 salen de leer la tabla $B8BB; en r4 vale 0. @abstraccion Opciones (7 accesos)
+   // $7FDE: modo de juego, 0 a 3: 0 un humano contra la computadora, 1 dos humanos enfrentados, 2 dos humanos en el mismo equipo, 3 demostracion (ver assignKickoffControl). INCIERTO: 2 y 3 salen de leer la tabla $B8BB; en r4 vale 0; r2 y penal2 son demostraciones (3). @abstraccion Opciones (7 accesos)
    static final int OPTION_GAME_MODE = 32734;
    // $7FE1: minutos de cada tiempo (2 en r4). @abstraccion Opciones (3 accesos)
    static final int OPTION_HALF_LENGTH = 32737;
@@ -399,7 +399,7 @@ public class Emlyn extends MiniZX {
    static final int OPTION_VALUES = 32074;
    // $7D5C, $7D5D: semana y partido dentro de la semana de la competencia. @abstraccion Competencia (6 accesos)
    static final int COMPETITION_WEEK = 32092;
-   // $7D5F: competencia en curso: 0 ninguna; bits 0-1 liga (se lleva tabla), bit 2 copa (alargue y repeticion). INCIERTO: no hubo competencia en r4. @abstraccion Competencia (6 accesos)
+   // $7D5F: competencia en curso: 0 ninguna; bits 0-1 liga (se lleva tabla), bit 2 copa (alargue y repeticion). En r4 vale 2 (liga): el primer partido, terminado 0 a 0, paso por updateLeagueTable (cuadro 33221). INCIERTO: la copa, que no se jugo en ninguna grabacion. @abstraccion Competencia (6 accesos)
    static final int COMPETITION_TYPE = 32095;
    // $7D6C, $7D76: nombre de 10 letras del control de cada humano ("SINCLAIR  ", "KEMPSTON  "). @abstraccion Control (4 accesos)
    static final int CONTROL_NAMES = 32108;
@@ -419,11 +419,11 @@ public class Emlyn extends MiniZX {
    static final int WORK_DIRECTION = 37493;
    // $929B: entidad que lleva el juego del equipo que tiene la pelota (su perseguidor, elegido por chooseChaser): la referencia de los roles de apoyo y de las marcas. @abstraccion IA.Roles (8 accesos)
    static final int POSSESSION_LEADER = 37531;
-   // $929C: destinatario del pase decidido: bit 7 = hay, bits 0-2 = entidad. En r4: 38 pases ($D039). @abstraccion IA.Poseedor (4 accesos)
+   // $929C: destinatario del pase decidido: bit 7 = hay, bits 0-2 = entidad. En el replay viejo de r4: 38 pases ($D039). @abstraccion IA.Poseedor (4 accesos)
    static final int PASS_TARGET = 37532;
    // $929F: distinto de 0 = hay que repartir los roles ya (entro una entidad nueva, $ADD9), sin esperar el tick multiplo de 8. @abstraccion IA.Roles (3 accesos)
    static final int ROLES_STALE = 37535;
-   // $92A5: 2 = la pelota viaja hacia el fondo que se ve (el arquero queda en guardia, accion 2), 0 = se aleja. En r4 paso a 2 16 veces. @abstraccion IA.Arquero (3 accesos)
+   // $92A5: 2 = la pelota viaja hacia el fondo que se ve (el arquero queda en guardia, accion 2), 0 = se aleja. En el replay viejo de r4 paso a 2 16 veces. @abstraccion IA.Arquero (3 accesos)
    static final int KEEPER_STANCE = 37541;
    // $92CB: espera al azar (75 a 229 ticks) de testRandomDelayElapsed. @abstraccion Reanudacion (2 accesos)
    static final int RANDOM_DELAY = 37579;
@@ -491,7 +491,7 @@ public class Emlyn extends MiniZX {
    static final int KICK_DIRECTION_MAX = 54355;
    // $D45F: 12 direcciones de reemplazo. @abstraccion Reanudacion (1 accesos)
    static final int KICK_DIRECTION_REPLACEMENT = 54367;
-   // Campo de entidad, desplazamiento -7: (arreglo en $9354) joystick de la gambeta en curso de un jugador de la computadora (sidestep); 0 = ninguna. INCIERTO: no corrio en r4. @abstraccion IA.Poseedor (3 accesos)
+   // Campo de entidad, desplazamiento -7: (arreglo en $9354) joystick de la gambeta en curso de un jugador de la computadora (sidestep); 0 = ninguna. Evidencia: sidestep lo escribe 1 vez en r4 (cuadro 26748) y 25 en penal2. @abstraccion IA.Poseedor (3 accesos)
    static final int ENTITY_SIDESTEP = -7;
 
    // ---- Fase 4g: celdas de trabajo y operandos automodificados que faltaban ----
@@ -515,13 +515,13 @@ public class Emlyn extends MiniZX {
    }
 
    // $0: direccion 0 de la ROM (arranque): metodo vacio, sin ninguna llamada en la fuente.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Menu
    public void romStart() {
    }
 
    // $38: ROM MASK-INT: interrupcion enmascarable de la ROM (incrementa FRAMES $5C78 y llama a KEYBOARD).
-   // Evidencia: direccion estandar de la ROM; escribe 23672 (FRAMES); 26716 corridas. @abstraccion Teclado
+   // Evidencia (replay viejo): direccion estandar de la ROM; escribe 23672 (FRAMES); 26716 corridas. @abstraccion Teclado
    public void romMaskableInterrupt() {
       pc(56, 1, 11);
       push(AF());
@@ -575,7 +575,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $28E: ROM KEY-SCAN: barre las 8 semifilas del teclado y deja el codigo de tecla en DE.
-   // Evidencia: direccion estandar de la ROM de 48K; unico inC del juego; 26715 corridas, 201707 lecturas de las 8 semifilas.
+   // Evidencia (replay viejo): direccion estandar de la ROM de 48K; unico inC del juego; 26715 corridas, 201707 lecturas de las 8 semifilas.
    // @abstraccion Teclado
    public void romKeyScan() {
       pc(654, 1, 7);
@@ -696,7 +696,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $2BF: ROM KEYBOARD: rutina de teclado de la interrupcion de la ROM (llama a KEY-SCAN y actualiza LAST_K $5C08).
-   // Evidencia: direccion estandar de la ROM; llama a $28E; 26715 corridas (una por cuadro mientras corre la ISR de la ROM: menu).
+   // Evidencia (replay viejo): direccion estandar de la ROM; llama a $28E; 26715 corridas (una por cuadro mientras corre la ISR de la ROM: menu).
    // @abstraccion Teclado
    public void romKeyboard() {
       pc(703, 1, 17);
@@ -1195,7 +1195,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $E44: ROM CL-LINE: borra las B lineas de texto de abajo de la pantalla con el atributo permanente (ATTR_P).
-   // Evidencia: direccion estandar de la ROM de 48K; 19 corridas, 111872 escrituras de pixel y 13984 de atributo.
+   // Evidencia (replay viejo): direccion estandar de la ROM de 48K; 19 corridas, 111872 escrituras de pixel y 13984 de atributo.
    // @abstraccion Pantalla
    public void romClearLines() {
       pc(3652, 1, 11);
@@ -1577,7 +1577,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5C9E: no es codigo: son los bytes de la tabla MENU_PAGE_HANDLERS traducidos como instrucciones; nadie lo llama y termina en untranslated.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Menu
    public void menuPageHandlersAsCode() {
       pc(23710, 1, 11);
@@ -1636,7 +1636,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5CC0: borra la pantalla del menu: atributo 0x39 (papel blanco, tinta azul), borde blanco y romClearLines.
-   // Evidencia: 19 corridas; es uno de los 4 metodos que cambian el borde.
+   // Evidencia (replay viejo): 19 corridas; es uno de los 4 metodos que cambian el borde.
    // @abstraccion MenuTexto
    public void clearMenuScreen() {
       pc(23744, 1, 17);
@@ -1699,7 +1699,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5CDD: pone MENU_ATTR en la celda de atributos del glifo que se acaba de ubicar (HL = direccion de pixel) y en la siguiente si el glifo cruza de celda.
-   // Evidencia: 8276 corridas, 12285 escrituras de atributo.
+   // Evidencia (replay viejo): 8276 corridas, 12285 escrituras de atributo.
    // @abstraccion MenuTexto
    public void paintGlyphAttribute() {
       pc(23773, 1, 11);
@@ -1820,7 +1820,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5D0C: espera una tecla nueva de la ROM (bit 5 de FLAGS) y devuelve LAST_K en A.
-   // Evidencia: 464688 corridas (el bucle de espera del nombre en EDIT TEAM).
+   // Evidencia (replay viejo): 464688 corridas (el bucle de espera del nombre en EDIT TEAM).
    // @abstraccion Teclado
    public void waitRomKey() {
       while(true) {
@@ -2052,7 +2052,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5D78: A = byte numero A de la tabla cuya direccion esta escrita en los 2 bytes que siguen al CALL (parametro en linea: la rutina corrige su direccion de retorno). HL queda apuntando al byte.
-   // Evidencia: 5584 corridas; el POP HL / CALL loadWordFromHL / EX (SP),HL del principio.
+   // Evidencia (replay viejo): 5584 corridas; el POP HL / CALL loadWordFromHL / EX (SP),HL del principio.
    // @abstraccion Menu
    public void inlineTableByte() {
       pc(23928, 1, 10);
@@ -2184,7 +2184,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5DA3: escribe una fila de glifo de 2 bytes (E, D) en la pantalla (HL).
-   // Evidencia: 69182 corridas, 138304 escrituras.
+   // Evidencia (replay viejo): 69182 corridas, 138304 escrituras.
    // @abstraccion MenuTexto
    public void writeGlyphRow() {
       pc(23971, 1, 7);
@@ -2600,7 +2600,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5E60: dibuja o borra el cursor del menu con XOR: copia la imagen de MENU_CURSOR_IMAGE (11 filas de 3 bytes) a GLYPH_BUFFER, la corre segun x mod 8 y la aplica en el pixel (C, B) con romPixelAddress.
-   // Evidencia: 38191 corridas, 1.260.303 escrituras: es el mayor escritor de pantalla del menu.
+   // Evidencia (replay viejo): 38191 corridas, 1.260.303 escrituras: es el mayor escritor de pantalla del menu.
    // @abstraccion MenuTexto
    public void xorMenuCursor() {
       pc(24160, 1, 11);
@@ -3032,7 +3032,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5F4E: pinta D celdas de atributo con el color E desde la columna de texto C (pasada a bytes con menuColumnToByteColumn), fila B.
-   // Evidencia: 2025 corridas, 20700 escrituras de atributo (la barra de seleccion del menu).
+   // Evidencia (replay viejo): 2025 corridas, 20700 escrituras de atributo (la barra de seleccion del menu).
    // @abstraccion MenuTexto
    public void paintMenuAttributeRun() {
       pc(24398, 1, 4);
@@ -3138,7 +3138,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5F79: Z = el disparo se acaba de apretar (MENU_FIRE_PREVIOUS en 0 y MENU_FIRE_CURRENT en 1).
-   // Evidencia: 2560 corridas.
+   // Evidencia: 2.475 corridas en r4 (desde el cuadro 2694) y 222 en penal2, 549 en r3, 85 en r1.
    // @abstraccion Menu
    public void testFireJustPressed() {
       pc(24441, 1, 11);
@@ -3164,7 +3164,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5F84: entrada al menu (JP desde $5C14 al arrancar y al volver de un partido): cursor al inicio y runCurrentScreen.
-   // Evidencia: 4 corridas (el arranque y las 3 vueltas del partido).
+   // Evidencia (replay viejo): 4 corridas (el arranque y las 3 vueltas del partido).
    // @abstraccion Menu
    public void menuStart() {
       pc(24452, 1, 17);
@@ -3181,7 +3181,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $5F89: un paso del cursor: pollMenuControls, moveMenuCursor, cursorToCell; D = fila actual, E = fila anterior (se guardan en $5C3F/$5C40), A = 0.
-   // Evidencia: 19026 corridas, una por cuadro de menu.
+   // Evidencia (replay viejo): 19026 corridas, una por cuadro de menu.
    // @abstraccion Menu
    public void pollMenuCursor() {
       pc(24457, 1, 17);
@@ -3510,7 +3510,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6031: dibuja la pagina A (drawMenuPage) y entra en menuPageLoop.
-   // Evidencia: 9 corridas.
+   // Evidencia: 10 corridas en r4 (desde el cuadro 2716) y 3 en penal2, 4 en r3.
    // @abstraccion Menu
    public void enterMenuPage() {
       pc(24625, 1, 11);
@@ -3546,7 +3546,7 @@ public class Emlyn extends MiniZX {
    // $603C: bucle de una pagina: mueve el cursor, resalta el renglon donde esta (paintMenuItemRow con 0x39) y apaga el anterior (0x0F); con el disparo en la fila 0 vuelve a la barra; en un renglon llama a su rutina.
    // La rutina sale de MENU_PAGE_HANDLERS[pagina][renglon - 1] y se llama con CALL $162C. Pagina 0 OPTIONS: 14 opciones con changeOption y EXIT MENU. Pagina 1 COLOURS: PITCH COLOUR, PLAYER COLOUR. Pagina 2 GAME: PLAY MATCH playMatch, ARRANGE FRIENDLY arrangeFriendly,
    // PICK TEAM pickTeam, POSTPONE MATCH $711A, START CUP / LEAGUE / SEASON $6B33, EDIT TEAM editTeam, TEAM adjustTeamNumber, LOAD TEAM / SAVE TEAM / LOAD ALL / SAVE ALL $6A89. Pagina 3 DISPLAYS: SHOW TEAMS showTeamsScreen, SHOW PLAYERS $6407, TEAM, SHOW FIXTURES $65A0, SHOW RESULTS $65B3, SHOW TABLE $652E, BY TEAM / BY WEEK $6134, WEEK $629C.
-   // Evidencia: 1123 corridas; los rotulos salen de desempaquetar los descriptores de MENU_PAGE_DESCRIPTORS ($5B00, $7502, $5B7D, $74B5).
+   // Evidencia (replay viejo): 1123 corridas; los rotulos salen de desempaquetar los descriptores de MENU_PAGE_DESCRIPTORS ($5B00, $7502, $5B7D, $74B5).
    // @abstraccion Menu
    public void menuPageLoop() {
       while(true) {
@@ -3778,7 +3778,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $608A: dibuja la pagina A: de su descriptor (MENU_PAGE_DESCRIPTORS) saca cantidad de renglones, columna del valor y columna inicial; por renglon imprime una vineta, el rotulo (texto empaquetado, printPackedLabel) y el valor (drawMenuItemValue); al final el marco de abajo y los limites del cursor.
-   // Evidencia: 13 corridas.
+   // Evidencia: 15 corridas en r4 (desde el cuadro 2716) y 3 en penal2, 5 en r3.
    // @abstraccion Menu
    public void drawMenuPage() {
       pc(24714, 1, 10);
@@ -4210,7 +4210,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $616E: dibuja el valor del renglon $5C1F de la pagina MENU_PAGE: opciones con su descriptor (loadOptionDescriptor), colores, o el dato del renglon de GAME / DISPLAYS (equipo elegido, semana).
-   // Evidencia: 231 corridas.
+   // Evidencia: 270 corridas en r4 (desde el cuadro 2722) y 57 en penal2, 67 en r3.
    // @abstraccion Opciones
    public void drawMenuItemValue() {
       pc(24942, 1, 4);
@@ -4854,7 +4854,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $623D: imprime $7D5B (la semana que se muestra).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 68436) y 1 en r3.
    // @abstraccion Competencia
    public void printCurrentWeek() {
       pc(25149, 1, 13);
@@ -4879,7 +4879,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6246: A = descriptor de la opcion A (tabla $6274, un byte: nibble alto tipo, nibble bajo indice) y HL = su byte en OPTION_VALUES.
-   // Evidencia: 134 corridas.
+   // Evidencia: 100 corridas en r4 (desde el cuadro 2898) y 30 en penal2, 14 en r3.
    // @abstraccion Opciones
    public void loadOptionDescriptor() {
       pc(25158, 1, 4);
@@ -4987,7 +4987,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $62A3: rutina de los 14 renglones de OPTIONS: segun el descriptor invierte un si / no o ajusta un numero entre sus limites mientras se mantenga apretado (adjustValueWhileHeld).
-   // Evidencia: 10 corridas.
+   // Evidencia: 7 corridas en r4 (desde el cuadro 3548) y 2 en penal2.
    // @abstraccion Opciones
    public void changeOption() {
       pc(25251, 1, 13);
@@ -5108,7 +5108,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $62E7: repite adjustValueWithControls, redibuja el valor y espera 12 cuadros hasta que se suelten los controles.
-   // Evidencia: 50 corridas.
+   // Evidencia: 84 corridas en r4 (desde el cuadro 3548) y 14 en penal2.
    // @abstraccion Opciones
    public void adjustValueWhileHeld() {
       while(true) {
@@ -5169,7 +5169,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $631C: A (0 a 31) -> caracter del alfabeto de 32 simbolos PACKED_ALPHABET: espacio, apostrofe, A-Z, 1, 2, & y "!" (fin de texto).
-   // Evidencia: 5019 corridas.
+   // Evidencia: 6.795 corridas en r4 (desde el cuadro 2338) y 1.053 en penal2, 1.725 en r3, 324 en r1.
    // @abstraccion MenuTexto
    public void alphabetChar() {
       pc(25372, 1, 11);
@@ -5331,7 +5331,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $634E: desempaqueta de (HL) a (DE): cada palabra de 16 bits lleva 3 codigos de 5 bits (bits 0-4, 5-9 y 10-14); B = letras; corta en el "!".
-   // Asi estan guardados los nombres de equipos y jugadores y los rotulos del menu. Evidencia: 1673 corridas; con esta regla se leyeron los rotulos y los nombres ENGLAND, SCOTLAND, WEST GERMANY, SPAIN, ITALY.
+   // Asi estan guardados los nombres de equipos y jugadores y los rotulos del menu. Evidencia (replay viejo): 1673 corridas; con esta regla se leyeron los rotulos y los nombres ENGLAND, SCOTLAND, WEST GERMANY, SPAIN, ITALY.
    // @abstraccion MenuTexto
    public void unpackText() {
       while(true) {
@@ -5484,7 +5484,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $638F: empaqueta B letras de TEXT_BUFFER en (DE): la inversa de unpackText.
-   // Evidencia: 1 corrida (el nombre que se edito en r4).
+   // Evidencia (replay viejo): 1 corrida (el nombre que se edito).
    // @abstraccion MenuTexto
    public void packTextFromBuffer() {
       pc(25487, 1, 10);
@@ -5691,7 +5691,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $63DC: (HL) = posicion (2 bytes) y despues texto empaquetado hasta "!": lo imprime con mayuscula inicial (pone en minuscula cada letra que sigue a otra letra).
-   // Evidencia: 21 corridas.
+   // Evidencia: 20 corridas en r4 (desde el cuadro 2338) y 4 en penal2, 8 en r3.
    // @abstraccion MenuTexto
    public void printPackedLabelAt() {
       pc(25564, 1, 17);
@@ -5710,7 +5710,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $63E2: lo mismo sin la posicion.
-   // Evidencia: 198 corridas (los rotulos de los renglones).
+   // Evidencia (replay viejo): 198 corridas (los rotulos de los renglones).
    // @abstraccion MenuTexto
    public void printPackedLabel() {
       pc(25570, 1, 7);
@@ -5773,7 +5773,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $63FE: la rutina que la llama queda como CURRENT_SCREEN (POP HL; guarda; JP (HL)): al volver al menu se redibuja esa pantalla.
-   // Evidencia: 2 corridas.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 6100) y 1 en r3.
    // @abstraccion Menu
    public void setCurrentScreen() {
       pc(25598, 1, 10);
@@ -5787,7 +5787,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $640A: pantalla SHOW PLAYERS: borra, lista los 16 nombres del plantel de SELECTED_TEAM, el nombre del equipo y "Played by:" con quien lo maneja.
-   // Evidencia: 2 corridas.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 6100) y 1 en r3.
    // @abstraccion Equipos
    public void showPlayersScreen() {
       pc(25610, 1, 17);
@@ -6001,7 +6001,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6474: borra y dibuja la columna de equipos y, al lado, la de quien maneja cada uno (PLAYED_BY_NAMES).
-   // Evidencia: 2 corridas (ARRANGE FRIENDLY).
+   // Evidencia (replay viejo): 2 corridas (ARRANGE FRIENDLY).
    // @abstraccion Equipos
    public void showTeamsAndManagersScreen() {
       pc(25716, 1, 17);
@@ -6187,7 +6187,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6579: avanza por la lista de partidos salteando los que no son de los equipos pedidos.
-   // INCIERTO: no corrio en r4, leido solo del codigo. solo se leyo por arriba.
+   // INCIERTO: solo se leyo por arriba: falta saber que eligen los bits de $7D5E; 4 corridas en r4 (desde el cuadro 33227).
    // @abstraccion Competencia
    public void nextFixtureOfSelectedTeams() {
       while(true) {
@@ -6255,7 +6255,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6595: busca el partido numero A.
-   // INCIERTO: no corrio en r4, leido solo del codigo. idem.
+   // INCIERTO: solo se leyo por arriba (ver nextFixtureOfSelectedTeams); 4 corridas en r4 (desde el cuadro 33227).
    // @abstraccion Competencia
    public void fixtureOfWeek() {
       pc(26005, 1, 4);
@@ -6862,7 +6862,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $66D8: pone los dos goles en el texto "LL -LL" ($66CF).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 8 corridas en r4 (desde el cuadro 33235).
    // @abstraccion Competencia
    public void formatFixtureScore() {
       pc(26328, 1, 11);
@@ -6898,7 +6898,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $66EA: dos caracteres de un gol; "L " si todavia no se jugo.
-   // INCIERTO: no corrio en r4, leido solo del codigo. el caso del valor sin jugar.
+   // Evidencia: 10 corridas en r4 (desde el cuadro 33235); el caso sin jugar ($66F1) 6 veces.
    // @abstraccion Competencia
    public void scoreDigitsOrBlank() {
       pc(26346, 1, 7);
@@ -6923,7 +6923,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6743: dibuja una habilidad de 2 bits (mascara C sobre el byte de SQUAD_SKILLS) como 3 simbolos, llenos hasta el nivel.
-   // Evidencia: 117 corridas.
+   // Evidencia: 90 corridas en r4 (desde el cuadro 6186) y 45 en r3.
    // @abstraccion Equipos
    public void drawSkillBar() {
       pc(26435, 1, 4);
@@ -7135,7 +7135,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $67B6: pantalla del plantel: showPlayersScreen mas las columnas SPD DEF ATT (barras), FIT, MAT y GLS de los 16 jugadores.
-   // Evidencia: 2 corridas.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 6100) y 1 en r3.
    // @abstraccion Equipos
    public void showEditTeamScreen() {
       pc(26550, 1, 17);
@@ -7291,7 +7291,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $683D: EDIT TEAM: solo si la temporada no empezo (testSeasonStarted).
-   // Evidencia: 2 corridas.
+   // Evidencia: 4 corridas en r4 (desde el cuadro 6100) y 1 en r3.
    // @abstraccion Equipos
    public void editTeam() {
       pc(26685, 1, 17);
@@ -8263,7 +8263,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $693C: lee un nombre de hasta B letras en TEXT_BUFFER, con DELETE y ENTER.
-   // Evidencia: 1 corrida (cuadros de EDIT TEAM en r4).
+   // Evidencia (replay viejo): 1 corrida (cuadros de EDIT TEAM).
    // @abstraccion Equipos
    // @abstraccion Teclado
    public void inputName() {
@@ -8407,7 +8407,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6975: lee el numero de formacion (SQUAD_LINEUP) del jugador de la fila.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void lineupNumberOfRow() {
       pc(26997, 1, 4);
@@ -8429,7 +8429,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $697F: tramo final de lineupNumberOfRow.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void lineupNumberAtOffset() {
       pc(27007, 1, 10);
@@ -8437,7 +8437,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6982: imprime el numero de formacion en la columna 13 de la fila.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void printLineupNumberAtRow() {
       pc(27010, 1, 7);
@@ -8498,7 +8498,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6C27: cuadro de confirmacion: mueve el cursor entre las respuestas y devuelve cual se eligio en las banderas (carry, Z).
-   // Evidencia: 4 corridas.
+   // Evidencia: 4 corridas en r4 (desde el cuadro 7192) y 1 en r3.
    // INCIERTO: que respuesta es cada bandera.
    // @abstraccion Menu
    public void confirmChoice() {
@@ -8647,7 +8647,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6CBC: titulo del partido: FRIENDLY, o el nombre de la competencia con la semana o la ronda.
-   // Evidencia: 5 corridas (en r4 siempre FRIENDLY).
+   // Evidencia (replay viejo): 5 corridas (siempre FRIENDLY).
    // @abstraccion Competencia
    public void printMatchTitle() {
       pc(27836, 1, 17);
@@ -8766,7 +8766,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6CF9: compara el nombre de quien maneja el equipo A con "COMPUTER" ($5C6C); carry = lo maneja un humano.
-   // Evidencia: 6 corridas.
+   // Evidencia: 6 corridas en r4 (desde el cuadro 7792) y 2 en penal2, 2 en r3, 2 en r1.
    // @abstraccion Competencia
    public void testTeamHumanManaged() {
       pc(27897, 1, 4);
@@ -8801,7 +8801,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D09: E = indice (0 a 15) del jugador del plantel cuyo numero de formacion (SQUAD_LINEUP) es 12 - B.
-   // Evidencia: 132 corridas.
+   // Evidencia: 176 corridas en r4 (desde el cuadro 7792) y 44 en penal2, 44 en r3, 44 en r1.
    // @abstraccion Equipos
    public void findPlayerAtLineupPosition() {
       pc(27913, 1, 7);
@@ -8843,7 +8843,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D1C: para los 11 puestos: copia el nombre (12 letras desempaquetadas) y el byte de habilidad al registro de 13 bytes de PLAYER_RECORDS; con EQUAL SKILL la habilidad es 0.
-   // Evidencia: 6 corridas (2 equipos por 3 partidos).
+   // Evidencia (replay viejo): 6 corridas (2 equipos por 3 partidos).
    // @abstraccion Equipos
    public void copyLineupToMatch() {
       pc(27932, 1, 7);
@@ -8947,7 +8947,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D4C: recorre los 11 puestos sumando PLAYER_GOALS a los goles del plantel.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Equipos
    public void addMatchGoalsToPlayers() {
       pc(27980, 1, 10);
@@ -8962,7 +8962,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D55: recorre los 11 puestos guardando la energia del partido en la columna FIT.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void copyEnergyBackToFitness() {
       pc(27989, 2, 14);
@@ -9059,7 +9059,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D7C: (DE) = (HL).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void copyByteToSquad() {
       pc(28028, 1, 7);
@@ -9071,7 +9071,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D7F: (DE) += (HL); (HL) = 0.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 22 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Equipos
    public void addByteToSquad() {
       pc(28031, 1, 7);
@@ -9094,7 +9094,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6D85: (HL) = la columna FIT del jugador, o 99 con EQUAL SKILL: la energia inicial del partido.
-   // Evidencia: 66 corridas.
+   // Evidencia: 66 corridas en r4 (desde el cuadro 7794) y 22 en penal2, 22 en r3, 22 en r1.
    // @abstraccion Equipos
    public void loadFitnessOrFull() {
       pc(28037, 1, 17);
@@ -9265,7 +9265,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6DDA: PLAY MATCH: si hay partido arreglado lo prepara (prepareMatch), muestra las formaciones y los controles y llama al partido: newMatchVector, resumeMatchVector si quedo uno empezado, o la simulacion $6F69 cuando juegan dos equipos de la computadora y no se pidio verlo.
-   // Evidencia: 3 corridas (los 3 partidos de r4).
+   // Evidencia (replay viejo): 3 corridas (los 3 partidos).
    // @abstraccion Competencia
    public void playMatch() {
       int var1 = SP();
@@ -9471,8 +9471,8 @@ public class Emlyn extends MiniZX {
    }
 
    // $6E11: vuelta del partido (E = como termino, BC = goles; la pila vuelve a $DC61): con T o un amistoso no se anota nada; E = 1 deja el partido marcado como empezado; si termino, pasa goles y partidos jugados al plantel, anota el resultado en la lista y actualiza la tabla.
-   // Evidencia: 3 corridas, las tres por la rama de abandono ($6E53).
-   // INCIERTO: las ramas de partido terminado no corrieron.
+   // Evidencia: 3 corridas en r4: un partido de liga terminado 0 a 0 que se anota ($6E3D, cuadro 33221) y dos por $6E53 que no se anotan (abandono en el cuadro 37105, y un partido terminado 3 a 0 en el 67956); 1 en r3 (abandono).
+   // INCIERTO: la rama de E = 1 ($6E32) y la de copa no corrieron en ninguna grabacion.
    // @abstraccion Competencia
    public void handleMatchResult() {
       label88: {
@@ -9653,7 +9653,7 @@ public class Emlyn extends MiniZX {
 
    // $6E5C: arma el partido: HUMAN_TEAMS (bit 1 = el local lo maneja un humano, bit 0 = el visitante), MATCH_TEAMS, modo de juego, nombres a MATCH_TEAM_NAMES, las 11 opciones de OPTION_VALUES a $7FDF-$7FE9 y los planteles (copySquadsToMatch).
    // Ajustes despues de copiar: $7FE9 se invierte (EQUAL SKILL) o queda en 0 en un amistoso; $7FE0 pasa de 1-3 a 0, 0x40, 0x80; la duracion pasa a minutos; sin copa (bit 2 de COMPETITION_TYPE) no hay alargue.
-   // Evidencia: 3 corridas; las escrituras de $7FDE-$7FE9 en el cuadro 7792 de r4.
+   // Evidencia (replay viejo): 3 corridas; las escrituras de $7FDE-$7FE9.
    // @abstraccion Competencia
    // @abstraccion Opciones
    public void prepareMatch() {
@@ -9913,7 +9913,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6F24: pantalla previa al partido: titulo (printMatchTitle), los 11 nombres de cada equipo desde PLAYER_RECORDS y el partido abajo.
-   // Evidencia: 3 corridas.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 7796) y 1 en penal2, 1 en r3, 1 en r1.
    // @abstraccion Competencia
    public void showLineupsScreen() {
       pc(28452, 1, 17);
@@ -10030,7 +10030,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6FB1: anota los dos goles despues del byte del partido y avanza CURRENT_FIXTURE; en copa un empate no avanza (se repite).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 33221).
    // @abstraccion Competencia
    public void storeResultInFixture() {
       pc(28593, 2, 20);
@@ -10212,7 +10212,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6FE5: suma 1 a la columna MAT de los 11 de cada equipo.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 33221).
    // @abstraccion Equipos
    public void countMatchPlayed() {
       pc(28645, 1, 10);
@@ -10239,7 +10239,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6FF4: (DE)++.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 22 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Equipos
    public void incrementByteAtDE() {
       pc(28660, 1, 7);
@@ -10254,7 +10254,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $6FF8: guarda la energia final de los dos equipos en la columna FIT.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void storeEnergiesAsFitness() {
       pc(28664, 1, 10);
@@ -10277,7 +10277,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7006: suma PLAYER_GOALS a la columna GLS de los dos equipos.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 33221).
    // @abstraccion Equipos
    public void addGoalsToSquads() {
       pc(28678, 1, 10);
@@ -10291,7 +10291,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $700C: llama a la rutina DE para los dos equipos de MATCH_TEAMS.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Equipos
    public void forBothMatchTeams() {
       pc(28684, 2, 20);
@@ -10335,7 +10335,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $701F: PUSH DE; RET.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 6 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Menu
    public void callDE() {
       pc(28703, 1, 11);
@@ -10370,7 +10370,7 @@ public class Emlyn extends MiniZX {
 
    // $7021: solo en liga: suma el resultado a los registros de los dos equipos en TEAM_LIST.
    // Bytes 10 a 15 del registro: puntos, diferencia de gol + 0x80, goles a favor, goles en contra, jugados * 16 + perdidos, empatados * 16 + ganados. Los puntos por ganar salen de la opcion PTS FOR WIN ($5C1D).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 33221).
    // @abstraccion Competencia
    public void updateLeagueTable() {
       pc(28705, 1, 13);
@@ -10486,7 +10486,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7058: suma a un registro: D al byte 15, E al 14, B a los goles a favor, C a los goles en contra, y recalcula la diferencia.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Competencia
    public void addResultToTeamRecord() {
       pc(28760, 1, 7);
@@ -10555,7 +10555,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $707B: empate: addResultToTeamRecord y un punto.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Competencia
    public void addDrawToTeamRecord() {
       pc(28795, 1, 17);
@@ -10574,7 +10574,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7081: lee un partido jugado y devuelve el equipo que gano.
-   // INCIERTO: no corrio en r4, leido solo del codigo. solo se leyo por arriba.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Competencia
    public void fixtureWinnerNibble() {
       pc(28801, 1, 7);
@@ -10601,7 +10601,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $708D: arma el partido de la ronda siguiente de la copa con dos ganadores.
-   // INCIERTO: no corrio en r4, leido solo del codigo. idem.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Competencia
    public void pairWinners() {
       pc(28813, 1, 17);
@@ -10627,7 +10627,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $709C: entre partidos: FIT = FIT / 2 + 50 para los 16 jugadores de los 8 equipos.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Equipos
    public void recoverSquadsFitness() {
       pc(28828, 1, 10);
@@ -10680,8 +10680,8 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $70B3: busca el numero A en SQUAD_LINEUP; si no esta lo pone en el primer lugar libre.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // $70B3: busca el numero A en SQUAD_LINEUP; si no esta lo pone en el ultimo lugar libre (busca el 0 desde el final).
+   // Evidencia: 4 corridas en r4 (desde el cuadro 33221), siempre con el numero ya en la formacion; INCIERTO: ponerlo ($70BA) no corrio en ninguna grabacion.
    // @abstraccion Equipos
    public void findOrReplaceLineupNumber() {
       pc(28851, 1, 7);
@@ -10735,7 +10735,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $70C2: asegura los numeros 12 y 14 en la formacion.
-   // INCIERTO: no corrio en r4, leido solo del codigo. para que.
+   // INCIERTO: para que; 2 corridas en r4 (desde el cuadro 33221).
    // @abstraccion Equipos
    public void ensureLineupSubstitutes() {
       pc(28866, 1, 16);
@@ -10780,7 +10780,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $70D6: espera el disparo sobre uno de los 8 equipos (filas 5 a 12); A = numero de equipo con bit 7.
-   // Evidencia: 609 corridas.
+   // Evidencia: 609 corridas en r4 (desde el cuadro 37859).
    // @abstraccion Competencia
    public void waitTeamChoice() {
       while(true) {
@@ -10839,7 +10839,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $70EC: ARRANGE FRIENDLY: se eligen los dos equipos en la pantalla de equipos (chooseTeam), se guardan en FRIENDLY_FIXTURE como dos nibbles, se confirma y se marca el amistoso.
-   // Evidencia: 2 corridas; FRIENDLY_FIXTURE queda en 0x40 (cuadro 40005) y 0x60 (44031).
+   // Evidencia (replay viejo): 2 corridas; FRIENDLY_FIXTURE queda en 0x40 y 0x60 (44031).
    // @abstraccion Competencia
    public void arrangeFriendly() {
       while(true) {
@@ -10981,7 +10981,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7143: despues de un partido terminado: $7D5A = 0, CURRENT_SCREEN = $65B6 (resultados) y banderas en 0.
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 33221).
    // @abstraccion Competencia
    public void resetAfterMatch() {
       pc(28995, 1, 4);
@@ -11016,7 +11016,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7156: intercambia 10 bytes entre (HL) y (DE).
-   // INCIERTO: no corrio en r4, leido solo del codigo.
+   // Evidencia: 2 corridas en r3 (desde el cuadro 5328).
    // @abstraccion Control
    public void swapTenBytes() {
       pc(29014, 1, 7);
@@ -11051,7 +11051,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7174: "SPACE TO SWAP CONTROLS": muestra el control de cada humano (CONTROL_NAMES: SINCLAIR, KEMPSTON); Space intercambia las dos tablas de teclas y los dos nombres; cualquier control sigue.
-   // Evidencia: 3 corridas (cuadros 7876 a 44559).
+   // Evidencia (replay viejo): 3 corridas.
    // @abstraccion Control
    public void swapControlsScreen() {
       pc(29044, 1, 10);
@@ -11301,7 +11301,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $72AC: lee los controles (pollMenuControls) sin mover el cursor; NZ = hay algo apretado.
-   // Evidencia: 60946 corridas.
+   // Evidencia: 19.103 corridas en r4 (desde el cuadro 3572) y 1.448 en penal2, 19.132 en r3, 4.275 en r1.
    // @abstraccion Menu
    public void pollControlsKeepingCursor() {
       pc(29356, 1, 17);
@@ -11395,7 +11395,7 @@ public class Emlyn extends MiniZX {
 
    // $7DA4: pregunta por la tecla V (semifila 0xFE, bit 4) con testKeyRow.
    // Fase 4e: pausa mas V termina el tiempo (skipClockToEndOfHalf); solo se mira en pausa y con la pelota en juego.
-   // Evidencia: A = 0xFE, E = 0x10; 14 corridas, sin llamador estatico (entra por despacho).
+   // Evidencia (replay viejo): A = 0xFE, E = 0x10; 14 corridas, sin llamador estatico (entra por despacho).
    // @abstraccion Control
    public void testVKey() {
       pc(32164, 1, 7);
@@ -11412,7 +11412,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7DAD: pausa mas V: CLOCK_SECONDS = 0 y CLOCK_MINUTES = HALF_MINUTES: el tiempo termina en la proxima pasada del arbitro.
-   // Evidencia: el codigo; no corrio en r4.
+   // Evidencia: el codigo; no corrio en ninguna grabacion.
    // @abstraccion Partido
    public void skipClockToEndOfHalf() {
       pc(32173, 1, 13);
@@ -11642,7 +11642,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7E3C: tramo del reloj: escribe los 5 caracteres de CLOCK_TEXT ("mm:ss") en $4081.
-   // Evidencia: CLOCK_SECONDS toma 60 valores y tiene 253 escrituras en r4.
+   // Evidencia (replay viejo): CLOCK_SECONDS toma 60 valores y tiene 253 escrituras.
    // @abstraccion Marcador
    public void drawClock() {
       pc(32316, 1, 10);
@@ -11661,7 +11661,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7E4A: marcador de un equipo (A = 0 o 1): si SCORE + A cambio respecto de la copia en pantalla (SCORE_SHOWN + A), la actualiza, escribe los dos digitos en SCORE_TEXT (+0 o +3; el cero a la izquierda queda como espacio del lado de afuera) y marca $9276 = 1.
-   // Evidencia: SCORE ($9253) lo escribe $B8F3 y $9254 $B9DC (4 y 8 escrituras en r4).
+   // Evidencia (replay viejo): SCORE ($9253) lo escribe $B8F3 y $9254 $B9DC (4 y 8 escrituras).
    // @abstraccion Marcador
    public void updateScoreDigits() {
       pc(32330, 1, 4);
@@ -11778,7 +11778,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $7FF4: entrada de la tabla de saltos de $7FF4 (JP $A939): es por donde el menu lee el control de un jugador.
-   // Evidencia: su unico cuerpo es la llamada a $A939; 153209 corridas, todas desde el menu ($5ECD).
+   // Evidencia (replay viejo): su unico cuerpo es la llamada a $A939; 153209 corridas, todas desde el menu ($5ECD).
    // @abstraccion Control
    public void readControlsVector() {
       pc(32756, 1, 10);
@@ -11833,7 +11833,7 @@ public class Emlyn extends MiniZX {
    // El metodo es gigante porque las tareas terminan con JP $94AA (no son llamadas): todas quedaron dentro de este cuerpo, con sus piezas $93CB_n.
    // Tareas (TASK_ADDRESSES, periodo en ticks de TASK_TIMING): 0 $AB5A orden de dibujo (12); 1 $AE63 toma y disputa de la pelota (3); 2 $B0E8 a quien se manda a la pelota (3, IA); 3 $C25E cartel de abajo (12);
    // 4 $DE30 marcador, reloj y teclas de pausa (9); 5 $ABBC plantel: entrada y reciclado de entidades (3); 6 $B3C4 jugador en turno: arbitro de la pelota afuera, roles y estado de cada jugador (0 = siempre); 7 $BF2B choques y paso del arbitro (6).
-   // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
+   // Evidencia: 3 corridas en r4 (3 partidos: cuadros 7994, 35573 y 45021; el primero y el tercero se jugaron enteros, el segundo se abandono en el 37105).
    // @abstraccion Planificador
    public void matchMainLoop() {
       byte entry5 = 0;
@@ -14386,7 +14386,7 @@ public class Emlyn extends MiniZX {
    // $93CC: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
    // Marcador: fillAttributeRects con MATCH_ATTRIBUTE_RECTS (el color de la cancha sale de las opciones $7FE5/$7FE6 y se escribe en la lista, $DDD8), drawScoreboardBars, los textos "TIME" ($4062) y "HALF" ($409A), swapTeamBadges; invalida la copia del marcador ($9255-$9259 = 0xFF).
    // INCIERTO: lo que sigue al marcador (inicializacion de variables del partido), que no es de pantalla.
-   // Evidencia: 3 corridas (3 partidos en r4), 6144 escrituras de pixel (el LDIR de borrado).
+   // Evidencia (replay viejo): 3 corridas (3 partidos), 6144 escrituras de pixel (el LDIR de borrado).
    // @abstraccion Partido
    public void enterMatch() {
       pc(37836, 1, 10);
@@ -14574,7 +14574,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $945F: partido nuevo: pone en 0 los 0x150 bytes de variables desde QUIT_REQUESTED ($925C-$93AB), fase de salto 20 (en el suelo) para las 7 entidades, CAMERA_X = 246, BALL_OWNER = 0xFF, pelota al centro, HALF_MINUTES = OPTION_HALF_LENGTH y PLAYER_GOALS en 0.
-   // Evidencia: 3 corridas; MATCH_STATE pasa a 0 en $9469 (cuadro 45024, el LDIR).
+   // Evidencia (replay viejo): 3 corridas; MATCH_STATE pasa a 0 en $9469.
    // @abstraccion Partido
    public void resetMatchVariables() {
       pc(37983, 1, 10);
@@ -14662,7 +14662,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $94AD: planificador, en cada vuelta: con QUIT_REQUESTED distinto de 0 (tecla T, la lee la ISR) sale por leaveMatch con E = 0xFF.
-   // Evidencia: las 3 salidas de r4 fueron por aca (el menu siguio en $6E53).
+   // Evidencia (replay viejo): las 3 salidas fueron por aca (el menu siguio en $6E53).
    // @abstraccion Planificador
    public void testQuitRequested() {
       pc(38061, 1, 7);
@@ -14761,7 +14761,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9534: salida del partido al menu: DI, swapTeamBadges, recupera SP ($924B), HL ($9249), I, IM 1 e IY del menu, EI.
-   // Evidencia: 3 corridas (cuadros 19685 a 55111).
+   // Evidencia (replay viejo): 3 corridas.
    // @abstraccion Partido
    public void leaveMatch() {
       pc(38196, 1, 4);
@@ -15186,7 +15186,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9603: generador de ruido: registro de desplazamiento de 32 bits en NOISE_LFSR ($961B-$961E); la realimentacion sale de los bits 3 y 6 de $961B. Deja en el acarreo el bit que sale.
-   // Evidencia: cuatro RL (HL) encadenados de $961E a $961B; 23385 corridas, las 4 celdas toman 256 valores distintos. Solo lo usa el sonido (no es el azar del juego, que usa el registro R).
+   // Evidencia (replay viejo): cuatro RL (HL) encadenados de $961E a $961B; 23385 corridas, las 4 celdas toman 256 valores distintos. Solo lo usa el sonido (no es el azar del juego, que usa el registro R).
    // @abstraccion Sonido
    public void stepNoiseGenerator() {
       pc(38403, 1, 10);
@@ -15231,7 +15231,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $961F: saca SPEAKER_STATE por el puerto 0xFE y le invierte el bit 4: medio periodo de un tono.
-   // Evidencia: out + xor 16; 8499 corridas, 8271 cambios del parlante en r4.
+   // Evidencia (replay viejo): out + xor 16; 8499 corridas, 8271 cambios del parlante.
    // @abstraccion Sonido
    public void toggleSpeaker() {
       pc(38431, 1, 13);
@@ -15250,7 +15250,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $962A: pone el parlante segun el acarreo (C = bit 4 en 1, NC = en 0) y lo saca por el puerto 0xFE: un bit de ruido.
-   // Evidencia: 23385 corridas (una por stepNoiseGenerator), 11743 cambios del parlante.
+   // Evidencia (replay viejo): 23385 corridas (una por stepNoiseGenerator), 11743 cambios del parlante.
    // @abstraccion Sonido
    public void outputNoiseBit() {
       pc(38442, 1, 13);
@@ -15303,7 +15303,7 @@ public class Emlyn extends MiniZX {
    // marcas curvas (beginPitchCurves); los 8 sprites en orden de profundidad (selectSpriteInDrawOrder: pelota con sombra, indicador del humano, blitSpriteRow); disparadores de sonido; pausa; controles.
    // Mitad de fisica ($9E2F): mueve las entidades y la pelota, mueve la camara, publica el orden de dibujo (publishDrawOrder), pre-renderiza las entidades 6 a 3, lee la tecla T y prepara las marcas del cuadro siguiente.
    // Toda la pantalla del partido se dibuja aca adentro; el bucle principal solo escribe textos del marcador. INCIERTO: la mitad de fisica, que se leyo solo en el camino de la entrada (piloto) y en la preparacion del dibujo (fase 4).
-   // Evidencia: push de todos los registros al entrar, pop + EI en $9A2C; 8937 corridas en 4467 cuadros.
+   // Evidencia (replay viejo): push de todos los registros al entrar, pop + EI en $9A2C; 8937 corridas en 4467 cuadros.
    // @abstraccion Partido
    public void matchInterruptHandler() {
       boolean entry = false;
@@ -17750,7 +17750,7 @@ public class Emlyn extends MiniZX {
 
    // $9698: borra una fila de caracteres de la ventana de la cancha: 8 lineas de pixeles, 26 bytes cada una (columnas 3 a 28), con SP = HL y 13 PUSH DE por linea.
    // Entrada: HL = fin de la linea, DE = 0, BC = $F920 (para pasar a la fila siguiente). Es el mayor escritor de pantalla del juego.
-   // Evidencia: 75939 corridas (17 por cuadro de dibujo), 15.795.312 escrituras de pixel.
+   // Evidencia (replay viejo): 75939 corridas (17 por cuadro de dibujo), 15.795.312 escrituras de pixel.
    // @abstraccion Cancha
    public void clearPitchCharacterRow() {
       pc(38552, 1, 6);
@@ -18027,7 +18027,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $971F: tramo de la ISR: calcula la columna de pantalla de la linea de mitad de cancha: columna = 76 - CAMERA_X_BYTE (+1 segun la fase), visible si es menor que 29; E = el pixel de la linea segun CAMERA_X_PHASE (tabla HALFWAY_LINE_PIXELS).
-   // Evidencia: la linea esta en el byte 77 del mundo (X = 308 de un largo de ~616); drawHalfwayLineCell corre 19308 veces.
+   // Evidencia (replay viejo): la linea esta en el byte 77 del mundo (X = 308 de un largo de ~616); drawHalfwayLineCell corre 19308 veces.
    // @abstraccion Cancha
    public void locateHalfwayLine() {
       pc(38687, 1, 13);
@@ -18075,7 +18075,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $973E: dibuja 8 lineas de la linea de mitad de cancha: el byte E en la columna L, y baja una fila de caracteres (L += C).
-   // Evidencia: 19308 corridas, 154464 escrituras de pixel.
+   // Evidencia (replay viejo): 19308 corridas, 154464 escrituras de pixel.
    // @abstraccion Cancha
    public void drawHalfwayLineCell() {
       pc(38718, 1, 4);
@@ -18187,7 +18187,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9767: dibuja la linea de banda de abajo (13 PUSH $FFFF en $54FD: y = 188, todo el ancho de la ventana) y deja SP en $4F5D (y = 87) para la linea de banda de arriba; C = CAMERA_X_BYTE comparado con 62.
-   // Evidencia: 4467 corridas (una por cuadro de dibujo), 116142 escrituras.
+   // Evidencia (replay viejo): 4467 corridas (una por cuadro de dibujo), 116142 escrituras.
    // @abstraccion Cancha
    public void drawBottomTouchline() {
       pc(38759, 1, 10);
@@ -18239,7 +18239,7 @@ public class Emlyn extends MiniZX {
 
    // $978B: tramo de la ISR: linea de banda de arriba cuando la camara NO esta en el extremo derecho (CAMERA_X_BYTE < 62): PUSH de $FFFF desde la derecha, con largo recortado cerca del arco izquierdo.
    // INCIERTO: la cuenta exacta del recorte (la linea de fondo es inclinada).
-   // Evidencia: 3853 corridas; con drawTopTouchlineRightEnd (614) suman las 4467 de un cuadro de dibujo.
+   // Evidencia (replay viejo): 3853 corridas; con drawTopTouchlineRightEnd (614) suman las 4467 de un cuadro de dibujo.
    // @abstraccion Cancha
    public void drawTopTouchlineLeftView() {
       pc(38795, 1, 4);
@@ -18324,7 +18324,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $97D2: tramo de la ISR: los ultimos 6 PUSH de la linea de banda de arriba en la vista derecha; decide si el area derecha entra en la ventana.
-   // Evidencia: 614 corridas, 7368 escrituras.
+   // Evidencia (replay viejo): 614 corridas, 7368 escrituras.
    // @abstraccion Cancha
    public void drawTopTouchlineRightEnd() {
       pc(38866, 1, 11);
@@ -19068,7 +19068,7 @@ public class Emlyn extends MiniZX {
 
    // $999A: vuelca una fila de sprite de 3 bytes con mascara: primer byte (HL) = (HL) AND E XOR D; los otros dos = (HL) AND NOT mascara, XOR/OR dato. Baja una linea de pixel.
    // Entrada: SP = fila en el buffer pre-renderizado, HL = pantalla. Los datos salen con POP DE, POP DE, POP BC.
-   // Evidencia: 603331 corridas, 1.809.993 escrituras (3 por fila).
+   // Evidencia (replay viejo): 603331 corridas, 1.809.993 escrituras (3 por fila).
    // @abstraccion Sprite
    public void blitSpriteRow() {
       pc(39322, 1, 4);
@@ -19158,7 +19158,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $99C0: tramo de la ISR (mitad de dibujo), entra en $99D6: prepara el paso de SOUND_TRIGGERS a SOUND_CHANNELS. El bucle que sigue ($99DE/$99E4) copia, por cada disparador distinto de 0, la duracion inicial del canal a su contador y borra el disparador.
-   // Evidencia: HL = $92DB, DE = $957E, B = 6; $99DE lee los 6 disparadores 4467 veces cada uno (una por cuadro de dibujo).
+   // Evidencia (replay viejo): HL = $92DB, DE = $957E, B = 6; $99DE lee los 6 disparadores 4467 veces cada uno (una por cuadro de dibujo).
    // @abstraccion Sonido
    public void beginSoundTriggerScan() {
       pc(39360, 1, 12);
@@ -19607,7 +19607,7 @@ public class Emlyn extends MiniZX {
 
    // $9AF3: dibuja una linea inclinada de la cancha (un pixel por linea): carga DE con las dos primeras mascaras (operando generado en $9AF4) y entra en el cuerpo generado.
    // Entrada: HL = direccion de pantalla, B = largo en filas de caracteres.
-   // Evidencia: lo llaman los dos bucles de selectPitchEndDiagonals; 36629 corridas del cuerpo.
+   // Evidencia (replay viejo): lo llaman los dos bucles de selectPitchEndDiagonals; 36629 corridas del cuerpo.
    // @abstraccion Cancha
    public void drawPitchDiagonal() {
       pc(39667, 1, 10);
@@ -19621,7 +19621,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9AF7: cuerpo generado de la linea inclinada: 8 lineas por pasada (2 con DE y 6 LD (HL),n), corriendo un pixel por linea. Despacha a la version que coincide con los 18 bytes generados en $9AFB.
-   // Evidencia: 36629 corridas, 293032 escrituras.
+   // Evidencia (replay viejo): 36629 corridas, 293032 escrituras.
    // @abstraccion Cancha
    public void drawPitchDiagonalBody() {
       while(true) {
@@ -22321,7 +22321,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9CD1: dibuja la sombra de la pelota: una fila de 2 bytes con OR en la linea A, columna C; vuelve a dejar SP en la misma fila (la pelota la usa otra vez).
-   // Evidencia: 4218 corridas, 8436 escrituras.
+   // Evidencia (replay viejo): 4218 corridas, 8436 escrituras.
    // @abstraccion Sprite
    public void drawBallShadow() {
       pc(40145, 1, 4);
@@ -22419,7 +22419,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9CFD: una fila de la pelota: POP DE y OR de 2 bytes sobre la pantalla; baja una linea de pixel (5 filas).
-   // Evidencia: 21268 corridas, 42536 escrituras.
+   // Evidencia (replay viejo): 21268 corridas, 42536 escrituras.
    // @abstraccion Sprite
    public void drawBallRow() {
       pc(40189, 1, 10);
@@ -22516,7 +22516,7 @@ public class Emlyn extends MiniZX {
 
    // $9DAF: prepara el indicador del jugador controlado: SP = imagen en $9DFF + 6 * (fase fina + 4 si es el jugador 2), HL = pantalla 4 lineas arriba de la Y de la entidad, B = 3 filas de 2 bytes.
    // Guarda la columna en el operando de $9DED para recuperarla despues.
-   // Evidencia: 2 juegos de 4 fases de 3 filas en $9DFF-$9E2E; drawControlMarkerRow corre 10824 veces = 3 filas * 3608.
+   // Evidencia (replay viejo): 2 juegos de 4 fases de 3 filas en $9DFF-$9E2E; drawControlMarkerRow corre 10824 veces = 3 filas * 3608.
    // @abstraccion Sprite
    public void locateControlMarker() {
       pc(40367, 2, 19);
@@ -22597,7 +22597,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9DDC: una fila del indicador: POP DE y OR de 2 bytes sobre la pantalla; baja una linea de pixel.
-   // Evidencia: 10824 corridas, 21648 escrituras.
+   // Evidencia (replay viejo): 10824 corridas, 21648 escrituras.
    // @abstraccion Sprite
    public void drawControlMarkerRow() {
       pc(40412, 1, 10);
@@ -22664,7 +22664,7 @@ public class Emlyn extends MiniZX {
    // $9E2F: mitad de fisica de la ISR del partido: con pausa (PAUSE_STATE distinto de 0) no hay fisica y se salta a publicar el orden de dibujo.
    // Orden de la mitad de fisica: 1) bucle de entidades de la 7 (pelota, solo si esta suelta) a la 0: entrada, giro, aceleracion, cuadro de sprite, movimiento, limites, salto; 2) enfriamientos del cambio de jugador;
    // 3) pelota: llevada por el poseedor (carga y suelta de la patada) o suelta (fuera, palos, red, pique); 4) giro de la pelota; 5) camara; 6) orden de dibujo y pre-render.
-   // Evidencia: 4467 corridas en r4 (una por cuadro de partido).
+   // Evidencia (replay viejo): 4467 corridas (una por cuadro de partido).
    // @abstraccion Partido
    public void beginPhysicsHalf() {
       pc(40495, 1, 13);
@@ -22691,7 +22691,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9E43: rozamiento de la pelota suelta: BALL_SPEED baja 1 o 2 por ciclo (1 mas el bit 0 de TICKS), con piso en 0. Despues la pelota se mueve con el mismo moveEntity de los jugadores.
-   // Evidencia: $9E50 escribe BALL_SPEED; 240 valores distintos en r4.
+   // Evidencia (replay viejo): $9E50 escribe BALL_SPEED; 240 valores distintos.
    // @abstraccion Pelota
    public void applyBallFriction() {
       pc(40515, 1, 13);
@@ -22761,7 +22761,7 @@ public class Emlyn extends MiniZX {
 
    // $9E6C: tramo de la fisica: copia los bits de control del jugador humano (PLAYER1_CONTROLS + numero de jugador, sacado del bit 0 de ENTITY_CONTROL) al joystick de la entidad IX (ENTITY_JOYSTICK).
    // Es el punto donde el teclado entra a la simulacion: de aca en adelante el humano y la computadora son lo mismo.
-   // Evidencia: unico lector de $9297 en r4 ($9E74, 3652 lecturas); $9298 no se leyo nunca (un solo humano en la grabacion).
+   // Evidencia (replay viejo): unico lector de $9297 ($9E74, 3652 lecturas); $9298 no se leyo nunca (un solo humano en la grabacion).
    // @abstraccion Control
    // @abstraccion Jugador
    public void copyHumanControlsToEntity() {
@@ -23097,7 +23097,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $9F4C: ENTITY_QUICK_TURN = 0x80 | direccion actual | cuadro de regreso, y gira un paso hacia la direccion pedida (turnTowardDirection).
-   // Evidencia: 9 corridas en r4.
+   // Evidencia: 20 corridas en r4 (desde el cuadro 11258) y 2 en r3, 4 en r1.
    // @abstraccion Jugador
    public void activateQuickTurn() {
       pc(40780, 2, 19);
@@ -23990,7 +23990,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A17B: pelota suelta: mira si MATCH_STATE es 0xCC.
-   // INCIERTO: que 0xCC sea el penal y que este tramo ($A17B-$A1BA) sea la carga de la patada del penal por un humano antes de tocar la pelota: busca la entidad en estado 12, y si la maneja un humano acumula potencia con sus controles. No corrio en r4.
+   // 0xCC es el penal (penal2, cuadro 10592). INCIERTO: que este tramo ($A17B-$A1BA) sea la carga de la patada del penal por un humano antes de tocar la pelota: busca la entidad en estado 12, y si la maneja un humano acumula potencia con sus controles. En penal2 patea la computadora: la parte del humano ($A19F) no corrio en ninguna grabacion.
    // @abstraccion Pelota
    public void testPenaltyState() {
       pc(41339, 1, 13);
@@ -24001,7 +24001,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A182: penal: solo con BALL_PLACED en 2 o mas.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 125 corridas en penal2 (desde el cuadro 10594): con BALL_PLACED en 0 no pasa; pasa desde el cuadro 10906.
    // @abstraccion Pelota
    public void testPenaltyBallPlaced() {
       pc(41346, 1, 13);
@@ -24021,7 +24021,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A18F: bucle de findEntityInState12: IX-- hasta la entidad con ENTITY_STATE = 12 (el que patea el penal).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 188 corridas en penal2 (desde el cuadro 10906): da con la entidad $935E (identidad 0x0A, control 0xC0, de la computadora), y por eso la carga del humano ($A19F) no corrio en ninguna grabacion.
    // @abstraccion Pelota
    public void scanForEntityInState12() {
       pc(41359, 2, 10);
@@ -24058,7 +24058,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A1A9: penal: al empezar la carga (KICK_POWER en 0)...
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void testPenaltyChargeStart() {
       pc(41385, 1, 13);
@@ -24070,7 +24070,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A1AF: ...KICK_TYPE = 0.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void clearPenaltyKickType() {
       pc(41391, 1, 13);
@@ -24156,7 +24156,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A1ED: y su ENTITY_ACTION_TIMER llego a 3: ahi suelta la pelota (releaseBallAtFullSpeed).
-   // Evidencia: 42 corridas en r4, 2 saques.
+   // Evidencia (replay viejo): 42 corridas, 2 saques.
    // @abstraccion Pelota
    public void testLongThrowTimerAtRelease() {
       pc(41453, 2, 19);
@@ -24167,7 +24167,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A1F4: suelta la pelota a toda velocidad y con el arco mas alto: BALL_BOUNCE_PHASE = 0, BALL_OWNER = 0xFF, BALL_SPEED = 255, BALL_TOUCH_COOLDOWN = 5 y sonido del canal 5.
-   // INCIERTO: que sea el saque largo del arquero (poseedor en estado 9, o accion 9 con el temporizador en 3). Corrio 2 veces en r4.
+   // INCIERTO: que sea el saque largo del arquero (poseedor en estado 9, o accion 9 con el temporizador en 3). Corrio 5 corridas en r4 (desde el cuadro 12946) y 1 en penal2.
    // @abstraccion Pelota
    public void releaseBallAtFullSpeed() {
       pc(41460, 1, 7);
@@ -24443,7 +24443,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A2B2: penal: no se patea hasta que BALL_PLACED llegue a 4.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en penal2 (cuadro 11094): BALL_PLACED ya valia 4 y pateo.
    // @abstraccion Pelota
    public void testPenaltyBallPlacedForKick() {
       pc(41650, 1, 13);
@@ -24455,7 +24455,7 @@ public class Emlyn extends MiniZX {
 
    // $A2B9: patea: KICK_POWER vuelve a 0 y la potencia (tope 28) pasa a velocidad.
    // BALL_SPEED = potencia * 4 + 48 + velocidad del jugador (tope 255); BALL_TOUCH_COOLDOWN = 5. El tipo sale de KICK_TYPE: adelante = rasante; atras = globo; sin direccion = media altura; adelante y atras = taco (si la opcion $7FE8 esta activa).
-   // La altura se da eligiendo la fase inicial del pique (setKickLoft). Evidencia: $A353 escribe BALL_OWNER = 0xC0 74 veces en r4 (74 patadas).
+   // La altura se da eligiendo la fase inicial del pique (setKickLoft). Evidencia (replay viejo): $A353 escribe BALL_OWNER = 0xC0 74 veces (74 patadas).
    // @abstraccion Pelota
    public void releaseKick() {
       pc(41657, 1, 7);
@@ -24542,7 +24542,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A2F6: adelante y atras a la vez: lee la opcion $7FE8.
-   // INCIERTO: que sea un taco: la pelota sale con velocidad del jugador menos (potencia * 4 + 64) y, si da negativa, hacia atras. No corrio en r4.
+   // INCIERTO: que sea un taco: la pelota sale con velocidad del jugador menos (potencia * 4 + 64) y, si da negativa, hacia atras. No corrio en ninguna grabacion.
    // @abstraccion Pelota
    public void testBackHeelOption() {
       pc(41718, 1, 13);
@@ -24727,7 +24727,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A372: opcion positiva (0x40): con ENTITY_FROZEN distinto de 0 tambien mide contra el joystick.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void testKickerFrozenForSwerve() {
       pc(41842, 2, 19);
@@ -24739,7 +24739,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A378: desvio fijo: +16 a la derecha (bit 3), -16 a la izquierda.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void swerveFullStep() {
       pc(41848, 1, 4);
@@ -24752,7 +24752,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A383: vuelve a clasificar el joystick (kickClassFromJoystick): se sigue apretando el mismo costado?
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 6 corridas en r4 (desde el cuadro 11198), con la opcion $7FE0 en 0x80.
    // @abstraccion Pelota
    public void compareSideWithJoystick() {
       pc(41859, 1, 11);
@@ -24771,7 +24771,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A38D: otro costado o ninguno: desvio de +8 o -8.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 23867).
    // @abstraccion Pelota
    public void swerveSmallStep() {
       pc(41869, 1, 7);
@@ -24783,7 +24783,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A396: el mismo costado: desvio de +24 o -24.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 11198).
    // @abstraccion Pelota
    public void swerveWideStep() {
       pc(41878, 1, 4);
@@ -24881,7 +24881,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A3CA: la pelota esta en la cancha si BALL_Y esta entre 65 y 165 y su X entre las dos lineas de fondo inclinadas.
-   // Fuera: recordBallOut. Evidencia: BALL_OUT pasa de 0 a 0xFF en $A425 10 veces en r4, cada una seguida por un cambio de MATCH_STATE (gol, lateral 0xC5, corner 0xC6).
+   // Fuera: recordBallOut. Evidencia (replay viejo): BALL_OUT pasa de 0 a 0xFF en $A425 10 veces, cada una seguida por un cambio de MATCH_STATE (gol, lateral 0xC5, corner 0xC6).
    // @abstraccion Pelota
    // @abstraccion Cancha
    public void testBallInsidePitch() {
@@ -25034,7 +25034,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A44B: altura 28 o 29 (canto de arriba del travesano): subiendo (fase menor que 20) solo pierde velocidad; bajando rebota (reflectBouncePhase).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void testBallRisingAtCrossbarTop() {
       pc(42059, 1, 13);
@@ -25101,7 +25101,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A475: altura 24 o 25 (canto de abajo): bajando solo pierde velocidad; subiendo rebota.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en penal2 (cuadro 7670): venia bajando a 25 de altura y solo perdio velocidad; el rebote ($A452) no corrio en ninguna grabacion.
    // @abstraccion Pelota
    public void testBallFallingAtCrossbarBottom() {
       pc(42101, 1, 13);
@@ -25112,7 +25112,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A47E: por debajo del travesano: Y 92 y 127 = canto de un palo (desvia 22 grados), 93-95 y 128-130 = palo de frente (rebota), 96 y 131 = canto interno; 97 a 126 = adentro del arco, no rebota.
-   // Evidencia: el unico rebote de r4 es el del cuadro 47455 (BALL_OUT 0xFF -> 3 en $A4B6).
+   // Evidencia: 1 rebote en r4 ($A4B6, cuadro 52424, antes del segundo gol).
    // @abstraccion Pelota
    public void testGoalposts() {
       pc(42110, 1, 4);
@@ -25176,7 +25176,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A4BF: con MATCH_STATE 3 o mas y sin el bit 7 (gol marcado) la pelota queda encerrada en la red.
-   // Evidencia: MATCH_STATE vale 3 o 4 entre el gol y el saque (cuadros 11777, 14289, 16474, 55103 de r4).
+   // Evidencia (replay viejo): MATCH_STATE vale 3 o 4 entre el gol y el saque.
    // @abstraccion Pelota
    public void testBallInNet() {
       pc(42175, 1, 13);
@@ -25279,7 +25279,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A509: BALL_X = fondo de la red derecha.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 130 corridas en r4 (desde el cuadro 48440).
    // @abstraccion Pelota
    public void storeBallXAtRightNet() {
       pc(42249, 1, 4);
@@ -25305,7 +25305,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A518: solo si la pelota sube (fase menor que 20).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void testBallRisingUnderNetRoof() {
       pc(42264, 1, 13);
@@ -25316,7 +25316,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A51F: BALL_BOUNCE_PHASE = 40 - fase: pasa a bajar.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void reflectBounceOffNetRoof() {
       pc(42271, 1, 7);
@@ -25335,7 +25335,7 @@ public class Emlyn extends MiniZX {
 
    // $A527: pique de la pelota: BALL_BOUNCE_PHASE avanza (tope 39) y BALL_HEIGHT += HEIGHT_STEPS[fase], piso 0.
    // La tabla sube 5,5,4,4,4,3... hasta la fase 20 y despues baja. Al tocar el suelo bajando (reboundFromGround) la fase vuelve a 20 - (fase - 20) / 2: cada pique tiene la mitad de vuelo.
-   // Evidencia: $A531 escribe la fase 8042 veces (40 valores) y $A545 la altura (51 valores, 0 a 50).
+   // Evidencia (replay viejo): $A531 escribe la fase 8042 veces (40 valores) y $A545 la altura (51 valores, 0 a 50).
    // @abstraccion Pelota
    public void advanceBallBounce() {
       pc(42279, 1, 13);
@@ -25540,7 +25540,7 @@ public class Emlyn extends MiniZX {
 
    // $A59C: HL = X de la pelota - CAMERA_X (la ventana mide 112 unidades); C = CAMERA_LEAD.
    // CAMERA_LEAD = 0 mantiene la pelota entre 35 y 48 (se ve mas campo a la derecha); 0x80 la mantiene entre 63 y 76 (mas campo a la izquierda); 0xC0 (recien reiniciada) entre 35 y 76. Cuando la pelota se escapa por el otro lado, el adelanto cambia de sentido.
-   // Evidencia: CAMERA_LEAD alterna 0 / 0x80 en $A5C7 y $A5DB 30 veces en r4.
+   // Evidencia (replay viejo): CAMERA_LEAD alterna 0 / 0x80 en $A5C7 y $A5DB 30 veces.
    // @abstraccion Camara
    public void cameraBallOffset() {
       pc(42396, 1, 13);
@@ -25786,7 +25786,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $A665: tramo de la ISR: copia DRAW_ORDER_NEXT a DRAW_ORDER (8 bytes) y baja DRAW_ORDER_READY: el dibujo nunca ve una lista a medio ordenar.
-   // Evidencia: LDIR de 8 bytes de $9284 a $928C; $9293 (ultimo de la lista) tiene 1133 escrituras en r4.
+   // Evidencia (replay viejo): LDIR de 8 bytes de $9284 a $928C; $9293 (ultimo de la lista) tiene 1133 escrituras.
    // @abstraccion Sprite
    public void publishDrawOrder() {
       pc(42597, 1, 10);
@@ -25807,7 +25807,7 @@ public class Emlyn extends MiniZX {
    // $A674: tramo de la ISR del partido (mitad de fisica): pre-renderiza los sprites de las entidades 6 a 3 (prerenderSprites con IY = $9361, A = 4) y sigue en $9A42: lee la tecla T (semifila 0xFB, bit 4) y deja 0x10 en QUIT_REQUESTED si esta apretada; despues parte la X de la camara ($924D) en $927F/$927E.
    // La cuenta que sigue a la tecla prepara el dibujo del cuadro siguiente: CAMERA_X_PHASE y CAMERA_X_BYTE, el puntero de la franja de marcas curvas (tabla de $8000) y el codigo generado de las lineas inclinadas (generateDiagonalCode).
    // Nombre corregido en la fase 4 (antes renderLastEntityAndReadQuitKey): $9B1C es el pre-render y hace 4 entidades, no una.
-   // Evidencia: in( de la semifila 0xFB con mascara 0x10, 4470 lecturas; el bucle principal ($94AA) lee $925C 209152 veces y sale del partido si no es 0.
+   // Evidencia (replay viejo): in( de la semifila 0xFB con mascara 0x10, 4470 lecturas; el bucle principal ($94AA) lee $925C 209152 veces y sale del partido si no es 0.
    // @abstraccion Control
    public void prerenderEntities6To3AndReadQuitKey() {
       pc(42612, 2, 14);
@@ -25896,7 +25896,7 @@ public class Emlyn extends MiniZX {
    // Accion 0 (correr): nibble bajo = paso de animacion (0 parado con velocidad menor que 16; 1 a 5 en ciclo, avanza con el acarreo de ENTITY_ANIMATION += velocidad * 1,5); bits 4-6 = direccion; las direcciones 0x50 a 0x70 usan la imagen espejada de 0x30 a 0x10 (bit 7).
    // Accion 1: cuadros 6 o 0x16 (brazos arriba, saque de banda). Acciones 2 a 7: tabla $A705 por accion y direccion. Accion 8: tabla $A6CE por temporizador. Accion 9: tabla $A74B por temporizador, con el bit de equipo. Acciones 10 en adelante: frenan 6 por ciclo y usan los cuadros 12 a 14.
    // INCIERTO: que representa cada accion en pantalla (patada, barrida, cabezazo, estirada): no hay captura de pantalla.
-   // Evidencia: 31269 corridas (7 por ciclo de fisica).
+   // Evidencia (replay viejo): 31269 corridas (7 por ciclo de fisica).
    // @abstraccion Jugador
    // @abstraccion Sprite
    public void selectEntitySpriteFrame() {
@@ -26390,7 +26390,7 @@ public class Emlyn extends MiniZX {
 
    // $A802: ubica la pelota junto a su poseedor IX: BALL_X = X del jugador + BALL_CARRY_X_OFFSETS[i], BALL_Y = Y + BALL_CARRY_Y_OFFSETS[i], con i = direccion / 16 (pelota al pie, adelante) u otro indice segun la accion.
    // Tambien la altura: accion 1 o 3 = 22 sobre el jugador (arriba de la cabeza); accion 2, arquero con la pelota (estado 10) y accion 9 = 11 (en las manos); acciones 4 y 5 = 17; en esos casos BALL_BOUNCE_PHASE = 20.
-   // Evidencia: escritores de BALL_Y ($A86D) y BALL_X ($A85D, $A861); 4409 corridas.
+   // Evidencia (replay viejo): escritores de BALL_Y ($A86D) y BALL_X ($A85D, $A861); 4409 corridas.
    // @abstraccion Pelota
    public void carryBall() {
       pc(43010, 1, 7);
@@ -26724,7 +26724,7 @@ public class Emlyn extends MiniZX {
    // Entrada: HL = tabla de control del jugador (P1_CONTROL_TABLE o P2_CONTROL_TABLE). Si su primer byte es 0 el jugador usa joystick Kempston (puerto 0x1F);
    // si no, la tabla son 5 pares (semifila, mascara) en el orden disparo, derecha, izquierda, abajo, arriba, y se lee cada tecla del puerto 0xFE.
    // Salida: A = bits de joystick (1 = apretado); usa B, E, HL.
-   // Evidencia: los dos in( del metodo; 162143 corridas, 499899 lecturas (semifilas 0xBF, 0xDF, 0xFD y puerto 0x1F en r4); el orden de bits sale del cableado
+   // Evidencia (replay viejo): los dos in( del metodo; 162143 corridas, 499899 lecturas (semifilas 0xBF, 0xDF, 0xFD y puerto 0x1F); el orden de bits sale del cableado
    // Kempston (derecha, izquierda, abajo, arriba, disparo rotados a A) y del texto del menu en $FE33 "Fire Right Left Down Up", el orden en que $FEA8 llena la tabla.
    // El informe de octubre decia bit0 = abajo: el cableado Kempston y la tabla Sinclair dicen bit0 = arriba.
    // @abstraccion Control
@@ -26985,7 +26985,7 @@ public class Emlyn extends MiniZX {
 
    // $ABC3: tarea del plantel (entrada $ABBC del planificador, periodo 3): recorre las 7 entidades buscando una que se pueda reciclar.
    // Las 7 entidades son una ventana sobre los 22 jugadores: la que queda fuera de la camara, no es de un humano y esta en un estado libre se reasigna a otro jugador que corresponda a la zona que se esta viendo.
-   // Evidencia: 4003 corridas; ENTITY_IDENTITY cambia 13 a 38 veces por entidad en r4.
+   // Evidencia (replay viejo): 4003 corridas; ENTITY_IDENTITY cambia 13 a 38 veces por entidad.
    // @abstraccion Plantel
    public void beginRosterScan() {
       pc(43971, 2, 14);
@@ -27170,7 +27170,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AC56: el segundo equipo ya tiene 4 o mas: se le saca una si tiene reasignables (C = -1).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Plantel
    public void testSecondTeamHasSpare() {
       pc(44118, 1, 13);
@@ -27232,7 +27232,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AC8A: la candidata tiene que estar fuera de la camara.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 23897).
    // @abstraccion Plantel
    public void testReassignCandidateOffCamera() {
       pc(44170, 1, 17);
@@ -27311,7 +27311,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $ACC6: lo marca (0xFF) y le da la entidad: identidad = indice / 2 con el equipo en el bit 7 (indice = numero * 2 + equipo), X = 306, Y = 25 (arriba de la cancha), direccion 0x40 y joystick abajo, velocidad 112: entra caminando.
-   // Evidencia: 14 corridas en r4 y PLAYERS_ENTERED + n pasa de 0 a 0xFF de a uno; el informe de octubre tenia los valores al reves.
+   // Evidencia (replay viejo): 14 corridas y PLAYERS_ENTERED + n pasa de 0 a 0xFF de a uno; el informe de octubre tenia los valores al reves.
    // @abstraccion Plantel
    public void sendPlayerOntoPitch() {
       pc(44230, 1, 4);
@@ -27413,7 +27413,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AD15: entidad anterior; si no aparecio, la entidad del delantero pasa a ser el 7 (assignPlayerToEntity).
-   // Evidencia: 510 busquedas en r4.
+   // Evidencia (replay viejo): 510 busquedas.
    // @abstraccion Plantel
    public void nextEntityInNumber7Search() {
       pc(44309, 2, 10);
@@ -27686,7 +27686,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $ADC7: copia POSITION_B a la entidad, la deja quieta (joystick, velocidad, temporizador y accion en 0) y recalcula su cansancio (refreshEntityFitness).
-   // Evidencia: 123 corridas: 123 reasignaciones en r4.
+   // Evidencia (replay viejo): 123 corridas: 123 reasignaciones.
    // @abstraccion Plantel
    public void placeEntityAtFormationPosition() {
       pc(44487, 1, 13);
@@ -27739,7 +27739,7 @@ public class Emlyn extends MiniZX {
 
    // $ADF0: CAMERA_ZONE = zona de la cancha donde esta la camara (0 a 4 por CAMERA_ZONE_LIMITS: 109, 187, 305, 383), espejada para el equipo del bit 7; ATTACKING_SIDE = equipo de la entidad IY. Z = el numero del jugador esta en el rango de la zona.
    // Rangos (ZONE_NUMBER_RANGES): zona 0 numeros 0-3, zona 1 4-7, zona 2 7-10, zonas 3 y 4 8-10: es la formacion (defensa, medio, ataque) por numero de camiseta.
-   // Evidencia: 37720 corridas.
+   // Evidencia: 60.071 corridas en r4 (desde el cuadro 8828) y 124.460 en penal2, 20.229 en r3, 7.496 en r1.
    // @abstraccion Plantel
    // @abstraccion IA
    public void classifyCameraZone() {
@@ -27910,7 +27910,7 @@ public class Emlyn extends MiniZX {
 
    // $AE6C: tarea de contacto con la pelota (entrada $AE63 del planificador, periodo 3): solo corre con BALL_TOUCH_COOLDOWN en 0 y con el bit 7 de MATCH_STATE.
    // Recorre las entidades 6 a 0 (menos el poseedor) y, para la primera que tiene la pelota al alcance, decide: tomarla (giveBallToEntity), disputarla con el poseedor (resolveChallenge), cabecearla o que rebote en el jugador.
-   // Evidencia: 3991 corridas; $AF9B es el unico escritor de BALL_OWNER con un numero de entidad en juego (99 de las 107 tomas de r4).
+   // Evidencia (replay viejo): 3991 corridas; $AF9B es el unico escritor de BALL_OWNER con un numero de entidad en juego (99 de las 107 tomas).
    // @abstraccion Pelota
    public void testBallContactAllowed() {
       pc(44652, 1, 13);
@@ -27989,7 +27989,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AEAE: penal: solo con BALL_PLACED en 3 o mas.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 106 corridas en penal2 (desde el cuadro 10672).
    // @abstraccion Pelota
    public void testPenaltyBallPlacedForTouch() {
       pc(44718, 1, 13);
@@ -28078,7 +28078,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AEFA: la barrida llega a la pelota: disputa (resolveChallenge) con el azar reducido (CHALLENGE_RANDOM_MASK_OPERAND = 7); si gana el poseedor sigue con ella.
-   // Evidencia: 3 corridas en r4.
+   // Evidencia: 4 corridas en r4 (desde el cuadro 11036) y 1 en penal2, 2 en r3.
    // @abstraccion Pelota
    public void slideTackleChallenge() {
       pc(44794, 1, 7);
@@ -28089,7 +28089,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF04: gano la barrida: contra un companero no pasa nada.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908): en r3 el activo de la computadora (0x8A) barre al humano; en r2 fue contra un companero.
    // @abstraccion Pelota
    public void testSlideOnRival() {
       pc(44804, 2, 19);
@@ -28101,7 +28101,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF0D: si el que barre mira igual que la pelota (la misma direccion que el poseedor) tampoco.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908).
    // @abstraccion Pelota
    public void testSlideFromBehind() {
       pc(44813, 1, 13);
@@ -28113,7 +28113,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF15: 1 de cada 4 (R & 3 = 0) el que barre se queda con la pelota.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908).
    // @abstraccion Pelota
    public void randomSlideOutcome() {
       pc(44821, 2, 9);
@@ -28124,7 +28124,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF1B: el resto: BALL_OWNER = 0xFF y la pelota sale golpeada (strikeBallSpeed).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908).
    // @abstraccion Pelota
    public void knockBallLoose() {
       pc(44827, 1, 7);
@@ -28136,7 +28136,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF23: accion 12: pelota entre 13 y 22 de altura y en el alcance largo = golpe; menos de 13 = rebote en el cuerpo; 23 o mas no llega.
-   // Evidencia: 8 corridas en r4, ninguna llego al golpe.
+   // Evidencia: 15 corridas en r4 (desde el cuadro 25945), ninguna llego al golpe ($AF2E).
    // @abstraccion Pelota
    public void testMidHeightWindow() {
       pc(44835, 1, 13);
@@ -28147,7 +28147,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF3D: la pelota rebota en el jugador con direccion al azar hacia atras (randomReboundDirection), queda suelta y suena el canal 5.
-   // INCIERTO: que sea el cabezazo o la atajada que no controla la pelota (2 corridas en r4).
+   // INCIERTO: que sea el cabezazo o la atajada que no controla la pelota (9 corridas en r4 (desde el cuadro 12310)).
    // @abstraccion Pelota
    public void deflectBallOffPlayer() {
       pc(44861, 1, 17);
@@ -28171,7 +28171,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF4E: golpe: la pelota sale por lo menos a ENTITY_SPEED + 32.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908): velocidad 0x39 + 32 = 0x59.
    // @abstraccion Pelota
    public void strikeBallSpeed() {
       pc(44878, 2, 19);
@@ -28190,7 +28190,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF5A: BALL_SPEED = ENTITY_SPEED + 32.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908).
    // @abstraccion Pelota
    public void raiseBallSpeedToStrike() {
       pc(44890, 1, 4);
@@ -28201,7 +28201,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AF5E: BALL_DIRECTION = ENTITY_DIRECTION y sigue en triggerTouchSound.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r3 (cuadro 12908).
    // @abstraccion Pelota
    public void strikeBallInFacingDirection() {
       pc(44894, 2, 19);
@@ -28315,7 +28315,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AFB5: LAST_TOUCH_IDENTITY = identidad del que toco la pelota (el arbitro la usa para corner o saque de arco).
-   // Evidencia: 81 cambios en r4, 17 valores.
+   // Evidencia (replay viejo): 81 cambios, 17 valores.
    // @abstraccion Pelota
    public void recordLastTouch() {
       pc(44981, 2, 19);
@@ -28412,7 +28412,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $AFF9: pelota alta (23 o mas sobre el jugador): rebota en el cuerpo solo si viene de frente, a menos de 48 de la direccion opuesta a la que mira.
-   // Evidencia: 1 corrida en r4.
+   // Evidencia: 6 corridas en r4 (desde el cuadro 22606).
    // @abstraccion Pelota
    public void testBallComingAtPlayer() {
       pc(45049, 1, 13);
@@ -28453,7 +28453,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B01A: sin direccion valida: BALL_SPEED / 2 y direccion al azar hacia atras (randomReboundDirection).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void halveSpeedForRandomRebound() {
       pc(45082, 1, 13);
@@ -28482,7 +28482,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B02F: BALL_SPEED = 32.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion Pelota
    public void raiseReboundSpeed() {
       pc(45103, 1, 7);
@@ -28503,7 +28503,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B03B: ...BALL_BOUNCE_PHASE = 13: sale hacia arriba.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 22606): diferencia de altura 0x1A.
    // @abstraccion Pelota
    public void loftReboundFromHead() {
       pc(45115, 1, 7);
@@ -28542,7 +28542,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B04F: testBallNearEntity con la variante 0: la pelota esta al pie del jugador IX.
-   // Evidencia: 13730 corridas.
+   // Evidencia: 27.199 corridas en r4 (desde el cuadro 8792) y 6.170 en penal2, 8.854 en r3, 4.475 en r1.
    // @abstraccion Pelota
    public void testBallAtFeet() {
       pc(45135, 1, 7);
@@ -28691,7 +28691,7 @@ public class Emlyn extends MiniZX {
 
    // $B09A: disputa entre la entidad IX y el poseedor (IY): carry = gana IX. Sin poseedor sale por el camino de toma con enfriamiento 3.
    // Les descuenta energia a los dos (drainPlayerEnergy). Si alguno esta casi parado (velocidad menor que 16) gana el otro; si no compara (R & 15) * 8 + ENTITY_ACCELERATION del poseedor contra (R & 0xF0) / 2 + ENTITY_TACKLE del que entra: azar mas cansancio.
-   // Evidencia: 110 corridas, 47 con poseedor; LD A,R en $B0C5.
+   // Evidencia (replay viejo): 110 corridas, 47 con poseedor; LD A,R en $B0C5.
    // @abstraccion Pelota
    // @abstraccion Jugador
    public void resolveChallenge() {
@@ -28909,7 +28909,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B121: despues del recorrido: si la pelota tiene poseedor, el mando de su equipo pasa a el.
-   // Regla: el humano (o el jugador activo de la computadora) siempre maneja al que lleva la pelota. 74 traspasos en r4 ($B149).
+   // Regla: el humano (o el jugador activo de la computadora) siempre maneja al que lleva la pelota. 74 traspasos en el replay viejo de r4 ($B149).
    // @abstraccion Control.Seleccion
    public void testBallOwnerForControl() {
       pc(45345, 1, 13);
@@ -29115,7 +29115,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B1AC: pelota alta: ENTITY_ACTION = 8 (salto a cabecear) por 16 ciclos, ENTITY_JUMP_PHASE = 13.
-   // Evidencia: 2 corridas en r4.
+   // Evidencia: 9 corridas en r4 (desde el cuadro 9218) y 1 en r3.
    // @abstraccion Control.Seleccion
    public void startJump() {
       pc(45484, 1, 7);
@@ -29153,7 +29153,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B1CE: ENTITY_ACTION = E (11 barrida, 12 pelota a media altura) por 11 ciclos.
-   // Evidencia: 14 corridas en r4.
+   // Evidencia: 37 corridas en r4 (desde el cuadro 9218) y 9 en penal2, 9 en r3, 6 en r1.
    // INCIERTO: que muestra la accion 12 (volea o cabezazo en palomita).
    // @abstraccion Control.Seleccion
    public void startTimedChallenge() {
@@ -29317,7 +29317,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B242: CHOSEN_ENTITY = candidato.
-   // Evidencia: 8 corridas en r4.
+   // Evidencia: 34 corridas en r4 (desde el cuadro 9661) y 13 en r3.
    // @abstraccion Control.Seleccion
    public void storeSwitchCandidate() {
       pc(45634, 1, 4);
@@ -29446,7 +29446,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B287: pasa el control humano de la entidad IY a la entidad IX: copia ENTITY_CONTROL, lo borra en la vieja y pone en 0 los dos joysticks y la orden de la nueva.
-   // Evidencia: las cinco escrituras del cuerpo; 109 corridas.
+   // Evidencia (replay viejo): las cinco escrituras del cuerpo; 109 corridas.
    // @abstraccion Control
    // @abstraccion Jugador
    public void transferHumanControl() {
@@ -29477,7 +29477,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B2A4: la entidad con mando humano salio de la camara: hay que darle otra.
-   // Evidencia: 191 corridas en r4, 96 candidatos.
+   // Evidencia (replay viejo): 191 corridas, 96 candidatos.
    // @abstraccion Control.Seleccion
    public void testControlledEntityOffCamera() {
       pc(45732, 1, 17);
@@ -29576,7 +29576,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B2E0: POSITION_A = posicion de la entidad IY (X de 16 bits, Y). Relee TICKS y repite si la ISR corrio en el medio (lectura sin bloqueo).
-   // Evidencia: 99184 corridas.
+   // Evidencia: 210.373 corridas en r4 (desde el cuadro 8002) y 317.838 en penal2, 59.460 en r3, 26.481 en r1.
    // @abstraccion Geometria
    public void copyEntityIYPosition() {
       pc(45792, 1, 11);
@@ -29624,7 +29624,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B2FE: POSITION_B = posicion de la entidad IX, con la misma relectura de TICKS.
-   // Evidencia: 78288 corridas.
+   // Evidencia: 145.028 corridas en r4 (desde el cuadro 8002) y 179.818 en penal2, 41.469 en r3, 20.360 en r1.
    // @abstraccion Geometria
    public void copyEntityIXPosition() {
       pc(45822, 1, 11);
@@ -29968,7 +29968,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B3DF: fin del tiempo: anota al jugador como salido en PLAYERS_ENTERED y busca otro que siga adentro.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1.449 corridas en r4 (desde el cuadro 19362).
    // @abstraccion Partido
    public void markPlayerLeftPitch() {
       pc(46047, 2, 19);
@@ -29996,7 +29996,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B3F4: el jugador que falta salir ya esta en una de las 7 entidades.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 2.059 corridas en r4 (desde el cuadro 19362).
    // @abstraccion Partido
    public void testLeavingPlayerOnScreen() {
       pc(46068, 1, 4);
@@ -30014,7 +30014,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B402: le da a la entidad la identidad del jugador que falta salir, en el borde de la camara de su lado.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 24 corridas en r4 (desde el cuadro 19362).
    // @abstraccion Partido
    public void assignLeavingPlayer() {
       pc(46082, 2, 19);
@@ -30034,7 +30034,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B413: posicion X del borde y Y de formacion (FORMATION_Y).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 24 corridas en r4 (desde el cuadro 19362).
    // @abstraccion Partido
    public void placeLeavingPlayer() {
       pc(46099, 2, 19);
@@ -30144,7 +30144,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B462: salta a la IA de juego ($C41C): arquero, arbitro, roles y rutina por ENTITY_STATE.
-   // Evidencia: 14.054 corridas en r4.
+   // Evidencia: 23.398 corridas en r4 (desde el cuadro 8795) y 80.398 en penal2, 6.458 en r3, 4.021 en r1.
    // @abstraccion IA.Turno
    public void runLiveTurn() {
       pc(46178, 1, 10);
@@ -30192,7 +30192,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B47B: MATCH_STATE 1: destino X = 306 (el medio de la cancha), arriba.
-   // Evidencia: 166 corridas en r4, todas antes de llegar frente a la salida.
+   // Evidencia (replay viejo): 166 corridas, todas antes de llegar frente a la salida.
    // @abstraccion Partido
    public void targetTunnelAtHalfTime() {
       pc(46203, 1, 10);
@@ -30221,7 +30221,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B48F: entre X 300 y 314 el destino pasa a Y = 20 (sale de la cancha); si no, Y = 65 (el borde de arriba).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 5.562 corridas en r4 (desde el cuadro 19070).
    // @abstraccion Partido
    public void testInFrontOfTunnel() {
       pc(46223, 1, 10);
@@ -30258,7 +30258,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B4AC: destino = su posicion de formacion (MATCH_STATE 0 y 2: antes del saque del medio).
-   // Evidencia: 6.116 corridas en r4.
+   // Evidencia: 9.558 corridas en r4 (desde el cuadro 8189) y 13.663 en penal2, 3.142 en r3, 396 en r1.
    // @abstraccion IA.Conduccion
    public void targetFormationPosition() {
       pc(46252, 1, 17);
@@ -30403,7 +30403,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B4FB: ...el perseguidor (ENTITY_STATE 1) nunca frena: sigue de largo hacia la pelota.
-   // Evidencia: $B51E corrio 1.198 veces.
+   // Evidencia (replay viejo): $B51E corrio 1.198 veces.
    // @abstraccion IA.Conduccion
    public void testChaserNeverStops() {
       pc(46331, 2, 19);
@@ -30425,7 +30425,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B517: el que patea el penal (estado 12) frena solo en las fases 0 y 1 de BALL_PLACED.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 335 corridas en penal2 (desde el cuadro 10592): con BALL_PLACED en 0 frena.
    // @abstraccion IA.Conduccion
    public void testPenaltyPhaseKeepsRunning() {
       pc(46359, 1, 13);
@@ -30480,7 +30480,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B53E: ...queda clavado: velocidad 0.
-   // Evidencia: 40 corridas en r4.
+   // Evidencia: 115 corridas en r4 (desde el cuadro 11792) y 851 en penal2, 6 en r3, 1 en r1.
    // @abstraccion IA.Conduccion
    public void plantEntityAtTarget() {
       pc(46398, 2, 19);
@@ -30547,7 +30547,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B575: los demas miran a la pelota.
-   // Evidencia: 2.915 corridas en r4.
+   // Evidencia: 1.659 corridas en r4 (desde el cuadro 8835) y 11.988 en penal2, 390 en r3, 28 en r1.
    // @abstraccion IA.Conduccion
    public void faceBall() {
       pc(46453, 2, 14);
@@ -30613,7 +30613,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B59F: IA: escribe A en el joystick de la entidad IY.
-   // Evidencia: 9227 corridas.
+   // Evidencia: 6.809 corridas en r4 (desde el cuadro 8692) y 27.706 en penal2, 2.052 en r3, 318 en r1.
    // @abstraccion IA
    public void setEntityJoystick() {
       pc(46495, 2, 19);
@@ -30624,7 +30624,7 @@ public class Emlyn extends MiniZX {
 
    // $B5A5: elige entre giro en arco y giro directo. En arco pide una direccion a 45 grados de la actual, y la fisica gira un paso sin frenar; directo pide la direccion del destino, y la fisica frena para girar si el angulo es grande.
    // Regla: giran en arco el arquero en guardia (KEEPER_STANCE distinto de 0) y el perseguidor (estado 1) del equipo del humano, o de cualquier equipo en los modos 1 y 3; el perseguidor rival solo con nivel 7 o mas. Todos los demas roles giran directo.
-   // Evidencia: 12.474 corridas en r4; en arco 4.767, directo 11.872 (incluye las de angulo chico).
+   // Evidencia (replay viejo): 12.474 corridas; en arco 4.767, directo 11.872 (incluye las de angulo chico).
    // @abstraccion IA.Conduccion
    public void chooseTurnStyle() {
       pc(46501, 2, 19);
@@ -30671,7 +30671,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B5CA: el rival gira en arco con OPTION_SKILL_LEVEL 7 o mas.
-   // Evidencia: 2.373 corridas; en r4 el nivel fue 10 en el primer partido y 1 en los otros dos.
+   // Evidencia (replay viejo): 2.373 corridas; el nivel fue 10 en el primer partido y 1 en los otros dos.
    // @abstraccion IA.Nivel
    public void testSkillSmoothTurn() {
       pc(46538, 1, 13);
@@ -30708,7 +30708,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B5E7: media vuelta exacta: el lado sale del bit 0 del registro R.
-   // Evidencia: 78 corridas en r4.
+   // Evidencia: 188 corridas en r4 (desde el cuadro 8905) y 424 en penal2, 15 en r3, 31 en r1.
    // @abstraccion IA.Conduccion
    public void randomHalfTurnSide() {
       pc(46567, 2, 9);
@@ -30756,7 +30756,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B604: IA: convierte la direccion A en bits de joystick y los escribe en el joystick de la entidad IY; deja en A el numero de jugador (identidad sin el bit de equipo).
-   // Evidencia: 12474 corridas: es el escritor de joystick mas usado por la computadora.
+   // Evidencia (replay viejo): 12474 corridas: es el escritor de joystick mas usado por la computadora.
    // @abstraccion IA
    public void setEntityJoystickFromDirection() {
       pc(46596, 1, 17);
@@ -30789,7 +30789,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B617: fuera de camara: ENTITY_DIRECTION = DIRECTION_TO_TARGET de una vez.
-   // Regla: lo que no se ve no gira de a pasos ni acelera. Evidencia: 1.657 corridas en r4.
+   // Regla: lo que no se ve no gira de a pasos ni acelera. Evidencia: 4.583 corridas en r4 (desde el cuadro 8439) y 5.700 en penal2, 967 en r3, 262 en r1.
    // @abstraccion IA.Conduccion
    public void snapOffCameraHeading() {
       pc(46615, 1, 13);
@@ -30826,7 +30826,7 @@ public class Emlyn extends MiniZX {
    // $B641: deja en POSITION_B la posicion de formacion del jugador de la entidad IY: Y = FORMATION_Y[numero], X = FORMATION_X[numero] (16 bits; 22 bytes mas adelante para el equipo del bit 7).
    // Antes del saque (MATCH_STATE sin bit 7) dos jugadores van a puntos fijos cerca del centro (numeros 7 y 9 respecto de $92A6: los que sacan).
    // INCIERTO: cual es el arquero y el papel de $92A6.
-   // Evidencia: 8697 corridas.
+   // Evidencia: 13.984 corridas en r4 (desde el cuadro 8189) y 23.806 en penal2, 4.872 en r3, 960 en r1.
    // @abstraccion Plantel
    public void loadFormationPosition() {
       pc(46657, 1, 11);
@@ -30971,7 +30971,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B69F: carry = la entidad IY esta fuera de la ventana de la camara (X menor que CAMERA_X o a 112 o mas).
-   // Evidencia: 41788 corridas.
+   // Evidencia: 95.124 corridas en r4 (desde el cuadro 8002) y 82.951 en penal2, 25.038 en r3, 11.755 en r1.
    // @abstraccion Geometria
    // @abstraccion Camara
    public void testEntityOutsideCamera() {
@@ -31041,7 +31041,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B6C0: DISTANCE = max(2 * DELTA_X, 3 * DELTA_Y); ademas guarda el minimo en MIN_DISTANCE y deja carry si esta distancia NO mejora el minimo.
-   // Evidencia: 31283 corridas.
+   // Evidencia: 55.795 corridas en r4 (desde el cuadro 8189) y 164.044 en penal2, 12.258 en r3, 7.946 en r1.
    // @abstraccion Geometria
    // @abstraccion IA
    public void approximateDistance() {
@@ -31183,7 +31183,7 @@ public class Emlyn extends MiniZX {
    // $B710: paso del arbitro, al final de la tarea de choques ($BF2B, periodo 6): despacha por MATCH_STATE con las tablas $B74C (valores 0, 1, 2, 3, 4, 0xC0) y $B752 (rutinas).
    // 0 y 2 -> $B7C7 espera del saque del medio; 1 -> $B8C7 fin del tiempo; 3 -> $BA29 festejo del gol; 4 -> nada (el goleador festeja, rutina $D178); 0xC0 y cualquier otro -> $B973 fin del tiempo y gol.
    // Antes, cuando TICKS acaba de dar la vuelta (menor que 8) y sale 1 de cada 8 del registro R, dispara un sonido de publico (canal 3 o 4).
-   // Evidencia: MATCH_STATE en r4: 0 -> 0xC0 ($B83E, 6 saques), 0xC0 -> 3 o 4 ($BA1E, 4 goles), 3 -> 2 ($BA38), 0xC0 -> 1 ($B99C, cuadro 19625), 1 -> 0 ($B964).
+   // Evidencia (replay viejo): MATCH_STATE: 0 -> 0xC0 ($B83E, 6 saques), 0xC0 -> 3 o 4 ($BA1E, 4 goles), 3 -> 2 ($BA38), 0xC0 -> 1 ($B99C), 1 -> 0 ($B964).
    // @abstraccion Arbitro
    public void refereeStep() {
       pc(46864, 1, 13);
@@ -31269,7 +31269,7 @@ public class Emlyn extends MiniZX {
 
    // $B75E: Space antes del saque: ROSTER_FROZEN = 0x80 y las 7 entidades aparecen de golpe en su lugar de formacion, mirando a la derecha o a la izquierda segun su lado, sin esperar a que entren caminando.
    // Los numeros que quedan en pantalla salen de la lista $B7B9 o $B7C0 segun KICKOFF_SIDE. Termina en markAllPlayersEntered.
-   // Evidencia: 53 corridas (cuadros 8692 a 45044); llega desde testSpaceKey.
+   // Evidencia (replay viejo): 53 corridas; llega desde testSpaceKey.
    // @abstraccion Partido
    public void skipTeamsEntry() {
       pc(46942, 1, 7);
@@ -31387,7 +31387,7 @@ public class Emlyn extends MiniZX {
 
    // $B7CD: pregunta por la tecla Space (semifila 0x7F, bit 0) con testKeyRow.
    // Fase 4e: antes del saque del medio, Space saltea la entrada de los equipos (skipTeamsEntry).
-   // Evidencia: A = 0x7F, E = 1; 311 corridas.
+   // Evidencia (replay viejo): A = 0x7F, E = 1; 311 corridas.
    // @abstraccion Control
    public void testSpaceKey() {
       pc(47053, 1, 7);
@@ -31530,7 +31530,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B837: saque del medio: ROSTER_FROZEN = 0, MATCH_STATE = 0xC0 (en juego) y un bucle sobre las 7 entidades que refresca su estado fisico, reparte el control humano y le da la pelota al numero 7 del equipo que saca.
-   // Evidencia: $B83E escribe 0xC0 6 veces en r4 (cuadros 8792, 12677, 15278, 17513, 35650, 45153).
+   // Evidencia: $B83E escribe 0xC0 8 veces en r4 (la primera en el cuadro 8792).
    // @abstraccion Partido
    public void startPlay() {
       pc(47159, 1, 7);
@@ -31638,7 +31638,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B886: LAST_TOUCH_IDENTITY y LAST_KICKER_IDENTITY = su identidad; BALL_OWNER = su entidad.
-   // Evidencia: $B891 escribe BALL_OWNER 6 veces en r4.
+   // Evidencia (replay viejo): $B891 escribe BALL_OWNER 6 veces.
    // @abstraccion Partido
    public void giveBallToKickoffTaker() {
       pc(47238, 2, 19);
@@ -31727,7 +31727,7 @@ public class Emlyn extends MiniZX {
 
    // $B8D8: lee Space directo (semifila 0x7F, bit 0). NZ = suelta.
    // Fase 4e: en el fin del tiempo (MATCH_STATE 1) Space saltea la espera a que los 22 salgan de la cancha; sigue swapSides.
-   // Evidencia: el in(; 4 lecturas, cuadros 19637-19675.
+   // Evidencia (replay viejo): el in(; 4 lecturas.
    // @abstraccion Control
    public void testSpaceKeyBeforeSideSwap() {
       pc(47320, 1, 7);
@@ -31751,7 +31751,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B8ED: cambio de lado: intercambia los dos bytes de SCORE e invierte FIRST_TEAM_SIDE. Si quedo en 0x80 termino el primer tiempo y sigue en clearPlayersEntered (segundo tiempo).
-   // Evidencia: $B8FB escribe 0x80 en el cuadro 19675 de r4.
+   // Evidencia (replay viejo): $B8FB escribe 0x80.
    // @abstraccion Partido
    public void swapSides() {
       pc(47341, 1, 16);
@@ -31779,7 +31779,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B901: fin del segundo tiempo: si ya se jugo el alargue (EXTRA_TIME distinto de 0) termina el partido.
-   // INCIERTO: el alargue entero: no corrio en r4.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 33221): con EXTRA_TIME y la opcion $7FE7 en 0 termina. INCIERTO: el alargue ($B90D en adelante) no corrio en ninguna grabacion.
    // @abstraccion Partido
    public void testExtraTimePlayed() {
       pc(47361, 1, 13);
@@ -31839,7 +31839,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B926: fin del partido: segun el byte alto de la direccion de retorno vuelve al menu o empieza otro partido.
-   // INCIERTO: la comparacion con 0x78: el menu llama desde $6E0E, asi que siempre vuelve; el otro camino seria una llamada desde mas arriba de $7800 que no se encontro. No corrio en r4.
+   // INCIERTO: la comparacion con 0x78: el menu llama desde $6E0E, asi que siempre vuelve; el otro camino seria una llamada desde mas arriba de $7800 que no se encontro. Ese otro camino ($B92D) no corrio en ninguna grabacion.
    // @abstraccion Partido
    public void endMatch() {
       pc(47398, 1, 13);
@@ -31919,7 +31919,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B961: KICKOFF_SIDE = 0, MATCH_STATE = 0, ROSTER_FROZEN = 0 y CLOCK_MINUTES = 0; redibuja los nombres (drawTeamNames) porque los equipos cambiaron de lado.
-   // Evidencia: $B964 escribe MATCH_STATE 1 -> 0 y $B96A CLOCK_MINUTES = 0 en el cuadro 19675.
+   // Evidencia (replay viejo): $B964 escribe MATCH_STATE 1 -> 0 y $B96A CLOCK_MINUTES = 0.
    // @abstraccion Partido
    public void resetStateForNewHalf() {
       pc(47457, 1, 13);
@@ -31993,7 +31993,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B996: fin del tiempo: MATCH_STATE = 1, silbato largo (SOUND_TRIGGERS + 1), resetEntitiesForRestart, pelota al centro y cartel borrado.
-   // Evidencia: $B99C en el cuadro 19625 de r4, con el reloj en 2:00.
+   // Evidencia: $B99C en el cuadro 18875 de r4, con el reloj en 2:00.
    // @abstraccion Arbitro
    public void endHalf() {
       pc(47510, 1, 7);
@@ -32062,7 +32062,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $B9D2: gol: suma 1 a SCORE (el byte $9253 si la pelota salio por el fondo derecho, $9254 por el izquierdo), silbato, BALL_OUT pasa a 0x7F (atendida) y resetEntitiesForRestart.
-   // Evidencia: 4 goles en r4 ($BA1E, cuadros 11777, 14289, 16474 y 55103).
+   // Evidencia: 3 goles en r4 ($BA1E, cuadros 48423, 52468 y 65376), 1 en r3 y 1 en penal2.
    // @abstraccion Arbitro
    // @abstraccion Marcador
    public void scoreGoal() {
@@ -32158,7 +32158,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BA17: goleador en pantalla: ROSTER_FROZEN = 0xFF y MATCH_STATE = 4 (el goleador festeja; endGoalCelebration lo pasa a 3).
-   // Evidencia: 4 -> 3 en $D193, cuadros 14689 y 16899.
+   // Evidencia (replay viejo): 4 -> 3 en $D193.
    // @abstraccion Arbitro
    public void startGoalCelebration() {
       pc(47639, 1, 7);
@@ -32200,7 +32200,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BA33: pelota al centro y MATCH_STATE = 2 (vuelta al medio); KICKOFF_SIDE = 0x80 si la camara esta en la mitad derecha: saca el equipo que recibio el gol.
-   // Evidencia: $BA38 escribe 2 en los cuadros 12062, 14801 y 17029.
+   // Evidencia (replay viejo): $BA38 escribe 2.
    // @abstraccion Arbitro
    public void returnToCentreAfterGoal() {
       pc(47667, 1, 17);
@@ -32232,7 +32232,7 @@ public class Emlyn extends MiniZX {
 
    // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
    // Fase 4e: BALL_Y = 0 es el fin del segundo tiempo sin alargue por jugar: la pelota se saca de la cancha.
-   // Evidencia: 7 corridas, las de los saques del medio de r4.
+   // Evidencia (replay viejo): 7 corridas, las de los saques del medio.
    // @abstraccion Pelota
    public void resetBallToCentre() {
       label25: {
@@ -32429,7 +32429,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BACE: IY = ENTITIES + (A & 7).
-   // Evidencia: 81371 corridas.
+   // Evidencia: 138.065 corridas en r4 (desde el cuadro 7997) y 295.021 en penal2, 43.470 en r3, 15.926 en r1.
    // @abstraccion Jugador
    public void entityIndexToIY() {
       pc(47822, 1, 7);
@@ -32460,7 +32460,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BADC: IX = ENTITIES + (A & 7).
-   // Evidencia: 30755 corridas.
+   // Evidencia: 63.860 corridas en r4 (desde el cuadro 8803) y 101.549 en penal2, 21.123 en r3, 8.174 en r1.
    // @abstraccion Jugador
    public void entityIndexToIX() {
       pc(47836, 1, 7);
@@ -32492,7 +32492,7 @@ public class Emlyn extends MiniZX {
 
    // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
    // Escalon de cansancio = cuantos umbrales (75, 50, 30, 15) quedaron por arriba del byte alto de la energia (0 fresco, 4 agotado). A cada cualidad se le suman 2 bits del byte de habilidad (bits 2-3, 4-5, 6-7), tope 5.
-   // Fuera del juego (MATCH_STATE sin bit 7) o con la opcion $7FE9 en 0 el escalon es 0. Evidencia: 165 corridas; tabla $BB6D = 0, 16, 32, 48, 64, 80 y $BB73 = 0, 0x20, 0x40...
+   // Fuera del juego (MATCH_STATE sin bit 7) o con la opcion $7FE9 en 0 el escalon es 0. Evidencia (replay viejo): 165 corridas; tabla $BB6D = 0, 16, 32, 48, 64, 80 y $BB73 = 0, 0x20, 0x40...
    // @abstraccion Plantel
    // @abstraccion Jugador
    public void refreshEntityFitness() {
@@ -32738,7 +32738,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BB79: resta ENERGY_DRAIN a la energia de 16 bits del jugador de identidad A (byte alto en PLAYER_ENERGY_HIGH + indice, bajo en PLAYER_ENERGY_LOW + indice), piso 0. Conserva A.
-   // Evidencia: 248 corridas; lo llaman la disputa (resolveChallenge) y drainAllPlayersEveryHalfMinute.
+   // Evidencia (replay viejo): 248 corridas; lo llaman la disputa (resolveChallenge) y drainAllPlayersEveryHalfMinute.
    // @abstraccion Plantel
    public void drainPlayerEnergy() {
       pc(47993, 1, 11);
@@ -32864,8 +32864,8 @@ public class Emlyn extends MiniZX {
    // Regla: solo ataja con ENTITY_ACTION 2 o mas (en guardia, saltando, volando o agachado). La altura de la pelota sobre el arquero se compara con KEEPER_REACH_HEIGHTS[accion]: arriba del primer valor pasa de largo; entre los dos la alcanzan las manos; abajo, el cuerpo.
    // Manos (testBallWithinKeeperReach, caja de 3 x 4): agachado (10) o ya volando (6 o mas) la agarra siempre; parado, saltando o empezando a volar la agarra o la desvia segun el bit 0 de R. Agarrar = ENTITY_STATE 10, BALL_OWNER = el, MATCH_STATE 0xCA.
    // Desviar: saltando o parado la pelota sube (fase de pique 11) y pierde 16 de velocidad; volando sale a 45 grados y pierde 32. Cuerpo (caja de KEEPER_REACH_BOX): rebote en direccion al azar (randomReboundDirection), 32 menos de velocidad.
-   // Evidencia: 9.066 corridas en r4; 418 con el arquero en guardia; 2 agarradas ($BC26, cuadros 18614 y 36542), 3 rebotes en el cuerpo ($BC80).
-   // INCIERTO: el desvio con las manos ($BC3F) no corrio en r4.
+   // Evidencia: 15.638 corridas en r4 (desde el cuadro 8818) y 50.046 en penal2, 4.399 en r3, 2.438 en r1; en r4 724 con el arquero en accion 2 o mas ($BBE0), 1 agarrada con las manos ($BC26, cuadro 46285, saltando: decidio el bit 0 de R) y 9 rebotes en el cuerpo ($BC80); en penal2 el rebote del cuadro 11146 es el del penal.
+   // INCIERTO: el desvio con las manos ($BC3F) no corrio en ninguna grabacion.
    // @abstraccion IA.Arquero
    public void keeperTryToSave() {
       pc(48060, 1, 7);
@@ -34048,7 +34048,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BF11: cuando CLOCK_SECONDS vale 0 o 30 descuenta energia a los 22 jugadores (numeros 10 a 0 de los dos equipos).
-   // Evidencia: 250 corridas (una por segundo del reloj). El informe de octubre decia una vez por minuto: son dos.
+   // Evidencia (replay viejo): 250 corridas (una por segundo del reloj). El informe de octubre decia una vez por minuto: son dos.
    // @abstraccion Plantel
    public void drainAllPlayersEveryHalfMinute() {
       pc(48913, 1, 13);
@@ -34208,7 +34208,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BF82: choque: si uno solo de los dos esta esquivando (bit 7 de ENTITY_QUICK_TURN) ese pasa a ser IY.
-   // Evidencia: 156 choques en r4.
+   // Evidencia (replay viejo): 156 choques.
    // @abstraccion Choque
    public void testOneIsDodging() {
       pc(49026, 2, 19);
@@ -34251,7 +34251,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFA2: barrida: solo cuenta si los dos estan a 1 unidad o menos en X.
-   // Evidencia: 4 corridas en r4.
+   // Evidencia: 5 corridas en r4 (desde el cuadro 11171) y 2 en penal2, 2 en r3, 2 en r1.
    // @abstraccion Choque
    public void testTackleOnTopOfRival() {
       pc(49058, 1, 7);
@@ -34268,7 +34268,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFAA: IY tiene que ser el que se barre.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2, 1 en r1.
    // @abstraccion Choque
    public void testFirstIsTackler() {
       pc(49066, 2, 19);
@@ -34279,7 +34279,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFB1: los intercambia.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r1 (cuadro 5517).
    // @abstraccion Choque
    public void swapPairForTackler() {
       pc(49073, 1, 17);
@@ -34292,7 +34292,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFB4: si el que se barre es el que tiene la pelota no pasa nada.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2, 1 en r1.
    // @abstraccion Choque
    public void testTacklerOwnsBall() {
       pc(49076, 1, 17);
@@ -34323,7 +34323,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFC5: si el otro tambien se barre, nada.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2, 1 en r1.
    // @abstraccion Choque
    public void testVictimAlsoSliding() {
       pc(49093, 2, 19);
@@ -34334,7 +34334,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFCC: tienen que ser de distinto equipo.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2, 1 en r1.
    // @abstraccion Choque
    public void testTackleOnOpponent() {
       pc(49100, 2, 19);
@@ -34346,7 +34346,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFD5: el otro tiene que ser el poseedor.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2, 1 en r1.
    // @abstraccion Choque
    public void testVictimOwnsBall() {
       pc(49109, 1, 17);
@@ -34359,7 +34359,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFDA: la pelota tiene que estar adentro.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2.
    // @abstraccion Choque
    public void testBallInForFoul() {
       pc(49114, 1, 13);
@@ -34370,7 +34370,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $BFE0: y MATCH_STATE en 0xC0.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2; en r2 (cuadro 12177) barrer al arquero con la pelota en las manos (0xCA) no fue falta.
    // @abstraccion Choque
    public void testOpenPlayForFoul() {
       pc(49120, 1, 13);
@@ -34382,7 +34382,7 @@ public class Emlyn extends MiniZX {
 
    // $BFE7: FALTA: barrida que llega al cuerpo del poseedor rival. El poseedor cae (accion 14 por 20 ciclos), se anota la posicion de la pelota, BALL_OUT = BALL_OWNER = 0x81 y LAST_TOUCH_IDENTITY = el infractor; decideRestart cobra tiro libre o penal (awardFoul).
    // Corrige la fase 4e, que solo habia encontrado la falta por pausa mas B (markFoulAtBall): hay faltas en el juego normal.
-   // INCIERTO: no corrio en r4 (ninguna barrida llego al poseedor).
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2: en r4 el activo de la computadora (0x0A) barre al humano 0x89 y es tiro libre; en penal2 es penal.
    // @abstraccion Choque
    public void callFoulForTackle() {
       pc(49127, 2, 19);
@@ -34534,7 +34534,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C056: ...el otro queda parado.
-   // Evidencia: 3 corridas en r4.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 37090) y 1 en penal2, 1 en r3, 1 en r1.
    // INCIERTO: la velocidad que le queda a IY (recibe el valor de la direccion).
    // @abstraccion Choque
    public void stopRivalHeadOn() {
@@ -34631,7 +34631,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C090: la disputa (drainBothChallengers, resolveChallenge) la perdio el poseedor: BALL_OWNER = 0xFF, pelota suelta.
-   // Evidencia: 13 disputas y 4 perdidas en r4.
+   // Evidencia (replay viejo): 13 disputas y 4 perdidas.
    // @abstraccion Choque
    public void looseBallAfterChallenge() {
       pc(49296, 1, 7);
@@ -34673,7 +34673,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C0AB: lado de la esquiva: el que lo aleja del otro.
-   // Evidencia: 91 esquivas en r4.
+   // Evidencia (replay viejo): 91 esquivas.
    // @abstraccion Choque
    public void chooseDodgeSide() {
       pc(49323, 1, 13);
@@ -34824,7 +34824,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C109: separa a los dos: IX queda un paso mas alla de IY en la direccion DIRECTION_TO_TARGET (projectFromPositionA). Es el unico sitio fuera de la fisica que escribe una posicion.
-   // Evidencia: 152 corridas en r4.
+   // Evidencia: 255 corridas en r4 (desde el cuadro 9093) y 100 en penal2, 137 en r3, 57 en r1.
    // @abstraccion Choque
    public void pushRivalOneStep() {
       pc(49417, 1, 7);
@@ -34919,7 +34919,7 @@ public class Emlyn extends MiniZX {
 
    // $C165: intercambia un bloque de 6 x 2 caracteres (48 x 16 pixeles, 96 bytes) entre la pantalla (HL) y un buffer (DE), por columnas de 8 lineas.
    // El LDI descuenta C ademas del DEC C: por eso C = 16 da 8 lineas.
-   // Evidencia: 12 corridas, 96 escrituras de pixel cada una.
+   // Evidencia (replay viejo): 12 corridas, 96 escrituras de pixel cada una.
    // @abstraccion Marcador
    public void swapBadgeBlock() {
       pc(49509, 1, 7);
@@ -35128,7 +35128,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C1CD: escribe B caracteres del texto DE en la direccion de pantalla HL con la fuente de la ROM (ROM_FONT + codigo * 8), 8 lineas por caracter, sin atributos.
-   // Evidencia: 7391 corridas, 52888 escrituras; lo usan el marcador, el reloj, los carteles del partido y la pantalla de teclas.
+   // Evidencia (replay viejo): 7391 corridas, 52888 escrituras; lo usan el marcador, el reloj, los carteles del partido y la pantalla de teclas.
    // @abstraccion Pantalla
    public void drawText() {
       while(true) {
@@ -35606,7 +35606,7 @@ public class Emlyn extends MiniZX {
    // $C32E: con el partido en pausa: reinicia el cartel ($92D4, $9258, $9259) y lee Space (semifila 0x7F, bit 0).
    // Con Space apretada el cartel es "WRITTEN BY GRAHAM BLIGHE BSC" ($C13A); si no, "GAME PAUSED" ($C24E) o "EXTRA TIME" ($C39E).
    // INCIERTO: el nombre "banner" para $92D4/$9258/$9259.
-   // Evidencia: el in(; 15 lecturas, cuadros 36253-36689; los textos estan en la memoria inicial.
+   // Evidencia (replay viejo): el in(; 15 lecturas; los textos estan en la memoria inicial.
    // @abstraccion Control
    public void resetBannerAndTestSpaceKey() {
       pc(49966, 1, 7);
@@ -35669,7 +35669,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C362: gol en contra: el texto sigue con " AN OWN GOAL".
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 1 corrida en r3 (cuadro 11056): gol con MATCH_STATE 3.
    // @abstraccion Cartel
    public void appendOwnGoalText() {
       pc(50018, 1, 10);
@@ -35702,7 +35702,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C375: pausa mas Space: "WRITTEN BY GRAHAM BLIGHE BSC".
-   // Evidencia: 9 corridas (cuadros 36253 a 36689).
+   // INCIERTO: no corrio en ninguna grabacion (9 corridas en el replay viejo).
    // @abstraccion Cartel
    public void drawAuthorCredit() {
       pc(50037, 1, 10);
@@ -35725,7 +35725,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C3B1: cartel de gol: copia el nombre del que pateo ultimo (LAST_KICKER_IDENTITY) a BANNER_TEXT y le agrega " SCORES".
-   // Evidencia: 3 corridas hasta el final ($C3F6, cuadros 11781 a 16491).
+   // Evidencia (replay viejo): 3 corridas hasta el final ($C3F6).
    // @abstraccion Cartel
    public void buildGoalBanner() {
       pc(50097, 1, 7);
@@ -35848,7 +35848,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C403: PLAYER_GOALS[jugador]++: la cuenta de goles por jugador que el menu muestra despues.
-   // Evidencia: 3 corridas; $C418 suma en los cuadros 11781, 14306 y 16491 (el cuarto gol de r4, en el 55103, quedo sin anotar porque se abandono 7 cuadros despues).
+   // Evidencia (replay viejo): 3 corridas; $C418 suma (el cuarto gol, en el 55103, quedo sin anotar porque se abandono 7 cuadros despues).
    // @abstraccion Cartel
    // @abstraccion Plantel
    public void creditGoalToPlayer() {
@@ -36087,7 +36087,7 @@ public class Emlyn extends MiniZX {
 
    // $C4CA: saque de arco: arranca el temporizador y busca al arquero (numero 0) entre las 7 entidades; si no esta en pantalla prueba otra vez en la pasada siguiente.
    // Confirma que el arquero es el numero 0 de cada equipo (identidad & 0x7F = 0).
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 4 corridas en r4 (desde el cuadro 12557) y 1 en penal2: el arquero 0x80 esta en pantalla.
    // @abstraccion Arbitro
    public void awardGoalKick() {
       pc(50378, 1, 17);
@@ -36113,7 +36113,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C4E1: ENTITY_STATE del arquero = 8, posicion de la pelota para el saque desde la tabla $CC7E (X y Y por lado y mitad) y MATCH_STATE = 0xC8.
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 4 corridas en r4 (desde el cuadro 12557) y 1 en penal2.
    // @abstraccion Arbitro
    public void placeGoalKick() {
       pc(50401, 2, 19);
@@ -36161,7 +36161,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C501: corner: elige la esquina por la mitad de arriba o de abajo (BALL_OUT_Y menor que 114) y por el fondo.
-   // Evidencia: 1 corrida (cuadro 52440).
+   // Evidencia (replay viejo): 1 corrida.
    // @abstraccion Arbitro
    public void awardCorner() {
       pc(50433, 1, 13);
@@ -36229,7 +36229,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C532: MATCH_STATE = 0xC5 (lateral) o 0xC6 (corner); BALL_OUT_Y pasa a la linea: 64 arriba o 167 abajo.
-   // Evidencia: $C532 escribe 0xC5 en el cuadro 50397 y 0xC6 en el 52440.
+   // Evidencia (replay viejo): $C532 escribe 0xC5xC6 en el 52440.
    // @abstraccion Arbitro
    public void storeRestartState() {
       pc(50482, 1, 13);
@@ -36358,7 +36358,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C59A: falta (BALL_OUT 0x81): dentro del area del que la cometio es penal; si no, tiro libre.
-   // INCIERTO: no corrio en r4 (ver markFoulAtBall).
+   // Evidencia: 1 corrida en r4 (cuadro 24944) y 1 en penal2: tiro libre en r4 (falta en X 259) y penal en penal2 (X 527, el infractor 0x82 en su area).
    // @abstraccion Arbitro
    public void awardFoul() {
       pc(50586, 1, 17);
@@ -36400,7 +36400,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C5B4: busca hacia atras una entidad del equipo favorecido con control humano o activo.
-   // INCIERTO: no corrio.
+   // Evidencia: 1 corrida en penal2 (cuadro 10592): elige a la entidad $935E (identidad 0x0A, control 0xC0), el mismo que recibio la falta.
    // @abstraccion Arbitro
    public void findPenaltyTaker() {
       pc(50612, 2, 14);
@@ -36431,7 +36431,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C5CA: MATCH_STATE = 0xCC, BALL_OUT_Y = 111 y X = 528 o 84 (los puntos del penal).
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 1 corrida en penal2 (cuadro 10592): la pelota queda en X 528.
    // @abstraccion Arbitro
    public void awardPenalty() {
       pc(50634, 1, 7);
@@ -36470,7 +36470,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C5E5: MATCH_STATE = 0xCB; la Y de la falta se recorta a 69-162 y la X se corre si quedo detras de la linea de fondo.
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 1 corrida en r4 (cuadro 24944): X 259, Y 100, sin recorte.
    // @abstraccion Arbitro
    public void awardFreeKick() {
       pc(50661, 1, 7);
@@ -36719,7 +36719,7 @@ public class Emlyn extends MiniZX {
 
    // $C689: la entidad en turno la maneja un humano (bit 7 sin el 6): la IA no decide por ella, salvo en algunas reanudaciones.
    // Regla: en corner (0xC6, 0xC7) y tiro libre (0xCB) la IA mueve al humano del equipo que NO saca (lo aparta de la pelota); en saque de arco (0xC8, 0xC9) y penal (0xCC) a cualquiera (lo saca del area). En juego, lateral y arquero con la pelota (0xCA) el humano no se toca.
-   // Evidencia: 7.028 turnos de humano en r4, 111 con la IA al mando.
+   // Evidencia (replay viejo): 7.028 turnos de humano, 111 con la IA al mando.
    // @abstraccion IA.Turno
    public void testHumanActsInRestart() {
       pc(50825, 1, 13);
@@ -36741,7 +36741,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C6AC: esta entidad no decide ahora: pasa a la anterior sin salir de la tarea (y cuenta la vuelta).
-   // Evidencia: 35.435 corridas en r4: la tarea busca hasta dar con una entidad a la que le toque.
+   // Evidencia (replay viejo): 35.435 corridas: la tarea busca hasta dar con una entidad a la que le toque.
    // @abstraccion IA.Turno
    public void skipToNextTurnEntity() {
       pc(50860, 1, 13);
@@ -36776,7 +36776,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C6C1: rol de un defensor (IX): A = entidad del atacante que le toca. Con atacante, ENTITY_STATE = 0x80 + su numero de entidad (lo marca). Sin atacante (A = 7): estado 3, o 4 si un companero ya tiene el 3.
-   // Evidencia: 3.326 marcas asignadas en r4 ($C6EC), 1.437 estados 3 y 544 estados 4.
+   // Evidencia (replay viejo): 3.326 marcas asignadas ($C6EC), 1.437 estados 3 y 544 estados 4.
    // @abstraccion IA.Roles
    public void assignDefenderRole() {
       pc(50881, 1, 7);
@@ -36872,7 +36872,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C70A: perseguidor (estado 1): el del equipo del humano decide en cada turno; el rival, segun el nivel.
-   // Evidencia: 9.073 turnos de perseguidor en r4, 6.901 del rival.
+   // Evidencia (replay viejo): 9.073 turnos de perseguidor, 6.901 del rival.
    // @abstraccion IA.Nivel
    public void testChaserSkillLimited() {
       pc(50954, 1, 17);
@@ -36907,7 +36907,7 @@ public class Emlyn extends MiniZX {
 
    // $C71D: copia los 3 bytes del nivel desde SKILL_TABLE: SKILL_LUCK_LIMIT, PUSH_AHEAD_CHANCE y el periodo del perseguidor en DECISION_PERIODS.
    // Regla: el nivel cambia tres cosas: cada cuantas vueltas decide el que va a la pelota (20 en el nivel 1, 1 en el 10), cuan seguido se anima a pasar o gambetear, y cuan seguido empuja la pelota adelante. Ademas el giro en arco (nivel 7) y la carga de la patada (computeWindUp).
-   // Evidencia: en r4 el nivel fue 10 en el primer partido (cuadro 8838: limite 0xD0, empujon 0x40, periodo 1) y 1 en los otros dos (cuadro 35693: 0x90, 0x0A, 20). Con nivel 10: 35 pases y 18 remates apuntados en 10.900 cuadros; con nivel 1: 3 y 3 en 11.400.
+   // Evidencia (replay viejo): el nivel fue 10 en el primer partido y 1 en los otros dos. Con nivel 10: 35 pases y 18 remates apuntados en 10.900 cuadros; con nivel 1: 3 y 3 en 11.400.
    // @abstraccion IA.Nivel
    public void applySkillLevel() {
       pc(50973, 1, 7);
@@ -36957,7 +36957,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C739: roles 2, 3, 4 y marcas: si el numero del jugador no corresponde a la zona de la camara (classifyCameraZone) vuelve a su posicion de formacion.
-   // Evidencia: 31.319 corridas, 2.087 vueltas a la formacion.
+   // Evidencia (replay viejo): 31.319 corridas, 2.087 vueltas a la formacion.
    // @abstraccion IA.Turno
    public void testSupportBelongsToZone() {
       pc(51001, 1, 13);
@@ -37014,7 +37014,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C760: IX = pelota; con el bit 7 de ENTITY_STATE va a marcar (markEntity); si no, salta por la tabla $C778.
-   // Evidencia: 12.042 corridas en r4.
+   // Evidencia: 19.494 corridas en r4 (desde el cuadro 8795) y 70.772 en penal2, 4.803 en r3, 3.499 en r1.
    // @abstraccion IA.Turno
    public void dispatchByEntityState() {
       pc(51040, 2, 14);
@@ -37055,7 +37055,7 @@ public class Emlyn extends MiniZX {
 
    // $C794: marca a la entidad A: se para entre ella y la pelota. Guarda A en MARKED_ENTITY_OPERAND.
    // Regla: el destino es la posicion del marcado corrida unas 6 unidades hacia la pelota (MARK_OFFSETS por direccion); en la zona 0 (el fondo propio) hacia el arco propio en vez de la pelota. En corner y tiro libre primero se aleja de la pelota; en saque de arco y penal, fuera del area.
-   // Evidencia: 2.292 corridas en r4, 2.124 con destino de marca, 320 hacia el arco propio.
+   // Evidencia (replay viejo): 2.292 corridas, 2.124 con destino de marca, 320 hacia el arco propio.
    // @abstraccion IA.Marca
    public void markEntity() {
       pc(51092, 1, 13);
@@ -37096,7 +37096,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C7AF: ...el rival del primer equipo no marca.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Marca
    public void testMarkerIsOpponent() {
       pc(51119, 1, 17);
@@ -37104,7 +37104,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C7B4: destino = su propia posicion: se queda parado.
-   // INCIERTO: que $7FDF sea la opcion PRACTISE; no corrio en r4 (la opcion estaba en 0).
+   // INCIERTO: que $7FDF sea la opcion PRACTISE; no corrio en ninguna grabacion.
    // @abstraccion IA.Marca
    public void standStill() {
       pc(51124, 2, 15);
@@ -37150,8 +37150,8 @@ public class Emlyn extends MiniZX {
       alu("cp", var1, 200);
    }
 
-   // $C7DB: penal: fuera del area.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // $C7DB: penal: fuera del area y de la medialuna (testInsideAreaOrArc).
+   // Evidencia: 355 corridas en penal2 (desde el cuadro 10592).
    // @abstraccion IA.Marca
    public void markerLeavesBoxForPenalty() {
       pc(51163, 1, 17);
@@ -37299,7 +37299,7 @@ public class Emlyn extends MiniZX {
 
    // $C843: rol de apoyo: A = corrimiento en X respecto del que lleva el juego (POSSESSION_LEADER): +35 el estado 2 (adelantado), 0 el 3 (al costado), -35 el 4 (atras). El signo se invierte para el equipo que ataca hacia la izquierda.
    // Regla: el 2 y el 4 conservan su propia Y (su carril); el 3 se pone a la altura del lider, 50 lineas arriba o abajo (alignWithPossessionLeader). Cerca de una linea de fondo vuelven hacia adentro.
-   // Evidencia en r4: estado 2 1.267 turnos, 3 1.048, 4 494.
+   // Evidencia (replay viejo): estado 2 1.267 turnos, 3 1.048, 4 494.
    // @abstraccion IA.Apoyo
    public void runSupportRole() {
       pc(51267, 1, 13);
@@ -37355,7 +37355,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C87F: penal: fuera del area y de la medialuna (testInsideAreaOrArc).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 389 corridas en penal2 (desde el cuadro 10592).
    // @abstraccion IA.Apoyo
    public void supporterLeavesBoxForPenalty() {
       pc(51327, 1, 17);
@@ -37392,7 +37392,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C893: cerca del fondo: elige volver por arriba o por abajo segun su Y y hacia donde mira.
-   // Evidencia: 43 corridas en r4.
+   // Evidencia: 73 corridas en r4 (desde el cuadro 23927) y 20 en penal2, 19 en r3, 4 en r1.
    // INCIERTO: el criterio exacto.
    // @abstraccion IA.Apoyo
    public void chooseGoalLineEscape() {
@@ -37461,7 +37461,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C8CB: POSITION_B = posicion del lider (POSSESSION_LEADER) mas el corrimiento.
-   // Evidencia: 2.745 corridas en r4.
+   // Evidencia: 3.950 corridas en r4 (desde el cuadro 8833) y 8.651 en penal2, 1.448 en r3, 509 en r1.
    // @abstraccion IA.Apoyo
    public void targetBesidePossessionLeader() {
       pc(51403, 1, 13);
@@ -37534,7 +37534,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C8F3: no menos que 0.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Apoyo
    public void clampSupportXToZero() {
       pc(51443, 1, 10);
@@ -37578,7 +37578,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C911: saque de arco o arquero con la pelota: mira si el jugador esta dentro del area (testInsidePenaltyArea).
-   // Evidencia: 138 corridas en r4, 33 dentro del area.
+   // Evidencia (replay viejo): 138 corridas, 33 dentro del area.
    // @abstraccion Reanudacion
    public void testInsideAreaDuringKeeperRestart() {
       pc(51473, 1, 17);
@@ -37609,7 +37609,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C922: en el fondo derecho, hacia la izquierda.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 31 corridas en r4 (desde el cuadro 27219) y 1.334 en penal2.
    // @abstraccion Reanudacion
    public void stepOutTowardLeft() {
       pc(51490, 1, 10);
@@ -37672,7 +37672,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $C94C: reanudacion del rival: a menos de 65 de la pelota se aleja de ella (direccion contraria; cerca de los bordes, de costado) y la IA toma el mando si es un humano.
-   // Evidencia: 348 corridas en r4, 11 alejandose.
+   // Evidencia (replay viejo): 348 corridas, 11 alejandose.
    // @abstraccion Reanudacion
    public void keepDistanceFromRestartBall() {
       pc(51532, 1, 13);
@@ -38011,7 +38011,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CA19: lateral: gira hacia adentro de la cancha (direccion 0x40 desde arriba, 0 desde abajo), elige a quien tirarle ($CDF9, $CAF0: direccion y potencia de la computadora) y cuando mira bien levanta la pelota (accion 1).
-   // Evidencia: 1 lateral en r4 (0xC5 en el cuadro 50397, sacado en el 51084).
+   // Evidencia (replay viejo): 1 lateral (0xC5, sacado en el 51084).
    // @abstraccion Reanudacion
    // @abstraccion IA
    public void aimThrowIn() {
@@ -38120,7 +38120,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CA60: la reanudacion se ejecuto: BALL_OUT pasa a 0x7F (o 0), MATCH_STATE = 0xC0, temporizador en 0, ENTITY_STATE = 0 y BALL_TOUCH_COOLDOWN = 5.
-   // Evidencia: $CA6A escribe 0xC0 4 veces en r4 (cuadros 18954, 36919, 51084, 54571), despues del arquero (0xCA), del lateral (0xC5) y del corner (0xC7).
+   // Evidencia (replay viejo): $CA6A escribe 0xC0 4 veces, despues del arquero (0xCA), del lateral (0xC5) y del corner (0xC7).
    // @abstraccion Reanudacion
    public void resumePlay() {
       pc(51808, 1, 13);
@@ -38194,7 +38194,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CA9D: en la esquina: MATCH_STATE = 0xC7 y ENTITY_STATE = 7; gira hacia CORNER_AIM_DIRECTION.
-   // Evidencia: $CA9F escribe 0xC7 en el cuadro 54338.
+   // Evidencia (replay viejo): $CA9F escribe 0xC7.
    // @abstraccion Reanudacion
    public void startCornerAim() {
       pc(51869, 1, 7);
@@ -38392,7 +38392,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CB08: COMPUTER_KICK_DIRECTION = direccion fina hacia POSITION_B; COMPUTER_KICK_POWER por distancia: 0x70 a menos de 51, KICK_POWER_BY_DISTANCE hasta 171, 0xC0 mas lejos; se le resta la velocidad del jugador y 48, se divide por 4, entre 1 y 28.
-   // Es la inversa de kickSpeedFromPower: la potencia justa para que la pelota llegue. Evidencia: 94 corridas en r4.
+   // Es la inversa de kickSpeedFromPower: la potencia justa para que la pelota llegue. Evidencia: 220 corridas en r4 (desde el cuadro 9991) y 900 en penal2, 154 en r3, 78 en r1.
    // @abstraccion IA.Poseedor
    public void aimKickAtPositionB() {
       pc(51976, 1, 17);
@@ -38786,7 +38786,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CC1A: pone la pelota en el punto anotado (BALL_Y, BALL_X = BALL_OUT_Y, BALL_OUT_X), quieta, y BALL_PLACED++.
-   // INCIERTO: no corrio en r4 (ni saque de arco ni tiro libre).
+   // Evidencia: 6 corridas en r4 (desde el cuadro 12741) y 2 en penal2: saque de arco; tiro libre en el 25114; penal en penal2 (10726).
    // @abstraccion Reanudacion
    public void placeBallAtRestartSpot() {
       pc(52250, 1, 13);
@@ -38828,8 +38828,8 @@ public class Emlyn extends MiniZX {
       alu("cp", var9, 200);
    }
 
-   // $CC43: saque de arco: CAMERA_LEAD = lado del que saca, BALL_OUT atendida, y el arquero va hasta la pelota.
-   // INCIERTO: no corrio.
+   // $CC43: saque de arco: CAMERA_LEAD = LAST_TOUCH_IDENTITY (ya invertida: el lado del que saca), BALL_OUT se corre un bit a la derecha en cada pasada (de 0xFF llega a 0 en 8), y el arquero va hasta el punto de carrera de la tabla $CC8A.
+   // Evidencia: 93 corridas en r4 (desde el cuadro 12741) y 727 en penal2: BALL_OUT 0xFF, 0x7F, 0x3F... y CAMERA_LEAD 0x80 -> 0x1A.
    // @abstraccion Reanudacion
    public void startGoalKickRunUp() {
       pc(52291, 1, 13);
@@ -38889,7 +38889,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CC6E: estado 9: corre a la pelota; cuando la pelota se mueve, resumePlay.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 62 corridas en r4 (desde el cuadro 12876) y 294 en penal2.
    // @abstraccion Reanudacion
    public void runToBallForGoalKick() {
       pc(52334, 1, 17);
@@ -39008,7 +39008,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CCC7: con OPTION_PRACTISE el rival del primer equipo se queda parado.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Perseguidor
    public void testChaserPractiseOpponent() {
       pc(52423, 1, 17);
@@ -39031,7 +39031,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CCD8: en juego abierto persigue (chaseBall); en una reanudacion se ubica.
-   // Evidencia: 4.487 turnos sin pelota en r4, 4.214 en juego abierto.
+   // Evidencia (replay viejo): 4.487 turnos sin pelota, 4.214 en juego abierto.
    // @abstraccion IA.Perseguidor
    public void testChaserInOpenPlay() {
       pc(52440, 1, 13);
@@ -39060,8 +39060,8 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $CCF6: penal.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // $CCF6: penal: fuera del area y de la medialuna (testInsideAreaOrArc).
+   // Evidencia: 1.063 corridas en penal2 (desde el cuadro 10592).
    // @abstraccion IA.Perseguidor
    public void chaserLeavesBoxForPenalty() {
       pc(52470, 1, 17);
@@ -39085,7 +39085,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD05: su equipo no saca: se aleja de la pelota (corner, tiro libre) y marca al lider rival (markEntity con POSSESSION_LEADER).
-   // Evidencia: 123 corridas en r4.
+   // Evidencia: 361 corridas en r4 (desde el cuadro 11567) y 1.148 en penal2, 9 en r3, 41 en r1.
    // @abstraccion IA.Perseguidor
    public void defendingChaserInRestart() {
       pc(52485, 1, 4);
@@ -39096,7 +39096,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD1B: su equipo saca: va a un puesto para recibir.
-   // Evidencia: 12 corridas en r4.
+   // Evidencia: 474 corridas en r4 (desde el cuadro 11316) y 1.148 en penal2, 19 en r3, 41 en r1.
    // @abstraccion IA.Perseguidor
    public void attackingChaserInRestart() {
       pc(52507, 1, 4);
@@ -39124,7 +39124,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD31: puesto valido para ese fondo (6 o 7 en el izquierdo, 0 o 1 en el derecho).
-   // INCIERTO: no corrio en r4.
+   // Evidencia: 134 corridas en r4 (desde el cuadro 17431) y 8 en r3.
    // @abstraccion IA.Perseguidor
    public void testReceiverSlotForEnd() {
       pc(52529, 1, 13);
@@ -39138,7 +39138,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD44: otro puesto al azar.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 9 corridas en r4 (desde el cuadro 17431) y 5 en r3.
    // @abstraccion IA.Perseguidor
    public void rerollReceiverSlotForEnd() {
       pc(52548, 1, 17);
@@ -39161,7 +39161,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD50: puestos 0 a 3 o 4 a 7 segun el bit 7 de la identidad.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 26 corridas en r4 (desde el cuadro 25404).
    // @abstraccion IA.Perseguidor
    public void testReceiverSlotForTeam() {
       pc(52560, 1, 13);
@@ -39179,7 +39179,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD5F: otro puesto al azar.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Perseguidor
    public void rerollReceiverSlotForFreeKick() {
       pc(52575, 1, 17);
@@ -39188,7 +39188,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD67: destino = punto de la reanudacion (BALL_OUT_X, BALL_OUT_Y) + RECEIVER_SLOT_OFFSETS[RECEIVER_SLOT] (la Y espejada en la mitad de abajo). Al llegar, si un rival esta mas cerca de la pelota en la misma direccion, cambia de puesto.
-   // Evidencia: 6 corridas en r4.
+   // Evidencia: 476 corridas en r4 (desde el cuadro 11316) y 1.152 en penal2, 19 en r3, 42 en r1.
    // @abstraccion IA.Perseguidor
    public void targetReceiverSlot() {
       pc(52583, 1, 13);
@@ -39261,7 +39261,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CD9B: puesto marcado: elige otro.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 7 corridas en r4 (desde el cuadro 11502) y 4 en penal2, 1 en r1.
    // @abstraccion IA.Perseguidor
    public void rerollMarkedReceiverSlot() {
       pc(52635, 1, 17);
@@ -39274,7 +39274,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CDA0: corner a favor: destino = arco atacado + CORNER_SLOT_OFFSETS[RECEIVER_SLOT].
-   // Evidencia: 6 corridas en r4.
+   // Evidencia: 5 corridas en r4 (desde el cuadro 60134).
    // @abstraccion IA.Perseguidor
    public void targetCornerReceiverSlot() {
       pc(52640, 1, 17);
@@ -39337,7 +39337,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior.
-   // Evidencia: 2 corridas en r4.
+   // Evidencia: 26 corridas en r4 (desde el cuadro 11311) y 7 en penal2, 12 en r3, 2 en r1.
    // @abstraccion IA.Perseguidor
    public void pickRandomReceiverSlot() {
       while(true) {
@@ -39455,7 +39455,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CE34: va a donde va a estar la pelota: adelanta la posicion de la pelota por su rumbo (projectPositionBAlongHeading) una cantidad que crece con la distancia: 1,5 x distancia / 8, la mitad si la pelota va a menos de 192 y un cuarto a menos de 64, tope 15.
-   // Guarda la direccion a la pelota en DIRECTION_TO_BALL_OPERAND. Evidencia: 4.067 corridas en r4.
+   // Guarda la direccion a la pelota en DIRECTION_TO_BALL_OPERAND. Evidencia: 6.727 corridas en r4 (desde el cuadro 8838) y 35.200 en penal2, 810 en r3, 1.891 en r1.
    // @abstraccion IA.Perseguidor
    public void planInterception() {
       pc(52788, 2, 19);
@@ -39724,7 +39724,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CEE7: pelota a media altura: aprieta el disparo solo mirando hacia el centro de la cancha.
-   // INCIERTO: la intencion del rango de direcciones (segun este en la mitad de arriba o de abajo). 10 corridas en r4.
+   // INCIERTO: la intencion del rango de direcciones (segun este en la mitad de arriba o de abajo). 7 corridas en r4 (desde el cuadro 30904) y 6 en penal2, 1 en r1.
    // @abstraccion IA.Perseguidor
    public void testVolleyFacing() {
       pc(52967, 1, 13);
@@ -39757,7 +39757,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CF11: joystick = 0x11 (disparo y arriba): al soltarlo queda la orden y la tarea 2 elige barrida, accion 12 o salto por la altura de la pelota.
-   // Regla: el perseguidor aprieta el disparo sin tener la pelota en tres casos: pelota baja que no viene de frente ni se le escapa (barrida), a media altura, o alta que viene hacia el a menos de 40. Evidencia: 38 corridas en r4.
+   // Regla: el perseguidor aprieta el disparo sin tener la pelota en tres casos: pelota baja que no viene de frente ni se le escapa (barrida), a media altura, o alta que viene hacia el a menos de 40. Evidencia: 60 corridas en r4 (desde el cuadro 9208) y 243 en penal2, 5 en r3, 29 en r1.
    // @abstraccion IA.Perseguidor
    public void pressFireToChallenge() {
       pc(53009, 2, 19);
@@ -39766,7 +39766,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CF18: pelota alta: salta solo si viene hacia el (la direccion de la pelota es la contraria a DIRECTION_TO_BALL_OPERAND).
-   // Evidencia: 403 corridas en r4, 58 con la pelota viniendo.
+   // Evidencia (replay viejo): 403 corridas, 58 con la pelota viniendo.
    // @abstraccion IA.Perseguidor
    public void testHighBallComing() {
       pc(53016, 1, 7);
@@ -39813,7 +39813,7 @@ public class Emlyn extends MiniZX {
    // zona 0: despeja. Si mira justo hacia el campo rival y va a 48 o mas, patea para adelante con potencia 24; si no, corre hacia el arco rival.
    // zona 4: remata. Apunta al centro del arco con 10 de potencia de mas (tope 28) y patea cuando mira a menos de 45 grados del arco; mientras tanto gira hacia el.
    // zonas 1 a 3: si ya eligio destinatario (PASS_TARGET) gira hacia el y le pasa adelantando el pase. Si no, busca un pase al adelantado (estado 2): tiene que estar mas adelante, pasar testSkillLuck, salir el bit 0 de R y no tener un rival en la linea. Sin pase: con un rival de frente y cerca gambetea o prueba pasar a los estados 2, 3 y 4; sin rival, empuja la pelota adelante cada tanto o sigue corriendo al arco.
-   // Evidencia: 508 turnos con pelota en r4; zona 0 2 veces (1 despeje), zona 4 21, zonas 1 a 3 269; 38 destinatarios elegidos.
+   // Evidencia (replay viejo): 508 turnos con pelota; zona 0 2 veces (1 despeje), zona 4 21, zonas 1 a 3 269; 38 destinatarios elegidos.
    // @abstraccion IA.Poseedor
    public void carryBallDecision() {
       pc(53049, 2, 19);
@@ -39824,7 +39824,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CF40: carga de la patada: mientras ENTITY_ACTION_TIMER no llega a 0 mantiene el disparo; despues holdHeading lo suelta.
-   // Evidencia: 156 esperas y 25 sueltas en r4.
+   // Evidencia (replay viejo): 156 esperas y 25 sueltas.
    // @abstraccion IA.Poseedor
    public void testKickWindUpDone() {
       pc(53056, 2, 19);
@@ -39921,7 +39921,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CF7F: despeje: COMPUTER_KICK_DIRECTION = hacia adelante; con velocidad 48 o mas, potencia 24.
-   // Evidencia: 1 corrida en r4, en el tercer partido.
+   // Evidencia (replay viejo): 1 corrida, en el tercer partido.
    // @abstraccion IA.Poseedor
    public void clearUpfield() {
       pc(53119, 1, 13);
@@ -39935,7 +39935,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CF8E: corre hacia el arco rival (loadAttackedGoalPosition).
-   // Evidencia: 182 corridas en r4.
+   // Evidencia: 308 corridas en r4 (desde el cuadro 9416) y 818 en penal2, 16 en r3, 117 en r1.
    // @abstraccion IA.Poseedor
    public void runAtGoal() {
       pc(53134, 1, 17);
@@ -39969,7 +39969,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CFA4: zona 4: POSITION_B = arco rival; direccion y potencia por aimKickAtPositionB.
-   // Evidencia: 21 corridas en r4.
+   // Evidencia: 18 corridas en r4 (desde el cuadro 12256) y 71 en penal2, 4 en r3, 2 en r1.
    // @abstraccion IA.Poseedor
    public void aimShotAtGoal() {
       pc(53156, 1, 17);
@@ -40027,7 +40027,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CFC2: POSITION_B = destinatario; adelanto = distancia / 16 (tope 15) en la direccion en que corre; aimKickAtLedTarget.
-   // Evidencia: 46 corridas en r4.
+   // Evidencia: 80 corridas en r4 (desde el cuadro 9991) y 395 en penal2, 4 en r3, 61 en r1.
    // @abstraccion IA.Poseedor
    public void aimPassAtTarget() {
       pc(53186, 1, 7);
@@ -40099,7 +40099,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $CFF9: PASS_TARGET = 0 y patea con la potencia ya calculada (chooseKickType).
-   // Evidencia: 56 corridas en r4.
+   // Evidencia: 55 corridas en r4 (desde el cuadro 9991) y 146 en penal2, 5 en r3, 29 en r1.
    // @abstraccion IA.Poseedor
    public void kickAsAimed() {
       pc(53241, 1, 7);
@@ -40165,7 +40165,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D034: PASS_TARGET = entidad + 0x80.
-   // Evidencia: 38 corridas en r4 (35 con nivel 10, 3 con nivel 1).
+   // Evidencia (replay viejo): 38 corridas (35 con nivel 10, 3 con nivel 1).
    // @abstraccion IA.Poseedor
    public void choosePassTarget() {
       pc(53300, 1, 13);
@@ -40320,7 +40320,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D09B: CHOSEN_ENTITY = rival.
-   // Evidencia: 30 corridas en r4.
+   // Evidencia: 39 corridas en r4 (desde el cuadro 10738) y 285 en penal2, 3 en r3, 59 en r1.
    // @abstraccion IA.Poseedor
    public void storeRivalInFront() {
       pc(53403, 1, 4);
@@ -40381,7 +40381,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D0CD: patada hacia adelante con potencia 1: se adelanta la pelota para correrla.
-   // Evidencia: 42 corridas en r4.
+   // Evidencia: 40 corridas en r4 (desde el cuadro 10151) y 76 en penal2, 1 en r3, 20 en r1.
    // @abstraccion IA.Poseedor
    public void pushBallAhead() {
       pc(53453, 2, 19);
@@ -40459,7 +40459,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D103: lado al azar (bit 0 de R).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 1 corrida en r4 (cuadro 26748) y 25 en penal2, 2 en r1.
    // @abstraccion IA.Poseedor
    public void randomSidestepSide() {
       pc(53507, 2, 9);
@@ -40472,7 +40472,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D10C: gambeta: joystick a 90 grados de su rumbo, guardado en ENTITY_SIDESTEP hasta el turno siguiente.
-   // INCIERTO: no corrio en r4 (19 veces llego a la prueba de distancia y ninguna la paso).
+   // Evidencia: 1 corrida en r4 (cuadro 26748) y 25 en penal2, 2 en r1: en r4 lo hace el activo de la computadora (0x09).
    // @abstraccion IA.Poseedor
    public void sidestep() {
       pc(53516, 2, 19);
@@ -40561,7 +40561,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D151: despues al estado 4.
-   // Evidencia: 17, 8 y 6 corridas en r4; 9 pases elegidos por este camino.
+   // Evidencia (replay viejo): 17, 8 y 6 corridas; 9 pases elegidos por este camino.
    // @abstraccion IA.Poseedor
    public void tryPassToTrailingSupporter() {
       pc(53585, 1, 7);
@@ -40576,7 +40576,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D164: sorteo del nivel: A = R x 2. Sale bien (sin carry) si A es menor que la velocidad del jugador, o si esta entre 0x80 y SKILL_LUCK_LIMIT (0x90 en el nivel 1, 0xD0 en el 10).
-   // Es la puerta del pase adelante, de la gambeta y del pase con rival de frente. Evidencia: 127 a favor y 83 en contra en r4.
+   // Es la puerta del pase adelante, de la gambeta y del pase con rival de frente. Evidencia (replay viejo): 127 a favor y 83 en contra.
    // @abstraccion IA.Nivel
    public void testSkillLuck() {
       label19: {
@@ -40640,7 +40640,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D18E: el goleador termino su accion: ROSTER_FROZEN = 0 y MATCH_STATE = 3.
-   // Evidencia: $D193 en los cuadros 14689 y 16899.
+   // Evidencia (replay viejo): $D193.
    // @abstraccion Arbitro
    public void endGoalCelebration() {
       pc(53646, 1, 13);
@@ -40654,7 +40654,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D19B: fase 1: corre en diagonal hacia arriba (hacia la tribuna).
-   // Evidencia: 217 corridas en r4.
+   // Evidencia: 68 corridas en r4 (desde el cuadro 48435) y 807 en penal2.
    // @abstraccion Partido
    public void celebrationRun() {
       pc(53659, 2, 19);
@@ -40720,7 +40720,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D1C9: parado: ENTITY_ACTION = 13 por 20 ciclos (salto del festejo), fase 0xFF.
-   // Evidencia: 2 corridas en r4 (los 2 goles con el goleador en pantalla).
+   // Evidencia (replay viejo): 2 corridas (los 2 goles con el goleador en pantalla).
    // @abstraccion Partido
    public void startCelebrationJump() {
       pc(53705, 1, 17);
@@ -40788,7 +40788,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D1F4: X = 550 para el que ataca a la derecha (62 para el otro).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 48423).
    // @abstraccion Partido
    public void scorerRunTargetForSideA() {
       pc(53748, 1, 10);
@@ -40843,7 +40843,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D21F: todavia no: sigue hacia el arco.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 276 corridas en penal2 (desde el cuadro 7688).
    // @abstraccion Partido
    public void scorerRunsAtGoal() {
       pc(53791, 1, 17);
@@ -40889,7 +40889,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D261: empieza a contar: ENTITY_ACTION = 0, la camara se adelanta hacia su ataque (CAMERA_LEAD) y startTimer.
-   // Evidencia: 2 corridas en r4.
+   // Evidencia: 1 corrida en r4 (cuadro 46322).
    // @abstraccion IA.Arquero
    public void startKeeperHold() {
       pc(53857, 2, 19);
@@ -40949,7 +40949,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D288: saque: ENTITY_ACTION = 9 por 24 ciclos (la fisica suelta la pelota a toda velocidad, releaseBallAtFullSpeed).
-   // Evidencia: 2 corridas en r4.
+   // Evidencia: 1 corrida en r4 (cuadro 46490).
    // @abstraccion IA.Arquero
    public void startKeeperPunt() {
       pc(53896, 2, 19);
@@ -40990,7 +40990,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D2A0: KICK_TYPE: con la pelota en el aire 1 (rasante); si no, 2 bits de R: 0 media altura, 1 rasante, 2 o 3 de globo.
-   // Evidencia en r4: 14 a media altura, 16 rasantes, 28 de globo.
+   // Evidencia (replay viejo): 14 a media altura, 16 rasantes, 28 de globo.
    // @abstraccion IA.Poseedor
    public void chooseKickType() {
       pc(53920, 1, 13);
@@ -41075,7 +41075,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D2D4: ENTITY_ACTION_TIMER = ciclos y joystick = 0x10 (disparo).
-   // Evidencia: 27 corridas en r4.
+   // Evidencia: 36 corridas en r4 (desde el cuadro 9431) y 37 en penal2, 8 en r3, 17 en r1.
    // @abstraccion IA.Poseedor
    public void holdFireForWindUp() {
       pc(53972, 2, 19);
@@ -41090,7 +41090,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D2DE: joystick = 0 y KICK_POWER = COMPUTER_KICK_POWER.
-   // Evidencia: 72 corridas en r4.
+   // Evidencia: 68 corridas en r4 (desde el cuadro 9991) y 194 en penal2, 34 en r1.
    // @abstraccion IA.Poseedor
    public void kickAtOnce() {
       pc(53982, 2, 19);
@@ -41109,7 +41109,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D2F0: penal (rol 12): si el que patea es de un humano le saca el mando (ENTITY_FROZEN).
-   // Evidencia: rzx/emlyn-penal2.
+   // INCIERTO: no corrio en ninguna grabacion: en penal2 el que patea lo maneja la computadora (control 0xC0, demostracion).
    // @abstraccion Reanudacion
    public void freezePenaltyTaker() {
       pc(54000, 2, 19);
@@ -41129,9 +41129,9 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   // $D2FD: HL = X del punto del penal, 0x1FD; carry si el ultimo en tocarla es del otro lado.
+   // $D2FD: HL = X donde se para el que patea, 0x1FD (509): 19 detras de la pelota, que awardPenalty dejo en 528; carry si el ultimo en tocarla es del otro lado.
    // @abstraccion Reanudacion
-   public void penaltySpotRight() {
+   public void penaltyTakerSpotRight() {
       pc(54013, 1, 10);
       HL(509);
       pc(54016, 1, 13);
@@ -41141,9 +41141,9 @@ public class Emlyn extends MiniZX {
       A(alu("rlca", var1));
    }
 
-   // $D306: HL = 0x67.
+   // $D306: HL = 0x67 (103; la pelota esta en 84).
    // @abstraccion Reanudacion
-   public void penaltySpotLeft() {
+   public void penaltyTakerSpotLeft() {
       pc(54022, 1, 10);
       HL(103);
    }
@@ -41271,7 +41271,7 @@ public class Emlyn extends MiniZX {
       A(alu("and", var3, var2));
    }
 
-   // $D365: sortea con R una de las 8 filas de $D396: direccion (sumada a su rumbo), KICK_TYPE y KICK_POWER.
+   // $D365: sortea con R una de las 8 filas de $D396: direccion (sumada a su rumbo), KICK_TYPE y KICK_POWER. INCIERTO: no corrio en ninguna grabacion: en penal2 KICK_POWER ya venia en 9 de la jugada anterior y pateo con eso.
    // @abstraccion Reanudacion
    public void drawPenaltyKick() {
       pc(54117, 2, 9);
@@ -41653,7 +41653,7 @@ public class Emlyn extends MiniZX {
    // $D46B: elige al jugador que va a la pelota (ENTITY_STATE 1) del equipo ATTACKING_SIDE; devuelve su entidad en CHOSEN_ENTITY.
    // Reglas: si el poseedor de la pelota es de ese equipo, es el (y los demas estado 1 de su equipo vuelven a 0). Si no, 1 de cada 8 ticks reelige: el mas cercano a la pelota adelantada (POSITION_B) entre los de estado 0 o 1 con numero (no el arquero) y que no acaban de patear; en una reanudacion se conserva el que ya estaba. Los otros 7 ticks repite POSSESSION_LEADER.
    // El elegido recibe ademas el mando si su equipo lo tiene en otro jugador: siempre para el rival y en demostracion (espera de 8 en SWITCH_COOLDOWNS), y para el equipo del humano solo con OPTION_AUTO_RESELECT (espera de 40).
-   // Evidencia en r4: 1.311 reelecciones, 96 cambios de perseguidor, 76 traspasos de mando al perseguidor rival (ENTITY_CONTROL = 0xC1).
+   // Evidencia (replay viejo): 1.311 reelecciones, 96 cambios de perseguidor, 76 traspasos de mando al perseguidor rival (ENTITY_CONTROL = 0xC1).
    // @abstraccion IA.Roles
    public void chooseChaser() {
       label178: {
@@ -42156,7 +42156,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D5AD: entre los de ATTACKING_SIDE con ENTITY_STATE 0 y numero, el mas adelantado en X segun hacia donde ataca el equipo que tiene la pelota (LAST_TOUCH_IDENTITY). IX = el elegido, A = su entidad (7 = ninguno).
-   // Para el equipo que defiende, el mismo criterio da al defensor mas cercano a su propio arco. Evidencia: 9.806 mejoras de candidato en r4.
+   // Para el equipo que defiende, el mismo criterio da al defensor mas cercano a su propio arco. Evidencia (replay viejo): 9.806 mejoras de candidato.
    // @abstraccion IA.Roles
    public void findMostAdvancedFreeTeammate() {
       pc(54701, 1, 13);
@@ -42368,7 +42368,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D635: hay un rival mas cerca de la pelota que el, en la misma direccion (una de 8). Z = puesto libre.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 113 corridas en r4 (desde el cuadro 11499) y 56 en penal2, 1 en r1.
    // @abstraccion IA.Perseguidor
    public void testReceiverSpotMarked() {
       pc(54837, 2, 14);
@@ -42380,7 +42380,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D639: hay un rival en la misma direccion (una de 8) que el destinatario (POSITION_B) y mas cerca. Z = linea libre.
-   // Evidencia: 48 pruebas en el pase adelante en r4.
+   // Evidencia (replay viejo): 48 pruebas en el pase adelante.
    // @abstraccion IA.Poseedor
    public void testPassLaneBlocked() {
       pc(54841, 1, 17);
@@ -42491,7 +42491,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D67A: como testInsidePenaltyArea pero ademas prueba un area mas chica (Y 86 a 139, margen 89).
-   // Fase 4h: la segunda zona esta mas lejos de la linea (89 contra 76) y es mas angosta: es la medialuna. La IA usa esta prueba en el penal para sacar a los jugadores. INCIERTO: no corrio en r4.
+   // Fase 4h: la segunda zona esta mas lejos de la linea (89 contra 76) y es mas angosta: es la medialuna. La IA usa esta prueba en el penal para sacar a los jugadores. Evidencia: 1.807 corridas en penal2 (desde el cuadro 10592).
    // @abstraccion Arbitro
    public void testInsideAreaOrArc() {
       pc(54906, 1, 7);
@@ -42690,7 +42690,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D6EB: estado 0: solo actua el arquero (numero 0); un jugador de campo en estado 0 no recibe ordenes y sigue como venia. Aca: el arquero ya bajo del salto.
-   // Evidencia: 1.658 turnos de estado 0 en r4, 1.017 del arquero.
+   // Evidencia (replay viejo): 1.658 turnos de estado 0, 1.017 del arquero.
    // @abstraccion IA.Arquero
    public void testKeeperLanded() {
       pc(55019, 2, 19);
@@ -42722,7 +42722,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D6FF: ...vuelve a en guardia (2).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 2 corridas en r4 (desde el cuadro 62019) y 1 en penal2.
    // @abstraccion IA.Arquero
    public void keeperBackToReady() {
       pc(55039, 2, 19);
@@ -42781,7 +42781,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D735: ...pasa a 6 o 7 (estirado) y se desplaza otro tramo.
-   // Evidencia: 6 corridas en r4.
+   // Evidencia: 8 corridas en r4 (desde el cuadro 18454) y 2 en penal2, 6 en r3, 1 en r1.
    // @abstraccion IA.Arquero
    public void advanceDivePhase() {
       pc(55093, 2, 19);
@@ -42827,7 +42827,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D75C: la pelota se mueve hacia el fondo que se esta viendo: en el izquierdo, direccion 0 o de 0x50 en adelante; en el derecho, menor que 0x40.
-   // Evidencia: 803 corridas en r4; 477 con la pelota viniendo.
+   // Evidencia (replay viejo): 803 corridas; 477 con la pelota viniendo.
    // @abstraccion IA.Arquero
    public void testBallHeadingForGoal() {
       pc(55132, 1, 13);
@@ -42875,7 +42875,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D78C: el del humano tambien si OPTION_AUTO_GOALIE no es 0.
-   // Evidencia: 420 corridas en r4, todas con la opcion puesta (0xFF).
+   // Evidencia (replay viejo): 420 corridas, todas con la opcion puesta (0xFF).
    // INCIERTO: que $7FE2 sea AUTO GOALIE.
    // @abstraccion IA.Arquero
    public void testAutoGoalie() {
@@ -42888,7 +42888,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D792: sin arquero automatico: se tira cuando un humano de su equipo aprieta el disparo (testHumanFiresRestart).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Arquero
    public void testHumanFiresForKeeper() {
       pc(55186, 1, 13);
@@ -42910,7 +42910,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D7A6: POSITION_B = pelota.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // INCIERTO: no corrio en ninguna grabacion; descrito solo por lectura del codigo.
    // @abstraccion IA.Arquero
    public void aimKeeperAtBall() {
       pc(55206, 1, 7);
@@ -42973,7 +42973,7 @@ public class Emlyn extends MiniZX {
 
    // $D7D4: reaccion del arquero: suelta el joystick y mira de donde viene la pelota.
    // Reglas: si la pelota viene justo hacia el (su direccion es la contraria a la que va del arquero a la pelota): alta, salta (accion 3); a media altura, espera; baja, se agacha a tomarla (accion 10) si esta en su misma Y. Si viene cruzada se tira (accion 4 o 5 segun el lado), mirando contra la pelota, y se desplaza con KEEPER_DIVE_SHIFT.
-   // Evidencia: 9 reacciones en r4: 3 de frente y 6 voladas.
+   // Evidencia (replay viejo): 9 reacciones: 3 de frente y 6 voladas.
    // @abstraccion IA.Arquero
    public void keeperReactToBall() {
       pc(55252, 2, 19);
@@ -43023,7 +43023,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D80F: pelota alta: ENTITY_ACTION = 3, ENTITY_JUMP_PHASE = 14.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
+   // Evidencia: 3 corridas en r4 (desde el cuadro 46265) y 1 en penal2: pelota a 22 de altura; 20 cuadros despues la agarra en el aire ($BC26).
    // @abstraccion IA.Arquero
    public void keeperJumpsUp() {
       pc(55311, 2, 19);
@@ -43069,7 +43069,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D83C: ENTITY_ACTION = 10 por 13 ciclos.
-   // Evidencia: 3 corridas en r4.
+   // Evidencia: 2 corridas en r3 (desde el cuadro 9167).
    // @abstraccion IA.Arquero
    public void keeperCrouchesToCollect() {
       pc(55356, 2, 19);
@@ -43122,7 +43122,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $D862: volada: velocidad 0, mira contra la pelota, 20 ciclos, ENTITY_JUMP_PHASE = 17.
-   // Evidencia: 6 corridas en r4.
+   // Evidencia: 8 corridas en r4 (desde el cuadro 18436) y 2 en penal2, 6 en r3, 1 en r1.
    // @abstraccion IA.Arquero
    public void startKeeperDive() {
       pc(55394, 2, 19);
@@ -43240,7 +43240,7 @@ public class Emlyn extends MiniZX {
 
    // $D8BA: ubicacion del arquero sin peligro inmediato: se mueve frente al arco siguiendo la Y de la pelota.
    // Regla: Y = centro del arco (111) mas o menos la diferencia de Y con la pelota, dividida por 2 por cada 21 unidades de distancia en X, tope 15 lineas; X = unas unidades delante de la linea, menos cuanto mas corrido esta. Al llegar queda en la accion KEEPER_STANCE (2 = en guardia).
-   // Evidencia: 794 corridas en r4, 247 ya en su lugar.
+   // Evidencia (replay viejo): 794 corridas, 247 ya en su lugar.
    // INCIERTO: la forma exacta de la X.
    // @abstraccion IA.Arquero
    public void positionKeeperOnLine() {
@@ -43493,7 +43493,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $DD52: pinta rectangulos de atributos desde una lista en HL: (atributo, direccion de 16 bits, ancho, alto), termina con 0xFF.
-   // Evidencia: 30 corridas, 6238 escrituras de atributo; listas en MATCH_ATTRIBUTE_RECTS y en la pantalla de teclas.
+   // Evidencia (replay viejo): 30 corridas, 6238 escrituras de atributo; listas en MATCH_ATTRIBUTE_RECTS y en la pantalla de teclas.
    // @abstraccion Pantalla
    public void fillAttributeRects() {
       label28:
@@ -43789,7 +43789,7 @@ public class Emlyn extends MiniZX {
 
    // $DE01: marca una falta contra el que lleva la pelota: anota la posicion de la pelota en BALL_OUT_X / BALL_OUT_Y, tira al poseedor (accion 14 por 20 ciclos), LAST_TOUCH_IDENTITY = su rival y BALL_OUT = BALL_OWNER = 0x81.
    // BALL_OUT 0x81 es la marca que awardFoul convierte en tiro libre (0xCB) o penal (0xCC).
-   // Fase 4h: el otro escritor de 0x81 es callFoulForTackle ($BFE7), la falta del juego normal. INCIERTO: este camino solo se alcanza con pausa, B y la opcion $7FEA: parece una ayuda de prueba del autor. No corrio en r4.
+   // Fase 4h: el otro escritor de 0x81 es callFoulForTackle ($BFE7), la falta del juego normal. INCIERTO: este camino solo se alcanza con pausa, B y la opcion $7FEA: parece una ayuda de prueba del autor. No corrio en ninguna grabacion.
    // @abstraccion Arbitro
    public void markFoulAtBall() {
       pc(56833, 1, 17);
@@ -43833,9 +43833,9 @@ public class Emlyn extends MiniZX {
       pc(56877, 1, 10);
    }
 
-   // $DE37: pregunta por la tecla B (semifila 0x7F, bit 4) con testKeyRow; solo cuando el partido no esta en pausa.
-   // Fase 4e: B solo se mira en pausa; con la pelota parada por una reanudacion sale al menu con E = 1 (testDeadBallForMenuExit), o marca una falta con la opcion $7FEA (markFoulAtBall). INCIERTO: no corrio con B apretada en r4.
-   // Evidencia: A = 0x7F, E = 0x10; 14 corridas.
+   // $DE37: pregunta por la tecla B (semifila 0x7F, bit 4) con testKeyRow; solo con el partido en pausa (PAUSE_STATE distinto de 0 en $DE30).
+   // Fase 4e: B solo se mira en pausa; con la pelota parada por una reanudacion sale al menu con E = 1 (testDeadBallForMenuExit), o marca una falta con la opcion $7FEA (markFoulAtBall). INCIERTO: con B apretada ($DE41) no corrio en ninguna grabacion.
+   // Evidencia: A = 0x7F, E = 0x10; 20 corridas en r3 (desde el cuadro 18193) y 71 en r1, las mismas pausas que resetBannerAndTestSpaceKey.
    // @abstraccion Control
    public void testBKey() {
       pc(56887, 1, 7);
@@ -43852,7 +43852,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $DE41: pausa mas B: con la opcion $7FEA distinta de 0 sigue en testBallOwnedForFoul.
-   // INCIERTO: la opcion $7FEA (en r4 vale 0; no corrio).
+   // INCIERTO: la opcion $7FEA (no corrio en ninguna grabacion).
    // @abstraccion Arbitro
    public void testFoulOption() {
       pc(56897, 1, 13);
@@ -43864,7 +43864,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $DE47: pausa mas B sin esa opcion: con la pelota parada por una reanudacion (MATCH_STATE 0xC1 o mas) sale al menu con E = 1; si no, solo refresca el marcador.
-   // INCIERTO: que hace el menu con E = 1 (el codigo de $6E0E marca partido empezado y vuelve al menu: seria el cambio de equipo en medio del partido). No corrio en r4.
+   // INCIERTO: que hace el menu con E = 1 (el codigo de $6E0E marca partido empezado y vuelve al menu: seria el cambio de equipo en medio del partido). No corrio en ninguna grabacion.
    // @abstraccion Partido
    public void testDeadBallForMenuExit() {
       pc(56903, 1, 13);
@@ -43875,7 +43875,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c0_9AF7: version 0 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV0() {
       boolean entry = false;
@@ -43970,7 +43970,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c1_9AF7: version 1 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV1() {
       boolean entry = false;
@@ -44065,7 +44065,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c2_9AF7: version 2 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV2() {
       boolean entry = false;
@@ -44160,7 +44160,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c3_9AF7: version 3 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV3() {
       boolean entry = false;
@@ -44255,7 +44255,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c4_9AF7: version 4 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV4() {
       boolean entry = false;
@@ -44350,7 +44350,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c5_9AF7: version 5 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV5() {
       boolean entry = false;
@@ -44445,7 +44445,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c6_9AF7: version 6 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV6() {
       boolean entry = false;
@@ -44540,7 +44540,7 @@ public class Emlyn extends MiniZX {
    }
 
    // $c7_9AF7: version 7 del cuerpo generado de la linea inclinada (drawPitchDiagonalBody, $9AF7): cambian los 18 bytes de $9AFB (las 6 mascaras de LD (HL),n y donde cae el INC L / DEC L).
-   // Evidencia: 36629 corridas en r4 (las 8 versiones se usaron).
+   // Evidencia (replay viejo): 36629 corridas (las 8 versiones se usaron).
    // @abstraccion Cancha
    public void drawPitchDiagonalBodyV7() {
       boolean entry = false;
@@ -45189,7 +45189,7 @@ public class Emlyn extends MiniZX {
 
    // $FEA8: menu de redefinir teclas: muestra un rotulo (Fire, Right, Left, Down, Up), espera una tecla, rechaza B, V y T (fijas del juego), busca en que semifila y bit esta (barre las 8 semifilas con las interrupciones cortadas) y guarda el par (semifila, mascara) en la tabla de control del jugador.
    // Entrada: DE = texto del rotulo, HL = posicion en pantalla. Acepta A-Z, 0-9, punto y Enter.
-   // Evidencia: in( en $FEEC (36 lecturas, 10 corridas); escribe $7FCA.. desde $FF13/$FF15 (unicos escritores de la tabla en r4); comparaciones con 66, 86 y 84.
+   // Evidencia (replay viejo): in( en $FEEC (36 lecturas, 10 corridas); escribe $7FCA.. desde $FF13/$FF15 (unicos escritores de la tabla); comparaciones con 66, 86 y 84.
    // @abstraccion Control
    public void redefineOneKey() {
       pc(65192, 1, 7);
@@ -48508,12 +48508,12 @@ public class Emlyn extends MiniZX {
                   nextPenaltyStep();
                }
             } else {
-               penaltySpotRight();
+               penaltyTakerSpotRight();
                pc(54020, 1, 7);
                if(flag(1, true)) {
                   tstates(5);
                } else {
-                  penaltySpotLeft();
+                  penaltyTakerSpotLeft();
                }
 
                testAtPenaltySpot();

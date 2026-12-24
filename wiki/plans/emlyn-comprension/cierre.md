@@ -65,6 +65,41 @@ El costo por método bajó de 1,6 mil de contexto (pantalla) a unos 450 (IA), po
 - **Nombres del menú sin confirmar:** cuál renglón es cada una de `OPTION_PRACTISE`, `OPTION_AUTO_GOALIE`, `OPTION_AUTO_RESELECT`; $7FE0, $7FE8 y $7FEA quedaron sin constante.
 - **Detalles:** la diferencia fina entre `LAST_TOUCH_IDENTITY` y `LAST_KICKER_IDENTITY`; el probable error del juego en `testOwnerIsRival`; el evento de cada canal de sonido salvo el 5; el caso C = 1 de `chooseTeamToReinforce`; por qué una diagonal derecha con columna negativa se dibuja.
 
+## Revisión con la reproducción fiel (2026-12-24)
+
+Las cuentas y los cuadros de este documento y de los demás de `emlyn-comprension/` (`abstracciones*.md`, `fase*.md`, `oop-*.md`) salieron de una reproducción de `emlyn_r4.rzx` que se desfasaba desde el cuadro 9138: una partida válida, pero no la grabada. Valen como "replay viejo"; no se reescribieron. En la fuente anotada, 148 líneas de evidencia se recalcularon con la reproducción fiel (veces que se ejecutó la dirección de entrada, con la grabación y un cuadro) y 151 que no se podían recalcular quedaron marcadas `Evidencia (replay viejo)`, sin sus números de cuadro. Datos: `nightly/runs/emlyn-comp/pcs/`; herramientas y registros: `nightly/runs/emlyn-comp/notas/` (`Log.java`, `apply.py`, `verify.sh`).
+
+| Medida | Antes | Ahora |
+|---|---|---|
+| Líneas con `INCIERTO` en la fuente | 220 | 147 |
+| "No corrió" (113 notas) | 113 | 73 confirmadas, 6 corregidas, 5 siguen inciertas, 29 no corrieron en ninguna de las cinco grabaciones |
+| Métodos que no corrieron | 160 en el r4 viejo | 130 en r4, 72 en ninguna de las cinco |
+
+**Qué es r4 de verdad.** Tres partidos con liga en curso (`COMPETITION_TYPE` $7D5F = 2), tiempos de 2 minutos: el primero, con nivel 10, se juega entero y termina 0 a 0 (saque en el cuadro 8792, entretiempo 18875, tiro libre 24944, final 31480; el resultado se anota y entra a la tabla en el 33221); el segundo, con nivel 1, se abandona en el 37105; el tercero se juega entero y termina 3 a 0 (goles en 48423, 52468 y 65376; final 67668) y no se anota. No hubo "3 partidos abandonados con T" ni "4 goles". r2 y `rzx/emlyn-penal2` son demostraciones (`OPTION_GAME_MODE` = 3): ahí todo lo maneja la computadora.
+
+**Corregido** (lo demás que decían los documentos sobre estas rutinas se confirmó):
+
+| Se creía | Lo que hace |
+|---|---|
+| `testBKey` $DE37 corre solo con el partido sin pausa | corre solo en pausa (`PAUSE_STATE` distinto de 0 en $DE30); con B apretada sigue sin correr |
+| en el penal los marcadores y el perseguidor salen del área | salen del área y de la medialuna: los tres roles llaman a `testInsideAreaOrArc` $D67A |
+| `startGoalKickRunUp` $CC43 da `BALL_OUT` por atendida | la corre un bit a la derecha en cada pasada (0xFF llega a 0 en 8) y `CAMERA_LEAD` toma `LAST_TOUCH_IDENTITY` |
+| `findOrReplaceLineupNumber` $70B3 pone el número en el primer lugar libre | en el último (busca el 0 desde el final); esa rama no corrió |
+| `handleMatchResult` $6E11: las tres vueltas de r4 por abandono, sin competencia | una anota un partido de liga terminado; $6E53 también es el camino de un partido terminado que no se anota |
+| $D2FD / $D306 son el punto del penal (509 / 103) | es donde se para el que patea, 19 detrás de la pelota (528 / 84); `penaltySpotRight/Left` pasaron a `penaltyTakerSpotRight/Left` |
+| `freezePenaltyTaker` $D2F0 tenía evidencia en penal2 | no corrió: el que patea era de la computadora |
+| el fin del partido y el alargue no corrieron | el fin corrió dos veces en r4 (`testExtraTimePlayed` $B901 termina con `EXTRA_TIME` y la opción $7FE7 en 0); el alargue sigue sin correr |
+
+**Faltas.** `callFoulForTackle` $BFE7 corrió en r4 (cuadro 24944: el jugador activo de la computadora barre al humano que lleva la pelota), en penal2 (10592) y en r2. La cadena de pruebas es la descrita: el que barre no lleva la pelota, el otro no se barre, son de distinto lado, el otro es el poseedor, la pelota está adentro y `MATCH_STATE` es 0xC0. Una barrida al arquero con la pelota en las manos (0xCA) no es falta. `awardFoul` $C59A: fuera del área, tiro libre (r4: X 259; se coloca la pelota en el 25114 y la saca en el 25909 un compañero del humano manejado por la computadora); dentro del área del lado del infractor, penal. La barrida que llega a la pelota y no al cuerpo ($AF04, r3 cuadro 12908) no es falta: 3 de cada 4 veces la pelota sale golpeada a la velocidad del que barre más 32, en su dirección.
+
+**Penal** (penal2, cuadros 10592 a 11150). Patea el primero del equipo favorecido que tenga el mando, humano o de la computadora (en la grabación, el mismo que recibió la falta). `BALL_PLACED` cuenta los pasos: 0 espera 100 ticks y coloca la pelota en X 528 (10726); 1 va a X 509 y gira hasta mirar al arco (10902); 2 espera otros 100 ticks, con silbato desde el 75 (11036); 3 toma la pelota y patea (11094). Mientras tanto los demás roles salen del área y de la medialuna de a 3 puntos por turno. La computadora sortea dirección, tipo y potencia solo si `KICK_POWER` está en 0: en la grabación venía en 9 de la jugada anterior y pateó con eso, flojo. El arquero lo rebotó con el cuerpo (11146). La carga de la patada por un humano ($A19F) y `drawPenaltyKick` $D365 no corrieron.
+
+**Manos del arquero** (`keeperTryToSave` $BBBC). En las cinco grabaciones hubo una sola atajada con las manos fiel ($BC26, r4 cuadro 46285: saltó en el 46265 con la pelota a 22 de altura y la agarró en el aire por el bit 0 de R) y otra en r2; el desvío con las manos ($BC3F) no corrió nunca. Lo demás son rebotes en el cuerpo ($BC80): 9 en r4, 10 en r3, 1 en r1 y el del penal. El arquero manual ($D792) no corrió.
+
+**IA.** La gambeta (`sidestep` $D10C) corre: 1 vez en r4 (cuadro 26748, el activo de la computadora), 25 en penal2, 2 en r1. Los puestos del receptor en las reanudaciones ($CD31 a $CD9B, `testReceiverSpotMarked` $D635) y el festejo del goleador ($D1F4, $D21F) se confirmaron.
+
+**Sigue incierto:** `nextFixtureOfSelectedTeams` $6579 y `fixtureOfWeek` $6595 (corrieron; falta saber qué eligen los bits de $7D5E), para qué `ensureLineupSubstitutes` $70C2 asegura los números 12 y 14, y lo que no corrió en ninguna grabación: alargue y copa, taco, desvío fijo de la patada, penal y arquero de un humano, PRACTISE, la falta por pausa más B, el rebote en el travesaño y en el techo de la red.
+
 ## Correcciones al informe de octubre
 
 `investigacion/reports/emlyn-hughes-ingenieria-inversa.md` (captura r3) sirvió de pista en todas las tandas. Lo que la fuente y r4 corrigen:
