@@ -1185,7 +1185,7 @@ class Player extends Entity {
       Role role = role(0xB5A5);
       boolean gradual;
       if (role.equals(Role.FREE)) {
-         gradual = game.cells.get(Emlyn.KEEPER_STANCE) != 0;
+         gradual = game.keeper.onGuard();
          code.jump(gradual ? 0xB5B1 : 0xB5AF, gradual ? 0xB5D1 : 0xB601);
       } else {
          code.jump(0xB5A9, 0xB5B3);

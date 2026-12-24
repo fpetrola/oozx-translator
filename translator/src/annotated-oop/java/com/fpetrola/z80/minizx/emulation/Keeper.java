@@ -334,6 +334,10 @@ class Keeper {
       game.cells.set(Emlyn.KEEPER_STANCE, stance.ordinal());
    }
 
+   boolean onGuard() {
+      return game.cells.get(Emlyn.KEEPER_STANCE) != 0;
+   }
+
    private Entity.Action stance() {
       return Entity.Action.values()[game.cells.get(Emlyn.KEEPER_STANCE)];
    }
