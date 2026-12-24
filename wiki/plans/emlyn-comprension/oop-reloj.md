@@ -123,3 +123,75 @@ Los cinco saltos condicionales terminan todos en `$A63E` sin escribir nada, así
 - `live.py` no hizo falta: no cambió ninguna salida ni escritura de registros, solo cómo se cobran los saltos internos.
 - El fuzz encontró un error que el vtanda no veía: un `JR` sin cobrar al final de `Camera.step` antes de volver a una
   rutina del juego (12 T-states, 10 % de las corridas de `-Dball=m18614.bin`). Ahí volvió el `jump`.
+
+## Búsqueda de caminos que el reloj no resuelve (2026-12-24)
+
+`emlyn_r1` cortó el partido en `Chaser.volley` (`dos caminos de CEFD a CF03`): con el rumbo en `0x60` o más nadie decía que
+`$CEFD` y `$CF01` no se tomaban. Ni `r4` ni el fuzz pasaban por ahí. Se buscaron todos los casos iguales con dos
+herramientas (en `nightly/emlyn-tools/caminos/`, fuera del repo).
+
+**1. Cobertura por salida** (`instrumentar.py`, `cov.sh`, `salidas.py`). Una copia con `Z80Code` instrumentado anota, por cada
+`JR`/`JP`/`DJNZ`/`CALL`/`RET` condicional del código convertido, cómo se decidió cada salida: tomada (con `exit`, `jump` o
+`branch`, o inferida) y no tomada (con `branch` falso o marca, o inferida). Anota también cada par de marcas seguidas con las
+instrucciones recorridas entre las dos.
+
+**2. Auditoría de caminos** (`caminos.py`). Sobre los bytes del Z80 recorre **todos** los caminos silenciosos entre dos marcas
+seguidas y repite en cada uno las reglas de `Z80Code` (`at`, `next`, `reaches`, `touch`, `find`). Lista los pares donde el reloj
+lanzaría: `dos caminos`, `no se llega`, `no esta marcada` o un acceso con varias candidatas. Qué es una marca sale de la fuente
+(literales de `at`, `branch`, `jump`, `no`, `exit`, `djnz` y de los métodos que reciben la dirección) y de las corridas (dónde
+frenó el reloj por un acceso). En un salto condicional prueba todas las formas vistas o escritas: tomado con marca, tomado
+inferido, no tomado con pista y no tomado inferido.
+
+Qué garantiza: para cada camino del Z80 entre dos marcas, el reloj llega sin lanzar **si la lógica hace lo que hizo en las
+corridas o lo que dice la fuente**: llama a cada `branch` cuando el Z80 pasa por su salto y marca cada instrucción marcada.
+Qué no: un camino del Java que ninguna corrida ejecutó y que se saltea un `branch` que existe en la fuente, o que no lee una
+celda con dueño que el Z80 lee. Eso solo se ve ejecutándolo; por eso la lista de salidas sin ejecutar de abajo.
+
+Controles de la herramienta: sobre la fuente anterior al arreglo, con su propia cobertura, lista `CEFB -> CF03`. Con
+`DROP=A628` (como si ese `branch` no estuviera) lista `dos caminos de A628 a A63E`, y con `DROP=BC8D`, `dos caminos de BC8D a
+BC95`: los dos casos conocidos de la sección anterior.
+
+**Corridas** (copia instrumentada de 4ea7996, 0 diferencias en todas): `r4` con `oop-vtanda.sh`; `r1`, `r2` y `r3` con
+`other-recordings.sh`; los 13 modos del fuzz con semilla 13 a 1/20 y a 1/4 de las corridas; el que saca forzado a cada reanudación
+(`-Dtaker=true -DtakerState=` 12, 11, 5, 6, 8 y 9, 20.000 corridas cada uno, semilla 17); los 8 modos de menú.
+
+**Resultado: ningún caso nuevo.**
+
+| | cantidad |
+|---|---|
+| saltos condicionales (`JR cc`, `JP cc`, `DJNZ`) del código convertido | 742: 442 con `branch`, 42 con `at` o `djnz`, 187 marcados solo cuando se toman (la forma de la volea), 71 sin marca |
+| caminos entre dos marcas seguidas | 4.639; 3.498 recorridos por alguna corrida |
+| pares que la auditoría lista | 10, de 6 saltos: `$9EB8`, `$B566`/`$B56A`, `$CCEB`, `$CD1E`, `$CD2B`, `$CFE3` |
+| caminos que solo se resuelven por un `branch` falso | 198; 172 recorridos, 26 no |
+| salidas de saltos, `CALL cc` y `RET cc` | 1.566; 64 sin ejecutar (31 del partido, 33 de menús) |
+
+- Los 10 pares listados no son errores (leídos uno por uno). En cinco casos la auditoría combina un no tomado inferido con otro
+  con pista que el Java nunca hace juntos: el `branch` de ese salto se llama después del salto siguiente (`$CCEF` antes que
+  `$CCEB`, `$CD22` antes que `$CD1E`, `$CD2F` antes que `$CD2B`) o solo en una rama (`$9EB8`, `$B566`). `$CFE3` (`JR C` después de
+  `SRL A` cuatro veces y `CP $10`) se toma siempre: su salida de no tomado no existe.
+- Los 26 caminos con pista que ninguna corrida recorrió se leyeron en el Java: en todos el `branch` está en secuencia antes de
+  la marca siguiente. Por el primer salto de cada uno, son de `Player` (`$9F73`, `$B001`, `$C0BF`), `Ball` (`$A33B`, `$A46C`), `Camera` (`$A5B8`, `$A610`), `Keeper`
+  (`$BC59`, `$BC8D`, `$BCB6`, `$D7FB`, `$D82D`), `Match` (`$BF65`, `$6221`, `$7419`), `Ai` (`$C9E3`, `$C9E9`), `Chaser` (`$CE63`, `$D2AE`,
+  `$D2D2`) y menús (`$5D06`, `$5D59`, `$6385`, `$6387`, `$70B8`).
+- **Penal** (`$D2EB`-`$D395`): ninguna grabación lo ejecuta; con `-DtakerState=12` se ejecutan todas sus salidas, 0 diferencias en
+  20.000 corridas. **Tiro libre** (`$CB58`): lo ejecutan `r2` y `-DtakerState=11`; quedan sin ejecutar `$CBBF` no tomado y las dos
+  de `$CBD7` (el remate al arco desde la zona 4 con el bit 0 de R en 0). Ese tramo se siguió a mano, marca por marca.
+- Dos `branch` están sobre un `JR` incondicional (`$D720` en `Keeper`, `$A024` en `Player`), anidados en el `branch` del salto
+  anterior: funcionan, porque tomado cobra el `JR` y no tomado deja una pista que nadie usa.
+
+Salidas sin ejecutar (`n` no tomado, `t` tomado):
+
+| clase | salidas |
+|---|---|
+| `Keeper` (16) | `BC1Ft BC24t BC44n BC44t BC59n BC59t` (desvía en vez de agarrar: bit 0 de R en 1), `D7FBn D7FFn D7FFt D803n D803t D809n D80Dn D80Dt` (pelota que viene justo de frente), `D833t D83At` |
+| `Restart` (4) | `C937t CBBFn CBD7n CBD7t` |
+| `Player` (3) | `AF13t AF19t C0B4n` |
+| `Screen` (3) | `971Cn 9ACFt 9AD9t` |
+| `Ai` (2) | `C7B2n C882n` |
+| `Chaser` (2) | `CEF7t`, `CFE3n` (no existe) |
+| `Ball` (1) | `A46Cn` |
+| `Squad` (26) | `67FDn 6804n 6840t 6875t 6883t 6887t 688Dt 6894t 689An 68E3n 698Dn 698Dt 69B7n 69B7t 69C7n 69C7t 69D4n 69D4t 69DBn 69DBt 69E0n 69E0t 69E4n 69E4t 69EAn 69EAt` |
+| `Competition` (3), `MenuText` (3), `Menu` (1) | `6BBEt 6FB5t 7089t`, `5D59n 63D9n 7215t`, `613At` |
+
+Las cinco instrucciones de `Keeper` y la de `Restart` que ninguna corrida alcanzó (`$BC44`, `$BC59`, `$D7FF`, `$D803`, `$D80D`,
+`$CBD7`) se siguieron a mano contra el Z80. Para repetir: `cov.sh`, después `salidas.py` y `caminos.py` con los `.cov`.

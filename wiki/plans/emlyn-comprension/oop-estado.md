@@ -201,7 +201,7 @@ de **afuera** del juego carga memoria:
 - Herramientas, en `nightly/emlyn-tools`: `heavy.sh` (candado por corrida), `fuzz6.sh`, `batch6.sh`, `measure.sh`, `instr4.sh`,
   `cellreport.py`, `directreads.py`, `mutants.sh`, `cellconv.py`, `ptrconv.py`.
 
-### 8. Cerrar las celdas (2026-12-24): hecho solo `Keeper`; el resto pasa de 30 líneas por dueño
+### 8. Cerrar las celdas (2026-12-24): hechos `Keeper`, `Restart`, `Match` y `Ai` para las otras clases; falta `Ball`
 
 - Hecho (648b148): `Keeper.onGuard()`; `Player` ya no lee `KEEPER_STANCE`. Es el único dueño que entra en el tope de líneas.
 - Medido sobre d21ff51: pares (celda, leer o escribir) que se usan **fuera** del dueño y sitios.
@@ -224,6 +224,30 @@ de **afuera** del juego carga memoria:
 - El barrido de marcas sumó 147 accesos a celdas sin dueño por `game.cells` en las clases (temporales, opciones, operandos):
   también van a necesitar dueño.
 - Las celdas con campo leídas con un puntero usan `Cells.value`/`Cells.store` (ver `oop-reloj-accesos.md`, parte C).
+
+**Opción (c), hecha el mismo día**: se cierran solo los pares que usan otras clases convertidas; los de Emlyn.java esperan a que
+se convierta cada rutina. Un commit por dueño, con tope de 30 líneas netas.
+
+| dueño | commit | neto | métodos nuevos | quién dejó de tocar sus celdas |
+|---|---|---|---|---|
+| `Restart` | 43503f5 | +1 | `stepAtLeast` (`BALL_PLACED`), `receiverSlotBelow`, `receiverSlotOffset` (venía de `Chaser`) | `Ball`, `Player`, `Chaser` |
+| `Match` | 33094a7 | +28 | `everyTicks`, `betweenTicks`, `firstTeam`, `controls`, `pitchTop`, `stopTimer` | `Ai`, `Ball`, `Player`, `Entity`, `Restart` |
+| `Ai` | a53ce45 | +28 | `leader`, `kickAim`, `aimKick`, `passTarget` (leer y escribir), `coolSwitches` (venía de `Match`) | `Chaser`, `Ball`, `Player`, `Restart`, `Match` |
+| `Ball` | sin commit | +46 | 12 métodos, en `nightly/runs/emlyn-oop/caminos/ball.patch` (pasa las mismas pruebas) | pasa el tope de líneas |
+
+- Dueños corregidos: `ROUND_ROBIN_ENTITY` pasó a `Match`, que es quien la lee. `SWITCH_COOLDOWNS` se queda en `Ai`: la cuenta
+  regresiva de la interrupción (`$A160`) pasó de `Match.moveEntities` a `Ai.coolSwitches`. `ROLES_STALE` se queda en `Ai`: solo
+  la usa el reparto de roles, que está sin convertir.
+- `Ball` suma +46 aunque reusa `kickType`, `kickPower`, `touchCooldown` y `outOfPlay`: las celdas de dónde salió la pelota
+  (`BALL_OUT`, `BALL_OUT_X`, `BALL_OUT_Y`) se leen y escriben sueltas desde `Restart`, `Chaser` y `Player`, con marcas en el medio.
+- `COMPUTER_KICK_DIRECTION` y `PASS_TARGET` están declaradas en `Ai` pero `Ai.java` no las usa: las usan `Chaser`, `Restart`,
+  `Ball` y `Player`. Sus cuatro métodos en `Ai` son pasamanos; si el dueño fuera `Chaser` quedarían dos.
+- `Match.pitchTop`, `Ai.leader`, `Ai.kickAim` y `Ai.passTarget` devuelven el valor tal cual: no se encontró un nombre del juego
+  que dijera más.
+- Verificación de cada commit, sobre copias en `nightly/runs/emlyn-oop/caminos/` (`v.sh`): `oop-vtanda.sh` PASS (cuadro 71451,
+  `EMULATED 0`, 8.513 sueltos, 0 en escrituras), `other-recordings.sh` (`r1`, `r2`, `r3`) PASS y los 13 modos del fuzz a 1/20 iguales a
+  `roles/short.base`. Al final, sobre a53ce45, el lote completo (dos semillas, 20.000 corridas) dio igual a `v-g4.log`
+  (`caminos/o3.full.result`). El lote que había quedado corriendo sobre d21ff51 (`celdas/r11.full.result`) también dio igual.
 
 ### Verificación de cada commit
 
