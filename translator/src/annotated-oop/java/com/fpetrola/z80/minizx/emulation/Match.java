@@ -241,14 +241,8 @@ class Match {
       while (true) {
          code.at(0xBF4E);
          int ticks = game.cells.get(Emlyn.TICKS);
-         code.at(0xBF52);
-         first = game.iy().xLow();
-         code.at(0xBF55);
-         first |= game.iy().xHigh() << 8;
-         code.at(0xBF5B);
-         second = game.ix().xLow();
-         code.at(0xBF5E);
-         second |= game.ix().xHigh() << 8;
+         first = game.iy().x(0xBF52, 0xBF55);
+         second = game.ix().x(0xBF5B, 0xBF5E);
          code.at(0xBF61);
          if (!code.branch(0xBF65, game.cells.get(Emlyn.TICKS) != ticks))
             break;

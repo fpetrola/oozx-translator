@@ -311,6 +311,21 @@ class Entity {
       set(Emlyn.ENTITY_X_HIGH, x);
    }
 
+   /** La X entera, que el juego lee y escribe de a una mitad por instruccion: la baja en at y la alta en atHigh. */
+   int x(int at, int atHigh) {
+      code.at(at);
+      int low = xLow();
+      code.at(atHigh);
+      return xHigh() << 8 | low;
+   }
+
+   void x(int at, int atHigh, int x) {
+      code.at(at);
+      xLow(x & 0xFF);
+      code.at(atHigh);
+      xHigh(x >> 8);
+   }
+
    int speedBank() {
       return get(Emlyn.ENTITY_SPEED_BANK);
    }

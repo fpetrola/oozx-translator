@@ -499,15 +499,12 @@ class Ball extends Entity {
          code.jump(y < 0x41 ? 0xA3D0 : 0xA3D4, 0xA403);
          return out(y);
       }
-      code.at(0xA3D6);
-      int xLow = xLow();
-      code.at(0xA3DA);
-      int xHigh = xHigh();
-      if (!code.branch(0xA3DE, xHigh != 0)) {
-         if (code.branch(0xA3E6, (0xBD - y) >> 1 >= xLow))
+      int x = x(0xA3D6, 0xA3DA);
+      if (!code.branch(0xA3DE, x > 0xFF)) {
+         if (code.branch(0xA3E6, (0xBD - y) >> 1 >= x))
             return out(y);
       } else {
-         if (code.branch(0xA3F9, (y >> 1) + 0x206 < (xHigh << 8 | xLow)))
+         if (code.branch(0xA3F9, (y >> 1) + 0x206 < x))
             return out(y);
       }
       code.at(0xA3FD);
@@ -670,13 +667,10 @@ class Ball extends Entity {
       }
       code.at(0xA4DB);
       y(y);
-      code.at(0xA4DF);
-      int xLow = xLow();
-      code.at(0xA4E3);
-      int xHigh = xHigh();
-      if (xHigh == 0) {
+      int x = x(0xA4DF, 0xA4E3);
+      if (x <= 0xFF) {
          int back = (0xA8 - y) >> 1;
-         if (!code.branch(0xA4F0, back < xLow)) {
+         if (!code.branch(0xA4F0, back < x)) {
             code.at(0xA4F2);
             xLow(back);
          }
@@ -687,12 +681,8 @@ class Ball extends Entity {
          game.push(back);
          code.at(0xA506);
          game.pop();
-         if (!code.branch(0xA507, back >= (xHigh << 8 | xLow))) {
-            code.at(0xA50A);
-            xLow(back & 0xFF);
-            code.at(0xA50E);
-            xHigh(back >> 8);
-         }
+         if (!code.branch(0xA507, back >= x))
+            x(0xA50A, 0xA50E, back);
       }
       code.at(0xA511);
       if (code.branch(0xA516, height() < 0x18))

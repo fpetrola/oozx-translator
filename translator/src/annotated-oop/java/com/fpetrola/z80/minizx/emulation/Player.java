@@ -406,18 +406,12 @@ class Player extends Entity {
          int line = 0x206 + (y() >> 1);
          code.at(0xA117);
          game.push(line);
-         code.at(0xA118);
-         int x = xLow();
-         code.at(0xA11B);
-         x |= xHigh() << 8;
+         int x = x(0xA118, 0xA11B);
          code.at(0xA120);
          game.pop();
          if (code.branch(0xA121, line >= x))
             return;
-         code.at(0xA123);
-         xLow(line & 0xFF);
-         code.at(0xA126);
-         xHigh(line >> 8);
+         x(0xA123, 0xA126, line);
       }
       code.at(0xA13B);
       speed(0);
@@ -1135,10 +1129,7 @@ class Player extends Entity {
       int x = geometry.bX();
       code.at(0xC111);
       int y = geometry.bY();
-      code.at(0xC114);
-      other.xLow(x & 0xFF);
-      code.at(0xC117);
-      other.xHigh(x >> 8);
+      other.x(0xC114, 0xC117, x);
       code.at(0xC11A);
       other.y(y);
       code.exit(0xC11D);
