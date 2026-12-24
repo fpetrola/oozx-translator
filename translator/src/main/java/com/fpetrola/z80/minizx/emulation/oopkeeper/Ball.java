@@ -35,7 +35,7 @@ class Ball extends Entity {
 
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
    void roll() {
-      int odd = game.cells.get(Emlyn.TICKS) & 1;
+      int odd = game.match.everyTicks(1) ? 0 : 1;
       int slower = speed() - 1 - odd;
       if (!code.branch(0x9E4C, slower >= 0))
          slower = 0;
@@ -101,10 +101,6 @@ class Ball extends Entity {
       game.cells.set(Emlyn.KICK_TYPE, bits);
    }
 
-   private boolean penaltyBallPlaced(int atLeast) {
-      return game.cells.get(Emlyn.BALL_PLACED) >= atLeast;
-   }
-
    private static int reflected(int phase) {
       return 0x28 - phase & 0xFF;
    }
@@ -138,7 +134,7 @@ class Ball extends Entity {
          toPitchRules(0xA180);
          return;
       }
-      if (!penaltyBallPlaced(2)) {
+      if (!game.restart.stepAtLeast(2)) {
          toPitchRules(0xA187);
          return;
       }
@@ -155,13 +151,13 @@ class Ball extends Entity {
          toPitchRules(0xA19D);
          return;
       }
-      int controls = Emlyn.PLAYER1_CONTROLS + (kicker.control(0xA19F).player() & 1);
-      code.branch(0xA1A6, controls == Emlyn.PLAYER1_CONTROLS);
+      int pad = kicker.control(0xA19F).player() & 1;
+      code.branch(0xA1A6, pad == 0);
       if (!code.branch(0xA1AD, kickPower() != 0)) {
          kickType(0);
       }
       code.at(0xA1B2);
-      Joystick bits = new Joystick(game.cells.value(controls));
+      Joystick bits = new Joystick(game.match.controls(pad));
       if (!bits.isFire()) {
          toPitchRules(0xA1B5);
          return;
@@ -296,7 +292,7 @@ class Ball extends Entity {
          return;
       }
       if (!code.branch(0xA2B0, !game.match.state(0xA2AB).equals(Match.State.PENALTY))) {
-         if (!penaltyBallPlaced(4)) {
+         if (!game.restart.stepAtLeast(4)) {
             code.jump(0xA2A1, 0xA3AC);
             return;
          }
@@ -374,7 +370,7 @@ class Ball extends Entity {
    private void released(Entity kicker) {
       owner(0xA353, 0xC0);
       if (!kicker.control(0xA356).isHuman()) {
-         int heading = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
+         int heading = game.ai.kickAim();
          direction(heading);
          return;
       }

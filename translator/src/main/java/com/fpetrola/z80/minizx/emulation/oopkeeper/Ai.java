@@ -2,8 +2,8 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
 /** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), el despacho por rol ($C760), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
-   /** Sus celdas en campos (Emlyn.cells): la entidad en turno y las vueltas, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
-   static final int[] CELLS = {Emlyn.ROUND_ROBIN_ENTITY, Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
+   /** Sus celdas en campos (Emlyn.cells): las vueltas del turno, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
+   static final int[] CELLS = {Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
          Emlyn.SWITCH_COOLDOWNS + 1};
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
@@ -17,6 +17,29 @@ class Ai {
       Restart restart = game.restart;
       conducts = new Entity.Conduct[] {keeper::guardGoal, game.chaser::play, this::supportAhead, this::supportSide, this::supportBehind, restart::throwIn, restart::toCorner, restart::aimCorner,
             restart::placeBall, restart::goalKick, keeper::holdBall, restart::freeKick, restart::penalty};
+   }
+
+   /** POSSESSION_LEADER: el que lleva el juego. */
+   int leader() {
+      return game.cells.get(Emlyn.POSSESSION_LEADER);
+   }
+
+   /** COMPUTER_KICK_DIRECTION: hacia donde decidio patear la computadora. */
+   int kickAim() {
+      return game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
+   }
+
+   void aimKick(int direction) {
+      game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, direction);
+   }
+
+   /** PASS_TARGET: el companero elegido para el pase, con el bit 7; 0 si no hay. */
+   int passTarget() {
+      return game.cells.get(Emlyn.PASS_TARGET);
+   }
+
+   void passTarget(int target) {
+      game.cells.set(Emlyn.PASS_TARGET, target);
    }
 
    /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). La marca o el apoyo fuera de su zona vuelve a ella (formation). Devuelve si jugo el turno; si no, sigue la entidad anterior ($C6AC). */
@@ -141,7 +164,7 @@ class Ai {
       Geometry geometry = game.geometry;
       code.at(0xC9C5);
       geometry.copyA();
-      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
+      int leader = leader();
       code.at(0xC9CB);
       game.A(leader);
       code.call(game::entityIndexToIX);
@@ -315,7 +338,7 @@ class Ai {
          escape(supporter);
          return;
       }
-      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
+      int leader = leader();
       code.at(0xC8CE);
       game.A(leader);
       code.call(game::entityIndexToIX);
@@ -519,7 +542,7 @@ class Ai {
    }
 
    private Void keepLeader() {
-      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
+      int leader = leader();
       game.cells.set(Emlyn.CHOSEN_ENTITY, leader);
       code.exit(0xD4D7);
       return null;
@@ -528,7 +551,7 @@ class Ai {
    private Void reelect() {
       int side = game.cells.get(Emlyn.ATTACKING_SIDE);
       game.cells.set(Emlyn.SCRATCH_VALUE, side >> 7 & 1);
-      if (!code.branch(0xD4CF, (game.cells.get(Emlyn.TICKS) & 7) == 0))
+      if (!code.branch(0xD4CF, game.match.everyTicks(7)))
          return keepLeader();
       code.at(0xD4D8);
       game.IY(Emlyn.ENTITIES + 6);
@@ -602,6 +625,21 @@ class Ai {
       game.cells.set(Emlyn.CHOSEN_ENTITY, index);
    }
 
+   /** $A160: en la interrupcion, baja la espera del cambio de jugador de cada equipo. */
+   void coolSwitches() {
+      for (int team = 0; team < 2; team++) {
+         int start = 0xA160 + team * 10;
+         code.at(start);
+         int cooldown = game.cells.get(Emlyn.SWITCH_COOLDOWNS + team);
+         if (cooldown == 0)
+            code.jump(start + 4, start + 10);
+         else {
+            code.at(start + 7);
+            game.cells.set(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
+         }
+      }
+   }
+
    /** $D54C: el elegido (IX) toma el mando de su equipo si el mando esta en otro jugador y la espera del cambio termino: siempre en demostracion y para el rival del primer equipo, con OPTION_AUTO_RESELECT para el resto. */
    private Void handOverControl() {
       int team = game.cells.get(Emlyn.SCRATCH_VALUE);
@@ -620,7 +658,7 @@ class Ai {
          code.jump(0xD560, 0xD571);
       else if (!code.branch(0xD564, mode == 1)) {
          int side = game.cells.get(Emlyn.ATTACKING_SIDE);
-         always = ((game.cells.get(Emlyn.FIRST_TEAM_SIDE) ^ side) & 0x80) != 0;
+         always = !game.match.firstTeam().sameTeam(new Entity.Identity(side));
          code.branch(0xD56E, !always);
       }
       if (always) {

@@ -18,6 +18,21 @@ class Restart {
       code = game.code;
    }
 
+   /** BALL_PLACED: el paso de la reanudacion en curso (0 sin colocar la pelota; el penal sigue con 1 al punto, 2 espera, 3 elige y 4 patea). */
+   boolean stepAtLeast(int step) {
+      return game.cells.get(Emlyn.BALL_PLACED) >= step;
+   }
+
+   boolean receiverSlotBelow(int slot) {
+      return game.cells.get(Emlyn.RECEIVER_SLOT) < slot;
+   }
+
+   /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
+   int receiverSlotOffset(int table) {
+      int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
+      return table + ((slot << 1 | slot >> 7) & 0xFF);
+   }
+
    /** $C9F9: el que saca el lateral (estado 5). Sin la pelota corre a buscarla; si todavia no la levanto, llega al punto de salida; gira hacia adentro de la cancha (0x40 desde arriba, 0 desde abajo) apuntando a quien le tira, la levanta y, cuando RESTART_KICK_READY, la saca. */
    void throwIn(Player taker) {
       Geometry geometry = game.geometry;
@@ -122,7 +137,7 @@ class Restart {
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       game.match.state(0xCA6A, Match.State.PLAY);
       game.cells.set(Emlyn.KICKER_LOCKOUT, 0xC0);
-      game.cells.set(Emlyn.TIMER_START, 0);
+      game.match.stopTimer();
       player.role(0xCA75, Entity.Role.FREE);
       game.cells.set(Emlyn.BALL_TOUCH_COOLDOWN, 5);
       game.match.endTurn(0xCA7D);
@@ -308,7 +323,7 @@ class Restart {
             code.at(0xCBCA);
             game.wMem(Emlyn.COMPUTER_KICK_POWER, game.A());
             code.at(0xCBCD);
-            int kick = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
+            int kick = game.ai.kickAim();
             code.at(0xCBD0);
             if (code.branch(0xCBD7, (kick - taker.direction() + 0x1A & 0xFF) < 0x38))
                return;
@@ -404,7 +419,7 @@ class Restart {
          int heading = taker.direction();
          code.at(0xD376);
          int direction = heading + game.mem(shot) & 0xFF;
-         game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, direction);
+         game.ai.aimKick(direction);
          code.at(0xD37B);
          int type = game.mem(shot + 1);
          game.cells.set(Emlyn.KICK_TYPE, type);

@@ -27,7 +27,9 @@ class Menu {
    /** Las rutinas que el menu alcanza por $162C y la traduccion tiene como metodo; las demas las corre game.jump. */
    enum Routine {
       CLEAR_SCREEN(0x5CC0, Emlyn::clearMenuScreen), CHANGE_OPTION(0x62A3, Emlyn::changeOption), EDIT_TEAM(0x683D, Emlyn::editTeam),
-      PLAY_MATCH(0x6DDA, Emlyn::playMatch), ARRANGE_FRIENDLY(0x70EC, Emlyn::arrangeFriendly);
+      PLAY_MATCH(0x6DDA, Emlyn::playMatch), ARRANGE_FRIENDLY(0x70EC, Emlyn::arrangeFriendly), EXIT(0x6296, game -> game.menu.exit()),
+      TEAM(0x62E1, game -> game.menu.team()), SHOW_TEAMS(0x6485, game -> game.squad.showTeams()), TEAMS(0x6488, game -> game.squad.teams()),
+      PICK_TEAM(0x6844, game -> game.squad.pickTeam()), FIXTURES_OR_RESULTS(0x65B6, Emlyn::drawFixturesOrResults);
       final int address;
       final Consumer<Emlyn> body;
 
@@ -597,6 +599,26 @@ class Menu {
       game.A(value);
       code.jump(0x613E, 0x616E);
       game.drawMenuItemValue();
+   }
+
+   /** $6296, EXIT MENU: descarta su retorno, asi que vuelve a quien entro a la pagina, con $5C40 en 0. */
+   void exit() {
+      code.enter(0x6296);
+      code.at(0x6296);
+      game.HL(game.pop());
+      code.at(0x6298);
+      game.A(game.alu("xor", 0, 0));
+      game.wMem(0x5C40, 0);
+      code.exit(0x629B);
+   }
+
+   /** $62E1, TEAM: el equipo elegido, de 0 a 7, mientras se mantengan los controles. */
+   void team() {
+      code.enter(0x62E1);
+      code.at(0x62E4);
+      game.HL(Emlyn.SELECTED_TEAM);
+      game.DE(0x0800);
+      adjustWhileHeld();
    }
 
    /** $62E7 como entrada. */

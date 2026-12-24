@@ -75,7 +75,7 @@ class Chaser {
          if (game.restart.keepDistance(chaser, 0xCD15))
             return;
       }
-      int leader = game.cells.get(Emlyn.POSSESSION_LEADER);
+      int leader = game.ai.leader();
       code.jump(0xCD18, 0xC794);
       game.ai.mark(chaser, leader);
    }
@@ -98,7 +98,7 @@ class Chaser {
       while (true) {
          if (throwIn)
             slotForThrowIn(chaser);
-         int offset = slotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
+         int offset = game.restart.receiverSlotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
          int ballY = game.cells.get(Emlyn.BALL_OUT_Y);
          code.at(0xCD77);
          int dy = game.mem(offset);
@@ -133,13 +133,9 @@ class Chaser {
    private void freeSlotInEndZone() {
       while (true) {
          boolean right = game.match.rightEndInView();
-         int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
-         if (code.branch(0xCD38, right)) {
-            if (code.branch(0xCD42, slot < 2))
-               break;
-         } else if (code.branch(0xCD3C, slot >= 6)) {
+         boolean inner = game.restart.receiverSlotBelow(right ? 2 : 6) == right;
+         if (code.branch(0xCD38, right) ? code.branch(0xCD42, inner) : code.branch(0xCD3C, inner))
             break;
-         }
          code.at(0xCD44);
          code.call(game::pickRandomReceiverSlot);
       }
@@ -151,7 +147,7 @@ class Chaser {
       while (true) {
          if (code.branch(0xCD4E, !game.match.state(0xCD49).equals(Match.State.FREE_KICK)))
             break;
-         boolean high = game.cells.get(Emlyn.RECEIVER_SLOT) >= 4;
+         boolean high = !game.restart.receiverSlotBelow(4);
          code.at(0xCD55);
          game.push(0);
          boolean bit7 = chaser.identity(0xCD56).isLeft();
@@ -175,7 +171,7 @@ class Chaser {
       code.at(0xCDA0);
       geometry.attackedGoalAsB();
       code.at(0xCDA3);
-      int offset = slotOffset(Emlyn.CORNER_SLOT_OFFSETS);
+      int offset = game.restart.receiverSlotOffset(Emlyn.CORNER_SLOT_OFFSETS);
       int y = geometry.bY();
       code.at(0xCDB1);
       y = y + game.mem(offset) & 0xFF;
@@ -188,12 +184,6 @@ class Chaser {
       int x = geometry.bX();
       geometry.bX(x + dx & 0xFFFF);
       chaser.steer(0xCDC7);
-   }
-
-   /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
-   private int slotOffset(int table) {
-      int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
-      return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
    /** $CE1B: con el patear en curso o el disparo apretado mantiene el rumbo; si no, intercepta. */
@@ -402,7 +392,7 @@ class Chaser {
          runAtGoal(chaser, 0xCF7D);
          return;
       }
-      game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, upfield);
+      game.ai.aimKick(upfield);
       if (chaser.speed() < 0x30) {
          runAtGoal(chaser, 0xCF87);
          return;
@@ -425,7 +415,7 @@ class Chaser {
       code.at(0xCF9A);
       geometry.copyA();
       if (game.cells.get(Emlyn.CAMERA_ZONE) != 4) {
-         int target = game.cells.get(Emlyn.PASS_TARGET);
+         int target = game.ai.passTarget();
          if (!code.branch(0xCFBF, target < 0x80))
             passTo(chaser, target);
          else if (!forwardPass(chaser))
@@ -468,7 +458,7 @@ class Chaser {
 
    /** $CFEA: patea cuando mira a menos de 0x20 de COMPUTER_KICK_DIRECTION; si no, gira conduciendo. */
    private void kickWhenFacing(Player chaser) {
-      int aim = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
+      int aim = game.ai.kickAim();
       int heading = chaser.direction();
       int off = aim - heading & 0xFF;
       if (!code.branch(0xCFF0, aim >= heading))
@@ -477,7 +467,7 @@ class Chaser {
          chaser.steerFromA(0xCFF6);
          return;
       }
-      game.cells.set(Emlyn.PASS_TARGET, 0);
+      game.ai.passTarget(0);
       code.jump(0xCFFE, 0xD2A0);
       kickType(chaser);
    }
@@ -514,7 +504,7 @@ class Chaser {
 
    private void choosePass(Player chaser) {
       int target = game.cells.get(Emlyn.SCRATCH_ENTITY) | 0x80;
-      game.cells.set(Emlyn.PASS_TARGET, target);
+      game.ai.passTarget(target);
       code.jump(0xD03C, 0xCFC2);
       passTo(chaser, target);
    }
@@ -607,7 +597,7 @@ class Chaser {
       if (chaser.speed() < 0x20)
          return code.no(0xD0CB, 0xD0B8);
       heading = chaser.direction();
-      game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, heading);
+      game.ai.aimKick(heading);
       code.jump(0xD0D5, 0xD29D);
       kick(chaser, 1);
       return true;
