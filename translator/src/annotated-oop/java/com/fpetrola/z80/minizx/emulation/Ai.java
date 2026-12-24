@@ -668,12 +668,12 @@ class Ai {
       code.branch(0xD553, team == 0);
       int cooldown = Emlyn.SWITCH_COOLDOWNS + (team == 0 ? 0 : 1);
       code.at(0xD556);
-      if (game.cells.get(cooldown) != 0) {
+      if (game.cells.value(cooldown) != 0) {
          code.exit(0xD558);
          return null;
       }
       code.at(0xD559);
-      game.cells.set(cooldown, 0x28);
+      game.cells.store(cooldown, 0x28);
       code.at(0xD55B);
       int mode = game.mem(Emlyn.OPTION_GAME_MODE);
       boolean always = mode == 3;
@@ -688,7 +688,7 @@ class Ai {
       }
       if (always) {
          code.at(0xD571);
-         game.cells.set(cooldown, 8);
+         game.cells.store(cooldown, 8);
       } else {
          code.at(0xD5A6);
          if (game.mem(Emlyn.OPTION_AUTO_RESELECT) == 0) {

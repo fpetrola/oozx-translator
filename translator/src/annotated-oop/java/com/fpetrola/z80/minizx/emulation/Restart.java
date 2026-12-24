@@ -435,7 +435,7 @@ class Restart {
       code.at(0xD325);
       taker.releaseJoystick();
       code.at(0xD32C);
-      game.cells.set(Emlyn.BALL_PLACED, game.cells.get(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.at(0xD32D);
       code.call(game::startTimer);
       game.match.endTurn(0xD330);
@@ -480,7 +480,7 @@ class Restart {
    /** $D346: BALL_PLACED++ y termina el turno. */
    private void nextPenaltyPhase() {
       code.at(0xD349);
-      game.cells.set(Emlyn.BALL_PLACED, game.cells.get(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.jump(0xD34A, 0xD330);
       game.match.endTurn(0xD330);
    }

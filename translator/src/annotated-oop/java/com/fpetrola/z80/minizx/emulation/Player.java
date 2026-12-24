@@ -88,7 +88,7 @@ class Player extends Entity {
       if (code.branch(0x9E6A, frozen()))
          return;
       code.at(0x9E74);
-      int controls = game.cells.get(Emlyn.PLAYER1_CONTROLS + control.player());
+      int controls = game.cells.value(Emlyn.PLAYER1_CONTROLS + control.player());
       code.at(0x9E75);
       set(Emlyn.ENTITY_JOYSTICK, controls);
    }

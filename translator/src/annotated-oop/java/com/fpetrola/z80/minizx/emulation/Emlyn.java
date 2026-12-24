@@ -37,6 +37,13 @@ public class Emlyn extends MiniZX {
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
+   public void pc(int address, int rdelta) {
+      boolean own = code.charging();
+      super.pc(address, rdelta);
+      code.driving(own);
+   }
+
+   @Override
    public void loadState(State state) {
       super.loadState(state);
       memoryLoaded();

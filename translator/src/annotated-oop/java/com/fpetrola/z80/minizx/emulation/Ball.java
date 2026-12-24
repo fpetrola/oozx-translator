@@ -27,9 +27,10 @@ class Ball extends Entity {
       return isLoose();
    }
 
+   /** Sin aviso al reloj: en $D355 y $D390 se lee con un puntero ((HL)) y no lo deduce. */
    boolean isHeldBy(int at, Entity entity) {
       code.at(at);
-      return owner() == (entity.index() & 0xFF);
+      return game.cells.value(Emlyn.BALL_OWNER) == (entity.index() & 0xFF);
    }
 
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
@@ -167,7 +168,7 @@ class Ball extends Entity {
          kickType(0);
       }
       code.at(0xA1B2);
-      Joystick bits = new Joystick(game.cells.get(controls));
+      Joystick bits = new Joystick(game.cells.value(controls));
       if (!bits.isFire()) {
          toPitchRules(0xA1B5);
          return;
