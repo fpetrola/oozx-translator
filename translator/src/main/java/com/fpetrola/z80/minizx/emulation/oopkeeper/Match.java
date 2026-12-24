@@ -56,7 +56,7 @@ class Match {
    }
 
    boolean rightEndInView() {
-      return game.mem(RIGHT_END_IN_VIEW) != 0;
+      return game.cells.get(RIGHT_END_IN_VIEW) != 0;
    }
 
    int entityInTurn() {
@@ -69,7 +69,7 @@ class Match {
    }
 
    boolean autoGoalie() {
-      return game.mem(Emlyn.OPTION_AUTO_GOALIE) != 0;
+      return game.cells.get(Emlyn.OPTION_AUTO_GOALIE) != 0;
    }
 
    boolean timerStarted() {
@@ -90,7 +90,6 @@ class Match {
    void readQuitKey() {
       code.at(0x9A44);
       int keys = game.in(0xFBFE, 0x9A44);
-      code.at(0x9A4A);
       game.cells.set(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
    }
 
@@ -160,7 +159,6 @@ class Match {
    /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */
    void contestBall() {
       code.enter(0xAE63);
-      code.at(0xAE63);
       if (!code.branch(0xAE67, game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) == 0)) {
          code.exit(0xAE69);
          return;
@@ -169,17 +167,14 @@ class Match {
          code.exit(0xAE69);
          return;
       }
-      code.at(0xAE74);
-      game.wMem(Emlyn.SCRATCH_ENTITY, 6);
+      game.cells.set(Emlyn.SCRATCH_ENTITY, 6);
       code.at(0xAE77);
       game.IX(Emlyn.ENTITIES + 6);
       while (game.ix().contestBall()) {
          code.at(0xAFEA);
          game.IX(game.IX() - 1 & 0xFFFF);
-         code.at(0xAFEC);
-         int left = game.mem(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
-         code.at(0xAFF0);
-         game.wMem(Emlyn.SCRATCH_ENTITY, left);
+         int left = game.cells.get(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
+         game.cells.set(Emlyn.SCRATCH_ENTITY, left);
          if (left >= 0x80) {
             code.exit(0xAFF6);
             return;
@@ -197,12 +192,10 @@ class Match {
       }
       code.at(0xBF32);
       game.IY(Emlyn.ENTITIES + 6);
-      code.at(0xBF38);
-      game.wMem(Emlyn.SCRATCH_ENTITY, 5);
+      game.cells.set(Emlyn.SCRATCH_ENTITY, 5);
       int left;
       do {
-         code.at(0xBF3B);
-         int scratch = game.mem(Emlyn.SCRATCH_ENTITY);
+         int scratch = game.cells.get(Emlyn.SCRATCH_ENTITY);
          code.at(0xBF3E);
          game.B(scratch);
          code.at(0xBF3F);
@@ -232,18 +225,14 @@ class Match {
 
    /** $BF43: X de IY + 3 - X de IX - 6 (HL del original) si estan a 1 linea y a 3 unidades; -1 si no, con el reloj en $BF72. Relee TICKS porque la ISR mueve las posiciones. */
    private int gap() {
-      code.at(0xBF43);
       int dy = game.iy().y() + 1 & 0xFF;
-      code.at(0xBF47);
       if (code.branch(0xBF4C, (dy - game.ix().y() & 0xFF) >= 3))
          return -1;
       int first, second;
       while (true) {
-         code.at(0xBF4E);
          int ticks = game.cells.get(Emlyn.TICKS);
          first = game.iy().x(0xBF52, 0xBF55);
          second = game.ix().x(0xBF5B, 0xBF5E);
-         code.at(0xBF61);
          if (!code.branch(0xBF65, game.cells.get(Emlyn.TICKS) != ticks))
             break;
       }
@@ -277,8 +266,7 @@ class Match {
    void prepare() {
       code.enter(0x6E5C);
       code.jump(0x6E5C, 0x64AE);
-      code.at(0x64AE);
-      int fixture = game.mem(Emlyn.CURRENT_FIXTURE) | game.mem(Emlyn.CURRENT_FIXTURE + 1) << 8;
+      int fixture = game.cells.get16(Emlyn.CURRENT_FIXTURE);
       if (friendly(0x64B1)) {
          code.at(0x64B5);
          fixture = Emlyn.FRIENDLY_FIXTURE;
@@ -299,8 +287,7 @@ class Match {
       code.at(0x6E6F);
       game.E(humans >> 1);
       humans |= humanManaged(0x6E70, away) ? 1 : 0;
-      code.at(0x6E76);
-      game.wMem(Emlyn.HUMAN_TEAMS, humans);
+      game.cells.set(Emlyn.HUMAN_TEAMS, humans);
       int sides = humans, first = away, second = home;
       code.at(0x6E79);
       if (!code.branch(0x6E7B, humans != 2)) {
@@ -309,10 +296,8 @@ class Match {
          first = home;
          second = away;
       }
-      code.at(0x6E82);
-      game.wMem(SIDES, sides);
-      code.at(0x6E85);
-      game.wMem(Emlyn.MATCH_TEAMS, first);
+      game.cells.set(SIDES, sides);
+      game.cells.set(Emlyn.MATCH_TEAMS, first);
       game.wMem(Emlyn.MATCH_TEAMS + 1, second);
       code.jump(0x6E89, 0x6EDD);
       storeGameMode(sides);
@@ -347,22 +332,17 @@ class Match {
       code.at(0x6EC6);
       game.wMem(Emlyn.OPTION_HALF_LENGTH, minutes);
       game.HL(Emlyn.OPTION_HALF_LENGTH);
-      code.at(0x6EC7);
-      int cup = game.mem(Emlyn.COMPETITION_TYPE) & 4;
+      int cup = game.cells.get(Emlyn.COMPETITION_TYPE) & 4;
       game.A(cup);
       if (!code.branch(0x6ECC, cup != 0)) {
-         code.at(0x6ECE);
-         game.wMem(Emlyn.OPTION_EXTRA_TIME, 0);
+         game.cells.set(Emlyn.OPTION_EXTRA_TIME, 0);
       }
-      code.at(0x6ED1);
-      if ((game.mem(MATCH_STARTED) & 1) != 0) {
+      if ((game.cells.get(MATCH_STARTED) & 1) != 0) {
          code.exit(0x6ED5);
          return;
       }
-      code.at(0x6ED6);
-      int kickoff = game.mem(KICKOFF_OPTION);
-      code.at(0x6ED9);
-      game.wMem(KICKOFF, kickoff);
+      int kickoff = game.cells.get(KICKOFF_OPTION);
+      game.cells.set(KICKOFF, kickoff);
       game.A(kickoff);
       code.exit(0x6EDC);
    }
@@ -373,8 +353,7 @@ class Match {
     */
    void result() {
       code.enter(0x6E11);
-      code.at(0x6E11);
-      int ended = game.mem(Emlyn.OPTION_PRACTISE) | game.E(), goals = game.BC();
+      int ended = game.cells.get(Emlyn.OPTION_PRACTISE) | game.E(), goals = game.BC();
       code.at(0x6E15);
       game.A(game.alu("add", ended, ended));
       if (code.branch(0x6E16, (ended & 0x80) != 0)) {
@@ -448,13 +427,10 @@ class Match {
    /** $714A: CURRENT_SCREEN = screen, sin amistoso arreglado ni partido empezado. */
    private void currentScreen(int screen, int back) {
       game.HL(screen);
-      code.at(0x714A);
-      game.wMem(CURRENT_SCREEN, screen & 0xFF);
+      game.cells.set(CURRENT_SCREEN, screen & 0xFF);
       game.wMem(CURRENT_SCREEN + 1, screen >> 8);
-      code.at(0x714D);
-      game.wMem(FRIENDLY_ARRANGED, 0);
-      code.at(0x7151);
-      game.wMem(MATCH_STARTED, 0);
+      game.cells.set(FRIENDLY_ARRANGED, 0);
+      game.cells.set(MATCH_STARTED, 0);
       code.jump(0x7155, back);
    }
 
@@ -465,8 +441,7 @@ class Match {
    /** CALL $6B2E: bit 0 de FRIENDLY_ARRANGED; vuelve con el cursor despues del CALL. */
    private boolean friendly(int call) {
       code.jump(call, 0x6B2E);
-      code.at(0x6B2E);
-      int flags = game.mem(FRIENDLY_ARRANGED);
+      int flags = game.cells.get(FRIENDLY_ARRANGED);
       game.bit(0, flags);
       boolean arranged = (flags & 1) != 0;
       code.jump(0x6B32, call + 3);
@@ -525,8 +500,7 @@ class Match {
          code.at(0x6EEB);
          mode &= game.mem(TWO_HUMANS_TOGETHER);
       }
-      code.at(0x6EEC);
-      game.wMem(Emlyn.OPTION_GAME_MODE, mode);
+      game.cells.set(Emlyn.OPTION_GAME_MODE, mode);
       code.jump(0x6EEF, 0x6E8C);
    }
 
@@ -590,8 +564,7 @@ class Match {
       code.call(game::currentFixturePointer);
       code.at(0x6F45);
       int teams = game.mem(game.HL());
-      code.at(0x6F46);
-      int swapped = game.mem(game.IY() - 10 & 0xFFFF) & 0x80;
+      int swapped = game.cells.get(game.IY() - 10 & 0xFFFF) & 0x80;
       if (!code.branch(0x6F4A, swapped == 0)) {
          code.at(0x6F4F);
          teams = teams >> 4 | teams << 4 & 0xF0;

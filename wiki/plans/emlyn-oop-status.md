@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: el poseedor de la pelota como referencia y la X entera (ef2a4cb, 15dd6b8, 714882c), neto −28; `Position` espera a que el acceso mueva el reloj. Las tres pruebas y el fuzz completo iguales a la base
-- **Next Action**: borrar las líneas muertas de `matchMainLoop` y recortar `Restart` (Opus); cerrar las celdas y mover el reloj con los accesos (Fable)
+- **Last Action**: el acceso mueve el reloj (3454600 a d21ff51): 667 marcas `code.at` menos (de 1.776 a 1.109), neto −572; borrado el código muerto de `matchMainLoop` (64417f7, −561). Arreglada la volea baja del perseguidor (`$CEFD`, `$CF01`), que cortaba `emlyn_r1`
+- **Next Action**: buscar otros `branch` que falten; cerrar las celdas que usan otras clases (opción c de Fable); después la fase 9
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -19,7 +19,7 @@
 | 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
 | 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ✅ Commiteado (41b8b2c a 714882c); `Position` queda para la fase 8 o 9 |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
-| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Cerrando celdas; mecanismo del reloj ya escrito y probado (`nightly/emlyn-tools/reloj`) |
+| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Marcas del reloj sacadas en las 11 clases del partido; falta cerrar las celdas |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
 
 ## Para retomar (2026-12-21)
@@ -36,3 +36,8 @@
 - Las salidas por llamada directa sumaron 119 líneas (aceptadas 40 a 80): recortar `Restart` (10 a 20 estimadas) y los métodos de una línea con `int from` si el reloj deja de necesitarlos.
 - C8, y la excepción de `game.iy()` en `takePosition` y `freeKick`, que ya no hace falta.
 - Semillas nuevas del fuzz sobre 35a4f0e: 101, 102 y 103 completas, 0 diferencias. La 104 da una, en `-Dsupport=true`, corrida 9397, interrupción en 262: el original se descontrola (borra la pantalla y no termina en 3 M de instrucciones) y la copia corta en el despacho por rol (`$C777`, destino `$7FE6`, fuera de la tabla). No es un error: repetida con traza, los dos recorren las mismas instrucciones hasta `$C777` con el rol 13, que la tabla (0 a 12) no tiene, y saltan al mismo `$7FE6`; ahí el original ejecuta basura. Detalle en `nightly/runs/emlyn-oop/seeds/104.log`.
+
+## Las cuatro grabaciones (2026-12-24)
+- `nightly/emlyn-tools/other-recordings.sh <dir>`: `emlyn_r1` y `r2` desde el comienzo del partido (`$93CB`) y `r3` entera, contra el Z80 emulado al lado (PC de cada instrucción, R y memoria en cada cuadro). Correrla en cada commit junto con `oop-vtanda.sh` (`r4`). Las cuatro pasan.
+- El `Emlyn` traducido del catálogo se corta en `emlyn_r2`, cuadro 2946: el tiro libre (`$CB58`, rol 11) no está traducido, porque `r3` y `r4`, las que usa el traductor, no lo ejecutan. El penal (`$D2EB`) tampoco. La copia en objetos tiene los dos; el tiro libre está probado con `r2`.
+- `emlyn/emlyn1` a `emlyn3` (Spectaculator) no pasan por `$FE65`, `$5F84` ni `$94AA`: no se pudieron comparar.

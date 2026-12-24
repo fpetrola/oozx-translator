@@ -19,8 +19,7 @@ class Screen {
 
    void prepare(Camera camera, Match match) {
       code.enter(0xA65F);
-      code.at(0xA65F);
-      if (!code.branch(0xA663, game.mem(Emlyn.DRAW_ORDER_READY) == 0))
+      if (!code.branch(0xA663, game.cells.get(Emlyn.DRAW_ORDER_READY) == 0))
          publishDrawOrder();
       game.IY(0x9361);
       game.A(4);
@@ -31,8 +30,7 @@ class Screen {
       match.readQuitKey();
       int x = camera.split();
       int curves = skipColumns(strip(x), (x >> 2 & 7) ^ 7);
-      code.at(0x9A8F);
-      game.wMem16(CURVES_POINTER, curves, 0);
+      game.cells.set16(CURVES_POINTER, curves);
       generateDiagonal();
    }
 
@@ -66,12 +64,10 @@ class Screen {
    /** $971F: la linea de mitad de cancha, un pixel de ancho (HALFWAY_LINE_PIXELS segun la fase fina) en la columna 0x4D - CAMERA_X_BYTE, si cae en la ventana. */
    void halfwayLine() {
       code.enter(0x971F);
-      code.at(0x971F);
-      int phase = game.mem(Emlyn.CAMERA_X_PHASE);
+      int phase = game.cells.get(Emlyn.CAMERA_X_PHASE);
       code.at(0x9729);
       int mask = game.mem(Emlyn.HALFWAY_LINE_PIXELS + phase);
-      code.at(0x972C);
-      int column = (~game.mem(Emlyn.CAMERA_X_BYTE) & 0xFF) + 0x4D + (phase < 3 ? 1 : 0) & 0xFF;
+      int column = (~game.cells.get(Emlyn.CAMERA_X_BYTE) & 0xFF) + 0x4D + (phase < 3 ? 1 : 0) & 0xFF;
       if (code.branch(0x9734, column >= 0x1D))
          return;
       int l = column + 0x60 & 0xFF, h = 0, top = 0x48;
@@ -142,25 +138,19 @@ class Screen {
 
    /** $9A92: escribe el sentido (RLCA/DEC L a la izquierda de la mitad, RRCA/INC L a la derecha) y despues el cuerpo: 6 veces mascara rotada, LD (HL),mascara, INC H. */
    private void generateDiagonal() {
-      code.at(0x9A95);
-      boolean right = game.mem(Emlyn.CAMERA_X_BYTE) >= 0x46;
+      boolean right = game.cells.get(Emlyn.CAMERA_X_BYTE) >= 0x46;
       if (!code.branch(0x9A9C, right))
          code.at(0x9AA1);
-      code.at(0x9AA4);
-      game.wMem(ROTATE, right ? RRCA : RLCA);
-      code.at(0x9AA7);
-      game.wMem(LAST_ROTATE, right ? RRCA : RLCA);
-      code.at(0x9AAB);
-      game.wMem(COLUMN_CHANGE, right ? 0x2C : 0x2D);
-      code.at(0x9AB1);
-      int index = game.mem(Emlyn.CAMERA_X_PHASE) + (right ? 4 : 0) & 0xFF;
+      game.cells.set(ROTATE, right ? RRCA : RLCA);
+      game.cells.set(LAST_ROTATE, right ? RRCA : RLCA);
+      game.cells.set(COLUMN_CHANGE, right ? 0x2C : 0x2D);
+      int index = game.cells.get(Emlyn.CAMERA_X_PHASE) + (right ? 4 : 0) & 0xFF;
       int masks = Emlyn.DIAGONAL_MASKS + ((index << 1 | index >> 7) & 0xFF);
       code.at(0x9ABA);
       int low = game.mem(masks);
       code.at(0x9ABC);
       int mask = game.mem(masks + 1);
-      code.at(0x9ABD);
-      game.wMem16(DIAGONAL_ENTRY, mask << 8 | low, 0);
+      game.cells.set16(DIAGONAL_ENTRY, mask << 8 | low);
       code.jump(0x9ACA, 0x9ACE);
       generated = DIAGONAL_BODY;
       for (int b = 6; ; ) {
@@ -189,8 +179,7 @@ class Screen {
          code.at(address + 1);
          game.tstates(7);
          code.call(0x9ADF, () -> {
-            code.at(0x9ADF);
-            emit(game.mem(COLUMN_CHANGE));
+            emit(game.cells.get(COLUMN_CHANGE));
             code.at(0x9AE2);
             return null;
          });

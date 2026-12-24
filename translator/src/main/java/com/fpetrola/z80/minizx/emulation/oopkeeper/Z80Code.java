@@ -12,8 +12,8 @@ class Z80Code {
    private final Emlyn game;
    private final int[] costs = new int[0x10000];
    private final BitSet notTaken = new BitSet();
-   private int cursor;
-   private boolean ran;
+   private int cursor, owed;
+   private boolean ran, charging, driving;
 
    Z80Code(Emlyn game) {
       this.game = game;
@@ -125,6 +125,7 @@ class Z80Code {
    }
 
    private int go(int address) {
+      driving = true;
       ran = false;
       return cursor = address;
    }
@@ -144,11 +145,73 @@ class Z80Code {
       for (; pc != address; pc = next(pc, address, hints)) {
          if (!quiet(pc))
             throw new IllegalStateException("%04X no esta marcada camino a %04X".formatted(pc, address));
+         if (game.cells.owns(cell(pc, false)))
+            throw new IllegalStateException("%04X lee una celda con dueño que la logica no leyo, camino a %04X".formatted(pc, address));
          charge(pc);
       }
       charge(address);
       cursor = address;
       ran = true;
+      owed = 3;
+   }
+
+   /** Un acceso de la logica a una celda (lo avisa Cells): es el de la instruccion del cursor si todavia lo debe; si no, el original corre hasta la unica instruccion siguiente que lo hace. Nada si quien accede es codigo sin convertir, que cobra su propio pc(). */
+   void touch(int address, boolean write) {
+      if (!driving)
+         return;
+      int kind = write ? 2 : 1;
+      if (!ran || (owed & kind) == 0 || !accesses(cursor, address, write)) {
+         BitSet found = new BitSet();
+         find(ran ? unconditional(game.mem(cursor)) ? target(cursor) : cursor + costs[cursor] / 1000 : cursor, address, write, found, new BitSet());
+         if (found.cardinality() != 1)
+            throw new IllegalStateException("acceso a %04X desde %04X: candidatas %s".formatted(address, cursor, found));
+         at(found.nextSetBit(0));
+      }
+      owed &= ~kind;
+   }
+
+   private void find(int pc, int address, boolean write, BitSet found, BitSet seen) {
+      for (; costs[pc] != 0 && !seen.get(pc); pc = unconditional(game.mem(pc)) ? target(pc) : pc + costs[pc] / 1000) {
+         seen.set(pc);
+         if (accesses(pc, address, write)) {
+            found.set(pc);
+            return;
+         }
+         if (!quiet(pc))
+            return;
+         if (conditional(game.mem(pc)) && !notTaken.get(pc))
+            find(target(pc), address, write, found, seen);
+      }
+   }
+
+   private boolean accesses(int pc, int address, boolean write) {
+      return cell(pc, write) == address || !write && address > pc && address < pc + costs[pc] / 1000;
+   }
+
+   /** La celda de direccion fija que la instruccion lee (o escribe): absoluta (la baja si es de 16 bits) o (IX+d)/(IY+d) con el registro vivo; -1 si no tiene. Con (HL), (BC), (DE) o la pila no se sabe: esos accesos siguen con at. */
+   private int cell(int pc, boolean write) {
+      int prefix = game.mem(pc), at = prefix == 0xDD || prefix == 0xFD || prefix == 0xED ? pc + 1 : pc, op = game.mem(at), word = game.mem(at + 1) | game.mem(at + 2) << 8;
+      if (prefix == 0xED)
+         return (op & 0xC7) == 0x43 && write == ((op & 8) == 0) ? word : -1;
+      if (op == 0x22 || op == 0x2A)
+         return write == (op == 0x22) ? word : -1;
+      if (at == pc)
+         return (op == 0x32 || op == 0x3A) && write == (op == 0x32) ? word : -1;
+      boolean bit = op == 0xCB && (game.mem(pc + 3) & 0xC0) == 0x40, reads = op == 0x34 || op == 0x35 || op == 0xCB || op >= 0x40 && op < 0xC0 && (op & 7) == 6 && op != 0x76,
+            writes = op >= 0x34 && op <= 0x36 || op == 0xCB && !bit || op >= 0x70 && op < 0x78;
+      return (write ? writes : reads) ? (prefix == 0xDD ? game.IX() : game.IY()) + (byte) game.mem(pc + 2) & 0xFFFF : -1;
+   }
+
+   /** Emlyn avisa cada pc(): si no lo cobro este reloj es de codigo sin convertir, y sus accesos no lo mueven. */
+   boolean charging() {
+      boolean own = charging;
+      charging = false;
+      return own;
+   }
+
+   /** Despues del pc(), porque la interrupcion puede haber corrido adentro. */
+   void driving(boolean own) {
+      driving = own;
    }
 
    private int resume() {
@@ -158,6 +221,7 @@ class Z80Code {
    private void charge(int pc) {
       if (costs[pc] == 0)
          throw new IllegalStateException("el codigo original no llega: quedo en %04X".formatted(pc));
+      charging = true;
       game.pc(pc, costs[pc] / 100 % 10, costs[pc] % 100);
    }
 
