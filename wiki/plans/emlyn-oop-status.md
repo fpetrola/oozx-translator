@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: el acceso mueve el reloj (3454600 a d21ff51): 667 marcas `code.at` menos (de 1.776 a 1.109), neto −572; borrado el código muerto de `matchMainLoop` (64417f7, −561). Arreglada la volea baja del perseguidor (`$CEFD`, `$CF01`), que cortaba `emlyn_r1`
-- **Next Action**: buscar otros `branch` que falten; cerrar las celdas que usan otras clases (opción c de Fable); después la fase 9
+- **Last Action**: `emlyn` del catálogo traducido con r1 a r4 (c35cd85); auditoría de caminos del reloj sin errores nuevos; cerradas las celdas compartidas de `Restart`, `Match` y `Ai` (43503f5, 33094a7, a53ce45). Descubierto que la reproducción de los RZX de SPIN se desincroniza
+- **Next Action**: arreglar la reproducción (espera a Fernando: es de `oozx-plugins`) y repetir las grabaciones con ella; decidir `Ball` (+46); después 8b
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -19,7 +19,7 @@
 | 5 | Objetos dueños de su estado | ✅ Commiteado: cámara, tabla de entidades y todo el estado del partido en campos; la escritura a memoria se mantiene |
 | 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ✅ Commiteado (41b8b2c a 714882c); `Position` queda para la fase 8 o 9 |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
-| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Marcas del reloj sacadas en las 11 clases del partido; falta cerrar las celdas |
+| 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Falta `Ball` (+46 líneas, parche probado en `runs/emlyn-oop/caminos/ball.patch`) y repetir las pruebas con la reproducción arreglada |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ⬜ Pendiente; va después de cerrar las celdas |
 | 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
 
@@ -42,3 +42,10 @@
 - `nightly/emlyn-tools/other-recordings.sh <dir>`: `emlyn_r1` y `r2` desde el comienzo del partido (`$93CB`) y `r3` entera, contra el Z80 emulado al lado (PC de cada instrucción, R y memoria en cada cuadro). Correrla en cada commit junto con `oop-vtanda.sh` (`r4`). Las cuatro pasan.
 - El `Emlyn` traducido del catálogo se corta en `emlyn_r2`, cuadro 2946: el tiro libre (`$CB58`, rol 11) no está traducido, porque `r3` y `r4`, las que usa el traductor, no lo ejecutan. El penal (`$D2EB`) tampoco. La copia en objetos tiene los dos; el tiro libre está probado con `r2`.
 - `emlyn/emlyn1` a `emlyn3` (Spectaculator) no pasan por `$FE65`, `$5F84` ni `$94AA`: no se pudieron comparar.
+
+## La reproducción de los RZX no era fiel (2026-12-24)
+- Las grabaciones de Emlyn (SPIN 0.6) se salían de sincronía: r1 desde el cuadro 1774, r2 1666, r3 7000, r4 9138. Desde ahí el partido que se reproduce no es el que se grabó. Las comparaciones Java contra Z80 siguen valiendo como igualdad (los dos reciben lo mismo), pero no como prueba de lo que pasó en la grabación: los abandonos con T de r4 pueden no ser reales, y las evidencias de `emlyn-comprension/` que citan r4 salen de ese partido.
+- Causa 1: un cuadro de 0 instrucciones corre igual una; el conteo tiene que seguir desde el fin grabado (`lastCount + frameBudget`) y no desde donde quedó.
+- Causa 2: SPIN corta un cuadro al aceptar la interrupción y otro al terminar la imagen, 0 a 3 instrucciones después. Hay interrupción solo si el cuadro siguiente es corto; la reproducción la tomaba siempre que IFF1 estuviera en 1.
+- Con las dos: r1, r3 y r4 enteras con 0 desincronías. Prueba y parches en `nightly/patches/rzx-spin/`. El código es de `oozx-plugins` (`RzxPlayback`, `RZXPlayerIO`); `Lockstep` y el juego usan el mismo `RZXPlayerIO` con su propia aceptación.
+- r2 (desde el cuadro 2290) y `rzx/emlyn-penal.rzx` (toda) tienen tramos con la CPU acelerada unas 8 veces: el conteo de 16 bits da la vuelta y no se pueden seguir así.

@@ -90,4 +90,7 @@ suma líneas netas, se reporta antes de commitear.
 `ownsBall` (los pares de los choques), `chooseChaser` (IX 6 a 0), `match.inTurn` y el que saca
 (`ROUND_ROBIN_ENTITY`, que de la 0 vuelve a la 6). En ejecución: copia instrumentada que corta si no
 se cumple, en `nightly/runs/emlyn-oop/poseedor/`, con las cuatro grabaciones y la aleatoria corta;
-**falta el resultado**, y sin él no se empieza.
+las cuatro grabaciones pasan. La
+aleatoria corta da 2 casos en 13.000 donde la interrupción cambia `SCRATCH_ENTITY` en medio de un
+recorrido y llega una entidad fuera de los siete lugares (`$AE7B`; `$C12D`, lugar -19). Falta saber si
+ese estado es posible en el juego: hasta entonces `isHeldBy` no puede suponer que siempre es uno de los siete.
