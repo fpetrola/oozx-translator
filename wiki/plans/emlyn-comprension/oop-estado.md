@@ -204,15 +204,15 @@ de **afuera** del juego carga memoria:
 ### 8. Cerrar las celdas (2026-12-24): hecho solo `Keeper`; el resto pasa de 30 líneas por dueño
 
 - Hecho (648b148): `Keeper.onGuard()`; `Player` ya no lee `KEEPER_STANCE`. Es el único dueño que entra en el tope de líneas.
-- Medido sobre el árbol con el barrido de marcas hecho: pares (celda, leer o escribir) que se usan **fuera** del dueño y sitios.
+- Medido sobre d21ff51: pares (celda, leer o escribir) que se usan **fuera** del dueño y sitios.
 
   | dueño | celdas | pares usados afuera | sitios afuera | de ellos en Emlyn.java | pares usados por otras clases |
   |---|---|---|---|---|---|
   | `Match` | 25 | 47 | 162 | 153 | 5 |
   | `Ball` | 13 | 22 | 114 | 82 | 13 |
-  | `Ai` | 7 | 13 | 29 | 15 | 8 |
+  | `Ai` | 7 | 13 | 28 | 14 | 8 |
   | `Restart` | 5 | 9 | 18 | 12 | 2 |
-  | `Keeper` | 1 | 1 | 1 | 0 | 1 |
+  | `Keeper` | 1 | 0 | 0 | 0 | 0 (hecho) |
 
   Un método con nombre del juego por par son unas 4 líneas: `Match` +190, `Ball` +60 (ya tiene 8), `Ai` +50, `Restart` +36. Los
   sitios se reemplazan uno a uno y no bajan líneas. No se commiteó ninguno.
