@@ -248,7 +248,7 @@ public class GameBytecodeCreationTests {
   @Test
   public void testTranslateEmlynToJava() {
     String base64Memory = RemoteZ80Translator.emulateRecordingUntil(realCodeBytecodeCreationBase, "/home/fernando/detodo/spectrum/emlyn_r4.rzx", 0xFE65);
-    Map<String, Integer> starts = new TreeMap<>(Map.of("emlyn_r1.rzx", 0x93CB, "emlyn_r2.rzx", 0x93CB, "emlyn_r3.rzx", 0xFE65, "emlyn_r4.rzx", 0xFE65));
+    Map<String, Integer> starts = new TreeMap<>(Map.of("emlyn_r1.rzx", 0x93CB, "emlyn_r2.rzx", 0x93CB, "emlyn_r3.rzx", 0xFE65, "emlyn_r4.rzx", 0xFE65, "rzx/emlyn-penal2.rzx", 0xFE65));
     RemoteZ80Translator.Footprint footprint = RemoteZ80Translator.Footprint.combine(starts.entrySet().stream().map(recording -> RemoteZ80Translator.footprint("/home/fernando/detodo/spectrum/" + recording.getKey(), recording.getValue())).toList());
     int[][] templates = {{0x9BBF, 0x9C1D}, {0x9AF7, 0x9B1C}};
     Stream.of(templates).forEach(template -> footprint.versions().mergeBlockRegions(template[0], template[1]));
