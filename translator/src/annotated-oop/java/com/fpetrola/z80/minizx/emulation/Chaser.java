@@ -98,7 +98,7 @@ class Chaser {
       while (true) {
          if (throwIn)
             slotForThrowIn(chaser);
-         int offset = slotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
+         int offset = game.restart.receiverSlotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
          int ballY = game.cells.get(Emlyn.BALL_OUT_Y);
          code.at(0xCD77);
          int dy = game.mem(offset);
@@ -133,13 +133,9 @@ class Chaser {
    private void freeSlotInEndZone() {
       while (true) {
          boolean right = game.match.rightEndInView();
-         int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
-         if (code.branch(0xCD38, right)) {
-            if (code.branch(0xCD42, slot < 2))
-               break;
-         } else if (code.branch(0xCD3C, slot >= 6)) {
+         boolean inner = game.restart.receiverSlotBelow(right ? 2 : 6) == right;
+         if (code.branch(0xCD38, right) ? code.branch(0xCD42, inner) : code.branch(0xCD3C, inner))
             break;
-         }
          code.at(0xCD44);
          code.call(game::pickRandomReceiverSlot);
       }
@@ -151,7 +147,7 @@ class Chaser {
       while (true) {
          if (code.branch(0xCD4E, !game.match.state(0xCD49).equals(Match.State.FREE_KICK)))
             break;
-         boolean high = game.cells.get(Emlyn.RECEIVER_SLOT) >= 4;
+         boolean high = !game.restart.receiverSlotBelow(4);
          code.at(0xCD55);
          game.push(0);
          boolean bit7 = chaser.identity(0xCD56).isLeft();
@@ -175,7 +171,7 @@ class Chaser {
       code.at(0xCDA0);
       geometry.attackedGoalAsB();
       code.at(0xCDA3);
-      int offset = slotOffset(Emlyn.CORNER_SLOT_OFFSETS);
+      int offset = game.restart.receiverSlotOffset(Emlyn.CORNER_SLOT_OFFSETS);
       int y = geometry.bY();
       code.at(0xCDB1);
       y = y + game.mem(offset) & 0xFF;
@@ -188,12 +184,6 @@ class Chaser {
       int x = geometry.bX();
       geometry.bX(x + dx & 0xFFFF);
       chaser.steer(0xCDC7);
-   }
-
-   /** table + RECEIVER_SLOT * 2 (RLCA), con el puesto leido en la instruccion en curso. */
-   private int slotOffset(int table) {
-      int slot = game.cells.get(Emlyn.RECEIVER_SLOT);
-      return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
    /** $CE1B: con el patear en curso o el disparo apretado mantiene el rumbo; si no, intercepta. */

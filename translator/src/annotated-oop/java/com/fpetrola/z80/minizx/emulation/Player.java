@@ -414,7 +414,7 @@ class Player extends Entity {
             return skip(0xAEA8);
          if (code.branch(0xAEAC, !restart.equals(Role.PENALTY)))
             return reachBall();
-         if (game.cells.get(Emlyn.BALL_PLACED) < 3)
+         if (!game.restart.stepAtLeast(3))
             return skip(0xAEB3);
       }
       if (isKeeper())
@@ -1088,7 +1088,7 @@ class Player extends Entity {
          return;
       }
       if (stopAt == 0) {
-         if (game.cells.get(Emlyn.BALL_PLACED) >= 2) {
+         if (game.restart.stepAtLeast(2)) {
             turnToTarget(0xB51E);
             return;
          }

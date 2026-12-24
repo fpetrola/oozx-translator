@@ -101,10 +101,6 @@ class Ball extends Entity {
       game.cells.set(Emlyn.KICK_TYPE, bits);
    }
 
-   private boolean penaltyBallPlaced(int atLeast) {
-      return game.cells.get(Emlyn.BALL_PLACED) >= atLeast;
-   }
-
    private static int reflected(int phase) {
       return 0x28 - phase & 0xFF;
    }
@@ -138,7 +134,7 @@ class Ball extends Entity {
          toPitchRules(0xA180);
          return;
       }
-      if (!penaltyBallPlaced(2)) {
+      if (!game.restart.stepAtLeast(2)) {
          toPitchRules(0xA187);
          return;
       }
@@ -296,7 +292,7 @@ class Ball extends Entity {
          return;
       }
       if (!code.branch(0xA2B0, !game.match.state(0xA2AB).equals(Match.State.PENALTY))) {
-         if (!penaltyBallPlaced(4)) {
+         if (!game.restart.stepAtLeast(4)) {
             code.jump(0xA2A1, 0xA3AC);
             return;
          }
