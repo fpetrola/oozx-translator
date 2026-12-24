@@ -230,6 +230,56 @@ corridas y sumar la línea de `wcmp.py` al resumen.
 
 Marcas sacadas: Player 112, Ball 77, Keeper 65, Restart 40, Chaser 29, Entity 18, Driver 15, Ai 9, Match 7, Camera 3.
 
+## C. El barrido (2026-12-24)
+
+El mecanismo está en el repo (3454600) y las marcas deducibles salieron clase por clase. Cada commit: `oop-vtanda.sh` PASS con
+cuadro 71451, `EMULATED 0`, 8.513 cuadros sueltos y 0 diferencias en las escrituras; los 13 modos del fuzz a 1/20 iguales a la
+base (c0 a c4 por copia; de `Chaser` en adelante sobre la copia acumulada, con los 5 modos de menú y los 3 de preparar partido y resultado: 0 diferencias); un mutante.
+
+| commit | clase | marcas sacadas | accesos pasados a `Cells` | mutante (vtanda) |
+|---|---|---|---|---|
+| 3454600 | el mecanismo, marcas puestas | 0 | 7 de puntero a `value`/`store` | una lectura de más en `Ball.carriedBy`: excepción, cuadro 8794 |
+| e00a1bc | `Entity` | 20 de 20 | 0 | `xLow`/`xHigh` cruzadas en `moveX`: excepción, cuadro 8204 |
+| c27dea0 | `Ball` | 103 de 129 | 4 | `TICKS` leído después de la velocidad en `roll`: excepción, cuadro 7999 |
+| 83d2288 | `Geometry` (accesores por `Cells`) | 0 | 18 | una lectura de más de `deltaY`: excepción, cuadro 8835 |
+| 61d2556 | `Keeper` | 97 de 158 | 5 | las dos Y cruzadas: excepción, cuadro 36511 |
+| d4562f6 | `Chaser` | 97 de 172 | 32 | rumbo antes que `COMPUTER_KICK_DIRECTION`: excepción, cuadro 9125 |
+| 39bc67d | `Ai` | 76 de 164 | 42 | `aY` antes que `deltaY`: excepción, cuadro 8835 |
+| f3d5b4f | `Player` | 161 de 257 | 14 | una lectura de más de `turnCooldown`: excepción, cuadro 7999 (las dos mitades de `$BFF7` cruzadas pasan: la grabación no llega) |
+| ef9a3b2 | `Match` | 27 de 111 | 21 | una lectura de más de `SCRATCH_ENTITY`: excepción, cuadro 8803 |
+| 705c751 | `Screen` | 11 de 32 | 11 | `CAMERA_X_BYTE` leído antes que la fase: excepción, cuadro 8001 |
+| d21ff51 | `Restart` | 75 de 132 | 7 | una lectura de más de `CORNER_AIM_DIRECTION`: excepción, cuadro 54338 |
+
+Cambios al mecanismo y a la regla que salieron del barrido:
+
+- **Celdas con campo leídas con puntero**: desde 63e6a49 siete accesos pasaron de `game.mem` a `Cells` (`$9E74`, `$A1B2`, `$D556`,
+  `$D559`, `$D571`, `$D32C`, `$D349`) y lanzaban con el mecanismo puesto. Usan `Cells.value` y `Cells.store` (sin aviso).
+  `Ball.isHeldBy(at, ...)` lee con `value`: cubre `$D355` y `$D390` sin el `owner(at)` del prototipo.
+- **Geometría**: sus accesores avisan. Los siete sitios que llegan a esas celdas con `(HL)` (`Keeper` `$BCD8`, `$D8FE`, `$D901`,
+  `$D90A`; `Player` `$C0B1`, `$C105`, `$C108`) leen `game.mem` y conservan la marca.
+- **Una marca medida con el acceso por `game.mem` solo sale si la línea siguiente es el acceso** y ese acceso avisa (se pasa a
+  `Cells` ahí mismo). La primera versión del barrido sacaba la marca aunque el acceso estuviera más abajo: `$D2A0` lanzó por la
+  regla 2 (`BALL_HEIGHT` tiene dueño), pero otras 9 (`$CD67`, `$CDA3`, `$CFD0`, `$D2B5`, `$C712`, `$AEEE`, `$AF23`, `$AF6C`, `$B034`)
+  leen celdas sin dueño y habrían quedado una instrucción antes **sin lanzar**. Quedaron con su marca.
+- **Después de un `game.ldir` el acceso no avisa** (`$A671`, `Screen`): el `LDIR` cobra su propio `pc()` y el reloj deja de
+  conducir hasta la marca siguiente. Lanza (`A671 no esta marcada`); la marca queda.
+- `$BBC2` (`game.B(index)`), `$C047`, las 24 ambiguas y las de `camera.lead` (campo de `Camera`) quedaron con su marca.
+
+Herramientas, en `nightly/runs/emlyn-oop/celdas/`: `barrer.py` (el `sacar.py` por clase con las reglas de arriba), `ptr.py`
+(accesos por `Cells` cuya marca anterior es de puntero), `rev.py` (marcas sacadas con un registro o una llamada en la línea
+siguiente), `v2.sh` y `commit.sh`.
+
+Total: 667 marcas `code.at` menos (de 1.776 a 1.109 líneas de marca), 147 accesos pasados a `Cells` y −572 líneas netas en las
+13 clases (+271 −843, con las 91 del mecanismo).
+
+Queda: `Camera`, los menús, los accesores con dirección (`role(0xB4BB)`), las 10 marcas de arriba (con `$D2A0`) más `$C916` y `$C977` de
+`Restart` (basta pasar su acceso a `Cells`) y las de `kickSound` fuera de `Ball` (`$AF45`, `$B042`, `$C00E`). El lote completo
+del fuzz (dos semillas, 20.000 corridas) contra `v-g4.log` quedó corriendo sobre el estado final: `celdas/r11.full.result`.
+
+Para el paso de tipos (no se hizo): sin sus marcas quedan juntas las dos mitades de una posición en `Player` `$BFF7`
+(`bX`, `bY` y enseguida `BALL_OUT_X`, `BALL_OUT_Y`), `Keeper.ballWithinReach` (`aX`/`bX`, `aY`/`bY`) y `Keeper.atTarget`
+(`deltaXHigh`, `deltaXLow`, `deltaY`): ahí un `Position` y la distancia por mitades se leen naturales.
+
 ## Qué quedó sin probar
 
 - Los modos de menú del fuzz, con la sonda y con el mecanismo: 163 de las 201 marcas no ejecutadas son de `Menu`,

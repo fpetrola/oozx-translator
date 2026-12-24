@@ -201,6 +201,30 @@ de **afuera** del juego carga memoria:
 - Herramientas, en `nightly/emlyn-tools`: `heavy.sh` (candado por corrida), `fuzz6.sh`, `batch6.sh`, `measure.sh`, `instr4.sh`,
   `cellreport.py`, `directreads.py`, `mutants.sh`, `cellconv.py`, `ptrconv.py`.
 
+### 8. Cerrar las celdas (2026-12-24): hecho solo `Keeper`; el resto pasa de 30 líneas por dueño
+
+- Hecho (648b148): `Keeper.onGuard()`; `Player` ya no lee `KEEPER_STANCE`. Es el único dueño que entra en el tope de líneas.
+- Medido sobre el árbol con el barrido de marcas hecho: pares (celda, leer o escribir) que se usan **fuera** del dueño y sitios.
+
+  | dueño | celdas | pares usados afuera | sitios afuera | de ellos en Emlyn.java | pares usados por otras clases |
+  |---|---|---|---|---|---|
+  | `Match` | 25 | 47 | 162 | 153 | 5 |
+  | `Ball` | 13 | 22 | 114 | 82 | 13 |
+  | `Ai` | 7 | 13 | 29 | 15 | 8 |
+  | `Restart` | 5 | 9 | 18 | 12 | 2 |
+  | `Keeper` | 1 | 1 | 1 | 0 | 1 |
+
+  Un método con nombre del juego por par son unas 4 líneas: `Match` +190, `Ball` +60 (ya tiene 8), `Ai` +50, `Restart` +36. Los
+  sitios se reemplazan uno a uno y no bajan líneas. No se commiteó ninguno.
+- Los sitios de Emlyn.java son todos `A(cells.get(X))` o `cells.set(X, A())` de código sin convertir: cuando la rutina se
+  convierta (paso 10) el acceso queda adentro del dueño y el método no hace falta.
+- `ROUND_ROBIN_ENTITY` está declarada en `Ai` y la lee `Match.entityInTurn()`; `ROLES_STALE` está en `Ai` y solo la usa
+  Emlyn.java; `SWITCH_COOLDOWNS` la baja `Match` en la interrupción. Hay que decidir el dueño antes de cerrarlas.
+- `DECISION_STAMPS` y `DECISION_PERIODS` solo las nombra `Ai`; no tienen campo (se recorren con `IX` y `HL`).
+- El barrido de marcas sumó 147 accesos a celdas sin dueño por `game.cells` en las clases (temporales, opciones, operandos):
+  también van a necesitar dueño.
+- Las celdas con campo leídas con un puntero usan `Cells.value`/`Cells.store` (ver `oop-reloj-accesos.md`, parte C).
+
 ### Verificación de cada commit
 
 vtanda PASS (cuadro 71451, `EMULATED 0`, memoria y T-states iguales, 8.513 sueltos) y fuzz semillas 13 y 31 con
