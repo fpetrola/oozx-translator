@@ -812,7 +812,7 @@ Neto: +114.
 ## Qué cambió respecto de la especificación
 
 - **C3 agrega 119 líneas, no 40 a 80.** La cuenta miraba los 58 `return code.jump(`, pero también pasan a dos sentencias con
-  llaves los `return otroMetodo(...)`. La conversión literal daba unas 141.
+  llaves los `return otroMetodo(...)`. La conversión literal sumaba unas 220 en las cuatro clases.
 - **Métodos privados que devuelven `boolean`** ("terminó el turno", como `keepDistance`): en `Chaser`, `intercept`,
   `forwardPass`, `sidestep`, `tryPasses`, `pushAhead` y otros; en `Keeper`, `watchBall` y los que llama. Con `false` el
   llamador toma la salida común. Las conductas siguen siendo `void`.
