@@ -13,12 +13,23 @@ class Ball extends Entity {
       super(game, Emlyn.ENTITIES + 7);
    }
 
+   /** BALL_OWNER: el lugar del jugador que la tiene; con el bit 7 nadie (0xFF suelta, 0xC0 recien pateada, 0x81 muerta por una falta). */
    int owner() {
       return game.cells.get(Emlyn.BALL_OWNER);
    }
 
    boolean isLoose() {
       return (owner() & 0x80) != 0;
+   }
+
+   boolean isLoose(int at) {
+      code.at(at);
+      return isLoose();
+   }
+
+   boolean isHeldBy(int at, Entity entity) {
+      code.at(at);
+      return owner() == (entity.index() & 0xFF);
    }
 
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
@@ -33,12 +44,17 @@ class Ball extends Entity {
       speed(slower);
    }
 
-   void heldBy(int entityIndex) {
-      game.cells.set(Emlyn.BALL_OWNER, entityIndex);
+   void heldBy(int at, Entity entity) {
+      owner(at, entity.index() & 0xFF);
    }
 
-   void setLoose() {
-      game.cells.set(Emlyn.BALL_OWNER, 0xFF);
+   void setLoose(int at) {
+      owner(at, 0xFF);
+   }
+
+   void owner(int at, int owner) {
+      code.at(at);
+      game.cells.set(Emlyn.BALL_OWNER, owner);
    }
 
    boolean outOfPlay() {
@@ -200,8 +216,7 @@ class Ball extends Entity {
    private void longThrow() {
       code.at(0xA1F6);
       jumpPhase(0);
-      code.at(0xA1FA);
-      setLoose();
+      setLoose(0xA1FA);
       code.at(0xA1FD);
       speed(0xFF);
       code.at(0xA202);
@@ -225,8 +240,7 @@ class Ball extends Entity {
          else if (code.branch(0xA244, difference < 0x28)) {
             above = difference;
          } else {
-            code.at(0xA248);
-            setLoose();
+            setLoose(0xA248);
             code.jump(0xA24B, 0xA3AC);
             return;
          }
@@ -409,8 +423,7 @@ class Ball extends Entity {
 
    /** $A351: recien pateada; el rumbo es el que decidio la computadora, o el del jugador desviado por un costado apretado. */
    private void released(Entity kicker) {
-      code.at(0xA353);
-      heldBy(0xC0);
+      owner(0xA353, 0xC0);
       if (!kicker.control(0xA356).isHuman()) {
          code.at(0xA3A6);
          int heading = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);

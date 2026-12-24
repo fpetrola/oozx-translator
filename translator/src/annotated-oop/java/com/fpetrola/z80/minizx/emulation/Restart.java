@@ -21,10 +21,7 @@ class Restart {
    /** $C9F9: el que saca el lateral (estado 5). Sin la pelota corre a buscarla; si todavia no la levanto, llega al punto de salida; gira hacia adentro de la cancha (0x40 desde arriba, 0 desde abajo) apuntando a quien le tira, la levanta y, cuando RESTART_KICK_READY, la saca. */
    void throwIn(Player taker) {
       Geometry geometry = game.geometry;
-      code.at(0xC9F9);
-      int turn = game.match.entityInTurn();
-      code.at(0xC9FD);
-      if (game.ball.owner() != turn) {
+      if (!game.ball.isHeldBy(0xC9FD, game.match.inTurn(0xC9F9))) {
          runToBall(taker);
          return;
       }
@@ -148,8 +145,7 @@ class Restart {
          placeBall(taker);
          return;
       }
-      code.at(0xCA90);
-      if (code.branch(0xCA94, game.ball.owner() != taker.index())) {
+      if (code.branch(0xCA94, !game.ball.isHeldBy(0xCA90, taker))) {
          runToBall(taker);
          return;
       }
@@ -335,10 +331,7 @@ class Restart {
             game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
             code.at(0xCBE7);
             game.cells.set(Emlyn.KICKER_LOCKOUT, 0xFF);
-            code.at(0xCBEA);
-            turn = game.match.entityInTurn();
-            code.at(0xCBED);
-            game.ball.heldBy(turn);
+            game.ball.heldBy(0xCBED, game.match.inTurn(0xCBEA));
             code.jump(0xCBF0, 0xCA55);
             kick(game.iy(), 0);
             return;
@@ -420,10 +413,7 @@ class Restart {
          chooseShot(taker);
          return;
       }
-      code.at(0xD38D);
-      int turn = game.match.entityInTurn();
-      code.at(0xD390);
-      if (game.ball.owner() != turn) {
+      if (!game.ball.isHeldBy(0xD390, game.match.inTurn(0xD38D))) {
          resumePlay(taker, 0xD393);
          return;
       }
@@ -461,10 +451,7 @@ class Restart {
 
    /** $D34F: sin la pelota va hacia el arco que ataca ($CF8E); con ella anota LAST_KICKER_IDENTITY y, si KICK_POWER es 0, sortea una fila de PENALTY_KICKS: direccion (sumada a su rumbo), tipo y potencia. Suelta el joystick y pasa a patear. */
    private void chooseShot(Player taker) {
-      code.at(0xD352);
-      int turn = game.match.entityInTurn();
-      code.at(0xD355);
-      if (game.ball.owner() != turn) {
+      if (!game.ball.isHeldBy(0xD355, game.match.inTurn(0xD352))) {
          code.at(0xCF8E);
          game.geometry.attackedGoalAsB();
          taker.steer(0xCF91);

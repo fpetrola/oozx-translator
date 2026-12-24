@@ -100,8 +100,7 @@ class Keeper {
       keeper.role(0xBC2E, Entity.Role.KEEPER_WITH_BALL);
       code.at(0xBC32);
       int me = game.mem(Emlyn.SCRATCH_ENTITY);
-      code.at(0xBC35);
-      ball.heldBy(me);
+      ball.heldBy(0xBC35, game.player(Emlyn.ENTITIES + me));
       match.state(0xBC3A, Match.State.KEEPER_HOLDS_BALL);
       code.jump(0xBC3D, 0xBC9D);
       touchedBall(keeper);
@@ -159,8 +158,7 @@ class Keeper {
          speed = slowed;
       code.at(0xBC95);
       ball.speed(speed);
-      code.at(0xBC9A);
-      ball.setLoose();
+      ball.setLoose(0xBC9A);
       touchedBall(keeper);
    }
 
@@ -548,8 +546,7 @@ class Keeper {
       code.call(game::entityIndexToIY);
       code.at(0xD8CB);
       geometry.measureDeltas();
-      code.at(0xD8CE);
-      boolean loose = ball.isLoose();
+      boolean loose = ball.isLoose(0xD8CE);
       code.branch(0xD8D2, !loose);
       if (!(loose && ballCrosses()))
          shrinkOffsetByDistance();

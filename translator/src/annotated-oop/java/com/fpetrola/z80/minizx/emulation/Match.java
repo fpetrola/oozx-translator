@@ -63,6 +63,11 @@ class Match {
       return game.cells.get(Emlyn.ROUND_ROBIN_ENTITY);
    }
 
+   Player inTurn(int at) {
+      code.at(at);
+      return game.player(Emlyn.ENTITIES + entityInTurn());
+   }
+
    boolean autoGoalie() {
       return game.mem(Emlyn.OPTION_AUTO_GOALIE) != 0;
    }
@@ -122,8 +127,7 @@ class Match {
       game.IX(ball.base);
       code.at(0x9E3A);
       game.B(7);
-      code.at(0x9E3C);
-      if (ball.isLoose()) {
+      if (ball.isLoose(0x9E3C)) {
          ball.roll();
          code.jump(0x9E53, 0xA04B);
          ball.move();
