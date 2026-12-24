@@ -56,7 +56,7 @@ class Match {
    }
 
    boolean rightEndInView() {
-      return game.mem(RIGHT_END_IN_VIEW) != 0;
+      return game.cells.get(RIGHT_END_IN_VIEW) != 0;
    }
 
    int entityInTurn() {
@@ -69,7 +69,7 @@ class Match {
    }
 
    boolean autoGoalie() {
-      return game.mem(Emlyn.OPTION_AUTO_GOALIE) != 0;
+      return game.cells.get(Emlyn.OPTION_AUTO_GOALIE) != 0;
    }
 
    boolean timerStarted() {
