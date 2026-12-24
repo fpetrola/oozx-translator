@@ -8,10 +8,15 @@ class Ai {
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
    private final Z80Code code;
+   private final Entity.Conduct[] conducts;
 
    Ai(Emlyn game) {
       this.game = game;
       code = game.code;
+      Keeper keeper = game.keeper;
+      Restart restart = game.restart;
+      conducts = new Entity.Conduct[] {keeper::guardGoal, game.chaser::play, this::supportAhead, this::supportSide, this::supportBehind, restart::throwIn, restart::toCorner, restart::aimCorner,
+            restart::placeBall, restart::goalKick, keeper::holdBall, restart::freeKick, restart::penalty};
    }
 
    /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). La marca o el apoyo fuera de su zona vuelve a ella (formation). Devuelve si jugo el turno; si no, sigue la entidad anterior ($C6AC). */
@@ -112,7 +117,7 @@ class Ai {
       return true;
    }
 
-   /** $C760: el rol de la entidad en IY segun ENTITY_STATE (con el bit 7, marca a la entidad de los otros 7 bits) conduce y termina el turno ($B42A). Un estado fuera de la tabla $C778 salta a cualquier lado: falla como el JP (HL) del juego. */
+   /** $C760: el jugador hace lo que manda su ENTITY_STATE: con el bit 7 marca a la entidad de los otros 7 bits; si no, la conducta de la tabla $C778. Un estado fuera de la tabla salta a cualquier lado: falla como el JP (HL) del juego. */
    void dispatch(Player player) {
       code.enter(0xC760);
       code.at(0xC760);
@@ -127,30 +132,23 @@ class Ai {
       code.at(0xC773);
       int low = game.mem(entry);
       code.at(0xC775);
-      int role = game.mem(entry + 1) << 8 | low;
-      code.jump(0xC777, role);
-      switch (role) {
-         case 0xCCC1 -> game.chaser.play(player);
-         case 0xC841 -> {
-            code.at(0xC841);
-            support(player, 0x23);
-         }
-         case 0xC9C0 -> {
-            code.jump(0xC9C2, 0xC843);
-            support(player, 0xDD);
-         }
-         case 0xC9C5 -> square(player);
-         case 0xD244 -> game.keeper.holdBall(player);
-         case 0xD6E3 -> game.keeper.guardGoal(player);
-         default -> {
-            if (!game.restart.play(player, role))
-               game.untranslated(role);
-         }
-      }
+      int routine = game.mem(entry + 1) << 8 | low;
+      code.jump(0xC777, routine);
+      state.conductIn(conducts, lost -> game.untranslated(routine)).play(player);
+   }
+
+   private void supportAhead(Player supporter) {
+      code.at(0xC841);
+      support(supporter, 0x23);
+   }
+
+   private void supportBehind(Player supporter) {
+      code.jump(0xC9C2, 0xC843);
+      support(supporter, 0xDD);
    }
 
    /** $C9C5: el apoyo al costado (estado 3): SQUARE_SUPPORT_Y = su Y si esta a 0x21 o mas del lider en Y; si no, la del lider corrida de a 0x32 hasta quedar entre 0x41 y 0xA6 (primero hacia abajo si el lider esta arriba de el). Se ubica sin corrimiento. */
-   private void square(Player supporter) {
+   private void supportSide(Player supporter) {
       Geometry geometry = game.geometry;
       code.at(0xC9C5);
       geometry.copyA();

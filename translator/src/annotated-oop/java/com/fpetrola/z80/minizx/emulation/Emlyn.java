@@ -23,7 +23,6 @@ public class Emlyn extends MiniZX {
    final Ball ball = new Ball(this);
    final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Keeper.CELLS);
    final Match match = new Match(this);
-   final Ai ai = new Ai(this);
    final Restart restart = new Restart(this);
    final Camera camera = new Camera(this);
    final Screen screen = new Screen(this);
@@ -34,6 +33,7 @@ public class Emlyn extends MiniZX {
    final Geometry geometry = new Geometry(this);
    final Chaser chaser = new Chaser(this);
    final Keeper keeper = new Keeper(this);
+   final Ai ai = new Ai(this);
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override

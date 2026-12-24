@@ -18,25 +18,8 @@ class Restart {
       code = game.code;
    }
 
-   /** El rol de la reanudacion en la direccion de la tabla $C778, ya saltada; falso si no es uno de estos. */
-   boolean play(Player player, int role) {
-      switch (role) {
-         case 0xC9F9 -> throwIn(player);
-         case 0xCA80 -> toCorner(player);
-         case 0xCAA6 -> aimCorner(player);
-         case 0xCBF3 -> placeBall(player);
-         case 0xCC6C -> goalKick(player);
-         case 0xCB58 -> freeKick(player);
-         case 0xD2EB -> penalty(player);
-         default -> {
-            return false;
-         }
-      }
-      return true;
-   }
-
    /** $C9F9: el que saca el lateral (estado 5). Sin la pelota corre a buscarla; si todavia no la levanto, llega al punto de salida; gira hacia adentro de la cancha (0x40 desde arriba, 0 desde abajo) apuntando a quien le tira, la levanta y, cuando RESTART_KICK_READY, la saca. */
-   private void throwIn(Player taker) {
+   void throwIn(Player taker) {
       Geometry geometry = game.geometry;
       code.at(0xC9F9);
       int turn = game.match.entityInTurn();
@@ -159,7 +142,7 @@ class Restart {
    }
 
    /** $CA80: el que saca el corner (estado 6). Con el temporizador andando coloca la pelota ($CBF3); sin la pelota corre a buscarla; con ella va a la esquina y ahi MATCH_STATE = 0xC7 y pasa a apuntar (estado 7). */
-   private void toCorner(Player taker) {
+   void toCorner(Player taker) {
       code.at(0xCA80);
       if (code.branch(0xCA84, game.match.timerStarted())) {
          placeBall(taker);
@@ -179,7 +162,7 @@ class Restart {
    }
 
    /** $CAA6: el corner (estado 7): gira hasta CORNER_AIM_DIRECTION; cuando RESTART_KICK_READY elige a quien y patea de globo (KICK_TYPE 2). */
-   private void aimCorner(Player taker) {
+   void aimCorner(Player taker) {
       code.at(0xCAA6);
       int aim = game.cells.get(Emlyn.CORNER_AIM_DIRECTION);
       code.at(0xCAA9);
@@ -204,7 +187,7 @@ class Restart {
    }
 
    /** $CBF3: colocar la pelota (estado 8; el corner con el temporizador andando). El arquero con una accion en curso sigue sin rol ($D6E3). Con el temporizador andando espera 100 ticks parado y pone la pelota en BALL_OUT, quieta; en el saque de arco (0xC8) sigue: CAMERA_LEAD = el ultimo que toco, el arquero va al punto del saque segun el cuadrante (tabla $CC8A) y ahi MATCH_STATE = 0xC9 y patea (estado 9). */
-   private void placeBall(Player taker) {
+   void placeBall(Player taker) {
       code.at(0xCBF3);
       if (taker.isKeeper()) {
          code.at(0xCBFA);
@@ -274,7 +257,7 @@ class Restart {
    }
 
    /** $CC6C: el saque de arco (estado 9): va hacia la pelota; cuando se mueve, vuelve el juego ($CA60). */
-   private void goalKick(Player taker) {
+   void goalKick(Player taker) {
       code.at(0xCC6E);
       game.A(7);
       code.call(game::entityIndexToIX);
@@ -291,7 +274,7 @@ class Restart {
     * $CB58: el tiro libre (estado 11). Sin la pelota colocada la coloca ($CBF3). Elige a quien tirarle ($CDF9) y se para detras de la pelota, en contra de la
     * direccion de la pelota hacia el (que anota en el operando de $CB9F); parado ahi, cuando mira hacia esa direccion y RESTART_KICK_READY, apunta y la saca. Desde $CB79 sigue la entidad en turno, que queda en IY.
     */
-   private void freeKick(Player taker) {
+   void freeKick(Player taker) {
       Geometry geometry = game.geometry;
       code.at(0xCB58);
       if (code.branch(0xCB5C, game.cells.get(Emlyn.BALL_PLACED) == 0)) {
@@ -398,7 +381,7 @@ class Restart {
     * toque fue del equipo con el bit 7) y ahi, mirando al arco (0x20 o 0x60), suelta el joystick y arranca el temporizador; 2 espera 100 ticks (desde el 75 suena el canal 0 de SOUND_TRIGGERS, con lo esperado); 3 con la pelota
     * elige al azar direccion, tipo y potencia de PENALTY_KICKS (si no los tiene) y sin ella va al arco ($CF8E); despues, patea cuando la pelota deja de ser suya.
     */
-   private void penalty(Player taker) {
+   void penalty(Player taker) {
       if (taker.isHuman(0xD2EB)) {
          code.at(0xD2F0);
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
