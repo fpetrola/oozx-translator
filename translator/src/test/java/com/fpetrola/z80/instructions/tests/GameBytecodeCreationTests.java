@@ -55,6 +55,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static com.fpetrola.z80.helpers.Helper.createMD5;
 @SuppressWarnings("ALL")
@@ -247,13 +248,13 @@ public class GameBytecodeCreationTests {
   @Test
   public void testTranslateEmlynToJava() {
     String base64Memory = RemoteZ80Translator.emulateRecordingUntil(realCodeBytecodeCreationBase, "/home/fernando/detodo/spectrum/emlyn_r4.rzx", 0xFE65);
-    List<String> recordings = Stream.of("emlyn_r3.rzx", "emlyn_r4.rzx").map(recording -> "/home/fernando/detodo/spectrum/" + recording).toList();
-    RemoteZ80Translator.Footprint footprint = RemoteZ80Translator.Footprint.combine(recordings.stream().map(recording -> RemoteZ80Translator.footprint(recording, 0xFE65)).toList());
+    Map<String, Integer> starts = new TreeMap<>(Map.of("emlyn_r1.rzx", 0x93CB, "emlyn_r2.rzx", 0x93CB, "emlyn_r3.rzx", 0xFE65, "emlyn_r4.rzx", 0xFE65));
+    RemoteZ80Translator.Footprint footprint = RemoteZ80Translator.Footprint.combine(starts.entrySet().stream().map(recording -> RemoteZ80Translator.footprint("/home/fernando/detodo/spectrum/" + recording.getKey(), recording.getValue())).toList());
     int[][] templates = {{0x9BBF, 0x9C1D}, {0x9AF7, 0x9B1C}};
     Stream.of(templates).forEach(template -> footprint.versions().mergeBlockRegions(template[0], template[1]));
     realCodeBytecodeCreationBase.exploreRecording(footprint, 0xFE65, 0x963E);
     CodeVersions versions = realCodeBytecodeCreationBase.getStackAnalyzer().codeVersions;
-    recordings.forEach(recording -> RemoteZ80Translator.recordBlockContents(EmulatedMiniZX.ofRecording(recording, -1, null), 0xFE65, versions));
+    starts.forEach((recording, start) -> RemoteZ80Translator.recordBlockContents(EmulatedMiniZX.ofRecording("/home/fernando/detodo/spectrum/" + recording, -1, null), start, versions));
     int[] at = {0xE000};
     Stream.of(templates).forEach(template -> at[0] = realCodeBytecodeCreationBase.translateCodeVariants(template[0], template[1], at[0], versions));
     writeTranslation("Emlyn", base64Memory);
