@@ -174,17 +174,7 @@ class Match {
          if (!code.branch(0xA15D, index > 0))
             code.at(0xA15D);
       }
-      for (int team = 0; team < 2; team++) {
-         int start = 0xA160 + team * 10;
-         code.at(start);
-         int cooldown = game.cells.get(Emlyn.SWITCH_COOLDOWNS + team);
-         if (cooldown == 0)
-            code.jump(start + 4, start + 10);
-         else {
-            code.at(start + 7);
-            game.cells.set(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
-         }
-      }
+      game.ai.coolSwitches();
    }
 
    /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */

@@ -370,7 +370,7 @@ class Ball extends Entity {
    private void released(Entity kicker) {
       owner(0xA353, 0xC0);
       if (!kicker.control(0xA356).isHuman()) {
-         int heading = game.cells.get(Emlyn.COMPUTER_KICK_DIRECTION);
+         int heading = game.ai.kickAim();
          direction(heading);
          return;
       }

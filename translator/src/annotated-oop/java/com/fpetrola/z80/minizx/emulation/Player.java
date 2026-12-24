@@ -580,7 +580,7 @@ class Player extends Entity {
          if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
             ball.clearKickPower();
          }
-         game.cells.set(Emlyn.PASS_TARGET, 0);
+         game.ai.passTarget(0);
          releaseJoystick();
          game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
       }
