@@ -28,7 +28,7 @@ class Restart {
       code.at(0xCA0B);
       if (!code.branch(0xCA0F, taker.get(Emlyn.ENTITY_ACTION) != 0)) {
          code.at(0xCA11);
-         if (!atSpot(taker, 0xCA16))
+         if (!atSpot(taker, game::testAtRestartSpot, 0xCA16))
             return;
       }
       code.at(0xCA19);
@@ -72,13 +72,24 @@ class Restart {
       taker.steer(0xCA08);
    }
 
-   /** CALL $D3E0 (ya cobrado): POSITION_B = BALL_OUT; si no esta parado ahi conduce, saltando desde elsewhere. */
-   private boolean atSpot(Player taker, int elsewhere) {
-      code.call(game::testAtRestartSpot);
+   /** La prueba (ya cobrada) de si esta parado en POSITION_B: testAtRestartSpot ($D3E0) la pone antes en BALL_OUT; si no lo esta conduce, saltando desde elsewhere. */
+   private boolean atSpot(Player taker, Runnable test, int elsewhere) {
+      code.call(test);
       if (game.flag(64, false))
          return true;
       taker.steerFromA(elsewhere);
       return false;
+   }
+
+   /** DIRECTION = aim; si todavia no mira hacia ahi (marcas en at) gira, saltando desde elsewhere. */
+   private boolean faces(Player taker, int aim, int at, int elsewhere) {
+      code.at(at);
+      boolean facing = taker.direction() == aim;
+      code.at(at + 3);
+      game.geometry.direction(aim);
+      if (!facing)
+         taker.arrived(elsewhere);
+      return facing;
    }
 
    /** $CAB2 (saltando desde at): sigue esperando, frenado. */
@@ -141,34 +152,26 @@ class Restart {
    /** $CA80: el que saca el corner (estado 6). Con el temporizador andando coloca la pelota ($CBF3); sin la pelota corre a buscarla; con ella va a la esquina y ahi MATCH_STATE = 0xC7 y pasa a apuntar (estado 7). */
    void toCorner(Player taker) {
       code.at(0xCA80);
-      if (code.branch(0xCA84, game.match.timerStarted())) {
+      if (code.branch(0xCA84, game.match.timerStarted()))
          placeBall(taker);
-         return;
-      }
-      if (code.branch(0xCA94, !game.ball.isHeldBy(0xCA90, taker))) {
+      else if (code.branch(0xCA94, !game.ball.isHeldBy(0xCA90, taker)))
          runToBall(taker);
-         return;
+      else {
+         code.at(0xCA97);
+         if (!atSpot(taker, game::testAtRestartSpot, 0xCA9A))
+            return;
+         game.match.state(0xCA9F, Match.State.CORNER_AIM);
+         taker.role(0xCAA2, Entity.Role.CORNER_AIM);
+         aimCorner(taker);
       }
-      code.at(0xCA97);
-      if (!atSpot(taker, 0xCA9A))
-         return;
-      game.match.state(0xCA9F, Match.State.CORNER_AIM);
-      taker.role(0xCAA2, Entity.Role.CORNER_AIM);
-      aimCorner(taker);
    }
 
    /** $CAA6: el corner (estado 7): gira hasta CORNER_AIM_DIRECTION; cuando RESTART_KICK_READY elige a quien y patea de globo (KICK_TYPE 2). */
    void aimCorner(Player taker) {
       code.at(0xCAA6);
       int aim = game.cells.get(Emlyn.CORNER_AIM_DIRECTION);
-      code.at(0xCAA9);
-      boolean facing = taker.direction() == aim;
-      code.at(0xCAAC);
-      game.geometry.direction(aim);
-      if (!facing) {
-         taker.arrived(0xCAB2);
+      if (!faces(taker, aim, 0xCAA9, 0xCAB2))
          return;
-      }
       code.at(0xCAB5);
       code.call(game::testRestartKickReady);
       code.at(0xCAB8);
@@ -245,7 +248,7 @@ class Restart {
       code.at(0xCC59);
       game.cells.set(Emlyn.BALL_OUT_X, x);
       code.at(0xCC5C);
-      if (!atSpot(taker, 0xCC5F))
+      if (!atSpot(taker, game::testAtRestartSpot, 0xCC5F))
          return;
       game.match.state(0xCC64, Match.State.GOAL_KICK);
       taker.role(0xCC69, Entity.Role.GOAL_KICK);
@@ -268,7 +271,7 @@ class Restart {
 
    /**
     * $CB58: el tiro libre (estado 11). Sin la pelota colocada la coloca ($CBF3). Elige a quien tirarle ($CDF9) y se para detras de la pelota, en contra de la
-    * direccion de la pelota hacia el (que anota en el operando de $CB9F); parado ahi, cuando mira hacia esa direccion y RESTART_KICK_READY, apunta y la saca. Desde $CB79 sigue la entidad en turno, que queda en IY.
+    * direccion de la pelota hacia el (que anota en el operando de $CB9F); parado ahi, cuando mira hacia esa direccion y RESTART_KICK_READY, apunta y la saca.
     */
    void freeKick(Player taker) {
       Geometry geometry = game.geometry;
@@ -312,11 +315,8 @@ class Restart {
       game.A(1);
       code.call(game::projectPositionBAlongHeading);
       code.at(0xCB96);
-      code.call(game::testStoppedAtPositionB);
-      if (game.flag(64, true)) {
-         game.iy().steerFromA(0xCB99);
+      if (!atSpot(taker, game::testStoppedAtPositionB, 0xCB99))
          return;
-      }
       code.at(0xCB9C);
       code.call(game::testRestartKickReady);
       code.at(0xCB9F);
@@ -333,11 +333,11 @@ class Restart {
             game.cells.set(Emlyn.KICKER_LOCKOUT, 0xFF);
             game.ball.heldBy(0xCBED, game.match.inTurn(0xCBEA));
             code.jump(0xCBF0, 0xCA55);
-            kick(game.iy(), 0);
+            kick(taker, 0);
             return;
          }
       }
-      game.iy().arrived(0xCBAF);
+      taker.arrived(0xCBAF);
    }
 
    /** $CBB2: la mitad de las veces (bit 0 de R), en la zona 4 de la camara, al arco ($D40B, $CB08, 10 de potencia mas) si queda a menos de 0x1A de su rumbo; si no, a quien tirarle ($CDF9, $CAF0). */
@@ -409,16 +409,14 @@ class Restart {
          return;
       }
       code.jump(0xD334, 0xD34C);
-      if (placed == 3) {
+      if (placed == 3)
          chooseShot(taker);
-         return;
-      }
-      if (!game.ball.isHeldBy(0xD390, game.match.inTurn(0xD38D))) {
+      else if (!game.ball.isHeldBy(0xD390, game.match.inTurn(0xD38D)))
          resumePlay(taker, 0xD393);
-         return;
+      else {
+         code.jump(0xD391, 0xD330);
+         game.match.endTurn(0xD330);
       }
-      code.jump(0xD391, 0xD330);
-      game.match.endTurn(0xD330);
    }
 
    /** $D2FD: BALL_OUT_X = el punto del penal; parado ahi y mirando al arco suelta el joystick, pasa a la espera y arranca el temporizador ($B6EF). */
@@ -428,18 +426,12 @@ class Restart {
       code.at(0xD309);
       game.cells.set16(Emlyn.BALL_OUT_X, left ? 0x67 : 0x1FD);
       code.at(0xD30C);
-      if (!atSpot(taker, 0xD30F))
+      if (!atSpot(taker, game::testAtRestartSpot, 0xD30F))
          return;
       int aim = game.ball.lastTouch(0xD312).isLeft() ? Entity.LEFT : Entity.RIGHT;
       code.branch(0xD318, aim == Entity.RIGHT);
-      code.at(0xD31C);
-      boolean facing = taker.direction() == aim;
-      code.at(0xD31F);
-      game.geometry.direction(aim);
-      if (!facing) {
-         taker.arrived(0xD322);
+      if (!faces(taker, aim, 0xD31C, 0xD322))
          return;
-      }
       code.at(0xD325);
       taker.releaseJoystick();
       code.at(0xD32C);

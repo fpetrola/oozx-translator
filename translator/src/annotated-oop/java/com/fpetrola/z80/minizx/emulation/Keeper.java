@@ -530,7 +530,7 @@ class Keeper {
       match.endTurn(0xD8B7);
    }
 
-   /** $D8BA: destino frente al arco: la Y del centro mas o menos la diferencia de Y con la pelota (achicada por distancia, tope 15), la X unas unidades delante de la linea. En su lugar queda en la accion de guardia; si no, camina. Conduce la entidad en turno, que $D8C8 deja en IY. */
+   /** $D8BA: destino frente al arco: la Y del centro mas o menos la diferencia de Y con la pelota (achicada por distancia, tope 15), la X unas unidades delante de la linea. En su lugar queda en la accion de guardia; si no, camina. */
    private void takePosition(Player keeper) {
       code.at(0xD8BA);
       geometry.ownGoalAsB();
@@ -584,14 +584,14 @@ class Keeper {
       if (!atTarget()) {
          code.at(0xD956);
          keeper.action(Entity.Action.RUN);
-         game.iy().steerMeasured(0xD95A);
+         keeper.steerMeasured(0xD95A);
          return;
       }
       code.at(0xD94D);
       Entity.Action stance = stance();
       code.at(0xD950);
       keeper.action(stance);
-      game.iy().arrived(0xD953);
+      keeper.arrived(0xD953);
    }
 
    /** Pelota suelta que viaja horizontal: no achica la diferencia. */
