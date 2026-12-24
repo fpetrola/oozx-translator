@@ -499,11 +499,11 @@ class Ai {
    private Void chooseChaser() {
       game.cells.set(Emlyn.CHOSEN_ENTITY, 0xFF);
       game.cells.set(Emlyn.MIN_DISTANCE + 1, 0xFF);
-      int owner = game.ball.owner();
-      if (code.branch(0xD477, owner >= 0x80))
+      Player holder = game.ball.holder();
+      if (code.branch(0xD477, holder == null))
          return reelect();
       code.at(0xD47A);
-      game.A(owner);
+      game.A(holder.index());
       code.call(game::entityIndexToIY);
       if (code.branch(0xD483, rival(0xD47D, 0xD480, game.iy())))
          return reelect();

@@ -27,8 +27,8 @@ class Chaser {
             return;
          }
       }
-      int owner = game.ball.owner();
-      if (code.branch(0xCCD5, owner == game.match.entityInTurn())) {
+      Player holder = game.ball.holder();
+      if (code.branch(0xCCD5, holder == game.match.inTurn(0xCCD1))) {
          carry(chaser);
          return;
       }

@@ -18,8 +18,17 @@ class Ball extends Entity {
       return game.cells.get(Emlyn.BALL_OWNER);
    }
 
+   /** El jugador que la tiene, traducido de BALL_OWNER en cada lectura; null si nadie. */
+   Player holder() {
+      return holderOf(owner());
+   }
+
+   private Player holderOf(int owner) {
+      return owner < 0x80 ? game.player(Emlyn.ENTITIES + owner) : null;
+   }
+
    boolean isLoose() {
-      return (owner() & 0x80) != 0;
+      return holder() == null;
    }
 
    boolean isLoose(int at) {
@@ -30,7 +39,7 @@ class Ball extends Entity {
    /** Sin aviso al reloj: en $D355 y $D390 se lee con un puntero ((HL)) y no lo deduce. */
    boolean isHeldBy(int at, Entity entity) {
       code.at(at);
-      return game.cells.value(Emlyn.BALL_OWNER) == (entity.index() & 0xFF);
+      return holderOf(game.cells.value(Emlyn.BALL_OWNER)) == entity;
    }
 
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
@@ -116,9 +125,9 @@ class Ball extends Entity {
 
    /** Devuelve false si la pelota sale despedida sin pasar por las reglas de la cancha (saque largo). */
    private boolean possession() {
-      int owner = owner();
-      if (code.branch(0xA178, owner < 0x80))
-         return carriedBy(owner);
+      Player holder = holder();
+      if (code.branch(0xA178, holder != null))
+         return carriedBy(holder);
       penaltyCharge();
       return true;
    }
@@ -170,8 +179,7 @@ class Ball extends Entity {
    }
 
    /** $A1C0: la lleva un jugador: rumbo y velocidad (tope 80) del poseedor, que la suelta en el saque largo; si no, la acomoda a sus pies y atiende el disparo. */
-   private boolean carriedBy(int owner) {
-      Entity holder = game.player(Emlyn.ENTITIES + owner);
+   private boolean carriedBy(Player holder) {
       code.at(0xA1C8);
       holder.asIX();
       int heading = holder.direction();
@@ -629,10 +637,10 @@ class Ball extends Entity {
       Match.State state = game.match.state(0xA561);
       if (!code.branch(0xA566, state.before(Match.State.GOAL_PAUSE)) && code.branch(0xA56A, !Match.State.GOAL_CELEBRATION.before(state)))
          return;
-      int owner = owner();
-      if (!code.branch(0xA570, owner >= 0x80)) {
+      Player holder = holder();
+      if (!code.branch(0xA570, holder == null)) {
          code.at(0xA573);
-         game.A(owner);
+         game.A(holder.index());
          code.call(game::entityIndexToIX);
          if (code.branch(0xA57B, game.ix().role(0xA576).equals(Role.KEEPER_WITH_BALL)))
             return;
