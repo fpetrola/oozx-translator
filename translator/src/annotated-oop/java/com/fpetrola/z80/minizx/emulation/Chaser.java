@@ -111,9 +111,7 @@ class Chaser {
             chaser.steerFromA(0xCD92);
             return;
          }
-         code.at(0xCD95);
-         code.call(game::testReceiverSpotMarked);
-         if (game.flag(64, false)) {
+         if (!laneBlocked(0xCD95, game.ball)) {
             chaser.arrived(0xCD98);
             return;
          }
@@ -400,12 +398,7 @@ class Chaser {
             rivalInFront(chaser);
          return;
       }
-      geometry.attackedGoalAsB(0xCFA4, chaser);
-      code.at(0xCFA7);
-      code.call(game::aimKickAtPositionB);
-      code.at(0xCFAA);
-      int power = code.call(0xCFB3, () -> chaser.harder(game.A()));
-      game.cells.set(Emlyn.COMPUTER_KICK_POWER, power);
+      chaser.aimAtGoal(0xCFA4);
       code.jump(0xCFB0, 0xCFEA);
       kickWhenFacing(chaser);
    }
@@ -421,9 +414,7 @@ class Chaser {
          lead = geometry.distanceLow() >> 4;
          code.jump(0xCFE3, 0xCFE7);
       }
-      code.at(0xCFE7);
-      game.A(lead);
-      code.call(game::aimKickAtLedTarget);
+      chaser.aimKick(0xCFE7, lead);
       kickWhenFacing(chaser);
    }
 
@@ -462,12 +453,47 @@ class Chaser {
       code.at(0xD02A);
       if ((game.R() & 1) != 0)
          return code.no(0xD02D, 0xD05E);
-      code.at(0xD02F);
-      code.call(game::testPassLaneBlocked);
-      if (game.flag(64, true))
+      if (laneBlocked(0xD02F, game.ix()))
          return code.no(0xD032, 0xD05E);
       choosePass(chaser);
       return true;
+   }
+
+   /** CALL $D639 (o $D635, si es la pelota) en call: entre POSITION_A y target, que esta en IX, hay un rival mas cerca y en la misma de las 8 direcciones. */
+   private boolean laneBlocked(int call, Entity target) {
+      code.at(call);
+      return code.call(target == game.ball ? 0xD635 : 0xD639, () -> {
+         if (target == game.ball) {
+            code.at(0xD635);
+            game.ball.asIX();
+         }
+         geometry.copyB(0xD639, target);
+         int lane = geometry.measureDirection(0xD63C);
+         game.cells.set(Emlyn.LANE_DIRECTION_OPERAND, lane);
+         geometry.measureDistance(0xD642);
+         geometry.distanceToBeat();
+         code.push(0xD64B);
+         code.at(0xD64F);
+         game.IX(Emlyn.ENTITIES + 6);
+         boolean blocked = false;
+         for (int b = 7; b > 0 && !blocked; ) {
+            Entity.Identity holder = game.ball.lastTouch(0xD653);
+            if (!code.branch(0xD659, holder.sameTeam(game.ix().identity(0xD656)))) {
+               geometry.copyB(0xD65C, game.ix());
+               int toRival = geometry.measureDirection(0xD65F);
+               blocked = !code.branch(0xD664, toRival != game.cells.get(Emlyn.LANE_DIRECTION_OPERAND)) && !code.branch(0xD669, !geometry.measureDistance(0xD666));
+            }
+            if (!blocked) {
+               code.at(0xD66F);
+               game.IX(game.IX() - 1);
+               code.djnz(b--, 0xD671, 0xD653);
+            }
+         }
+         code.pop(0xD675);
+         game.IX(target.base);
+         code.exit(0xD679);
+         return blocked;
+      });
    }
 
    private void choosePass(Player chaser) {
@@ -604,9 +630,7 @@ class Chaser {
          int at = 0xD137 + (role - 2) * 13;
          if (findRole(at + 2, new Entity.Role(role)))
             return code.no(at + 5, 0xD161);
-         code.at(at + 8);
-         code.call(game::testPassLaneBlocked);
-         boolean free = game.flag(64, false);
+         boolean free = !laneBlocked(at + 8, game.ix());
          if (free && role < 4) {
             code.jump(at + 11, 0xD15E);
             break;

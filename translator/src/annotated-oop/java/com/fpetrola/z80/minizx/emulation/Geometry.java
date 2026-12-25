@@ -129,6 +129,12 @@ class Geometry {
       return nearer;
    }
 
+   /** MIN_DISTANCE = DISTANCE: el minimo a superar es la ultima medida. */
+   void distanceToBeat() {
+      int distance = game.cells.get16(Emlyn.DISTANCE);
+      game.cells.set16(Emlyn.MIN_DISTANCE, distance);
+   }
+
    int measureDirection(int call) {
       game.code.at(call);
       return game.code.call(0xB35B, this::computeDirection);

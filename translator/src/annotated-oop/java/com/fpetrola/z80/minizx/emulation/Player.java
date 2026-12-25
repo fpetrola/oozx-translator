@@ -1090,11 +1090,75 @@ class Player extends Entity {
       });
    }
 
-   /** $CFB3: 10 mas de potencia, tope 28. */
-   int harder(int power) {
-      int more = power + 10 & 0xFF;
-      code.exit(more < 29 ? 0xCFB7 : 0xCFBA);
-      return Math.min(more, 28);
+   /** Apunta al arco que ataca, con 10 mas de fuerza. */
+   void aimAtGoal(int at) {
+      geometry.attackedGoalAsB(at, this);
+      aimHarder(at + 6, aimKick(at + 3));
+   }
+
+   /** CALL $CFB3 en call y su LD (COMPUTER_KICK_POWER),A: 10 mas de potencia, tope 28. */
+   void aimHarder(int call, int power) {
+      code.at(call);
+      int harder = code.call(0xCFB3, () -> {
+         int more = power + 10 & 0xFF;
+         code.exit(more < 29 ? 0xCFB7 : 0xCFBA);
+         return Math.min(more, 28);
+      });
+      game.cells.set(Emlyn.COMPUTER_KICK_POWER, harder);
+   }
+
+   int aimKick(int call) {
+      code.at(call);
+      return code.call(0xCB08, this::aimKick);
+   }
+
+   /** CALL $CB05 en call: aimKick a donde va a estar en steps pasos el destinatario, que esta en IX. */
+   int aimKick(int call, int steps) {
+      code.at(call);
+      return code.call(0xCB05, () -> {
+         code.at(0xCB05);
+         game.A(steps);
+         code.call(game::projectPositionBAlongHeading);
+         return aimKick();
+      });
+   }
+
+   /** $CB08: COMPUTER_KICK_DIRECTION = la direccion fina a POSITION_B y COMPUTER_KICK_POWER (que devuelve) la justa para que la pelota llegue, descontada su velocidad. */
+   private int aimKick() {
+      code.enter(0xCB08);
+      code.at(0xCB08);
+      int aim = geometry.fineDirection();
+      game.ai.aimKick(aim);
+      geometry.measureDistance(0xCB0E);
+      int spare = (ballSpeedFor() - speed() & 0xFF) - 0x30, power = 1;
+      if (!code.branch(0xCB3C, spare < 0)) {
+         power = spare >> 2;
+         if (!code.branch(0xCB44, power < 29))
+            power = 28;
+      }
+      game.cells.set(Emlyn.COMPUTER_KICK_POWER, power);
+      code.exit(0xCB4F);
+      return power;
+   }
+
+   /** La velocidad de pelota para la distancia medida: 0xC0 desde 171, 0x70 a menos de 51, y en el medio los pares (velocidad, desde) de KICK_POWER_BY_DISTANCE. */
+   private int ballSpeedFor() {
+      if (code.branch(0xCB15, geometry.distanceHigh() != 0))
+         return 0xC0;
+      int distance = geometry.distanceLow();
+      if (code.branch(0xCB1C, distance >= 171))
+         return 0xC0;
+      if (code.branch(0xCB20, distance < 51))
+         return 0x70;
+      int row = Emlyn.KICK_POWER_BY_DISTANCE + 6;
+      code.at(0xCB28);
+      while (!code.branch(0xCB2A, distance >= game.mem(row + 1))) {
+         row -= 2;
+         code.jump(0xCB2C, 0xCB27);
+         code.at(0xCB28);
+      }
+      code.at(0xCB2E);
+      return game.mem(row);
    }
 
    /**

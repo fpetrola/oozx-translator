@@ -135,8 +135,7 @@ class Restart {
       geometry.copyA(0xCA19, taker);
       int heading = taker.direction();
       geometry.workDirection(heading);
-      code.at(0xCA22);
-      aim(taker, false, 0xCA25);
+      aim(taker, false, 0xCA22, 0xCA25);
       code.at(0xCA34);
       code.call(this::checkKickReady);
       boolean fromBelow = game.cells.get(Emlyn.BALL_OUT_Y) >= 0x80;
@@ -195,16 +194,48 @@ class Restart {
       taker.arrived(0xCAB2);
    }
 
-   /** CALL $CDF9 (ya cobrado): a quien tirarle; despues, desde at, su direccion ($B35B, el lateral) o POSITION_A ($B2E0, el corner), el pase de la computadora ($CAF0) y su direccion recortada al cuadrante de la reanudacion ($D3CD, $D422: el lateral 0 o 2 segun el lado, el corner 4 a 7). */
-   private void aim(Player taker, boolean corner, int at) {
-      code.call(game::aimAtHumanTeammateOrLeader);
+   /** CALL $CDF9 en call: a quien tirarle, un companero con el mando si hay y si no el lider; queda en IX y en POSITION_B. */
+   private Player receiver(int call, Player taker) {
+      code.at(call);
+      return code.call(0xCDF9, () -> {
+         code.at(0xCDFB);
+         game.IX(Emlyn.ENTITIES + 6);
+         for (int b = 7; code.branch(0xCE05, !game.ix().identity(0xCDFF).sameTeam(taker.identity(0xCE02))) || !code.branch(0xCE0C, game.ix().control(0xCE08).hasControl()); ) {
+            code.at(0xCE0E);
+            game.IX(game.IX() - 1);
+            code.djnz(b--, 0xCE10, 0xCDFF);
+            if (b == 0) {
+               int leader = game.ai.leader();
+               game.asIX(0xCE15, leader);
+               break;
+            }
+         }
+         Player receiver = game.ix();
+         code.jump(0xCE18, 0xB2FE);
+         game.geometry.copy(0xB2FE, Emlyn.POSITION_B, receiver);
+         return receiver;
+      });
+   }
+
+   /** CALL $CAF0 en call: el pase de la computadora, adelantado segun la velocidad del destinatario. */
+   private void aimPass(int call, Player taker, Player receiver) {
+      code.at(call);
+      code.call(() -> {
+         code.enter(0xCAF0);
+         int steps = receiver.speed() >> 4;
+         taker.aimHarder(0xCAFE, taker.aimKick(0xCAFB, steps));
+         code.exit(0xCB04);
+      });
+   }
+
+   /** Desde call, a quien tirarle; despues, desde at, su direccion ($B35B, el lateral) o POSITION_A ($B2E0, el corner), el pase de la computadora ($CAF0) y su direccion recortada al cuadrante de la reanudacion ($D3CD, $D422: el lateral 0 o 2 segun el lado, el corner 4 a 7). */
+   private void aim(Player taker, boolean corner, int call, int at) {
+      Player receiver = receiver(call, taker);
       if (corner)
          game.geometry.copyA(at, taker);
-      else {
+      else
          game.geometry.measureDirection(at);
-      }
-      code.at(at + 3);
-      code.call(game::chooseRestartKick);
+      aimPass(at + 3, taker, receiver);
       code.at(at + 6);
       int quadrant = code.call(0xD3CD, this::quadrant);
       code.at(at + 12);
@@ -262,8 +293,7 @@ class Restart {
          wait(taker, 0xCABC);
          return;
       }
-      code.at(0xCABE);
-      aim(taker, true, 0xCAC1);
+      aim(taker, true, 0xCABE, 0xCAC1);
       code.jump(0xCAD2, 0xCA57);
       kick(taker, 2);
    }
@@ -337,13 +367,12 @@ class Restart {
          placeBall(taker);
          return;
       }
-      code.at(0xCB5F);
-      code.call(game::aimAtHumanTeammateOrLeader);
+      Player receiver = receiver(0xCB5F, taker);
       Entity.Identity identity = taker.identity(0xCB62);
       code.at(0xCB65);
       game.camera.lead(identity.code());
       geometry.copyA(0xCB6D, game.asIY(0xCB6A, 7));
-      int heading = game.ix().direction();
+      int heading = receiver.direction();
       geometry.workDirection(heading);
       int turn = game.match.entityInTurn();
       game.asIY(0xCB79, turn);
@@ -385,13 +414,7 @@ class Restart {
       if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
          game.ai.inZone(0xCBB7, taker);
          if (!code.branch(0xCBBF, game.cells.get(Emlyn.CAMERA_ZONE) != 4)) {
-            game.geometry.attackedGoalAsB(0xCBC1, taker);
-            code.at(0xCBC4);
-            code.call(game::aimKickAtPositionB);
-            code.at(0xCBC7);
-            int power = code.call(0xCFB3, () -> taker.harder(game.A()));
-            code.at(0xCBCA);
-            game.wMem(Emlyn.COMPUTER_KICK_POWER, power);
+            taker.aimAtGoal(0xCBC1);
             code.at(0xCBCD);
             int kick = game.ai.kickAim();
             code.at(0xCBD0);
@@ -399,10 +422,7 @@ class Restart {
                return;
          }
       }
-      code.at(0xCBD9);
-      code.call(game::aimAtHumanTeammateOrLeader);
-      code.at(0xCBDC);
-      code.call(game::chooseRestartKick);
+      aimPass(0xCBDC, taker, receiver(0xCBD9, taker));
    }
 
    /**
