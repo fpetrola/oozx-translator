@@ -82,6 +82,26 @@ devuelve una de esas vistas (`Ball.java`, el bucle del que patea): la traducció
    puesto en la cancha. Los usos que quedan en `Emlyn.java` pasan con cada rutina en la fase 9. IX e IY
    se siguen escribiendo: el lockstep los compara.
 
+**Hecho (2026-12-24).** Pasos 1 y 2: +8 y -19 líneas.
+- `Ball.holder()` (02911ce) en `isHeldBy`, `isLoose`, `possession`, `spin`, `Chaser.play`, `Player.contestBall` y
+  `Ai.chooseChaser`. `owner()` queda para los dos que copian el valor crudo (`ownerChases`, `challengeOwner`).
+- `Emlyn.asIX` / `asIY` (28ebbc6): las 18 llamadas; el lugar 7 devuelve `game.ball`. Donde el Z80 sigue con IX o
+  IY después de convertir (`spin`, `chooseChaser`) se usa la entidad que devuelve la conversión y no `holder()`:
+  con un dueño de 8 o más (inventado) el `AND 7` da otra entidad.
+- La aleatoria corta ya no da igual a `roles/short.base`: en `-Dtask`, 4 de 1.000 difieren. Las 4 son el lugar -1
+  de arriba: el cambio de estado deja `SCRATCH_ENTITY` en `0xFF` (como queda al terminar un recorrido) con la
+  pelota suelta; el Z80 los ve iguales y saltea, `contestBall` no. La base nueva es `referencias/b.short`.
+  En la aleatoria completa (`referencias/full.log`) son 106 y 121 de 20.000 en `-Dtask` (semillas 13 y 31) y
+  los otros 24 modos dan igual que `v-g4.log`; una copia que corta en ese estado (`referencias/tag`) marca
+  exactamente esas 106 y 121 corridas.
+- **Paso 3, no se hizo: no rinde.** Esas celdas son números que el Z80 copia crudos entre sí, con estados que
+  no son una entidad: `ownerChases` copia `BALL_OWNER` a `CHOSEN_ENTITY` aunque la interrupción la haya soltado
+  (`0xFF`), `assignRoles` copia eso a `POSSESSION_LEADER` al volver, y quien lo usa hace `AND 7` y llega a la pelota;
+  `PASS_TARGET` es `SCRATCH_ENTITY | 0x80` y se usa como `& 7`; `mostAdvancedFreeTeammate` usa el 7 como
+  "ninguna". Un accesor que entregue `Player` tendría que inventar qué es cada uno de esos casos o quedaría
+  salteado por la mitad de los usos, y suma líneas. `ROUND_ROBIN_ENTITY` ya sale como jugador por `match.inTurn`;
+  `entityInTurn()` queda donde hace falta el número (la cuenta del período y las dos conversiones a IY).
+
 Un commit por celda, con las cuatro grabaciones, un mutante detectado y la aleatoria corta. Si uno
 suma líneas netas, se reporta antes de commitear.
 
