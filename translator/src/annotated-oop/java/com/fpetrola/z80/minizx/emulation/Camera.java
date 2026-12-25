@@ -125,6 +125,35 @@ class Camera {
       }
    }
 
+   /** $ADF3: la zona de la cancha, de 0 a 4, donde esta la ventana. */
+   int zone() {
+      int zone = -1, limit;
+      do {
+         zone++;
+         code.at(0xADFA);
+         limit = game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone);
+         code.at(0xADFC);
+         limit |= game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone + 1) << 8;
+         code.at(0xADFF);
+      } while (code.branch(0xAE05, x >= limit));
+      return zone & 0xFF;
+   }
+
+   /** $B69F: la entidad (en IY) queda fuera de la ventana, de 112 de ancho. Repite hasta leer a las dos en el mismo ciclo. */
+   boolean hides(Entity entity) {
+      code.enter(0xB69F);
+      int ticks, left;
+      do {
+         ticks = game.geometry.copyA(0xB69F, entity);
+         code.at(0xB6A3);
+         left = x;
+      } while (code.branch(0xB6AB, game.cells.get(Emlyn.TICKS) != ticks));
+      int offset = game.geometry.aX() - left;
+      boolean hidden = code.branch(0xB6B3, offset < 0) || code.branch(0xB6BA, offset >= 112);
+      code.exit(hidden ? 0xB6BF : 0xB6BD);
+      return hidden;
+   }
+
    /** $9A4D: CAMERA_X_PHASE = los 2 bits bajos de CAMERA_X y CAMERA_X_BYTE = CAMERA_X / 4, lo que usa el dibujo de la cancha. */
    int split() {
       code.at(0x9A4D);

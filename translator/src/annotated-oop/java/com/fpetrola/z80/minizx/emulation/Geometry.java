@@ -12,9 +12,9 @@ class Geometry {
    }
 
    /** CALL $B2E0 en call: A = posicion de la entidad, que esta en IY. */
-   void copyA(int call, Entity entity) {
+   int copyA(int call, Entity entity) {
       game.code.at(call);
-      game.code.call(() -> copy(0xB2E0, Emlyn.POSITION_A, entity));
+      return game.code.call(0xB2E0, () -> copy(0xB2E0, Emlyn.POSITION_A, entity));
    }
 
    /** CALL $B2FE en call: B = posicion de la entidad, que esta en IX. */

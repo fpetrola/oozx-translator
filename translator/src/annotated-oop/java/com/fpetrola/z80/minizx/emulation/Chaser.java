@@ -1,5 +1,7 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import java.util.OptionalInt;
+
 /**
  * El perseguidor de la computadora (ENTITY_STATE 1, $CCC1): sin la pelota la intercepta ($CE1B), con ella decide ($CF39): despejar, rematar, pasar, empujarla o gambetear.
  * Los metodos que devuelven un booleano dicen si terminaron el turno.
@@ -52,10 +54,9 @@ class Chaser {
       }
       code.branch(0xCCEB, type.before(Entity.Role.PLACE_BALL));
       if (type.equals(Entity.Role.PENALTY)) {
-         code.at(0xCCF6);
-         code.call(game::testInsideAreaOrArc);
+         OptionalInt line = game.restart.insideArea(0xCCF6, chaser, true);
          code.jump(0xCCF9, 0xC914);
-         game.restart.stepOut(chaser);
+         game.restart.stepOut(chaser, line);
          return;
       }
       code.jump(0xCCF4, 0xCCFC);
@@ -84,8 +85,7 @@ class Chaser {
          return;
       }
       code.branch(0xCD1E, !type.before(Entity.Role.FREE_KICK));
-      code.at(0xCD24);
-      code.call(game::classifyCameraZone);
+      game.ai.inZone(0xCD24, chaser);
       int zone = game.cells.get(Emlyn.CAMERA_ZONE);
       boolean throwIn = zone != 0 && zone != 4;
       if (!code.branch(0xCD2F, throwIn)) {
@@ -107,9 +107,7 @@ class Chaser {
          code.branch(0xCD85, dx >= 0);
          int x = game.cells.get16(Emlyn.BALL_OUT_X);
          geometry.bX(x + dx & 0xFFFF);
-         code.at(0xCD8F);
-         code.call(game::testStoppedAtPositionB);
-         if (game.flag(64, true)) {
+         if (!chaser.stoppedAtTarget(0xCD8F)) {
             chaser.steerFromA(0xCD92);
             return;
          }
@@ -362,8 +360,7 @@ class Chaser {
          game.match.endTurn(0xCF5E);
          return;
       }
-      code.at(0xCF67);
-      code.call(game::classifyCameraZone);
+      game.ai.inZone(0xCF67, chaser);
       if (code.branch(0xCF6E, game.cells.get(Emlyn.CAMERA_ZONE) != 0)) {
          attack(chaser);
          return;

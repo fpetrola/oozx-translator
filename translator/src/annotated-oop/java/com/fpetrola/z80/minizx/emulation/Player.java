@@ -1195,8 +1195,7 @@ class Player extends Entity {
          return;
       }
       code.at(0xB612);
-      code.call(game::testEntityOutsideCamera);
-      if (!game.flag(1, false)) {
+      if (!code.call(0xB69F, () -> game.camera.hides(this))) {
          code.jump(0xB62E, 0xB42A);
          return;
       }
@@ -1269,6 +1268,28 @@ class Player extends Entity {
       code.at(at + 2);
       game.IX(game.pop());
       geometry.copyB(at + 4, this);
+   }
+
+   boolean stoppedAtTarget(int call) {
+      code.at(call);
+      return code.call(0xD3EC, this::stoppedAtTarget);
+   }
+
+   /** $D3EC: parado (velocidad menor que 0x10) justo en POSITION_B. */
+   boolean stoppedAtTarget() {
+      geometry.copyA(0xD3EC, this);
+      if (speed() >= 0x10) {
+         code.exit(0xD3F4);
+         return false;
+      }
+      geometry.measureDeltas(0xD3F5);
+      if (geometry.deltaX() != 0) {
+         code.exit(0xD3FD);
+         return false;
+      }
+      boolean there = geometry.deltaY() == 0;
+      code.exit(0xD402);
+      return there;
    }
 
    /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */
