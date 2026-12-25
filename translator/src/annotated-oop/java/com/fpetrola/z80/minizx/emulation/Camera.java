@@ -131,9 +131,9 @@ class Camera {
       do {
          zone++;
          code.at(0xADFA);
-         limit = game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone);
+         limit = game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone & 0xFFFF);
          code.at(0xADFC);
-         limit |= game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone + 1) << 8;
+         limit |= game.mem(Emlyn.CAMERA_ZONE_LIMITS + 2 * zone + 1 & 0xFFFF) << 8;
          code.at(0xADFF);
       } while (code.branch(0xAE05, x >= limit));
       return zone & 0xFF;
