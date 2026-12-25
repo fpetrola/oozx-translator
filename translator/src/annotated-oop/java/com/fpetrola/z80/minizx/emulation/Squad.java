@@ -19,16 +19,35 @@ class Squad {
       code = game.code;
    }
 
-   void drain(int call, Entity.Identity player) {
+   /** CALL $BF11 en call: cada medio minuto del reloj se cansan los 22. */
+   void tire(int call) {
       code.at(call);
-      code.call(() -> drain(player.code()));
+      code.call(() -> {
+         code.enter(0xBF11);
+         int seconds = game.cells.get(Emlyn.CLOCK_SECONDS);
+         if (!code.branch(0xBF15, seconds == 0) && seconds != 30) {
+            code.exit(0xBF19);
+            return;
+         }
+         for (int number = 10; number >= 0; number--) {
+            drain(0xBF1C, new Entity.Identity(number));
+            drain(0xBF21, new Entity.Identity(number | 0x80));
+            code.branch(0xBF27, number > 0);
+         }
+         code.exit(0xBF2A);
+      });
    }
 
-   /** $BB79: el jugador de esa identidad pierde ENERGY_DRAIN de energia, hasta 0. */
-   void drain(int identity) {
+   void drain(int call, Entity.Identity player) {
+      code.at(call);
+      code.call(() -> drain(player));
+   }
+
+   /** $BB79: ese jugador pierde ENERGY_DRAIN de energia, hasta 0. */
+   private void drain(Entity.Identity identity) {
       code.enter(0xBB79);
       code.push(0xBB79);
-      int player = game.match.firstTeam().code() ^ identity;
+      int player = game.match.firstTeam().code() ^ identity.code();
       if (!code.branch(0xBB7F, player < 0x80))
          player = player + 0x8B & 0xFF;
       code.at(0xBB8B);

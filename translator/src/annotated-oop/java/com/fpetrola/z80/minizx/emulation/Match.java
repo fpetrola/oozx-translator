@@ -219,6 +219,35 @@ class Match {
       over = true;
    }
 
+   /** $7DD6: un segundo cada 50 ticks, parado antes del saque inicial, en el fin del tiempo y al cumplirse los minutos. Devuelve si hay que volver a escribirlo. */
+   boolean clock() {
+      code.enter(0x7DD6);
+      if (state(0x7DD6).before(State.BACK_TO_CENTRE)) {
+         code.exit(0x7DDB);
+         return true;
+      }
+      int last = game.cells.get(Emlyn.CLOCK_LAST_SECOND_TICK);
+      if ((game.cells.get(Emlyn.TICKS) - last & 0xFF) < 50) {
+         code.exit(0x7DE7);
+         return false;
+      }
+      game.cells.set(Emlyn.CLOCK_LAST_SECOND_TICK, last + 50 & 0xFF);
+      int minutes = game.cells.get(Emlyn.CLOCK_MINUTES), seconds = game.cells.get(Emlyn.CLOCK_SECONDS);
+      if (!code.branch(0x7DF8, seconds != 0) && game.cells.get(Emlyn.HALF_MINUTES) == minutes) {
+         code.exit(0x7DFE);
+         return false;
+      }
+      seconds = seconds + 1 & 0xFF;
+      if (!code.branch(0x7E04, seconds < 60)) {
+         seconds = 0;
+         minutes = minutes + 1 & 0xFF;
+      }
+      game.cells.set(Emlyn.CLOCK_SECONDS, seconds);
+      game.cells.set(Emlyn.CLOCK_MINUTES, minutes);
+      game.squad.tire(0x7E10);
+      return true;
+   }
+
    private void collisionsAndReferee() {
       collisions();
       game.refereeTask();

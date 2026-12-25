@@ -5803,114 +5803,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $7DD6: el reloj solo corre con MATCH_STATE 2 o mas (no antes del saque inicial ni en el fin del tiempo).
-   // @abstraccion Marcador
-   public void testClockRunning() {
-      pc(32214, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(32217, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 2);
-   }
-
-   // $7DDD: tramo del reloj: compara TICKS con CLOCK_LAST_SECOND_TICK; pasaron 50 ticks = un segundo de partido.
-   // @abstraccion Marcador
-   public void testSecondElapsed() {
-      pc(32221, 1, 13);
-      A(cells.get(CLOCK_LAST_SECOND_TICK));
-      pc(32224, 1, 4);
-      E(A());
-      pc(32225, 1, 13);
-      A(cells.get(TICKS));
-      pc(32228, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-      pc(32229, 1, 7);
-      int var3 = A();
-      alu("cp", var3, 50);
-   }
-
-   // $7DE9: tramo del reloj: adelanta CLOCK_LAST_SECOND_TICK en 50 y carga E = minutos, D = segundos.
-   // @abstraccion Marcador
-   public void loadClock() {
-      pc(32233, 1, 4);
-      A(E());
-      pc(32234, 1, 7);
-      int var1 = A();
-      A(alu("add", var1, 50));
-      pc(32236, 1, 13);
-      int var2 = A();
-      cells.set(CLOCK_LAST_SECOND_TICK, var2);
-      pc(32239, 1, 13);
-      A(cells.get(CLOCK_MINUTES));
-      pc(32242, 1, 4);
-      E(A());
-      pc(32243, 1, 13);
-      A(cells.get(CLOCK_SECONDS));
-      pc(32246, 1, 4);
-      D(A());
-      pc(32247, 1, 4);
-      int var3 = A();
-      int var4 = A();
-      A(alu("and", var4, var3));
-   }
-
-   // $7DFA: con los segundos en 0 y los minutos iguales a HALF_MINUTES el reloj queda quieto.
-   // @abstraccion Marcador
-   public void testClockAtHalfEnd() {
-      pc(32250, 1, 13);
-      A(cells.get(HALF_MINUTES));
-      pc(32253, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $7E00: tramo del reloj: segundos + 1, compara con 60.
-   // @abstraccion Marcador
-   public void advanceClockSecond() {
-      pc(32256, 1, 4);
-      int var1 = D();
-      D(alu("inc", var1));
-      pc(32257, 1, 4);
-      A(D());
-      pc(32258, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 60);
-   }
-
-   // $7E06: tramo del reloj: minutos + 1, segundos = 0.
-   // @abstraccion Marcador
-   public void advanceClockMinute() {
-      pc(32262, 1, 4);
-      int var1 = E();
-      E(alu("inc", var1));
-      pc(32263, 1, 7);
-      A(0);
-   }
-
-   // $7E09: tramo del reloj: guarda CLOCK_SECONDS y CLOCK_MINUTES y llama a $BF11 (una vez por minuto).
-   // INCIERTO: que hace $BF11 (el informe de octubre dice: descuento de energia de los jugadores).
-   // @abstraccion Marcador
-   public void storeClock() {
-      pc(32265, 1, 13);
-      int var1 = A();
-      cells.set(CLOCK_SECONDS, var1);
-      pc(32268, 1, 4);
-      A(E());
-      pc(32269, 1, 13);
-      int var2 = A();
-      cells.set(CLOCK_MINUTES, var2);
-      pc(32272, 1, 17);
-      push(32275);
-      int var3 = SP();
-      drainAllPlayersEveryHalfMinute();
-      if(!returned(var3)) {
-         ;
-      }
-   }
-
    // $7E13: tramo del reloj: pasa los minutos a texto (CLOCK_TEXT + 1; la decena en CLOCK_TEXT la escribe el tramo siguiente, $7E23).
    // @abstraccion Marcador
    public void formatClockMinutes() {
@@ -6168,21 +6060,8 @@ public class Emlyn extends MiniZX {
                drawScore();
             }
 
-            testClockRunning();
-            pc(32219, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               testSecondElapsed();
-               pc(32231, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-                  break clock;
-               }
-
-               if($93CB_52() == 2) {
-                  break clock;
-               }
+            if(!match.clock()) {
+               break clock;
             }
             break;
          case 3:
@@ -16080,13 +15959,6 @@ public class Emlyn extends MiniZX {
       pc(47975, 1, 10);
    }
 
-   // $BB79: resta ENERGY_DRAIN a la energia de 16 bits del jugador de identidad A (byte alto en PLAYER_ENERGY_HIGH + indice, bajo en PLAYER_ENERGY_LOW + indice), piso 0. Conserva A.
-   // Evidencia: 248 corridas; lo llaman la disputa (Player.challenge) y drainAllPlayersEveryHalfMinute.
-   // @abstraccion Plantel
-   public void drainPlayerEnergy() {
-      squad.drain(A());
-   }
-
    // $BBBC: busca al arquero en pantalla (numero 0) y prueba si la pelota le llega a las manos o al cuerpo. Corre en cada turno con MATCH_STATE 0xC0 y sin BALL_TOUCH_COOLDOWN.
    // Regla: solo ataja con ENTITY_ACTION 2 o mas (en guardia, saltando, volando o agachado). La altura de la pelota sobre el arquero se compara con KEEPER_REACH_HEIGHTS[accion]: arriba del primer valor pasa de largo; entre los dos la alcanzan las manos; abajo, el cuerpo.
    // Manos (testBallWithinKeeperReach, caja de 3 x 4): agachado (10) o ya volando (6 o mas) la agarra siempre; parado, saltando o empezando a volar la agarra o la desvia segun el bit 0 de R. Agarrar = ENTITY_STATE 10, BALL_OWNER = el, MATCH_STATE 0xCA.
@@ -16117,65 +15989,6 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       A(alu("and", var2, var1));
       pc(48912, 1, 10);
-   }
-
-   // $BF11: cuando CLOCK_SECONDS vale 0 o 30 descuenta energia a los 22 jugadores (numeros 10 a 0 de los dos equipos).
-   // Evidencia: 250 corridas (una por segundo del reloj). El informe de octubre decia una vez por minuto: son dos.
-   // @abstraccion Plantel
-   public void drainAllPlayersEveryHalfMinute() {
-      pc(48913, 1, 13);
-      A(cells.get(CLOCK_SECONDS));
-      pc(48916, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(48917, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(48919, 1, 7);
-         int var3 = A();
-         alu("cp", var3, 30);
-         pc(48921, 1, 5);
-         if(flag(64, true)) {
-            tstates(6);
-            return;
-         }
-      }
-
-      pc(48922, 1, 7);
-      A(10);
-
-      do {
-         pc(48924, 1, 17);
-         push(48927);
-         int var4 = SP();
-         drainPlayerEnergy();
-         if(returned(var4)) {
-            return;
-         }
-
-         pc(48927, 1, 7);
-         int var5 = A();
-         A(alu("or", var5, 128));
-         pc(48929, 1, 17);
-         push(48932);
-         int var6 = SP();
-         drainPlayerEnergy();
-         if(returned(var6)) {
-            return;
-         }
-
-         pc(48932, 1, 7);
-         int var7 = A();
-         A(alu("and", var7, 127));
-         pc(48934, 1, 4);
-         int var8 = A();
-         A(alu("dec", var8));
-         pc(48935, 1, 10);
-      } while(flag(128, true));
-
-      pc(48938, 1, 10);
    }
 
    // $C156: intercambia los dos escudos del marcador con sus buffers: pantalla $4001 con BADGE_LEFT_BUFFER y $4019 con BADGE_RIGHT_BUFFER.
@@ -22244,32 +22057,6 @@ public class Emlyn extends MiniZX {
       }
 
       return 2;
-   }
-
-   private int $93CB_52() {
-      loadClock();
-      pc(32248, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testClockAtHalfEnd();
-         pc(32254, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      advanceClockSecond();
-      pc(32260, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         advanceClockMinute();
-      }
-
-      storeClock();
-      return 3;
    }
 
 }
