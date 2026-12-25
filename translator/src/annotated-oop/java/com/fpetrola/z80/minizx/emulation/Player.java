@@ -738,6 +738,19 @@ class Player extends Entity {
       return won;
    }
 
+   /** $BA9B: sin mando, joystick, rol ni impulso; el que iba a sacar del costado baja la pelota. */
+   void release() {
+      control(0xBA9D, Control.NONE);
+      releaseJoystick();
+      set(Emlyn.ENTITY_FIRE_HELD, 0);
+      quickTurn(0xBAA6, QuickTurn.NONE);
+      role(0xBAA9, Role.FREE);
+      set(Emlyn.ENTITY_SPEED_BANK, 0);
+      set(Emlyn.ENTITY_ACCELERATION, 0);
+      if (!code.branch(0xBAB6, actionCode() != Action.BALL_OVERHEAD.ordinal()))
+         action(Action.RUN);
+   }
+
    private int actionCode() {
       return get(Emlyn.ENTITY_ACTION);
    }

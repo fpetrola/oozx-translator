@@ -15311,12 +15311,12 @@ public class Emlyn extends MiniZX {
       pc(47522, 1, 17);
       push(47525);
       int var5 = SP();
-      resetEntitiesForRestart();
+      match.releasePlayers();
       if(!returned(var5)) {
          pc(47525, 1, 17);
          push(47528);
          int var6 = SP();
-         resetBallToCentre();
+         ball.toCentre();
          if(!returned(var6)) {
             pc(47528, 1, 17);
             push(47531);
@@ -15397,7 +15397,7 @@ public class Emlyn extends MiniZX {
       pc(47594, 1, 17);
       push(47597);
       int var6 = SP();
-      resetEntitiesForRestart();
+      match.releasePlayers();
       if(!returned(var6)) {
          pc(47597, 1, 13);
          A(cells.get(LAST_KICKER_IDENTITY));
@@ -15501,7 +15501,7 @@ public class Emlyn extends MiniZX {
       pc(47667, 1, 17);
       push(47670);
       int var1 = SP();
-      resetBallToCentre();
+      ball.toCentre();
       if(!returned(var1)) {
          pc(47670, 1, 7);
          A(2);
@@ -15522,186 +15522,6 @@ public class Emlyn extends MiniZX {
    public void storeKickoffSide() {
       pc(47683, 1, 13);
       cells.set(KICKOFF_SIDE, A());
-   }
-
-   // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
-   // Fase 4e: BALL_Y = 0 es el fin del segundo tiempo sin alargue por jugar: la pelota se saca de la cancha.
-   // Evidencia: 7 corridas, las de los saques del medio de r4.
-   // @abstraccion Pelota
-   public void resetBallToCentre() {
-      label25: {
-         label24: {
-            pc(47689, 1, 7);
-            A(0);
-            pc(47691, 1, 13);
-            cells.set(PITCH_TOP_LIMIT, A());
-            pc(47694, 1, 13);
-            int var2 = A();
-            ball.set(ENTITY_HEIGHT, var2);
-            pc(47697, 1, 13);
-            int var3 = A();
-            ball.set(ENTITY_SPEED, var3);
-            pc(47700, 1, 7);
-            A(50);
-            pc(47702, 1, 13);
-            int var4 = A();
-            ball.set(ENTITY_X_LOW, var4);
-            pc(47705, 1, 7);
-            A(1);
-            pc(47707, 1, 13);
-            int var5 = A();
-            ball.set(ENTITY_X_HIGH, var5);
-            pc(47710, 1, 7);
-            A(20);
-            pc(47712, 1, 13);
-            int var6 = A();
-            ball.set(ENTITY_JUMP_PHASE, var6);
-            pc(47715, 1, 7);
-            A(192);
-            pc(47717, 1, 13);
-            camera.lead(A());
-            pc(47720, 1, 10);
-            HL(246);
-            pc(47723, 1, 16);
-            int var8 = HL();
-            camera.target(var8);
-            pc(47726, 1, 13);
-            A(cells.get(MATCH_STATE));
-            pc(47729, 1, 4);
-            int var9 = A();
-            A(alu("dec", var9));
-            pc(47730, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               pc(47732, 1, 13);
-               A(cells.get(FIRST_TEAM_SIDE));
-               pc(47735, 1, 4);
-               int var10 = A();
-               A(alu("rlca", var10));
-               pc(47736, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(47738, 1, 13);
-                  A(mem(OPTION_EXTRA_TIME, 47738));
-                  pc(47741, 1, 4);
-                  int var11 = A();
-                  int var12 = A();
-                  A(alu("and", var12, var11));
-                  pc(47742, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label24;
-                  }
-
-                  pc(47744, 1, 13);
-                  A(cells.get(EXTRA_TIME));
-                  pc(47747, 1, 4);
-                  int var13 = A();
-                  int var14 = A();
-                  A(alu("and", var14, var13));
-                  pc(47748, 1, 7);
-                  if(!flag(64, false)) {
-                     break label24;
-                  }
-
-                  tstates(5);
-               }
-            }
-
-            pc(47754, 1, 7);
-            A(111);
-            break label25;
-         }
-
-         pc(47750, 1, 7);
-         A(0);
-         pc(47752, 1, 12);
-      }
-
-      pc(47756, 1, 13);
-      int var15 = A();
-      ball.set(ENTITY_Y, var15);
-      pc(47759, 1, 7);
-      A(0);
-      pc(47761, 1, 13);
-      int var16 = A();
-      cells.set(BALL_OUT, var16);
-      pc(47764, 1, 10);
-   }
-
-   // $BA95: deja las 7 entidades sin control humano, joystick, disparo, giro, estado ni cansancio aplicado, y suelta la pelota (BALL_OWNER = 0xFF, velocidad 0) si alguien la tenia.
-   // @abstraccion Jugador
-   public void resetEntitiesForRestart() {
-      pc(47765, 1, 7);
-      B(7);
-      pc(47767, 2, 14);
-      IY(37729);
-
-      while(true) {
-         pc(47771, 1, 7);
-         A(0);
-         pc(47773, 2, 19);
-         iy().set(ENTITY_CONTROL, A());
-         pc(47776, 2, 19);
-         iy().set(ENTITY_JOYSTICK, A());
-         pc(47779, 2, 19);
-         iy().set(ENTITY_FIRE_HELD, A());
-         pc(47782, 2, 19);
-         iy().set(ENTITY_QUICK_TURN, A());
-         pc(47785, 2, 19);
-         iy().set(ENTITY_STATE, A());
-         pc(47788, 2, 19);
-         iy().set(ENTITY_SPEED_BANK, A());
-         pc(47791, 2, 19);
-         iy().set(ENTITY_ACCELERATION, A());
-         pc(47794, 2, 19);
-         A(mem(IY() + ENTITY_ACTION, 47794));
-         pc(47797, 1, 4);
-         int var15 = A();
-         A(alu("dec", var15));
-         pc(47798, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            pc(47800, 2, 19);
-            iy().set(ENTITY_ACTION, A());
-         }
-
-         pc(47803, 2, 10);
-         IY(dec16(IY()));
-         pc(47805, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(47807, 1, 13);
-            A(cells.get(BALL_OWNER));
-            pc(47810, 1, 4);
-            int var18 = A();
-            A(alu("rlca", var18));
-            pc(47811, 1, 5);
-            if(flag(1, false)) {
-               tstates(6);
-               return;
-            }
-
-            pc(47812, 1, 7);
-            A(255);
-            pc(47814, 1, 13);
-            int var19 = A();
-            cells.set(BALL_OWNER, var19);
-            pc(47817, 1, 4);
-            int var20 = A();
-            A(alu("inc", var20));
-            pc(47818, 1, 13);
-            int var21 = A();
-            ball.set(ENTITY_SPEED, var21);
-            pc(47821, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
    }
 
    // $BACE: IY = ENTITIES + (A & 7).

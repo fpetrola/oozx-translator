@@ -22,7 +22,7 @@ class Match {
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
    record State(int code) implements Entity.Cell {
-      static final State KICKOFF = new State(0), BACK_TO_CENTRE = new State(2), GOAL_PAUSE = new State(3), GOAL_CELEBRATION = new State(4), PLAY = Entity.Role.FREE.restart(),
+      static final State KICKOFF = new State(0), HALF_END = new State(1), BACK_TO_CENTRE = new State(2), GOAL_PAUSE = new State(3), GOAL_CELEBRATION = new State(4), PLAY = Entity.Role.FREE.restart(),
             CORNER = Entity.Role.CORNER.restart(), CORNER_AIM = Entity.Role.CORNER_AIM.restart(), PLACE_BALL = Entity.Role.PLACE_BALL.restart(), GOAL_KICK = Entity.Role.GOAL_KICK.restart(),
             KEEPER_HOLDS_BALL = Entity.Role.KEEPER_WITH_BALL.restart(), FREE_KICK = Entity.Role.FREE_KICK.restart(), PENALTY = Entity.Role.PENALTY.restart();
 
@@ -219,6 +219,22 @@ class Match {
       over = true;
    }
 
+   /** $BA95: para reanudar, los siete quedan sin mando ni rol y nadie tiene la pelota. */
+   void releasePlayers() {
+      code.enter(0xBA95);
+      game.roster.first(game::IY, 0xBA9B, 0xBABB, player -> {
+         player.release();
+         return false;
+      });
+      if (game.ball.isLoose()) {
+         code.exit(0xBAC3);
+         return;
+      }
+      game.ball.setLoose(0xBAC6);
+      game.ball.speed(0);
+      code.exit(0xBACD);
+   }
+
    /** $7DD6: un segundo cada 50 ticks, parado antes del saque inicial, en el fin del tiempo y al cumplirse los minutos. Devuelve si hay que volver a escribirlo. */
    boolean clock() {
       code.enter(0x7DD6);
@@ -279,7 +295,7 @@ class Match {
       game.camera.x(246);
       game.ball.setLoose(0x947F);
       code.at(0x9482);
-      code.call(game::resetBallToCentre);
+      code.call(game.ball::toCentre);
       game.cells.set(Emlyn.HALF_MINUTES, game.cells.get(Emlyn.OPTION_HALF_LENGTH));
       for (int player = 0; player < 22; player++) {
          code.at(0x9492);

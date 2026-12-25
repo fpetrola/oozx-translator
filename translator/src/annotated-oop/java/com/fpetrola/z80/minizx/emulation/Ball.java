@@ -114,6 +114,28 @@ class Ball extends Entity {
       game.cells.set16(Emlyn.BALL_OUT_X, x);
    }
 
+   /** $BA49: al medio de la cancha, quieta y en el piso, con la camara centrada; al terminar el segundo tiempo sin alargue por jugar, en el borde de arriba: ya no se saca. */
+   void toCentre() {
+      code.enter(0xBA49);
+      game.cells.set(Emlyn.PITCH_TOP_LIMIT, 0);
+      height(0);
+      speed(0);
+      xLow(0x32);
+      xHigh(1);
+      jumpPhase(TOP);
+      code.at(0xBA65);
+      game.camera.lead(0xC0);
+      code.at(0xBA6B);
+      game.camera.target(0xF6);
+      boolean atTop = !code.branch(0xBA72, !game.match.state(0xBA6E).equals(Match.State.HALF_END)) && !code.branch(0xBA78, !game.match.firstTeam().isLeft())
+            && (code.branch(0xBA7E, game.mem(Emlyn.OPTION_EXTRA_TIME) == 0) || !code.branch(0xBA84, game.cells.get(Emlyn.EXTRA_TIME) == 0));
+      if (atTop)
+         code.jump(0xBA88, 0xBA8C);
+      y(atTop ? 0 : 0x6F);
+      out(Out.IN);
+      code.exit(0xBA94);
+   }
+
    void outXLow(int x) {
       game.cells.set(Emlyn.BALL_OUT_X, x);
    }
