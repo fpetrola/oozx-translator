@@ -475,9 +475,7 @@ class Ai {
       game.IX(game.ball.base);
       game.geometry.copyB(0xC618, game.ball);
       int lead = game.cells.get(Emlyn.BALL_SPEED) >> 4;
-      code.at(0xC626);
-      game.A(lead);
-      code.call(game::projectPositionBAlongHeading);
+      game.geometry.lead(0xC626, game.ball, lead);
       code.at(0xC629);
       code.call(0xD46B, this::chooseChaser);
       int chaser = game.cells.get(Emlyn.CHOSEN_ENTITY);

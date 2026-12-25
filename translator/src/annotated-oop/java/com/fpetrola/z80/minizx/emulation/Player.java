@@ -983,9 +983,7 @@ class Player extends Entity {
 
    /** $C109: other queda un paso mas alla de este en DIRECTION_TO_TARGET. */
    private boolean push(Player other) {
-      code.at(0xC10B);
-      game.A(1);
-      code.call(game::projectFromPositionA);
+      geometry.projectFromA(0xC10B, 1);
       int x = geometry.bX();
       int y = geometry.bY();
       other.x(0xC114, 0xC117, x);
@@ -1112,13 +1110,11 @@ class Player extends Entity {
       return code.call(0xCB08, this::aimKick);
    }
 
-   /** CALL $CB05 en call: aimKick a donde va a estar en steps pasos el destinatario, que esta en IX. */
-   int aimKick(int call, int steps) {
+   /** CALL $CB05 en call: aimKick a donde va a estar target en steps pasos. */
+   int aimKick(int call, Player target, int steps) {
       code.at(call);
       return code.call(0xCB05, () -> {
-         code.at(0xCB05);
-         game.A(steps);
-         code.call(game::projectPositionBAlongHeading);
+         geometry.lead(0xCB05, target, steps);
          return aimKick();
       });
    }
@@ -1126,8 +1122,7 @@ class Player extends Entity {
    /** $CB08: COMPUTER_KICK_DIRECTION = la direccion fina a POSITION_B y COMPUTER_KICK_POWER (que devuelve) la justa para que la pelota llegue, descontada su velocidad. */
    private int aimKick() {
       code.enter(0xCB08);
-      code.at(0xCB08);
-      int aim = geometry.fineDirection();
+      int aim = geometry.fineDirection(0xCB08);
       game.ai.aimKick(aim);
       geometry.measureDistance(0xCB0E);
       int spare = (ballSpeedFor() - speed() & 0xFF) - 0x30, power = 1;

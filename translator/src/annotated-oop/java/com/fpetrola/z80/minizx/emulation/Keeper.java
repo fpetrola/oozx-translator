@@ -353,8 +353,7 @@ class Keeper {
    /** Si la pelota viene justo hacia el: alta salta, a media altura espera, baja se agacha a tomarla. Si viene cruzada, vuela. */
    private boolean reactToBall(Player keeper) {
       keeper.releaseJoystick();
-      code.at(0xD7D8);
-      int toBall = geometry.fineDirection();
+      int toBall = geometry.fineDirection(0xD7D8);
       geometry.direction(toBall);
       if (code.branch(0xD7E5, ball.direction() != (toBall ^ Entity.HALF_TURN))) {
          dive(keeper);

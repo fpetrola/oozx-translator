@@ -223,7 +223,7 @@ class Restart {
       code.call(() -> {
          code.enter(0xCAF0);
          int steps = receiver.speed() >> 4;
-         taker.aimHarder(0xCAFE, taker.aimKick(0xCAFB, steps));
+         taker.aimHarder(0xCAFE, taker.aimKick(0xCAFB, receiver, steps));
          code.exit(0xCB04);
       });
    }
@@ -383,9 +383,7 @@ class Restart {
       int aim = geometry.direction();
       game.cells.set(FREE_KICK_AIM_OPERAND, aim);
       game.ball.direction(aim ^ Entity.HALF_TURN);
-      code.at(0xCB93);
-      game.A(1);
-      code.call(game::projectPositionBAlongHeading);
+      geometry.lead(0xCB93, game.ball, 1);
       if (!taker.stoppedAtTarget(0xCB96)) {
          taker.steerFromA(0xCB99);
          return;

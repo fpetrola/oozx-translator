@@ -213,9 +213,7 @@ class Chaser {
       }
       code.at(0xCE74);
       game.ball.asIX();
-      code.at(0xCE78);
-      game.A(lead);
-      code.call(game::projectPositionBAlongHeading);
+      geometry.lead(0xCE78, game.ball, lead);
       if (geometry.distanceHigh() != 0)
          return remeasure(0xCE7F);
       code.at(0xCE81);
@@ -414,7 +412,7 @@ class Chaser {
          lead = geometry.distanceLow() >> 4;
          code.jump(0xCFE3, 0xCFE7);
       }
-      chaser.aimKick(0xCFE7, lead);
+      chaser.aimKick(0xCFE7, game.ix(), lead);
       kickWhenFacing(chaser);
    }
 

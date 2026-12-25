@@ -1,8 +1,9 @@
 package com.fpetrola.z80.minizx.emulation;
 
 import java.util.OptionalInt;
+import java.util.function.IntSupplier;
 
-/** Vista de las celdas de trabajo de la geometria: posiciones A y B, sus diferencias, distancia y direccion. Las rutinas que miden siguen siendo las del juego. Sus accesos mueven el reloj (Cells): quien las lee con un puntero usa game.mem. */
+/** Vista de las celdas de trabajo de la geometria: posiciones A y B, sus diferencias, distancia y direccion. Sus accesos mueven el reloj (Cells): quien las lee con un puntero usa game.mem. */
 class Geometry {
    private static final int DIRECTION_BY_OCTANT = 0xB3B8;
    private final Emlyn game;
@@ -221,9 +222,92 @@ class Geometry {
       return beyond ? OptionalInt.of(line) : OptionalInt.empty();
    }
 
-   int fineDirection() {
-      game.code.call(game::fineDirectionToTarget);
-      return game.A();
+   int fineDirection(int call) {
+      game.code.at(call);
+      return game.code.call(0xBDD3, this::computeFineDirection);
+   }
+
+   /** $BDD3: el rumbo de A a B entre 16, de FINE_DIRECTION_TABLE por pendiente y cuadrante. */
+   private int computeFineDirection() {
+      Z80Code code = game.code;
+      code.push(0xBDD3);
+      code.push(0xBDD4);
+      measureDeltas(0xBDD5);
+      int thrice = multiple(deltaX(), deltaX()) & 0xFFFF, slope = 0;
+      if (!flatterThan(0xBDE7, 0xBDCA, () -> thrice, tall())) {
+         int tall = tall(), half = tall & 0xFF00 | (tall & 0xFF) >> 1;
+         slope = flatterThan(0xBDED, 0xBDC6, this::deltaX, tall) ? 1 : flatterThan(0xBDF6, 0xBDC6, this::deltaX, tall * 2 + half & 0xFFFF) ? 2
+               : flatterThan(0xBDFF, 0xBDC6, this::deltaX, tall() * 8 & 0xFFFF) ? 3 : 4;
+      }
+      int row = slope * 4 + direction() & 0xFF;
+      code.at(0xBE11);
+      int direction = game.mem(Emlyn.FINE_DIRECTION_TABLE + row);
+      code.pop(0xBE12);
+      code.pop(0xBE13);
+      code.exit(0xBE14);
+      return direction;
+   }
+
+   /** Un escalon de $BDD3: si wide no llega a limit descarta su retorno y salta a $BE03. */
+   private boolean flatterThan(int call, int routine, IntSupplier wide, int limit) {
+      Z80Code code = game.code;
+      code.at(call);
+      boolean found = code.call(routine, () -> {
+         boolean under = wide.getAsInt() < limit;
+         code.exit(under ? 0xBDCF : 0xBDCE);
+         return under;
+      });
+      if (found)
+         code.enter(0xBDD0);
+      return found;
+   }
+
+   /** CALL $BE29 en call: B = A corrida steps pasos en DIRECTION_TO_TARGET. */
+   void projectFromA(int call, int steps) {
+      game.code.at(call);
+      game.code.call(() -> {
+         game.code.enter(0xBE29);
+         int y = aY(), x = aX();
+         bY(y);
+         bX(x);
+         project(steps, direction());
+      });
+   }
+
+   /** CALL $BE3B en call: adelanta B steps pasos en el rumbo de mover, que esta en IX: donde va a estar. */
+   void lead(int call, Entity mover, int steps) {
+      game.code.at(call);
+      game.code.call(() -> {
+         game.code.enter(0xBE3B);
+         project(steps, mover.direction());
+      });
+   }
+
+   /** $BE3F: LEAD_TABLE tiene 4 filas de 16 pasos para la Y y otras 4 para la X, segun lo inclinado del rumbo. */
+   private void project(int steps, int direction) {
+      Z80Code code = game.code;
+      int slant = code.branch(0xBE45, (direction & 0x28) != 0x28) ? direction : direction ^ 0x10, cell = Emlyn.LEAD_TABLE + ((slant & 0x18) << 1 | steps);
+      if (!code.branch(0xBE57, direction == Entity.RIGHT)) {
+         int y = bY();
+         boolean up = code.branch(0xBE5E, (direction - 0x20 & 0xFF) >= 0x40);
+         code.at(up ? 0xBE6A : 0xBE60);
+         int moved = up ? y - game.mem(cell) : y + game.mem(cell);
+         code.branch(up ? 0xBE6B : 0xBE61, moved >= 0 && moved <= 0xFF);
+         bY(Math.max(0, Math.min(0xFF, moved)));
+      }
+      if (direction == 0) {
+         code.exit(0xBE74);
+         return;
+      }
+      code.at(0xBE7B);
+      int across = game.mem(cell + 0x40), x = bX();
+      if (direction == Entity.HALF_TURN) {
+         code.exit(0xBE7F);
+         return;
+      }
+      boolean left = code.branch(0xBE80, direction > Entity.HALF_TURN);
+      bX(left ? x - across : x + across);
+      code.exit(left ? 0xBE8C : 0xBE86);
    }
 
    int aX() {
