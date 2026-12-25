@@ -1027,6 +1027,66 @@ class Squad {
       code.jump(0x6835, call + 3);
    }
 
+   /** $6F24, showLineupsScreen: la pantalla previa al partido: el titulo, los 11 nombres de cada equipo (de PLAYER_RECORDS, en las columnas 4 y 23) y el partido abajo. */
+   void showLineups() {
+      code.enter(0x6F24);
+      code.at(0x6F24);
+      code.call(game::clearMenuScreen);
+      code.at(0x6F27);
+      game.DE(0x0208);
+      game.text.setPosition(0x6F2A, 0x0208);
+      code.at(0x6F2D);
+      code.call(game::printMatchTitle);
+      code.at(0x6F38);
+      game.B(4);
+      game.HL(Emlyn.PLAYER_RECORDS);
+      game.DE(SECOND_RECORDS);
+      game.push(SECOND_RECORDS);
+      code.at(0x6F39);
+      code.call(0x6F56, () -> lineupColumn(4));
+      code.at(0x6F3D);
+      game.HL(game.pop());
+      game.B(0x17);
+      code.at(0x6F3F);
+      code.call(0x6F56, () -> lineupColumn(0x17));
+      code.at(0x6F42);
+      code.call(game::currentFixturePointer);
+      code.at(0x6F45);
+      int teams = game.mem(game.HL());
+      int swapped = game.cells.get(game.IY() - 10 & 0xFFFF) & 0x80;
+      if (!code.branch(0x6F4A, swapped == 0)) {
+         code.at(0x6F4F);
+         teams = teams >> 4 | teams << 4 & 0xF0;
+      }
+      code.at(0x6F50);
+      game.A(teams);
+      game.DE(0x1303);
+      code.jump(0x6F53, 0x65D4);
+      game.drawFixtureLineAtPosition();
+   }
+
+   /** $6F56: la columna b de 11 nombres de 12 letras desde HL, por drawListColumn con printLineupName. */
+   private Void lineupColumn(int b) {
+      code.at(0x6F5C);
+      game.DE(0x0700 | b);
+      game.BC(0x0B0C);
+      game.IX(0x6F63);
+      code.jump(0x6F60, 0x645D);
+      game.drawListColumn();
+      return null;
+   }
+
+   /** $6F63, printLineupName: imprime C letras desde HL y deja HL en el nombre siguiente (salta un byte). */
+   void printLineupName() {
+      code.enter(0x6F63);
+      code.jump(0x6F63, 0x5CF5);
+      game.text.textFromHL(0x6F66);
+      code.at(0x6F67);
+      game.exHLDE();
+      game.HL(game.HL() + 1 & 0xFFFF);
+      code.exit(0x6F68);
+   }
+
    private int iy(int offset) {
       return game.IY() + offset & 0xFFFF;
    }

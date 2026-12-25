@@ -5245,7 +5245,7 @@ public class Emlyn extends MiniZX {
    // INCIERTO: las ramas de partido terminado no corrieron.
    // @abstraccion Competencia
    public void handleMatchResult() {
-      match.result();
+      competition.matchResult();
       menuStart();
    }
 
@@ -5255,20 +5255,20 @@ public class Emlyn extends MiniZX {
    // @abstraccion Competencia
    // @abstraccion Opciones
    public void prepareMatch() {
-      match.prepare();
+      competition.prepareMatch();
    }
 
    // $6F24: pantalla previa al partido: titulo (printMatchTitle), los 11 nombres de cada equipo desde PLAYER_RECORDS y el partido abajo.
    // Evidencia: 3 corridas.
    // @abstraccion Competencia
    public void showLineupsScreen() {
-      match.showLineups();
+      squad.showLineups();
    }
 
    // $6F63: renglon: 12 letras con printMenuTextFromHL y salta el byte de habilidad.
    // @abstraccion Competencia
    public void printLineupName() {
-      match.printLineupName();
+      squad.printLineupName();
    }
 
    // $7021: solo en liga: suma el resultado a los registros de los dos equipos en TEAM_LIST.
