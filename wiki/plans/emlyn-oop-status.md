@@ -1,9 +1,9 @@
 # Estado: Emlyn en objetos
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
-- **Plan Phases**: 9 de 11
-- **Last Action**: fase 10, commits A a C (`00a095e`, `35bbd4f`, `fcccd8c`). La prueba aleatoria ya llega a 1.418 de las 1.423 instrucciones de las tareas (`ef47ced`); las otras 5 son código muerto
-- **Next Action**: dos agentes en paralelo: commit D de la fase 10, y de la fase 11 los commits 10, 1, 2, 8a-8c y 9a-9d. Los commits 3 a 7 los toma el primero cuando se revise la fase 10. Por decidir: `Ball` (+46), se vuelve a medir después de la fase 10
+- **Plan Phases**: 10 de 11
+- **Last Action**: fase 10 cerrada (prueba aleatoria completa, 40 corridas sin diferencias). Fase 11: commits 10, 1, 2, 8a, 3 y 4 (`61c1713` a `4160822`), -1.038 líneas
+- **Next Action**: fase 11, dos agentes en paralelo: uno 5a, 5b, 6 y 7a-7d (árbitro, festejos, tiempos); el otro 8b, 8c y 9a-9d (órdenes y plantel). Después 9e y la limpieza (11). Por decidir: `Ball` (+46), hay que volver a medirlo
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -22,8 +22,8 @@
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. La pantalla de resultados ya está en `Competition`. Falta decidir `Ball` (+46) |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ✅ Hecho: `Ball.holder()` y una sola conversión de número a entidad; las celdas de elegido, líder y pase quedan como números |
 | 9 | Convertir las rutinas que las clases llaman y el esqueleto del bucle principal (pasos 10 y 11) | ✅ Hecho: 8 tandas de rutinas y 5 commits del bucle principal |
-| 10 | Ordenar el modelo: el menú sale de `Match`, la pelota maneja su salida, `Roster`, el modo de juego con nombre (4 commits) | 🔄 En curso: 3 de 4 commits |
-| 11 | Convertir lo que hace cada tarea del partido por dentro: turno, árbitro, saque, goles, mando, plantel, reloj (unas 6.000 líneas de registros, 20 commits) | 🔄 En curso: empieza por el reloj, la pelota al medio y el cansancio |
+| 10 | Ordenar el modelo: el menú sale de `Match`, la pelota maneja su salida, `Roster`, el modo de juego con nombre (4 commits) | ✅ Hecho: 4 commits, prueba completa sin diferencias |
+| 11 | Convertir lo que hace cada tarea del partido por dentro: turno, árbitro, saque, goles, mando, plantel, reloj (unas 6.000 líneas de registros, 20 commits) | 🔄 En curso: 6 de 20 commits (reloj, pelota al medio, cansancio, mando, turno de la IA) |
 
 ## Para retomar (2026-12-21)
 - Último código: c11946e; catálogo emlyn-oop-keeper: 7eeaf70. Detalle del paso 5 en `wiki/plans/emlyn-comprension/oop-estado.md` (secciones 1 a 6).
