@@ -26,8 +26,7 @@ class Keeper {
       game.cells.set(Emlyn.SCRATCH_ENTITY, keeper.index());
       code.at(0xBBD3);
       ball.asIX();
-      code.at(0xBBD7);
-      geometry.copyB();
+      geometry.copyB(0xBBD7, ball);
       Entity.Action action = keeper.action();
       if (!action.atLeast(Entity.Action.READY)) {
          code.exit(0xBBDF);
@@ -156,8 +155,7 @@ class Keeper {
 
    /** $BCAE: la pelota (posicion B) esta en la caja de SCRATCH_VALUE (ancho, alto) desde el punto de KEEPER_HAND_OFFSETS de su accion y direccion; DIRECTION_TO_TARGET elige manos (0) o cuerpo (25). */
    private boolean ballWithinReach(Player keeper) {
-      code.at(0xBCAE);
-      geometry.copyA();
+      geometry.copyA(0xBCAE, keeper);
       int row = keeper.action().ordinal() - Entity.Action.JUMP.ordinal();
       if (!code.branch(0xBCB6, row >= 0))
          row = 0;
@@ -297,17 +295,14 @@ class Keeper {
          return false;
       if (!match.state(0xD77F).taker().equals(Entity.Role.FREE))
          return code.no(0xD784, 0xD7B4);
-      code.at(0xD786);
-      if (!code.branch(0xD789, computerControlled())) {
+      if (!code.branch(0xD789, game.ai.levelApplies(0xD786, keeper))) {
          if (!match.autoGoalie())
             return reactOnFire(keeper);
       }
-      code.at(0xD7B7);
-      geometry.copyA();
+      geometry.copyA(0xD7B7, keeper);
       code.at(0xD7BA);
       ball.asIX();
-      code.at(0xD7BE);
-      geometry.copyB();
+      geometry.copyB(0xD7BE, ball);
       code.at(0xD7C1);
       geometry.measureDeltas();
       code.at(0xD7C4);
@@ -342,26 +337,17 @@ class Keeper {
       return Entity.Action.values()[game.cells.get(Emlyn.KEEPER_STANCE)];
    }
 
-   private boolean computerControlled() {
-      code.call(game::testSkillLimitedEntity);
-      return game.flag(128, false);
-   }
-
    /** Sin arquero automatico se tira cuando un humano de su equipo aprieta el disparo: la rutina lo busca por LAST_TOUCH_IDENTITY, que se presta y se devuelve. */
    private boolean reactOnFire(Player keeper) {
       Entity.Identity lastTouch = ball.lastTouch(0xD792);
       ball.lastTouch(0xD799, keeper.identity(0xD796));
       code.at(0xD79C);
-      code.call(game::testHumanFiresRestart);
-      boolean nobodyFires = game.flag(128, false);
+      boolean fires = code.call(0xD6B8, match::takeFireOrder);
       ball.lastTouch(0xD7A0, lastTouch);
-      if (code.branch(0xD7A3, nobodyFires))
+      if (code.branch(0xD7A3, !fires))
          return false;
-      game.asIX(0xD7A8, 7);
-      code.at(0xD7AB);
-      geometry.copyB();
-      code.at(0xD7AE);
-      geometry.copyA();
+      geometry.copyB(0xD7AB, game.asIX(0xD7A8, 7));
+      geometry.copyA(0xD7AE, keeper);
       code.jump(0xD7B1, 0xD7D4);
       return reactToBall(keeper);
    }
@@ -466,11 +452,8 @@ class Keeper {
 
    /** $D8BA: destino frente al arco: la Y del centro mas o menos la diferencia de Y con la pelota (achicada por distancia, tope 15), la X unas unidades delante de la linea. En su lugar queda en la accion de guardia; si no, camina. */
    private void takePosition(Player keeper) {
-      code.at(0xD8BA);
-      geometry.ownGoalAsB();
-      game.asIY(0xD8BF, 7);
-      code.at(0xD8C2);
-      geometry.copyA();
+      geometry.ownGoalAsB(0xD8BA, keeper);
+      geometry.copyA(0xD8C2, game.asIY(0xD8BF, 7));
       game.asIY(0xD8C8, match.entityInTurn());
       code.at(0xD8CB);
       geometry.measureDeltas();
@@ -497,8 +480,7 @@ class Keeper {
       geometry.bXLow(goalX + ((byte) advance >> 1) & 0xFF);
       int facing = keeper.direction();
       geometry.workDirection(facing);
-      code.at(0xD933);
-      geometry.copyA();
+      geometry.copyA(0xD933, keeper);
       code.at(0xD936);
       geometry.measureDirection();
       if (!atTarget()) {
@@ -558,7 +540,7 @@ class Keeper {
             code.at(0xD267);
             game.camera.lead(lastTouch.code());
             code.at(0xD26A);
-            match.startTimer();
+            code.call(match::startTimer);
          }
          int upfield = Entity.LEFT;
          if (code.branch(0xD273, !keeper.attacksLeft()))
@@ -569,7 +551,7 @@ class Keeper {
             return;
          }
          code.at(0xD282);
-         if (!match.timerElapsed(100)) {
+         if (code.call(0xB6FA, () -> match.timerLeft(100)) > 0) {
             keeper.arrived(0xD285);
             return;
          }
@@ -580,8 +562,7 @@ class Keeper {
          game.restart.resumePlay(keeper, 0xD294);
          return;
       }
-      code.at(0xD297);
-      geometry.attackedGoalAsB();
+      geometry.attackedGoalAsB(0xD297, keeper);
       keeper.steer(0xD29A);
    }
 }

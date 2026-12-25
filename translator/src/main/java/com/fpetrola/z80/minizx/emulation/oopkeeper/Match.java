@@ -76,8 +76,13 @@ class Match {
       return game.cells.get(Emlyn.TIMER_START) != 0;
    }
 
+   /** $B6EF: TIMER_START = TICKS, o 0xFF si es 0 (0 es parado). */
    void startTimer() {
-      code.call(game::startTimer);
+      code.enter(0xB6EF);
+      int ticks = game.cells.get(Emlyn.TICKS);
+      code.branch(0xB6F3, ticks != 0);
+      game.cells.set(Emlyn.TIMER_START, ticks == 0 ? 0xFF : ticks);
+      code.exit(0xB6F9);
    }
 
    void stopTimer() {
@@ -111,10 +116,42 @@ class Match {
       return game.cells.get(Emlyn.PITCH_TOP_LIMIT);
    }
 
-   boolean timerElapsed(int ticks) {
-      game.A(ticks);
-      code.call(game::testTimerElapsed);
-      return game.flag(1, false);
+   /** $B6FA: lo que falta para que pasen ticks desde startTimer; con 0 o menos ya pasaron, y lo para. */
+   int timerLeft(int ticks) {
+      code.enter(0xB6FA);
+      code.push(0xB6FA);
+      int start = game.cells.get(Emlyn.TIMER_START);
+      int left = ticks - (game.cells.get(Emlyn.TICKS) - start & 0xFF);
+      if (!code.branch(0xB705, left > 0))
+         stopTimer();
+      code.pop(0xB70D);
+      code.exit(0xB70F);
+      return left;
+   }
+
+   /** $D6B8: un jugador con el mando, del equipo del ultimo que toco, tiene pendiente una orden sin direccion (ENTITY_ORDER): la gasta. IX y B recorren las entidades como en el original. */
+   boolean takeFireOrder() {
+      code.at(0xD6B8);
+      game.IX(Emlyn.ENTITIES + 6);
+      code.at(0xD6BC);
+      game.B(7);
+      for (int b = 7; b > 0; b--) {
+         Player player = game.ix();
+         Entity.Identity touch = game.ball.lastTouch(0xD6BE);
+         if (!code.branch(0xD6C4, !touch.sameTeam(player.identity(0xD6C1))) && !code.branch(0xD6CB, !player.control(0xD6C7).hasControl())) {
+            int order = player.get(Emlyn.ENTITY_ORDER);
+            if (!code.branch(0xD6D1, order < 0x80) && code.branch(0xD6D5, (order & 0x0F) == 0)) {
+               player.set(Emlyn.ENTITY_ORDER, 0);
+               code.exit(0xD6E2);
+               return true;
+            }
+         }
+         code.at(0xD6D7);
+         game.IX(player.base - 1);
+         code.djnz(b, 0xD6D9, 0xD6BE);
+      }
+      code.exit(0xD6DE);
+      return false;
    }
 
    /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */

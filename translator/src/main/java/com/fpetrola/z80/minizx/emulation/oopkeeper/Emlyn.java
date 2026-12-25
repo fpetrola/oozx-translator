@@ -61,20 +61,30 @@ public class Emlyn extends MiniZX {
       return index >= 0 && index < players.length ? players[index] : new Player(this, base);
    }
 
-   /** CALL $BADC en call con A = index: IX en la entidad del lugar index & 7 (el 7 es la pelota), que devuelve. */
+   /** CALL $BADC en call: IX en la entidad del lugar index & 7 (el 7 es la pelota), que devuelve. */
    Entity asIX(int call, int index) {
       code.at(call);
-      A(index);
-      code.call(this::entityIndexToIX);
-      return entity(IX());
+      return code.call(0xBADC, () -> pointAt(0xBADC, index));
    }
 
    /** CALL $BACE en call: como asIX, con IY. */
    Entity asIY(int call, int index) {
       code.at(call);
-      A(index);
-      code.call(this::entityIndexToIY);
-      return entity(IY());
+      return code.call(0xBACE, () -> pointAt(0xBACE, index));
+   }
+
+   private Entity pointAt(int routine, int index) {
+      code.enter(routine);
+      code.branch(routine + 7, true);
+      code.push(routine + 10);
+      code.pop(routine + 11);
+      HL(ENTITIES + (index & 7));
+      if (routine == 0xBADC)
+         IX(HL());
+      else
+         IY(HL());
+      code.exit(routine + 13);
+      return entity(HL());
    }
 
    private Entity entity(int base) {
@@ -15170,96 +15180,14 @@ public class Emlyn extends MiniZX {
    // Evidencia: 99184 corridas.
    // @abstraccion Geometria
    public void copyEntityIYPosition() {
-      pc(45792, 1, 11);
-      push(HL());
-      pc(45793, 1, 11);
-      push(DE());
-      pc(45794, 1, 10);
-      HL(TICKS);
-
-      while(true) {
-         pc(45797, 1, 7);
-         A(cells.get(HL()));
-         pc(45798, 1, 11);
-         push(AF());
-         pc(45799, 2, 19);
-         E(mem(IY() + ENTITY_X_LOW, 45799));
-         pc(45802, 2, 19);
-         D(mem(IY() + ENTITY_X_HIGH, 45802));
-         pc(45805, 2, 20);
-         int var1 = DE();
-         wMem16(POSITION_A, var1, 45805);
-         pc(45809, 2, 19);
-         A(mem(IY() + ENTITY_Y, 45809));
-         pc(45812, 1, 13);
-         int var2 = A();
-         wMem(POSITION_A + 2, var2, 45812);
-         pc(45815, 1, 10);
-         AF(pop());
-         pc(45816, 1, 7);
-         int var3 = cells.get(HL());
-         int var4 = A();
-         alu("cp", var4, var3);
-         pc(45817, 1, 7);
-         if(!flag(64, true)) {
-            pc(45819, 1, 10);
-            DE(pop());
-            pc(45820, 1, 10);
-            HL(pop());
-            pc(45821, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      A(geometry.copy(0xB2E0, POSITION_A, iy()));
    }
 
    // $B2FE: POSITION_B = posicion de la entidad IX, con la misma relectura de TICKS.
    // Evidencia: 78288 corridas.
    // @abstraccion Geometria
    public void copyEntityIXPosition() {
-      pc(45822, 1, 11);
-      push(HL());
-      pc(45823, 1, 11);
-      push(DE());
-      pc(45824, 1, 10);
-      HL(TICKS);
-
-      while(true) {
-         pc(45827, 1, 7);
-         A(cells.get(HL()));
-         pc(45828, 1, 11);
-         push(AF());
-         pc(45829, 2, 19);
-         E(mem(IX() + ENTITY_X_LOW, 45829));
-         pc(45832, 2, 19);
-         D(mem(IX() + ENTITY_X_HIGH, 45832));
-         pc(45835, 2, 20);
-         int var1 = DE();
-         wMem16(POSITION_B, var1, 45835);
-         pc(45839, 2, 19);
-         A(mem(IX() + ENTITY_Y, 45839));
-         pc(45842, 1, 13);
-         int var2 = A();
-         wMem(POSITION_B + 2, var2, 45842);
-         pc(45845, 1, 10);
-         AF(pop());
-         pc(45846, 1, 7);
-         int var3 = cells.get(HL());
-         int var4 = A();
-         alu("cp", var4, var3);
-         pc(45847, 1, 7);
-         if(!flag(64, true)) {
-            pc(45849, 1, 10);
-            DE(pop());
-            pc(45850, 1, 10);
-            HL(pop());
-            pc(45851, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      A(geometry.copy(0xB2FE, POSITION_B, ix()));
    }
 
    // $B31C: de POSITION_A a POSITION_B: DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha, 1 abajo-derecha, 2 abajo-izquierda, 3 arriba-izquierda).
@@ -16137,69 +16065,16 @@ public class Emlyn extends MiniZX {
    // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
    // @abstraccion Partido
    public void startTimer() {
-      pc(46831, 1, 13);
-      A(cells.get(TICKS));
-      pc(46834, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(46835, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(46837, 1, 4);
-         int var3 = A();
-         A(alu("dec", var3));
-      }
-
-      pc(46838, 1, 13);
-      int var4 = A();
-      cells.set(TIMER_START, var4);
-      pc(46841, 1, 10);
+      match.startTimer();
    }
 
    // $B6FA: carry = pasaron A ticks desde startTimer; al cumplirse borra $92C4.
    // @abstraccion Partido
    public void testTimerElapsed() {
-      pc(46842, 1, 11);
-      push(DE());
-      pc(46843, 1, 4);
-      D(A());
-      pc(46844, 1, 13);
-      A(cells.get(TIMER_START));
-      pc(46847, 1, 4);
-      E(A());
-      pc(46848, 1, 13);
-      A(cells.get(TICKS));
-      pc(46851, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-      pc(46852, 1, 4);
-      int var3 = D();
-      int var4 = A();
-      alu("cp", var4, var3);
-      pc(46853, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(46855, 1, 7);
-         A(0);
-         pc(46857, 1, 13);
-         int var5 = A();
-         cells.set(TIMER_START, var5);
-         pc(46860, 1, 4);
-         int var6 = A();
-         int var7 = A();
-         A(alu("and", var7, var6));
-      }
-
-      pc(46861, 1, 10);
-      DE(pop());
-      pc(46862, 1, 4);
-      int var8 = A();
-      alu("ccf", var8);
-      pc(46863, 1, 10);
+      int ticks = A(), left = match.timerLeft(ticks);
+      A(left > 0 ? ticks - left : 0);
+      alu(left > 0 ? "cp" : "and", A(), ticks);
+      alu("ccf", A());
    }
 
    // $B710: paso del arbitro, al final de la tarea de choques ($BF2B, periodo 6): despacha por MATCH_STATE con las tablas $B74C (valores 0, 1, 2, 3, 4, 0xC0) y $B752 (rutinas).
@@ -17388,62 +17263,14 @@ public class Emlyn extends MiniZX {
    // Evidencia: 81371 corridas.
    // @abstraccion Jugador
    public void entityIndexToIY() {
-      pc(47822, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-      pc(47824, 1, 10);
-      HL(ENTITIES);
-      pc(47827, 1, 4);
-      int var2 = L();
-      int var3 = A();
-      A(alu("add", var3, var2));
-      pc(47828, 1, 4);
-      L(A());
-      pc(47829, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(47831, 1, 4);
-         int var4 = H();
-         H(alu("inc", var4));
-      }
-
-      pc(47832, 1, 11);
-      push(HL());
-      pc(47833, 2, 14);
-      IY(pop());
-      pc(47835, 1, 10);
+      pointAt(0xBACE, A());
    }
 
    // $BADC: IX = ENTITIES + (A & 7).
    // Evidencia: 30755 corridas.
    // @abstraccion Jugador
    public void entityIndexToIX() {
-      pc(47836, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-      pc(47838, 1, 10);
-      HL(ENTITIES);
-      pc(47841, 1, 4);
-      int var2 = L();
-      int var3 = A();
-      A(alu("add", var3, var2));
-      pc(47842, 1, 4);
-      L(A());
-      pc(47843, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(47845, 1, 4);
-         int var4 = H();
-         H(alu("inc", var4));
-      }
-
-      pc(47846, 1, 11);
-      push(HL());
-      pc(47847, 2, 14);
-      IX(pop());
-      pc(47849, 1, 10);
+      pointAt(0xBADC, A());
    }
 
    // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
@@ -17824,85 +17651,9 @@ public class Emlyn extends MiniZX {
    // $BD9E: clase de altura de la pelota: 0xFF baja (al pie), 1 media, 0 alta. Subiendo (BALL_BOUNCE_PHASE menor que 20): media desde 7, alta desde 15; bajando: media desde 16, alta desde 26.
    // @abstraccion Geometria
    public void classifyBallHeight() {
-      label31: {
-         label30: {
-            pc(48542, 1, 13);
-            A(mem(BALL_BOUNCE_PHASE, 48542));
-            pc(48545, 1, 7);
-            int var1 = A();
-            alu("cp", var1, 20);
-            pc(48547, 1, 13);
-            A(mem(BALL_HEIGHT, 48547));
-            pc(48550, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               pc(48562, 1, 7);
-               int var10 = A();
-               alu("cp", var10, 26);
-               pc(48564, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-                  break label30;
-               }
-
-               pc(48566, 1, 7);
-               int var11 = A();
-               alu("cp", var11, 16);
-               pc(48568, 1, 7);
-               if(!flag(1, true)) {
-                  break label31;
-               }
-
-               tstates(5);
-            } else {
-               pc(48552, 1, 7);
-               int var2 = A();
-               alu("cp", var2, 15);
-               pc(48554, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-                  break label30;
-               }
-
-               pc(48556, 1, 7);
-               int var3 = A();
-               alu("cp", var3, 7);
-               pc(48558, 1, 7);
-               if(!flag(1, true)) {
-                  pc(48560, 1, 12);
-                  break label31;
-               }
-
-               tstates(5);
-            }
-
-            pc(48578, 1, 7);
-            A(1);
-            pc(48580, 1, 4);
-            int var6 = A();
-            int var7 = A();
-            A(alu("and", var7, var6));
-            pc(48581, 1, 10);
-            return;
-         }
-
-         pc(48574, 1, 7);
-         A(0);
-         pc(48576, 1, 4);
-         int var8 = A();
-         int var9 = A();
-         A(alu("and", var9, var8));
-         pc(48577, 1, 10);
-         return;
-      }
-
-      pc(48570, 1, 7);
-      A(255);
-      pc(48572, 1, 4);
-      int var4 = A();
-      int var5 = A();
-      A(alu("and", var5, var4));
-      pc(48573, 1, 10);
+      code.enter(0xBD9E);
+      int height = ball.heightClass();
+      A(alu("and", height, height));
    }
 
    // $BDC6: escalon de fineDirectionToTarget: compara DELTA_X con HL.
@@ -20227,62 +19978,6 @@ public class Emlyn extends MiniZX {
       pc(50879, 1, 12);
    }
 
-   // $CAD5: RESTART_KICK_READY: si es 0 lo decide: un humano del equipo que saca aprieta el disparo (testHumanFiresRestart) o, si no hay, pasa una espera al azar (testRandomDelayElapsed).
-   // @abstraccion Reanudacion
-   public void testRestartKickReady() {
-      pc(51925, 1, 13);
-      A(cells.get(RESTART_KICK_READY));
-      pc(51928, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(51929, 1, 5);
-      if(flag(64, true)) {
-         tstates(6);
-      } else {
-         pc(51930, 1, 17);
-         push(51933);
-         int var3 = SP();
-         testHumanFiresRestart();
-         if(!returned(var3)) {
-            pc(51933, 1, 10);
-            if(!flag(128, true)) {
-               pc(51936, 1, 17);
-               push(51939);
-               int var7 = SP();
-               testRandomDelayElapsed();
-               if(returned(var7)) {
-                  return;
-               }
-
-               pc(51939, 1, 7);
-               if(!flag(1, false)) {
-                  pc(51941, 1, 7);
-                  A(0);
-                  pc(51943, 1, 4);
-                  int var8 = A();
-                  int var9 = A();
-                  A(alu("and", var9, var8));
-                  pc(51944, 1, 10);
-                  return;
-               }
-
-               tstates(5);
-            }
-
-            pc(51945, 1, 7);
-            A(1);
-            pc(51947, 1, 13);
-            cells.set(RESTART_KICK_READY, A());
-            pc(51950, 1, 4);
-            int var5 = A();
-            int var6 = A();
-            A(alu("and", var6, var5));
-            pc(51951, 1, 10);
-         }
-      }
-   }
-
    // $CAF0: COMPUTER_KICK_DIRECTION y COMPUTER_KICK_POWER para el pase de la reanudacion.
    // INCIERTO: como elige (fase 4h).
    // @abstraccion Reanudacion
@@ -20565,30 +20260,7 @@ public class Emlyn extends MiniZX {
    // Evidencia: 2 corridas en r4.
    // @abstraccion IA.Perseguidor
    public void pickRandomReceiverSlot() {
-      while(true) {
-         pc(52682, 1, 13);
-         A(cells.get(RECEIVER_SLOT));
-         pc(52685, 1, 4);
-         E(A());
-         pc(52686, 2, 9);
-         A(ldAR());
-         pc(52688, 1, 7);
-         int var1 = A();
-         A(alu("and", var1, 7));
-         pc(52690, 1, 4);
-         int var2 = E();
-         int var3 = A();
-         alu("cp", var3, var2);
-         pc(52691, 1, 7);
-         if(!flag(64, false)) {
-            pc(52693, 1, 13);
-            cells.set(RECEIVER_SLOT, A());
-            pc(52696, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      restart.nextSlot();
    }
 
    // $CDF9: POSITION_B = un companero manejado por un humano si hay; si no, el lider (POSSESSION_LEADER). Es a quien apuntan los saques.
@@ -20642,56 +20314,8 @@ public class Emlyn extends MiniZX {
    // $CFB3: A + 10, tope 28.
    // @abstraccion IA.Poseedor
    public void addTenToKickPower() {
-      pc(53171, 1, 7);
-      int var1 = A();
-      A(alu("add", var1, 10));
-      pc(53173, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 29);
-      pc(53175, 1, 5);
-      if(flag(1, false)) {
-         tstates(6);
-      } else {
-         pc(53176, 1, 7);
-         A(28);
-         pc(53178, 1, 10);
-      }
-   }
-
-   // $D11B: convierte una direccion (A = 0x00..0x70, de a 0x10) en bits de joystick con la tabla DIRECTION_TO_JOYSTICK.
-   // Es lo que usa la computadora para darle ordenes a sus jugadores con el mismo byte que deja el teclado.
-   // Evidencia: la tabla $B639 (01 09 08 0A 02 06 04 05) es la inversa de JOYSTICK_TO_DIRECTION ($A90D); 4 llamadores, todos escriben ENTITY_JOYSTICK.
-   // @abstraccion IA
-   // @abstraccion Control
-   public void directionToJoystickBits() {
-      pc(53531, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 112));
-      pc(53533, 1, 4);
-      int var2 = A();
-      A(alu("rrca", var2));
-      pc(53534, 1, 4);
-      int var3 = A();
-      A(alu("rrca", var3));
-      pc(53535, 1, 4);
-      int var4 = A();
-      A(alu("rrca", var4));
-      pc(53536, 1, 4);
-      int var5 = A();
-      A(alu("rrca", var5));
-      pc(53537, 1, 4);
-      E(A());
-      pc(53538, 1, 7);
-      D(0);
-      pc(53540, 1, 10);
-      HL(DIRECTION_TO_JOYSTICK);
-      pc(53543, 1, 11);
-      int var6 = DE();
-      int var7 = HL();
-      HL(alu("add16", var7, var6));
-      pc(53544, 1, 7);
-      A(mem(HL(), 53544));
-      pc(53545, 1, 10);
+      code.enter(0xCFB3);
+      A(iy().harder(A()));
    }
 
    // $D188: fase 0xFF: espera el fin del salto.
@@ -20915,97 +20539,11 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
-   // @abstraccion Reanudacion
-   // @abstraccion IA
-   public void testRandomDelayElapsed() {
-      while(true) {
-         pc(54190, 1, 13);
-         A(cells.get(TIMER_START));
-         pc(54193, 1, 4);
-         int var1 = A();
-         int var2 = A();
-         A(alu("and", var2, var1));
-         pc(54194, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            break;
-         }
-
-         pc(54196, 2, 9);
-         A(ldAR());
-         pc(54198, 1, 4);
-         int var3 = A();
-         A(alu("rlca", var3));
-         pc(54199, 1, 7);
-         int var4 = A();
-         alu("cp", var4, 75);
-         pc(54201, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            pc(54203, 1, 7);
-            int var5 = A();
-            A(alu("add", var5, 75));
-         }
-
-         pc(54205, 1, 7);
-         int var6 = A();
-         alu("cp", var6, 230);
-         pc(54207, 1, 7);
-         if(!flag(1, true)) {
-            pc(54209, 1, 13);
-            cells.set(RANDOM_DELAY, A());
-            pc(54212, 1, 17);
-            push(54215);
-            int var8 = SP();
-            startTimer();
-            if(returned(var8)) {
-               return;
-            }
-            break;
-         }
-
-         tstates(5);
-      }
-
-      pc(54215, 1, 13);
-      A(cells.get(RANDOM_DELAY));
-      pc(54218, 1, 10);
-      testTimerElapsed();
-   }
-
    // $D3CD: DE = 0 a 3: bit 1 = lado del ultimo toque, bit 0 = mitad de abajo (BALL_OUT_Y 114 o mas). Indice de las tablas de reanudacion.
    // @abstraccion Reanudacion
    public void restartQuadrant() {
-      pc(54221, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(54224, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(54225, 1, 4);
-      E(A());
-      pc(54226, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(54229, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 114);
-      pc(54231, 1, 4);
-      int var3 = A();
-      alu("ccf", var3);
-      pc(54232, 1, 4);
-      A(E());
-      pc(54233, 1, 4);
-      int var4 = A();
-      A(alu("rla", var4));
-      pc(54234, 1, 7);
-      int var5 = A();
-      A(alu("and", var5, 3));
-      pc(54236, 1, 4);
-      E(A());
-      pc(54237, 1, 7);
-      D(0);
-      pc(54239, 1, 10);
+      code.enter(0xD3CD);
+      DE(restart.quadrant());
    }
 
    // $D3E0: POSITION_B = punto de la reanudacion; Z = la entidad IY esta casi quieta y justo ahi.
@@ -21071,220 +20609,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $D403: POSITION_B = centro del arco propio: X 39 para el equipo sin el bit 7 (ataca a la derecha), 573 para el otro; Y 111.
-   // @abstraccion Geometria
-   public void loadOwnGoalPosition() {
-      pc(54275, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 54275));
-      pc(54278, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(54279, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         loadRightGoalPosition();
-      } else {
-         pc(54281, 1, 12);
-         loadLeftGoalPosition();
-      }
-   }
-
    // $D40B: POSITION_B = centro del arco rival.
    // @abstraccion Geometria
    public void loadAttackedGoalPosition() {
-      pc(54283, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 54283));
-      pc(54286, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(54287, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         loadLeftGoalPosition();
-      } else {
-         loadRightGoalPosition();
-      }
-   }
-
-   // $D411: X = 573.
-   // @abstraccion Geometria
-   public void loadRightGoalPosition() {
-      pc(54289, 1, 10);
-      HL(573);
-      storeGoalPosition();
-   }
-
-   // $D414: guarda X y Y = 111.
-   // @abstraccion Geometria
-   public void storeGoalPosition() {
-      pc(54292, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 54292);
-      pc(54295, 1, 7);
-      A(111);
-      pc(54297, 1, 13);
-      int var2 = A();
-      wMem(POSITION_B + 2, var2, 54297);
-      pc(54300, 1, 10);
-   }
-
-   // $D41D: X = 39.
-   // @abstraccion Geometria
-   public void loadLeftGoalPosition() {
-      pc(54301, 1, 10);
-      HL(39);
-      pc(54304, 1, 12);
-      storeGoalPosition();
-   }
-
-   // $D422: si COMPUTER_KICK_DIRECTION cae en el rango prohibido de la fila E o E + 1 (KICK_DIRECTION_MIN / MAX), la reemplaza por KICK_DIRECTION_REPLACEMENT: el saque no sale hacia afuera de la cancha.
-   // @abstraccion Reanudacion
-   public void clampRestartKickDirection() {
-      pc(54306, 1, 4);
-      E(A());
-      pc(54307, 1, 13);
-      A(cells.get(COMPUTER_KICK_DIRECTION));
-      pc(54310, 1, 17);
-      push(54313);
-      int var1 = SP();
-      clampKickDirectionByRow();
-      if(!returned(var1)) {
-         pc(54313, 1, 5);
-         if(flag(1, false)) {
-            tstates(6);
-         } else {
-            pc(54314, 1, 4);
-            int var2 = E();
-            E(alu("inc", var2));
-            clampKickDirectionByRow();
-         }
-      }
-   }
-
-   // $D42B: una fila de las tablas.
-   // @abstraccion Reanudacion
-   public void clampKickDirectionByRow() {
-      pc(54315, 1, 7);
-      D(0);
-      pc(54317, 1, 10);
-      HL(KICK_DIRECTION_MIN);
-      pc(54320, 1, 11);
-      int var1 = DE();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(54321, 1, 7);
-      int var3 = mem(HL(), 54321);
-      int var4 = A();
-      alu("cp", var4, var3);
-      pc(54322, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(54324, 1, 10);
-         HL(KICK_DIRECTION_MAX);
-         pc(54327, 1, 11);
-         int var5 = DE();
-         int var6 = HL();
-         HL(alu("add16", var6, var5));
-         pc(54328, 1, 7);
-         int var7 = mem(HL(), 54328);
-         int var8 = A();
-         alu("cp", var8, var7);
-         pc(54329, 1, 7);
-         if(!flag(1, true)) {
-            pc(54331, 1, 10);
-            HL(KICK_DIRECTION_REPLACEMENT);
-            pc(54334, 1, 11);
-            int var9 = DE();
-            int var10 = HL();
-            HL(alu("add16", var10, var9));
-            pc(54335, 1, 7);
-            A(mem(HL(), 54335));
-            pc(54336, 1, 13);
-            cells.set(COMPUTER_KICK_DIRECTION, A());
-            pc(54339, 1, 4);
-            int var12 = A();
-            alu("scf", var12);
-            pc(54340, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
-
-      pc(54341, 1, 4);
-      int var13 = A();
-      int var14 = A();
-      A(alu("and", var14, var13));
-      pc(54342, 1, 10);
-   }
-
-   // $D60A: negativo = a esta entidad se le aplica el nivel: cualquiera en demostracion, nadie en el modo 1, y en los demas modos el equipo contrario a FIRST_TEAM_SIDE.
-   // @abstraccion IA.Nivel
-   public void testSkillLimitedEntity() {
-      pc(54794, 1, 13);
-      A(mem(OPTION_GAME_MODE, 54794));
-      pc(54797, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 3);
-      pc(54799, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(54801, 1, 7);
-         int var2 = A();
-         alu("cp", var2, 1);
-         pc(54803, 1, 5);
-         if(flag(64, false)) {
-            tstates(6);
-            return;
-         }
-
-         pc(54804, 1, 13);
-         A(cells.get(FIRST_TEAM_SIDE));
-         pc(54807, 2, 19);
-         int var3 = mem(IY() + ENTITY_IDENTITY, 54807);
-         int var4 = A();
-         A(alu("xor", var4, var3));
-         pc(54810, 1, 5);
-         if(flag(128, true)) {
-            tstates(6);
-            return;
-         }
-      }
-
-      pc(54811, 1, 7);
-      A(255);
-      pc(54813, 1, 4);
-      int var5 = A();
-      int var6 = A();
-      A(alu("and", var6, var5));
-      pc(54814, 1, 10);
-   }
-
-   // $D61F: A = 0 si la entidad es del equipo de FIRST_TEAM_SIDE; si no, 1 y HL + 1.
-   // @abstraccion IA.Nivel
-   public void teamIndexFromFirstTeam() {
-      pc(54815, 1, 13);
-      A(cells.get(FIRST_TEAM_SIDE));
-      pc(54818, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 54818);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(54821, 1, 4);
-      int var3 = A();
-      A(alu("rlca", var3));
-      pc(54822, 1, 7);
-      int var4 = A();
-      A(alu("and", var4, 1));
-      pc(54824, 1, 5);
-      if(flag(64, false)) {
-         tstates(6);
-      } else {
-         pc(54825, 1, 6);
-         HL(inc16(HL()));
-         pc(54826, 1, 10);
-      }
+      geometry.goalAsB(0xD40B, iy());
    }
 
    // $D635: hay un rival mas cerca de la pelota que el, en la misma direccion (una de 8). Z = puesto libre.
@@ -21535,75 +20863,6 @@ public class Emlyn extends MiniZX {
          int var10 = A();
          alu("scf", var10);
          pc(54965, 1, 10);
-      }
-   }
-
-   // $D6B8: busca un humano del equipo que saca con el disparo apretado solo (sin direccion); Z = lo hay, y le borra el joystick.
-   // @abstraccion Reanudacion
-   public void testHumanFiresRestart() {
-      pc(54968, 2, 14);
-      IX(37729);
-      pc(54972, 1, 7);
-      B(7);
-
-      while(true) {
-         pc(54974, 1, 13);
-         A(cells.get(LAST_TOUCH_IDENTITY));
-         pc(54977, 2, 19);
-         int var1 = mem(IX() + ENTITY_IDENTITY, 54977);
-         int var2 = A();
-         A(alu("xor", var2, var1));
-         pc(54980, 1, 10);
-         if(!flag(128, false)) {
-            pc(54983, 2, 19);
-            A(mem(IX() + ENTITY_CONTROL, 54983));
-            pc(54986, 1, 4);
-            int var5 = A();
-            A(alu("rlca", var5));
-            pc(54987, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(54989, 2, 19);
-               A(mem(IX() + 0, 54989));
-               pc(54992, 1, 4);
-               int var6 = A();
-               A(alu("rlca", var6));
-               pc(54993, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(54995, 1, 7);
-                  int var7 = A();
-                  A(alu("and", var7, 30));
-                  pc(54997, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     pc(55007, 2, 19);
-                     ix().set(ENTITY_ORDER, A());
-                     pc(55010, 1, 10);
-                     return;
-                  }
-               }
-            }
-         }
-
-         pc(54999, 2, 10);
-         IX(dec16(IX()));
-         pc(55001, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(55003, 1, 7);
-            A(255);
-            pc(55005, 1, 4);
-            int var3 = A();
-            int var4 = A();
-            A(alu("and", var4, var3));
-            pc(55006, 1, 10);
-            return;
-         }
-
-         tstates(5);
       }
    }
 

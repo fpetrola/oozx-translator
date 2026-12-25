@@ -71,11 +71,9 @@ class Ai {
       return periodElapsed(player, game.cells.get(Emlyn.PERIOD_INDEX_OPERAND));
    }
 
-   /** $C70A: el perseguidor rival (testSkillLimitedEntity) copia los 3 bytes de su nivel de SKILL_TABLE: SKILL_LUCK_LIMIT, PUSH_AHEAD_CHANCE y su periodo. */
+   /** $C70A: el perseguidor rival (levelApplies) copia los 3 bytes de su nivel de SKILL_TABLE: SKILL_LUCK_LIMIT, PUSH_AHEAD_CHANCE y su periodo. */
    private boolean chaserDecides(Player player) {
-      code.at(0xC70A);
-      code.call(game::testSkillLimitedEntity);
-      if (game.flag(128, true))
+      if (!levelApplies(0xC70A, player))
          return decide(player, 0xC70D);
       code.at(0xC712);
       int level = 10;
@@ -91,15 +89,27 @@ class Ai {
       game.cells.set(Emlyn.PUSH_AHEAD_CHANCE, push);
       code.at(0xC72F);
       int period = game.mem(skill + 2 & 0xFFFF);
-      code.at(0xC730);
-      game.HL(Emlyn.DECISION_PERIODS);
-      code.at(0xC733);
-      code.call(game::teamIndexFromFirstTeam);
+      int team = player.inFirstTeam(0xC733) ? 0 : 1;
       code.at(0xC736);
-      game.wMem(game.HL(), period);
-      int team = game.A();
+      game.wMem(Emlyn.DECISION_PERIODS + team, period);
       code.jump(0xC737, 0xC744);
       return periodElapsed(player, team);
+   }
+
+   /** $D60A (CALL en call): se le aplica el nivel: a todos en demostracion, a nadie en el modo 1 y, en el resto, al equipo contrario a FIRST_TEAM_SIDE. */
+   boolean levelApplies(int call, Player player) {
+      code.at(call);
+      return code.call(0xD60A, () -> {
+         int mode = game.cells.get(Emlyn.OPTION_GAME_MODE);
+         if (!code.branch(0xD60F, mode == 3)) {
+            if (mode == 1 || game.match.firstTeam().sameTeam(player.identity(0xD617))) {
+               code.exit(mode == 1 ? 0xD613 : 0xD61A);
+               return false;
+            }
+         }
+         code.exit(0xD61E);
+         return true;
+      });
    }
 
    /** $C744: ROUND_ROBIN_LAPS - DECISION_STAMPS[indice] contra DECISION_PERIODS[indice]; si paso, anota la vuelta y juega. DE, HL e IX quedan como en el original: la marca en reanudacion ($C916) usa HL. */
@@ -162,12 +172,8 @@ class Ai {
    /** $C9C5: el apoyo al costado (estado 3): SQUARE_SUPPORT_Y = su Y si esta a 0x21 o mas del lider en Y; si no, la del lider corrida de a 0x32 hasta quedar entre 0x41 y 0xA6 (primero hacia abajo si el lider esta arriba de el). Se ubica sin corrimiento. */
    private void supportSide(Player supporter) {
       Geometry geometry = game.geometry;
-      code.at(0xC9C5);
-      geometry.copyA();
-      int leader = leader();
-      game.asIX(0xC9CB, leader);
-      code.at(0xC9CE);
-      geometry.copyB();
+      geometry.copyA(0xC9C5, supporter);
+      geometry.copyB(0xC9CE, game.asIX(0xC9CB, leader()));
       code.at(0xC9D1);
       geometry.measureDeltas();
       int dy = geometry.deltaY();
@@ -204,9 +210,7 @@ class Ai {
          return;
       }
       if (!code.branch(0xC7AD, game.cells.get(Emlyn.OPTION_PRACTISE) == 0)) {
-         code.at(0xC7AF);
-         code.call(game::teamIndexFromFirstTeam);
-         if (game.flag(64, true)) {
+         if (!marker.inFirstTeam(0xC7AF)) {
             code.at(0xC7B2);
             marker.standStill();
             return;
@@ -241,16 +245,14 @@ class Ai {
          }
          return;
       } else if (!code.branch(0xC7D7, state.equals(Match.State.FREE_KICK))) {
-         code.at(0xC7DB);
-         game.geometry.copyA();
+         game.geometry.copyA(0xC7DB, marker);
          code.at(0xC7DE);
          code.call(game::testInsideAreaOrArc);
          code.jump(0xC7E1, 0xC914);
          game.restart.stepOut(marker);
          return;
       }
-      code.at(0xC7E8);
-      game.geometry.copyA();
+      game.geometry.copyA(0xC7E8, marker);
       code.at(0xC7EB);
       if (!game.restart.keepDistance(marker, 0xC7EE))
          markTarget(marker);
@@ -276,8 +278,7 @@ class Ai {
          game.match.endTurn(0xC854);
          return;
       }
-      code.at(0xC857);
-      game.geometry.copyA();
+      game.geometry.copyA(0xC857, supporter);
       Match.State state = game.match.state(0xC85A);
       if (!state.before(Match.State.CORNER)) {
          supportInRestart(supporter, state);
@@ -294,8 +295,7 @@ class Ai {
          code.branch(0xC863, freeKick);
          code.at(0xC865);
          game.ball.asIX();
-         code.at(0xC869);
-         game.geometry.copyB();
+         game.geometry.copyB(0xC869, game.ball);
          code.at(0xC86C);
          if (!game.restart.keepDistance(supporter, 0xC86F)) {
             code.jump(0xC86F, 0xC885);
@@ -336,10 +336,7 @@ class Ai {
          escape(supporter);
          return;
       }
-      int leader = leader();
-      game.asIX(0xC8CE, leader);
-      code.at(0xC8D1);
-      geometry.copyB();
+      geometry.copyB(0xC8D1, game.asIX(0xC8CE, leader()));
       int offset = (byte) game.cells.get(Emlyn.WORK_DIRECTION);
       code.branch(0xC8DB, offset >= 0);
       if (!code.branch(0xC8E3, !supporter.identity(0xC8DF).isLeft()))
@@ -388,14 +385,11 @@ class Ai {
       int marked = game.cells.get(Emlyn.MARKED_ENTITY_OPERAND);
       code.at(0xC7F0);
       game.push(game.IY());
-      game.asIY(0xC7F2, marked);
-      code.at(0xC7F5);
-      geometry.copyA();
+      geometry.copyA(0xC7F5, game.asIY(0xC7F2, marked));
       code.at(0xC7F8);
       game.IY(game.pop());
       if (!code.branch(0xC7FE, game.cells.get(Emlyn.CAMERA_ZONE) != 0)) {
-         code.at(0xC800);
-         geometry.ownGoalAsB();
+         geometry.ownGoalAsB(0xC800, marker);
       }
       code.at(0xC803);
       geometry.measureDirection();
@@ -417,8 +411,7 @@ class Ai {
    void assignRoles() {
       code.at(0xC614);
       game.IX(game.ball.base);
-      code.at(0xC618);
-      game.geometry.copyB();
+      game.geometry.copyB(0xC618, game.ball);
       int lead = game.cells.get(Emlyn.BALL_SPEED) >> 4;
       code.at(0xC626);
       game.A(lead);
@@ -604,8 +597,7 @@ class Ai {
       }
       if (code.branch(0xD51B, entity.isKeeper()))
          return;
-      code.at(0xD51D);
-      game.geometry.copyA();
+      game.geometry.copyA(0xD51D, entity);
       code.at(0xD520);
       game.geometry.measureDeltas();
       code.at(0xD523);
@@ -709,15 +701,12 @@ class Ai {
    }
 
    private void tryAhead(int index) {
-      code.at(0xD5D5);
-      game.geometry.copyA();
+      game.geometry.copyA(0xD5D5, game.iy());
       int x = game.geometry.aX();
       boolean behind = x < game.cells.get16(Emlyn.MIN_DISTANCE);
-      code.at(0xD5E2);
-      game.push(0);
+      code.push(0xD5E2);
       boolean leftward = game.ball.lastTouch(0xD5E3).isLeft();
-      code.at(leftward ? 0xD5EE : 0xD5E9);
-      game.pop();
+      code.pop(leftward ? 0xD5EE : 0xD5E9);
       if (leftward != behind) {
          code.jump(leftward ? 0xD5EF : 0xD5EA, 0xD5FC);
          return;

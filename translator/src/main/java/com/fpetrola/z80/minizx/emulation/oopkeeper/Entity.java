@@ -43,6 +43,17 @@ class Entity {
          game.code.at(at);
          return game.mem(Emlyn.JOYSTICK_TO_DIRECTION + code);
       }
+
+      /** $D11B (CALL en call), la inversa: los bits que llevan hacia ese rumbo. */
+      static Joystick toward(Emlyn game, int call, int direction) {
+         game.code.at(call);
+         return game.code.call(0xD11B, () -> {
+            game.code.at(0xD128);
+            int bits = game.mem(Emlyn.DIRECTION_TO_JOYSTICK + (direction >> 4 & 7));
+            game.code.exit(0xD129);
+            return new Joystick(bits);
+         });
+      }
    }
 
    /** Un byte del juego con nombre: solo el tipo lo interpreta; afuera se escribe a memoria o se carga en A. */

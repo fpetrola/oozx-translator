@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: dueño de la pelota y conversión de número a entidad por referencia (02911ce, 28ebbc6); las cinco grabaciones pasan; catálogo actualizado (319d4ac)
-- **Next Action**: fase 9: rutinas llamadas, tandas 1 a 3 (Opus, en curso); después, los 5 commits del esqueleto del bucle principal (`oop-bucle-principal.md`, parte 1) y las tandas 4 a 8. Los cuerpos de las tareas (parte 2) van después de las tandas 4 y 5. Clase `Roster` aceptada por Fernando (2026-12-24) para la parte 2. Por decidir: `Ball` (+46)
+- **Last Action**: tandas 1 a 3 de rutinas (987411f, 347331d, eab9690: -595 líneas); las cinco grabaciones y la aleatoria completa pasan; catálogo actualizado
+- **Next Action**: fase 9, dos agentes en paralelo: esqueleto del bucle principal (`oop-bucle-principal.md`, parte 1) y tandas 4 a 8. Después, los cuerpos de las tareas con la clase `Roster` (aceptada por Fernando, 2026-12-24). Por decidir: `Ball` (+46)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -21,7 +21,7 @@
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. La pantalla de resultados ya está en `Competition`. Falta decidir `Ball` (+46) |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ✅ Hecho: `Ball.holder()` y una sola conversión de número a entidad; las celdas de elegido, líder y pase quedan como números |
-| 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | 🔄 En curso: rutinas en 8 tandas (van las 3 primeras) y diseño del bucle principal |
+| 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | 🔄 En curso: 3 de 8 tandas de rutinas hechas; van las tandas 4 a 8 y el esqueleto del bucle principal |
 
 ## Para retomar (2026-12-21)
 - Último código: c11946e; catálogo emlyn-oop-keeper: 7eeaf70. Detalle del paso 5 en `wiki/plans/emlyn-comprension/oop-estado.md` (secciones 1 a 6).
