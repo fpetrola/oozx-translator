@@ -2,9 +2,10 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** Vista del partido: estado, turno, temporizador general y opciones, sobre sus celdas. */
 class Match {
-   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510;
+   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510, TASK_TIMING = 0x94DF;
    private final Emlyn game;
    private final Z80Code code;
+   private final Runnable[] tasks;
    private boolean over;
 
    /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos y la entidad en turno. */
@@ -16,6 +17,7 @@ class Match {
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
+      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, game::ordersTask, game::bannerTask, game::scoreboardTask, game::rosterTask, game::turnTask, this::collisionsAndReferee};
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
@@ -187,6 +189,35 @@ class Match {
       code.at(0xBBCD);
    }
 
+   /** $93CB: el partido, desde que el menu lo llama hasta que vuelve: una tarea por vuelta, en el orden de la tabla $94EF. La interrupcion mueve y dibuja mientras tanto. */
+   void play() {
+      begin();
+      while (!over) {
+         code.enter(0x94AA);
+         if (code.branch(0x94B0, game.cells.get(Emlyn.QUIT_REQUESTED) != 0)) {
+            game.E(0xFF);
+            leave();
+         } else {
+            int task = game.cells.get(Emlyn.CURRENT_TASK) + 1 & 7;
+            game.cells.set(Emlyn.CURRENT_TASK, task);
+            if (code.branch(0x94C4, paused()) || due(task)) {
+               code.exit(0x94DE);
+               tasks[task].run();
+            }
+         }
+      }
+   }
+
+   /** $94C6: pasaron los ticks del periodo de la tarea desde su ultima corrida (TASK_TIMING: ultimo tick y periodo); si pasaron la anota. En pausa no se pregunta: corren todas. */
+   private boolean due(int task) {
+      int last = TASK_TIMING + 2 * task, period = game.mem(last + 1);
+      if (code.branch(0x94D0, (game.cells.get(Emlyn.TICKS) - game.mem(last) & 0xFF) < period))
+         return false;
+      code.at(0x94D5);
+      game.wMem(last, game.mem(last) + period & 0xFF);
+      return true;
+   }
+
    /** $93CB: entra al partido. Con A = 0 es nuevo y todo vuelve a cero; si no, sigue el que se dejo en pausa. Desde el EI corre la interrupcion. */
    void begin() {
       over = false;
@@ -213,11 +244,7 @@ class Match {
       over = true;
    }
 
-   boolean over() {
-      return over;
-   }
-
-   void collisionsAndReferee() {
+   private void collisionsAndReferee() {
       collisions();
       game.refereeTask();
    }

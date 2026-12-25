@@ -386,10 +386,6 @@ public class Emlyn extends MiniZX {
    static final int SHOWN_PLAYER_IDENTITIES = 37464;
    // $9295: tarea del planificador en curso, 0 a 7. @abstraccion Planificador (2 accesos)
    static final int CURRENT_TASK = 37525;
-   // $94DF: 8 pares (ultimo tick, periodo) del planificador; periodos 12, 3, 3, 12, 9, 3, 0, 6. @abstraccion Planificador (1 accesos)
-   static final int TASK_TIMING = 38111;
-   // $94EF: 8 direcciones de tarea: $AB5A, $AE63, $B0E8, $C25E, $DE30, $ABBC, $B3C4, $BF2B. @abstraccion Planificador (1 accesos)
-   static final int TASK_ADDRESSES = 38127;
    // $929D: direccion hacia la que tiene que mirar el que saca el corner. @abstraccion Reanudacion (2 accesos)
    static final int CORNER_AIM_DIRECTION = 37533;
    // $92A6: bit 7 = lado del equipo que saca del medio (0 al empezar cada tiempo; despues de un gol, el que lo recibio). @abstraccion Partido (9 accesos)
@@ -6155,27 +6151,7 @@ public class Emlyn extends MiniZX {
    // $93CB: entrada por nombre para las herramientas. Los tres partidos de r4 empiezan en el menu: uno se abandona con T y dos terminan.
    // @abstraccion Planificador
    public void matchMainLoop() {
-      match.begin();
-      while(!match.over()) {
-         pc(38058, 1, 13);
-         A(cells.get(QUIT_REQUESTED));
-         testQuitRequested();
-         pc(38064, 1, 10);
-         if(flag(64, true)) {
-            match.leave();
-         } else {
-            switch($93CB_37()) {
-            case 3 -> scoreboardTask();
-            case 4 -> match.contestBall();
-            case 5 -> turnTask();
-            case 6 -> ordersTask();
-            case 7 -> drawOrderTask();
-            case 8 -> match.collisionsAndReferee();
-            case 9 -> rosterTask();
-            case 10 -> bannerTask();
-            }
-         }
-      }
+      match.play();
    }
 
    // $DE30: tarea 4 (periodo 9): marcador, reloj y teclas de pausa.
@@ -6667,104 +6643,6 @@ public class Emlyn extends MiniZX {
             }
          }
       }
-   }
-
-   // $94AD: planificador, en cada vuelta: con QUIT_REQUESTED distinto de 0 (tecla T, la lee la ISR) sale por leaveMatch con E = 0xFF.
-   // Evidencia: las 3 salidas de r4 fueron por aca (el menu siguio en $6E53).
-   // @abstraccion Planificador
-   public void testQuitRequested() {
-      pc(38061, 1, 7);
-      E(255);
-      pc(38063, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $94B3: planificador: CURRENT_TASK = (CURRENT_TASK + 1) & 7; BC = indice * 2. Con PAUSE_STATE distinto de 0 no mira periodos: todas las tareas corren en cada vuelta.
-   // @abstraccion Planificador
-   public void selectNextTask() {
-      pc(38067, 1, 13);
-      A(cells.get(CURRENT_TASK));
-      pc(38070, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(38071, 1, 7);
-      int var2 = A();
-      A(alu("and", var2, 7));
-      pc(38073, 1, 13);
-      cells.set(CURRENT_TASK, A());
-      pc(38076, 1, 4);
-      int var4 = A();
-      A(alu("rlca", var4));
-      pc(38077, 1, 4);
-      C(A());
-      pc(38078, 1, 7);
-      B(0);
-      pc(38080, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(38083, 1, 4);
-      int var5 = A();
-      int var6 = A();
-      A(alu("and", var6, var5));
-   }
-
-   // $94C6: planificador: si TICKS - ultimo tick de la tarea es menor que su periodo, pasa a la tarea siguiente.
-   // @abstraccion Planificador
-   public void testTaskPeriodElapsed() {
-      pc(38086, 1, 10);
-      HL(TASK_TIMING);
-      pc(38089, 1, 11);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(38090, 1, 13);
-      A(cells.get(TICKS));
-      pc(38093, 1, 7);
-      int var3 = mem(HL(), 38093);
-      int var4 = A();
-      A(alu("sub", var4, var3));
-      pc(38094, 1, 6);
-      HL(inc16(HL()));
-      pc(38095, 1, 7);
-      int var5 = mem(HL(), 38095);
-      int var6 = A();
-      alu("cp", var6, var5);
-   }
-
-   // $94D2: planificador: ultimo tick de la tarea += periodo.
-   // @abstraccion Planificador
-   public void stampTaskRun() {
-      pc(38098, 1, 7);
-      A(mem(HL(), 38098));
-      pc(38099, 1, 6);
-      HL(dec16(HL()));
-      pc(38100, 1, 7);
-      int var1 = mem(HL(), 38100);
-      int var2 = A();
-      A(alu("add", var2, var1));
-      pc(38101, 1, 7);
-      int var3 = A();
-      wMem(HL(), var3, 38101);
-   }
-
-   // $94D6: planificador: HL = TASK_ADDRESSES[tarea]; el JP (HL) que sigue entra a la tarea, que termina con JP $94AA.
-   // @abstraccion Planificador
-   public void loadTaskAddress() {
-      pc(38102, 1, 10);
-      HL(TASK_ADDRESSES);
-      pc(38105, 1, 11);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(38106, 1, 7);
-      E(mem(HL(), 38106));
-      pc(38107, 1, 6);
-      HL(inc16(HL()));
-      pc(38108, 1, 7);
-      D(mem(HL(), 38108));
-      pc(38109, 1, 4);
-      exHLDE();
    }
 
    // $9534: salida del partido al menu: DI, swapTeamBadges, recupera SP ($924B), HL ($9249), I, IM 1 e IY del menu, EI y JP (HL) a $6E0E, en el menu.
@@ -22811,60 +22689,6 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-
-   private int $93CB_37() {
-      selectNextTask();
-      pc(38084, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testTaskPeriodElapsed();
-         pc(38096, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-            return 2;
-         }
-
-         stampTaskRun();
-      }
-
-      loadTaskAddress();
-      pc(38110, 1, 4);
-      if(HL() != 56880) {
-         if(HL() != 44643) {
-            if(HL() != 46020) {
-               if(HL() != 45288) {
-                  if(HL() != 43866) {
-                     if(HL() != 48939) {
-                        if(HL() != 43964) {
-                           if(HL() != 49758) {
-                              jump(HL());
-                              return 1;
-                           } else {
-                              return 10;
-                           }
-                        } else {
-                           return 9;
-                        }
-                     } else {
-                        return 8;
-                     }
-                  } else {
-                     return 7;
-                  }
-               } else {
-                  return 6;
-               }
-            } else {
-               return 5;
-            }
-         } else {
-            return 4;
-         }
-      } else {
-         return 3;
-      }
-   }
 
    private int $93CB_42() {
       pc(50848, 1, 7);
