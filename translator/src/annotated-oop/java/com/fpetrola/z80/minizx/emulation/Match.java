@@ -251,6 +251,45 @@ class Match {
       game.ldir(ldir);
    }
 
+   /** $963E: la interrupcion del partido. Sin pausa avanzan los ticks; una vez mueve a los jugadores, la pelota y la camara y prepara el dibujo, la siguiente dibuja. */
+   void interrupt() {
+      game.saveRegisters();
+      code.enter(0x964A);
+      if (!code.branch(0x964E, paused()))
+         advanceTicks();
+      if (physicsHalf()) {
+         if (!code.branch(0x9E33, paused())) {
+            code.at(0x9E33);
+            moveEntities();
+            game.ball.physics();
+            game.camera.follow(game.ball);
+         }
+         game.screen.prepare(game.camera, this);
+      } else
+         game.drawHalf();
+      game.finishMatchInterrupt();
+   }
+
+   boolean paused() {
+      return game.cells.get(Emlyn.PAUSE_STATE) != 0;
+   }
+
+   /** $9650: TICKS sube 1 en la interrupcion que mueve y 2 en la que dibuja. */
+   private void advanceTicks() {
+      int extra = game.cells.get(Emlyn.ISR_PHASE) >> 7;
+      game.cells.set(Emlyn.TICKS, game.cells.get(Emlyn.TICKS) + 1 + extra & 0xFF);
+   }
+
+   /** $965C: invierte ISR_PHASE; con el bit 7 toca mover. */
+   private boolean physicsHalf() {
+      int phase = ~game.cells.get(Emlyn.ISR_PHASE) & 0xFF;
+      game.cells.set(Emlyn.ISR_PHASE, phase);
+      boolean physics = code.branch(0x9664, phase >= 0x80);
+      if (!physics)
+         code.at(0x9664);
+      return physics;
+   }
+
    /** $9E36: la mitad de fisica de la interrupcion: frena y mueve la pelota si esta suelta, despues cada jugador del 6 al 0, y baja las esperas del cambio de jugador. IX y B recorren las entidades como en el original: la rutina del cuadro ($A682) lee IX. */
    void moveEntities() {
       Ball ball = game.ball;

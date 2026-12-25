@@ -7320,626 +7320,603 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $963E: rutina de interrupcion del partido: guarda los registros y SP ($9251); si no hay pausa avanza los ticks ($9280); en interrupciones alternadas ($9281) mueve las 7 entidades y la pelota (fisica) o dibuja; lee la pausa, los controles y la tecla T; sale por finishMatchInterrupt.
-   // Aca es donde el byte de joystick de cada entidad (ENTITY_JOYSTICK) se convierte en giro, aceleracion y movimiento, venga de un humano o de la computadora.
-   // Mitad de dibujo (ISR_PHASE par), en orden: prerenderEntities2To0 + igualador de tiempo; borrado de la ventana (clearPitchCharacterRow); linea de mitad de cancha; lineas de banda y areas; lineas inclinadas del extremo (drawPitchDiagonal);
-   // marcas curvas (beginPitchCurves); los 8 sprites en orden de profundidad (selectSpriteInDrawOrder: pelota con sombra, indicador del humano, blitSpriteRow); disparadores de sonido; pausa; controles.
-   // Mitad de fisica ($9E2F): mueve las entidades y la pelota, mueve la camara, publica el orden de dibujo (publishDrawOrder), pre-renderiza las entidades 6 a 3, lee la tecla T y prepara las marcas del cuadro siguiente.
-   // Toda la pantalla del partido se dibuja aca adentro; el bucle principal solo escribe textos del marcador. INCIERTO: la mitad de fisica, que se leyo solo en el camino de la entrada (piloto) y en la preparacion del dibujo (fase 4).
-   // Evidencia: push de todos los registros al entrar, pop + EI en $9A2C; 8937 corridas en 4467 cuadros.
+   // $963E: rutina de interrupcion del partido. Entrada por nombre para las herramientas.
    // @abstraccion Partido
    public void matchInterruptHandler() {
-      pc(38462, 2, 15);
-      push(IX());
-      saveRegistersAndTestPause();
-      pc(38478, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         advanceTicks();
+      match.interrupt();
+   }
+
+   // Mitad de dibujo (ISR_PHASE par), en orden: prerenderEntities2To0 + igualador de tiempo; borrado de la ventana (clearPitchCharacterRow); linea de mitad de cancha; lineas de banda y areas; lineas inclinadas del extremo (drawPitchDiagonal);
+   // marcas curvas (beginPitchCurves); los 8 sprites en orden de profundidad (selectSpriteInDrawOrder: pelota con sombra, indicador del humano, blitSpriteRow); disparadores de sonido; pausa; controles.
+   // Toda la pantalla del partido se dibuja aca adentro; el bucle principal solo escribe textos del marcador.
+   // @abstraccion Partido
+   void drawHalf() {
+      prerenderEntities2To0();
+
+      pc(38524, 1, 10);
+      if(!flag(1, false)) {
+         pc(38527, 1, 4);
+         int var1 = A();
+         A(alu("inc", var1));
+
+         do {
+            burnEqualizerCycle();
+            pc(38534, 1, 10);
+         } while(flag(64, true));
       }
 
-      toggleIsrPhase();
-      pc(38500, 1, 10);
-      if(flag(1, false)) {
-         beginPhysicsHalf();
-         pc(40499, 1, 10);
-         if(!flag(64, true)) {
-            match.moveEntities();
-            ball.physics();
-            camera.follow(ball);
-         }
+      screen.clear();
 
-         screen.prepare(camera, match);
-      } else {
-         prerenderEntities2To0();
+      screen.halfwayLine();
 
-         pc(38524, 1, 10);
-         if(!flag(1, false)) {
-            pc(38527, 1, 4);
-            int var1 = A();
-            A(alu("inc", var1));
-
-            do {
-               burnEqualizerCycle();
-               pc(38534, 1, 10);
-            } while(flag(64, true));
-         }
-
-         screen.clear();
-
-         screen.halfwayLine();
-
-         label1612: {
-            drawBottomTouchline();
-            pc(38792, 1, 10);
-            if(flag(1, true)) {
-               drawTopTouchlineRightView();
-               pc(38839, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(38841, 1, 4);
-                  A(E());
-               }
-
-               pc(38842, 2, 8);
-               int var10 = A();
-               A(alu("srl", var10));
-               pc(38844, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38846, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38847, 1, 11);
-                     push(DE());
-                     pc(38848, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38850, 1, 4);
-               int var11 = E();
-               E(alu("dec", var11));
-               pc(38851, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(38853, 1, 11);
-                  push(DE());
-               }
-
-               drawTopTouchlineRightLinePart();
-               pc(38860, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38862, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38863, 1, 11);
-                     push(DE());
-                     pc(38864, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               drawTopTouchlineRightEnd();
-               pc(38878, 1, 10);
-               if(flag(1, true)) {
-                  break label1612;
-               }
-
-               selectRightAreaLines();
+      label1612: {
+         drawBottomTouchline();
+         pc(38792, 1, 10);
+         if(flag(1, true)) {
+            drawTopTouchlineRightView();
+            pc(38839, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
             } else {
-               drawTopTouchlineLeftView();
-               pc(38804, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(38806, 1, 7);
-                  A(14);
-               }
-
-               drawTopTouchlineRun();
-               pc(38811, 1, 10);
-               if(!flag(64, false)) {
-                  while(true) {
-                     pc(38814, 1, 11);
-                     push(DE());
-                     pc(38815, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38817, 1, 10);
-               if(!flag(1, true)) {
-                  pc(38820, 1, 11);
-                  push(HL());
-               }
-
-               testLeftAreaVisible();
-               pc(38825, 1, 10);
-               if(flag(1, true)) {
-                  break label1612;
-               }
-
-               selectLeftAreaLines();
+               pc(38841, 1, 4);
+               A(E());
             }
 
-            beginPenaltyAreaLines();
+            pc(38842, 2, 8);
+            int var10 = A();
+            A(alu("srl", var10));
+            pc(38844, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38846, 1, 4);
+               B(A());
 
-            do {
-               drawPenaltyAreaLine();
-               pc(38917, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38919, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38920, 1, 11);
-                     push(DE());
-                     pc(38921, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38923, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(38925, 1, 11);
-                  push(HL());
-               }
-
-               nextPenaltyAreaLine();
-               pc(38930, 1, 10);
-            } while(flag(64, true));
-         }
-
-         selectPitchEndDiagonals();
-         pc(38944, 1, 10);
-         if(!flag(1, true)) {
-            selectLeftEndDiagonals();
-
-            while(true) {
-               testLeftDiagonalVisible();
-               pc(38967, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  clipLeftDiagonalLength();
-                  pc(38977, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(38979, 1, 4);
-                     B(A());
-                  }
-
-                  drawLeftDiagonal();
-               }
-
-               nextLeftDiagonal();
-               pc(38993, 1, 10);
-               if(!flag(64, true)) {
-                  pc(38996, 1, 10);
-                  break;
-               }
-            }
-         } else {
-            selectRightEndDiagonals();
-
-            do {
-               label1620: {
-                  testRightDiagonalVisible();
-                  pc(39029, 1, 10);
-                  if(!flag(128, false)) {
-                     pc(39032, 1, 7);
-                     int var9 = A();
-                     alu("cp", var9, 26);
-                     pc(39034, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        break label1620;
-                     }
-                  }
-
-                  clipRightDiagonalLength();
-                  pc(39054, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(39056, 1, 4);
-                     B(A());
-                  }
-
-                  drawRightDiagonal();
-               }
-
-               nextRightDiagonal();
-               pc(39064, 1, 10);
-            } while(flag(64, true));
-         }
-
-         beginPitchCurves();
-
-         label1119:
-         while(true) {
-            pc(39073, 1, 4);
-            exx();
-
-            while(true) {
                while(true) {
-                  readPitchCurveRow();
-                  pc(39077, 1, 7);
-                  if(!flag(64, true)) {
-                     pc(39079, 1, 6);
-                     SP(dec16(SP()));
-                     pc(39080, 1, 4);
-                     exx();
-                     pc(39081, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        beginSpriteLoop();
+                  pc(38847, 1, 11);
+                  push(DE());
+                  pc(38848, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
 
-                        do {
-                           selectSpriteInDrawOrder();
+                  tstates(5);
+               }
+            }
 
-                           pc(39222, 1, 10);
-                           if(!flag(1, false)) {
-                              spriteScreenColumn();
-                              pc(39237, 1, 10);
-                              if(!flag(1, true)) {
-                                 testSpriteIsBall();
-                                 pc(39246, 1, 10);
-                                 if(flag(64, false)) {
-                                    locateBallImage();
-                                    pc(40133, 1, 10);
-                                    if(!flag(1, false)) {
-                                       pc(40136, 1, 7);
-                                       int var5 = A();
-                                       alu("cp", var5, 196);
-                                       pc(40138, 1, 10);
-                                       if(!flag(1, true)) {
-                                          pc(40141, 1, 7);
-                                          int var6 = A();
-                                          alu("cp", var6, 192);
-                                          pc(40143, 1, 7);
-                                          if(flag(1, true)) {
-                                             tstates(5);
-                                          } else {
-                                             drawBallShadow();
-                                          }
+            pc(38850, 1, 4);
+            int var11 = E();
+            E(alu("dec", var11));
+            pc(38851, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               pc(38853, 1, 11);
+               push(DE());
+            }
 
-                                          ballScreenY();
-                                          pc(40177, 1, 10);
-                                          if(!flag(1, false)) {
-                                             ballScreenAddress();
+            drawTopTouchlineRightLinePart();
+            pc(38860, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38862, 1, 4);
+               B(A());
 
-                                             while(true) {
-                                                drawBallRow();
-                                                pc(40202, 1, 7);
-                                                if(flag(64, false)) {
-                                                   tstates(5);
-                                                   ballRowDown();
-                                                   pc(40213, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                      testBallReachedAttributes();
-                                                      pc(40225, 1, 7);
-                                                      if(!flag(64, true)) {
-                                                         pc(40227, 1, 10);
-                                                         break;
-                                                      }
+               while(true) {
+                  pc(38863, 1, 11);
+                  push(DE());
+                  pc(38864, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
 
-                                                      tstates(5);
-                                                   } else {
-                                                      ballSameScreenThird();
-                                                   }
-                                                }
+                  tstates(5);
+               }
+            }
 
-                                                pc(40204, 1, 8);
-                                                B(B() - 1 & 255);
-                                                if(B() == 0) {
-                                                   pc(40206, 1, 10);
-                                                   break;
-                                                }
+            drawTopTouchlineRightEnd();
+            pc(38878, 1, 10);
+            if(flag(1, true)) {
+               break label1612;
+            }
 
-                                                tstates(5);
-                                             }
-                                          }
+            selectRightAreaLines();
+         } else {
+            drawTopTouchlineLeftView();
+            pc(38804, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               pc(38806, 1, 7);
+               A(14);
+            }
+
+            drawTopTouchlineRun();
+            pc(38811, 1, 10);
+            if(!flag(64, false)) {
+               while(true) {
+                  pc(38814, 1, 11);
+                  push(DE());
+                  pc(38815, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
+
+                  tstates(5);
+               }
+            }
+
+            pc(38817, 1, 10);
+            if(!flag(1, true)) {
+               pc(38820, 1, 11);
+               push(HL());
+            }
+
+            testLeftAreaVisible();
+            pc(38825, 1, 10);
+            if(flag(1, true)) {
+               break label1612;
+            }
+
+            selectLeftAreaLines();
+         }
+
+         beginPenaltyAreaLines();
+
+         do {
+            drawPenaltyAreaLine();
+            pc(38917, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38919, 1, 4);
+               B(A());
+
+               while(true) {
+                  pc(38920, 1, 11);
+                  push(DE());
+                  pc(38921, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
+
+                  tstates(5);
+               }
+            }
+
+            pc(38923, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               pc(38925, 1, 11);
+               push(HL());
+            }
+
+            nextPenaltyAreaLine();
+            pc(38930, 1, 10);
+         } while(flag(64, true));
+      }
+
+      selectPitchEndDiagonals();
+      pc(38944, 1, 10);
+      if(!flag(1, true)) {
+         selectLeftEndDiagonals();
+
+         while(true) {
+            testLeftDiagonalVisible();
+            pc(38967, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               clipLeftDiagonalLength();
+               pc(38977, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(38979, 1, 4);
+                  B(A());
+               }
+
+               drawLeftDiagonal();
+            }
+
+            nextLeftDiagonal();
+            pc(38993, 1, 10);
+            if(!flag(64, true)) {
+               pc(38996, 1, 10);
+               break;
+            }
+         }
+      } else {
+         selectRightEndDiagonals();
+
+         do {
+            label1620: {
+               testRightDiagonalVisible();
+               pc(39029, 1, 10);
+               if(!flag(128, false)) {
+                  pc(39032, 1, 7);
+                  int var9 = A();
+                  alu("cp", var9, 26);
+                  pc(39034, 1, 7);
+                  if(flag(1, true)) {
+                     tstates(5);
+                     break label1620;
+                  }
+               }
+
+               clipRightDiagonalLength();
+               pc(39054, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(39056, 1, 4);
+                  B(A());
+               }
+
+               drawRightDiagonal();
+            }
+
+            nextRightDiagonal();
+            pc(39064, 1, 10);
+         } while(flag(64, true));
+      }
+
+      beginPitchCurves();
+
+      label1119:
+      while(true) {
+         pc(39073, 1, 4);
+         exx();
+
+         while(true) {
+            while(true) {
+               readPitchCurveRow();
+               pc(39077, 1, 7);
+               if(!flag(64, true)) {
+                  pc(39079, 1, 6);
+                  SP(dec16(SP()));
+                  pc(39080, 1, 4);
+                  exx();
+                  pc(39081, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     beginSpriteLoop();
+
+                     do {
+                        selectSpriteInDrawOrder();
+
+                        pc(39222, 1, 10);
+                        if(!flag(1, false)) {
+                           spriteScreenColumn();
+                           pc(39237, 1, 10);
+                           if(!flag(1, true)) {
+                              testSpriteIsBall();
+                              pc(39246, 1, 10);
+                              if(flag(64, false)) {
+                                 locateBallImage();
+                                 pc(40133, 1, 10);
+                                 if(!flag(1, false)) {
+                                    pc(40136, 1, 7);
+                                    int var5 = A();
+                                    alu("cp", var5, 196);
+                                    pc(40138, 1, 10);
+                                    if(!flag(1, true)) {
+                                       pc(40141, 1, 7);
+                                       int var6 = A();
+                                       alu("cp", var6, 192);
+                                       pc(40143, 1, 7);
+                                       if(flag(1, true)) {
+                                          tstates(5);
+                                       } else {
+                                          drawBallShadow();
                                        }
-                                    }
-                                 } else {
-                                    testEntityIsHumanForMarker();
-                                    pc(39257, 1, 10);
-                                    if(flag(64, false)) {
-                                       label1627: {
-                                          testMarkerHidden();
-                                          pc(40358, 1, 7);
-                                          if(flag(64, false)) {
-                                             tstates(5);
-                                          } else {
-                                             testMarkerBlinkPhase();
-                                             pc(40365, 1, 7);
-                                             if(flag(1, true)) {
-                                                tstates(5);
-                                                break label1627;
-                                             }
-                                          }
 
-                                          locateControlMarker();
+                                       ballScreenY();
+                                       pc(40177, 1, 10);
+                                       if(!flag(1, false)) {
+                                          ballScreenAddress();
 
                                           while(true) {
-                                             drawControlMarkerRow();
-                                             pc(40425, 1, 7);
+                                             drawBallRow();
+                                             pc(40202, 1, 7);
                                              if(flag(64, false)) {
                                                 tstates(5);
-                                                markerRowDown();
-                                                pc(40438, 1, 7);
+                                                ballRowDown();
+                                                pc(40213, 1, 7);
                                                 if(flag(1, false)) {
                                                    tstates(5);
+                                                   testBallReachedAttributes();
+                                                   pc(40225, 1, 7);
+                                                   if(!flag(64, true)) {
+                                                      pc(40227, 1, 10);
+                                                      break;
+                                                   }
+
+                                                   tstates(5);
                                                 } else {
-                                                   markerSameScreenThird();
+                                                   ballSameScreenThird();
                                                 }
                                              }
 
-                                             pc(40427, 1, 8);
+                                             pc(40204, 1, 8);
                                              B(B() - 1 & 255);
                                              if(B() == 0) {
-                                                pc(40429, 1, 7);
-                                                E(mem(CONTROL_MARKER_COLUMN_OPERAND, 40429));
+                                                pc(40206, 1, 10);
                                                 break;
                                              }
 
                                              tstates(5);
                                           }
                                        }
-
-                                       pc(40431, 1, 10);
                                     }
-
-                                    spriteTopScreenY();
-                                    pc(39268, 1, 10);
-                                    if(!flag(1, false)) {
-                                       testSpriteAboveWindow();
-                                       pc(39276, 1, 7);
-                                       if(flag(1, true)) {
+                                 }
+                              } else {
+                                 testEntityIsHumanForMarker();
+                                 pc(39257, 1, 10);
+                                 if(flag(64, false)) {
+                                    label1627: {
+                                       testMarkerHidden();
+                                       pc(40358, 1, 7);
+                                       if(flag(64, false)) {
                                           tstates(5);
                                        } else {
-                                          clipSpriteRowsAbove();
+                                          testMarkerBlinkPhase();
+                                          pc(40365, 1, 7);
+                                          if(flag(1, true)) {
+                                             tstates(5);
+                                             break label1627;
+                                          }
                                        }
 
-                                       testSpriteLeadingRows();
-                                       pc(39287, 1, 7);
-                                       if(flag(1, true)) {
-                                          tstates(5);
-                                       } else {
-                                          skipSpriteLeadingRows();
-                                       }
-
-                                       locateSpriteRows();
+                                       locateControlMarker();
 
                                        while(true) {
-                                          blitSpriteRow();
-                                          pc(39348, 1, 7);
+                                          drawControlMarkerRow();
+                                          pc(40425, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
-                                             spriteRowDown();
-                                             pc(39366, 1, 7);
+                                             markerRowDown();
+                                             pc(40438, 1, 7);
                                              if(flag(1, false)) {
                                                 tstates(5);
-                                                testSpriteReachedAttributes();
-                                                pc(39378, 1, 7);
-                                                if(!flag(64, true)) {
-                                                   pc(39380, 1, 12);
-                                                   break;
-                                                }
-
-                                                tstates(5);
                                              } else {
-                                                spriteSameScreenThird();
+                                                markerSameScreenThird();
                                              }
                                           }
 
-                                          pc(39350, 1, 4);
-                                          exx();
-                                          pc(39351, 1, 8);
+                                          pc(40427, 1, 8);
                                           B(B() - 1 & 255);
                                           if(B() == 0) {
+                                             pc(40429, 1, 7);
+                                             E(mem(CONTROL_MARKER_COLUMN_OPERAND, 40429));
                                              break;
                                           }
 
                                           tstates(5);
                                        }
                                     }
+
+                                    pc(40431, 1, 10);
                                  }
-                              }
-                           }
 
-                           nextSpriteInLoop();
-                           pc(39357, 1, 10);
-                        } while(flag(128, true));
-
-                        beginSoundTriggerScan();
-
-                        while(true) {
-                           testSoundTrigger();
-                           pc(39394, 1, 7);
-                           if(flag(64, false)) {
-                              tstates(5);
-                           } else {
-                              restartSoundChannel();
-                           }
-
-                           pc(39399, 1, 6);
-                           HL(inc16(HL()));
-                           pc(39400, 1, 6);
-                           DE(inc16(DE()));
-                           pc(39401, 1, 8);
-                           B(B() - 1 & 255);
-                           if(B() == 0) {
-                              label1031: {
-                                 testPauseKey();
-                                 pc(39412, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                    pc(39418, 1, 4);
-                                    int var3 = A();
-                                    int var4 = A();
-                                    A(alu("and", var4, var3));
-                                    pc(39419, 1, 7);
-                                    if(flag(64, false)) {
-                                       tstates(5);
-                                       break label1031;
-                                    }
-
-                                    nextPauseStateOnKeyRelease();
-                                    pc(39425, 1, 7);
-                                    if(flag(64, false)) {
+                                 spriteTopScreenY();
+                                 pc(39268, 1, 10);
+                                 if(!flag(1, false)) {
+                                    testSpriteAboveWindow();
+                                    pc(39276, 1, 7);
+                                    if(flag(1, true)) {
                                        tstates(5);
                                     } else {
-                                       pc(39427, 1, 7);
-                                       A(64);
+                                       clipSpriteRowsAbove();
                                     }
-                                 } else {
-                                    pc(39414, 1, 7);
-                                    int var2 = A();
-                                    A(alu("or", var2, 128));
-                                    pc(39416, 1, 12);
-                                 }
 
-                                 storePauseState();
-                              }
-
-                              label1025: {
-                                 advanceBlinkPhase();
-                                 pc(39436, 1, 10);
-                                 if(!flag(128, false)) {
-                                    pc(39439, 1, 7);
-                                    if(flag(64, true)) {
+                                    testSpriteLeadingRows();
+                                    pc(39287, 1, 7);
+                                    if(flag(1, true)) {
                                        tstates(5);
-                                       break label1025;
+                                    } else {
+                                       skipSpriteLeadingRows();
+                                    }
+
+                                    locateSpriteRows();
+
+                                    while(true) {
+                                       blitSpriteRow();
+                                       pc(39348, 1, 7);
+                                       if(flag(64, false)) {
+                                          tstates(5);
+                                          spriteRowDown();
+                                          pc(39366, 1, 7);
+                                          if(flag(1, false)) {
+                                             tstates(5);
+                                             testSpriteReachedAttributes();
+                                             pc(39378, 1, 7);
+                                             if(!flag(64, true)) {
+                                                pc(39380, 1, 12);
+                                                break;
+                                             }
+
+                                             tstates(5);
+                                          } else {
+                                             spriteSameScreenThird();
+                                          }
+                                       }
+
+                                       pc(39350, 1, 4);
+                                       exx();
+                                       pc(39351, 1, 8);
+                                       B(B() - 1 & 255);
+                                       if(B() == 0) {
+                                          break;
+                                       }
+
+                                       tstates(5);
                                     }
                                  }
+                              }
+                           }
+                        }
 
-                                 pc(39441, 1, 7);
-                                 A(3);
+                        nextSpriteInLoop();
+                        pc(39357, 1, 10);
+                     } while(flag(128, true));
+
+                     beginSoundTriggerScan();
+
+                     while(true) {
+                        testSoundTrigger();
+                        pc(39394, 1, 7);
+                        if(flag(64, false)) {
+                           tstates(5);
+                        } else {
+                           restartSoundChannel();
+                        }
+
+                        pc(39399, 1, 6);
+                        HL(inc16(HL()));
+                        pc(39400, 1, 6);
+                        DE(inc16(DE()));
+                        pc(39401, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           label1031: {
+                              testPauseKey();
+                              pc(39412, 1, 7);
+                              if(flag(64, true)) {
+                                 tstates(5);
+                                 pc(39418, 1, 4);
+                                 int var3 = A();
+                                 int var4 = A();
+                                 A(alu("and", var4, var3));
+                                 pc(39419, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                    break label1031;
+                                 }
+
+                                 nextPauseStateOnKeyRelease();
+                                 pc(39425, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                 } else {
+                                    pc(39427, 1, 7);
+                                    A(64);
+                                 }
+                              } else {
+                                 pc(39414, 1, 7);
+                                 int var2 = A();
+                                 A(alu("or", var2, 128));
+                                 pc(39416, 1, 12);
                               }
 
-                              readBothPlayersControls();
-                              break label1119;
+                              storePauseState();
                            }
 
-                           tstates(5);
-                        }
-                     }
+                           label1025: {
+                              advanceBlinkPhase();
+                              pc(39436, 1, 10);
+                              if(!flag(128, false)) {
+                                 pc(39439, 1, 7);
+                                 if(flag(64, true)) {
+                                    tstates(5);
+                                    break label1025;
+                                 }
+                              }
 
-                     tstates(5);
-                     continue label1119;
+                              pc(39441, 1, 7);
+                              A(3);
+                           }
+
+                           readBothPlayersControls();
+                           break label1119;
+                        }
+
+                        tstates(5);
+                     }
                   }
 
                   tstates(5);
-                  drawPitchCurveRun();
-                  pc(39104, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     drawCurveOddFirstByte();
-                     pc(39109, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        continue;
-                     }
+                  continue label1119;
+               }
 
-                     pc(39111, 1, 4);
-                     int var7 = H();
-                     H(alu("inc", var7));
-                     pc(39112, 1, 4);
-                     int var8 = C();
-                     C(alu("dec", var8));
-                     pc(39113, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterOddByte();
-                        pc(39137, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterOddByte();
-                        }
+               tstates(5);
+               drawPitchCurveRun();
+               pc(39104, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  drawCurveOddFirstByte();
+                  pc(39109, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     continue;
+                  }
+
+                  pc(39111, 1, 4);
+                  int var7 = H();
+                  H(alu("inc", var7));
+                  pc(39112, 1, 4);
+                  int var8 = C();
+                  C(alu("dec", var8));
+                  pc(39113, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     curveRowDownAfterOddByte();
+                     pc(39137, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterOddByte();
+                     }
+                  }
+               }
+
+               while(true) {
+                  drawCurveFirstByteOfPair();
+                  pc(39119, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     curveRowDownAfterFirstByte();
+                     pc(39152, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterFirstByte();
                      }
                   }
 
-                  while(true) {
-                     drawCurveFirstByteOfPair();
-                     pc(39119, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterFirstByte();
-                        pc(39152, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterFirstByte();
-                        }
-                     }
-
-                     drawCurveSecondByteOfPair();
-                     pc(39124, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterSecondByte();
-                        pc(39167, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterSecondByte();
-                        }
-                     }
-
-                     pc(39126, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        pc(39128, 1, 10);
-                        break;
-                     }
-
+                  drawCurveSecondByteOfPair();
+                  pc(39124, 1, 7);
+                  if(flag(64, false)) {
                      tstates(5);
+                     curveRowDownAfterSecondByte();
+                     pc(39167, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterSecondByte();
+                     }
                   }
+
+                  pc(39126, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     pc(39128, 1, 10);
+                     break;
+                  }
+
+                  tstates(5);
                }
             }
          }
       }
-
-      finishMatchInterrupt();
-      pc(39488, 2, 14);
    }
 
-   // $9640: tramo de la ISR: guarda IY, HL, DE, BC, AF y SP (ISR_SAVED_SP) y lee PAUSE_STATE: con pausa los ticks no avanzan.
+   // $963E: tramo de la ISR: guarda IX, IY, HL, DE, BC, AF y SP (ISR_SAVED_SP).
    // @abstraccion Partido
-   public void saveRegistersAndTestPause() {
+   void saveRegisters() {
+      pc(38462, 2, 15);
+      push(IX());
       pc(38464, 2, 15);
       push(IY());
       pc(38466, 1, 11);
@@ -7953,44 +7930,6 @@ public class Emlyn extends MiniZX {
       pc(38470, 2, 20);
       int savedSp = SP();
       wMem16(ISR_SAVED_SP, savedSp, 38470);
-      pc(38474, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(38477, 1, 4);
-      int var2 = A();
-      int var3 = A();
-      A(alu("and", var3, var2));
-   }
-
-   // $9650: tramo de la ISR: TICKS += 1 + bit 7 de ISR_PHASE (1 en una interrupcion, 2 en la siguiente: 1,5 en promedio).
-   // @abstraccion Partido
-   public void advanceTicks() {
-      pc(38480, 1, 13);
-      A(cells.get(ISR_PHASE));
-      pc(38483, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(38484, 1, 13);
-      A(cells.get(TICKS));
-      pc(38487, 1, 7);
-      int var2 = A();
-      A(alu("adc", var2, 1));
-      pc(38489, 1, 13);
-      cells.set(TICKS, A());
-   }
-
-   // $965C: tramo de la ISR: invierte ISR_PHASE; con el bit 7 nuevo en 1 toca la mitad de fisica (beginPhysicsHalf), si no la de dibujo.
-   // @abstraccion Partido
-   public void toggleIsrPhase() {
-      pc(38492, 1, 13);
-      A(cells.get(ISR_PHASE));
-      pc(38495, 1, 4);
-      int var1 = A();
-      A(alu("cpl", var1));
-      pc(38496, 1, 13);
-      cells.set(ISR_PHASE, A());
-      pc(38499, 1, 4);
-      int var3 = A();
-      A(alu("rlca", var3));
    }
 
    // $9667: tramo de la ISR (mitad de dibujo): pone en 0 PRERENDER_ROWS y pre-renderiza los sprites de las entidades 2, 1 y 0 (IY = $935D, A = 3). Las otras cuatro (6 a 3) se hacen en la mitad de fisica.
@@ -9207,6 +9146,7 @@ public class Emlyn extends MiniZX {
       IX(pop());
       pc(39487, 1, 4);
       ei();
+      pc(39488, 2, 14);
    }
 
    // $9AF3: dibuja una linea inclinada de la cancha (un pixel por linea): carga DE con las dos primeras mascaras (operando generado en $9AF4) y entra en el cuerpo generado.
@@ -12261,20 +12201,6 @@ public class Emlyn extends MiniZX {
       pc(40443, 1, 4);
       H(A());
       pc(40444, 1, 10);
-   }
-
-   // $9E2F: mitad de fisica de la ISR del partido: con pausa (PAUSE_STATE distinto de 0) no hay fisica y se salta a publicar el orden de dibujo.
-   // Orden de la mitad de fisica: 1) bucle de entidades de la 7 (pelota, solo si esta suelta) a la 0: entrada, giro, aceleracion, cuadro de sprite, movimiento, limites, salto; 2) enfriamientos del cambio de jugador;
-   // 3) pelota: llevada por el poseedor (carga y suelta de la patada) o suelta (fuera, palos, red, pique); 4) giro de la pelota; 5) camara; 6) orden de dibujo y pre-render.
-   // Evidencia: 4467 corridas en r4 (una por cuadro de partido).
-   // @abstraccion Partido
-   public void beginPhysicsHalf() {
-      pc(40495, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(40498, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
    }
 
    // $A682: elige ENTITY_SPRITE_FRAME de la entidad IX segun ENTITY_ACTION, la direccion y la animacion.
