@@ -11,6 +11,36 @@ class Command {
       code = game.code;
    }
 
+   /** $B0F1: empieza a buscar a quien pasarle el mando. */
+   void chooseNobody() {
+      game.cells.set(Emlyn.MIN_DISTANCE + 1, 0xFF);
+      game.cells.set(Emlyn.CHOSEN_ENTITY, 0xFF);
+      game.cells.set(Emlyn.BEST_ANGLE, 0xFF);
+   }
+
+   /** $B121: el que lleva la pelota le saca el mando al companero que lo tenia. Devuelve si cambio. */
+   boolean claim() {
+      Player ballHolder = game.ball.holder();
+      if (code.branch(0xB127, ballHolder == null))
+         return false;
+      game.asIX(0xB129, ballHolder.index());
+      code.push(0xB12C);
+      code.pop(0xB12E);
+      ballHolder.asIY();
+      if (code.branch(0xB133, !canTake(0xB130, ballHolder, ballHolder)))
+         return false;
+      game.ball.kickPower(0);
+      code.at(0xB13E);
+      Player holder = game.roster.first(game::IY, 0xB140, 0xB151, mate -> !code.branch(0xB146, !mate.identity(0xB140).sameTeam(ballHolder.identity(0xB143)))
+            && code.branch(0xB14E, !mate.control(0xB149).isUncontrolled()));
+      if (holder == null)
+         return false;
+      transfer(holder, ballHolder);
+      code.jump(0xB29B, 0xB113);
+      holder.dropOrder();
+      return true;
+   }
+
    /** $B1D7: a pedido, si el cambio no es automatico, holder pasa el mando a un companero a la vista a menos de 45 grados del rumbo pedido. BEST_ANGLE nunca baja de 0xFF (el juego guarda el que ya estaba), asi que gana el de menor numero de lugar y no el mas cercano. */
    void pass(Player holder) {
       code.enter(0xB1D7);
@@ -123,7 +153,7 @@ class Command {
       from.control(0xB28F, Entity.Control.NONE);
       from.releaseJoystick();
       to.releaseJoystick();
-      to.set(Emlyn.ENTITY_ORDER, 0);
+      to.dropOrder();
    }
 
    /** $A160: en la interrupcion, baja la espera del cambio de jugador de cada equipo. */

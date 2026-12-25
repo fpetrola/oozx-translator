@@ -17,7 +17,7 @@ class Match {
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
-      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, game::ordersTask, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndReferee};
+      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndReferee};
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
@@ -366,6 +366,30 @@ class Match {
             code.at(0xA15D);
       }
       game.command.cool();
+   }
+
+   /** $B0E8: tarea 2: cada jugador, del 6 al 0, cumple su orden; despues el que lleva la pelota pide el mando de su equipo. */
+   private void orders() {
+      code.enter(0xB0E8);
+      code.at(0xB0E8);
+      game.IY(Emlyn.ENTITIES + 6);
+      game.cells.set(Emlyn.SCRATCH_ENTITY, 6);
+      do {
+         game.command.chooseNobody();
+         game.iy().obey();
+      } while (nextToObey());
+      while (game.command.claim())
+         nextToObey();
+      code.exit(0xB155);
+   }
+
+   private boolean nextToObey() {
+      code.at(0xB118);
+      game.IY(game.IY() - 1 & 0xFFFF);
+      code.at(0xB11D);
+      int left = game.cells.value(Emlyn.SCRATCH_ENTITY) - 1 & 0xFF;
+      game.cells.store(Emlyn.SCRATCH_ENTITY, left);
+      return code.branch(0xB11E, left < 0x80);
    }
 
    /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */
