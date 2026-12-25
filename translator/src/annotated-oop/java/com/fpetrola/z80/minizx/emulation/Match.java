@@ -8,16 +8,16 @@ class Match {
    private final Runnable[] tasks;
    private boolean over;
 
-   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos y la entidad en turno. */
+   /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos. */
    static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
          Emlyn.MATCH_STATE, Emlyn.TIMER_START, Emlyn.KICKOFF_SIDE, Emlyn.OUT_RECHECK_COUNTDOWN, Emlyn.FIRST_TEAM_SIDE, Emlyn.EXTRA_TIME, Emlyn.PITCH_TOP_LIMIT, Emlyn.ROSTER_FROZEN, Emlyn.ENTRY_LAST_TICK,
          Emlyn.ENERGY_DRAIN, Emlyn.ENERGY_DRAIN + 1, Emlyn.BANNER_STATE, Emlyn.SHOWN_PLAYER_IDENTITIES, Emlyn.SHOWN_PLAYER_IDENTITIES + 1, Emlyn.PAUSE_STATE, Emlyn.QUIT_REQUESTED, Emlyn.TICKS, Emlyn.ISR_PHASE,
-         Emlyn.CURRENT_TASK, Emlyn.PLAYER1_CONTROLS, Emlyn.PLAYER2_CONTROLS, Emlyn.ROUND_ROBIN_ENTITY};
+         Emlyn.CURRENT_TASK, Emlyn.PLAYER1_CONTROLS, Emlyn.PLAYER2_CONTROLS};
 
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
-      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, game::ordersTask, game::bannerTask, game::scoreboardTask, game::rosterTask, game::turnTask, this::collisionsAndReferee};
+      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, game::ordersTask, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndReferee};
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
@@ -80,15 +80,6 @@ class Match {
 
    boolean rightEndInView() {
       return game.cells.get(RIGHT_END_IN_VIEW) != 0;
-   }
-
-   int entityInTurn() {
-      return game.cells.get(Emlyn.ROUND_ROBIN_ENTITY);
-   }
-
-   Player inTurn(int at) {
-      code.at(at);
-      return game.player(Emlyn.ENTITIES + entityInTurn());
    }
 
    boolean autoGoalie() {
@@ -157,11 +148,6 @@ class Match {
       code.at(0x9A44);
       int keys = game.in(0xFBFE, 0x9A44);
       game.cells.set(Emlyn.QUIT_REQUESTED, keys & 0x10 ^ 0x10);
-   }
-
-   /** $B42A (saltando desde from): termina el turno del jugador de la computadora. */
-   void endTurn(int from) {
-      code.jump(from, 0xB42A);
    }
 
    /** $93CB: el partido, desde que el menu lo llama hasta que vuelve: una tarea por vuelta, en el orden de la tabla $94EF. La interrupcion mueve y dibuja mientras tanto. */

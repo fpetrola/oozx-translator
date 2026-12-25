@@ -6204,149 +6204,107 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B3C4: tarea 6 (siempre): el jugador en turno (ROUND_ROBIN_ENTITY). Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C.
-   // @abstraccion Planificador
-   void turnTask() {
-      pc(46020, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      testTurnEntityLeftPitch();
-      pc(46031, 1, 7);
-      turn: {
-         if(!flag(1, true)) {
-            stopEntityOffPitch();
-            pc(46045, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               $93CB_16();
-            }
-            break turn;
-         }
-
+   /** $B462: el turno con la pelota en juego; false si corta la tarea sin pasar el turno. */
+   boolean liveTurn() {
+      runLiveTurn();
+      pc(50208, 1, 7);
+      if(flag(64, true)) {
          tstates(5);
-         switch($93CB_24()) {
-         case 2:
-            break turn;
-         case 3:
-            break;
-         case 4:
-            switch($93CB_21()) {
-            case 3:
-               iy().steer();
-               break turn;
-            case 4:
-               switch($93CB_11()) {
-               case 3:
-                  iy().arrived();
-                  break;
-               case 4:
-                  iy().steerFromA();
-               }
-               break turn;
-            case 5:
-               iy().steerFromA();
-               break turn;
-            }
-         default:
-            targetFormationPosition();
-            iy().steer();
-            break turn;
-         }
+      } else {
+         testKeeperWhileInPlay();
+      }
 
-         pc(50208, 1, 7);
+      ballJustOut: {
+         loadLastTouchSide();
+         pc(50230, 1, 7);
          if(flag(64, true)) {
             tstates(5);
          } else {
-            testKeeperWhileInPlay();
-         }
-
-         ballJustOut: {
-            loadLastTouchSide();
-            pc(50230, 1, 7);
-            if(flag(64, true)) {
+            testRefereeTick();
+            pc(50237, 1, 7);
+            if(flag(64, false)) {
                tstates(5);
             } else {
-               testRefereeTick();
-               pc(50237, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  testBallJustOut();
-                  pc(50243, 1, 10);
+               testBallJustOut();
+               pc(50243, 1, 10);
+               if(flag(1, true)) {
+                  break ballJustOut;
+               }
+            }
+         }
+
+         clearStaleRestartRoles();
+         switch($93CB_5()) {
+         case 4:
+            return false;
+         }
+      }
+
+      beginTurnEntity();
+
+      search:
+      while(true) {
+         loadTurnEntity();
+         pc(50823, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            if(ai.takeTurn(iy())) {
+               return true;
+            }
+         } else {
+            testHumanActsInRestart();
+            pc(50830, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               skip: {
+                  pc(50832, 1, 7);
+                  int var84 = A();
+                  alu("cp", var84, 200);
+                  pc(50834, 1, 7);
                   if(flag(1, true)) {
-                     break ballJustOut;
-                  }
-               }
-            }
-
-            clearStaleRestartRoles();
-            switch($93CB_5()) {
-            case 4:
-               return;
-            }
-         }
-
-         beginTurnEntity();
-
-         search:
-         while(true) {
-            loadTurnEntity();
-            pc(50823, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               if(ai.takeTurn(iy())) {
-                  break turn;
-               }
-            } else {
-               testHumanActsInRestart();
-               pc(50830, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  skip: {
-                     pc(50832, 1, 7);
-                     int var84 = A();
-                     alu("cp", var84, 200);
-                     pc(50834, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        switch($93CB_42()) {
-                        case 2:
-                           break search;
-                        case 4:
-                           break skip;
-                        }
-                     }
-
-                     testHumanOnDefendingSide();
-                     pc(50842, 1, 10);
-                     if(!flag(128, true)) {
+                     tstates(5);
+                     switch($93CB_42()) {
+                     case 2:
                         break search;
+                     case 4:
+                        break skip;
                      }
+                  }
+
+                  testHumanOnDefendingSide();
+                  pc(50842, 1, 10);
+                  if(!flag(128, true)) {
+                     break search;
                   }
                }
             }
-
-            skipToNextTurnEntity();
-            pc(50864, 1, 10);
-            if(!flag(128, true)) {
-               wrapTurnEntity();
-            }
-
-            storeTurnEntity();
          }
 
-         pc(50845, 1, 10);
-         ai.dispatch(iy());
+         skipToNextTurnEntity();
+         pc(50864, 1, 10);
+         if(!flag(128, true)) {
+            wrapTurnEntity();
+         }
+
+         storeTurnEntity();
       }
 
-      advanceRoundRobin();
-      pc(46126, 1, 10);
-      if(!flag(128, true)) {
-         wrapRoundRobin();
-      }
+      pc(50845, 1, 10);
+      ai.dispatch(iy());
+      return true;
+   }
 
-      pc(46135, 1, 10);
+   /** $B478: el festejo del goleador. */
+   void celebrateGoal() {
+      gotoGoalCelebration();
+      switch($93CB_11()) {
+      case 3:
+         iy().arrived();
+         break;
+      case 4:
+         iy().steerFromA();
+      }
    }
 
    // $ABBC: tarea 5 (periodo 3): que jugador ocupa cada lugar de pantalla.
@@ -14056,43 +14014,11 @@ public class Emlyn extends MiniZX {
       A(geometry.computeDirection());
    }
 
-   // $B3C7: tarea 6: IY = entidad en turno (ROUND_ROBIN_ENTITY); con ENTITY_Y menor que 22 ya salio por arriba.
-   // @abstraccion IA.Turno
-   public void testTurnEntityLeftPitch() {
-      pc(46023, 1, 17);
-      push(46026);
-      int var1 = SP();
-      entityIndexToIY();
-      if(!returned(var1)) {
-         pc(46026, 2, 19);
-         A(mem(IY() + ENTITY_Y, 46026));
-         pc(46029, 1, 7);
-         int var2 = A();
-         alu("cp", var2, 22);
-      }
-   }
-
-   // $B3D1: fuera de la cancha: velocidad y joystick en 0. En el fin del tiempo (MATCH_STATE 1) la entidad se recicla para sacar a otro jugador.
-   // @abstraccion Partido
-   public void stopEntityOffPitch() {
-      pc(46033, 1, 7);
-      A(0);
-      pc(46035, 2, 19);
-      iy().set(ENTITY_SPEED, A());
-      pc(46038, 2, 19);
-      iy().set(ENTITY_JOYSTICK, A());
-      pc(46041, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46044, 1, 4);
-      int var5 = A();
-      A(alu("dec", var5));
-   }
-
    // $B3DF: fin del tiempo: anota al jugador como salido en PLAYERS_ENTERED y busca otro que siga adentro.
    // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
    // @abstraccion Partido
    public void markPlayerLeftPitch() {
-      pc(46047, 2, 19);
+      code.at(0xB3DF);
       A(mem(IY() + ENTITY_IDENTITY, 46047));
       pc(46050, 1, 4);
       int var1 = A();
@@ -14178,85 +14104,11 @@ public class Emlyn extends MiniZX {
       pc(46116, 1, 12);
    }
 
-   // $B42A: fin del turno: ROUND_ROBIN_ENTITY baja en 1. Todas las rutinas de estado terminan aca.
-   // @abstraccion IA.Turno
-   public void advanceRoundRobin() {
-      pc(46122, 1, 10);
-      HL(ROUND_ROBIN_ENTITY);
-      pc(46125, 1, 11);
-      cells.set(HL(), alu("dec", cells.get(HL())));
-   }
-
-   // $B431: despues de la entidad 0 vuelve a la 6 y cuenta una vuelta en ROUND_ROBIN_LAPS (el reloj de las decisiones).
-   // @abstraccion IA.Turno
-   public void wrapRoundRobin() {
-      pc(46129, 1, 10);
-      cells.set(HL(), 6);
-      pc(46131, 1, 10);
-      HL(ROUND_ROBIN_LAPS);
-      pc(46134, 1, 11);
-      cells.set(HL(), alu("inc", cells.get(HL())));
-   }
-
-   // $B43E: con Y menor que 65 y MATCH_STATE 0 el jugador todavia esta entrando a la cancha: no se lo toca.
-   // @abstraccion IA.Turno
-   public void testEntityStillEntering() {
-      pc(46142, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46145, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B444: con el disparo en el joystick sigue.
-   // @abstraccion IA.Turno
-   public void testTurnEntityFirePressed() {
-      pc(46148, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 46148));
-      pc(46151, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 16));
-   }
-
-   // $B44B: con ENTITY_FIRE_HELD (patada en carga) no se decide nada.
-   // @abstraccion IA.Turno
-   public void testTurnEntityFireHeld() {
-      pc(46155, 2, 19);
-      A(mem(IY() + ENTITY_FIRE_HELD, 46155));
-      pc(46158, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B451: accion 0 o 13: puede recibir destino de formacion; cualquier otra accion va directo a la IA de juego.
-   // @abstraccion IA.Turno
-   public void testTurnEntityIdle() {
-      pc(46161, 2, 19);
-      A(mem(IY() + ENTITY_ACTION, 46161));
-      pc(46164, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B45B: bit 7 de MATCH_STATE: en juego o en una reanudacion decide la IA ($C41C); si no, el destino sale de MATCH_STATE.
-   // @abstraccion IA.Turno
-   public void testPlayLive() {
-      pc(46171, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46174, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
    // $B462: salta a la IA de juego ($C41C): arquero, arbitro, roles y rutina por ENTITY_STATE.
    // Evidencia: 14.054 corridas en r4.
    // @abstraccion IA.Turno
    public void runLiveTurn() {
-      pc(46178, 1, 10);
+      code.jump(0xB462, 0xC41C);
       // arbitro de la pelota afuera y reparto de roles, antes del jugador en turno
       // IA de juego, una vez por turno: atajada del arquero (keeperTryToSave), y cada 8 ticks arbitro y reparto de roles (assignSupportRoles); despues la entidad en turno decide (loadTurnEntity)
       pc(50204, 1, 13);
@@ -14267,21 +14119,10 @@ public class Emlyn extends MiniZX {
       A(alu("and", var2, var1));
    }
 
-   // $B470: MATCH_STATE 4: solo el goleador (LAST_KICKER_IDENTITY) festeja; el resto se queda donde esta.
-   // @abstraccion Partido
-   public void testTurnEntityIsScorer() {
-      pc(46192, 1, 13);
-      A(cells.get(LAST_KICKER_IDENTITY));
-      pc(46195, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 46195);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
    // $B478: salta al festejo ($D178).
    // @abstraccion Partido
    public void gotoGoalCelebration() {
-      pc(46200, 1, 10);
+      code.jump(0xB478, 0xD178);
       // el goleador festeja (MATCH_STATE 4)
       // festejo del gol (MATCH_STATE 4): el goleador corre hacia el fondo, despues en diagonal a la tribuna, frena y salta; al terminar MATCH_STATE = 3
       pc(53624, 2, 19);
@@ -14298,85 +14139,6 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       int var4 = A();
       A(alu("and", var4, var3));
-   }
-
-   // $B47B: MATCH_STATE 1: destino X = 306 (el medio de la cancha), arriba.
-   // Evidencia: 166 corridas en r4, todas antes de llegar frente a la salida.
-   // @abstraccion Partido
-   public void targetTunnelAtHalfTime() {
-      pc(46203, 1, 10);
-      HL(306);
-      pc(46206, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 46206);
-      pc(46209, 1, 17);
-      push(46212);
-      int var2 = SP();
-      copyEntityIYPosition();
-      if(!returned(var2)) {
-         pc(46212, 1, 16);
-         HL(mem16(POSITION_A, 46212));
-         pc(46215, 1, 10);
-         DE(300);
-         pc(46218, 1, 4);
-         int var3 = A();
-         int var4 = A();
-         A(alu("and", var4, var3));
-         pc(46219, 2, 15);
-         int var5 = DE();
-         int var6 = HL();
-         HL(alu("sbc16", var6, var5));
-      }
-   }
-
-   // $B48F: entre X 300 y 314 el destino pasa a Y = 20 (sale de la cancha); si no, Y = 65 (el borde de arriba).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion Partido
-   public void testInFrontOfTunnel() {
-      pc(46223, 1, 10);
-      DE(15);
-      pc(46226, 2, 15);
-      int var1 = DE();
-      int var2 = HL();
-      HL(alu("sbc16", var2, var1));
-   }
-
-   // $B49C: guarda la Y del destino y conduce.
-   // @abstraccion Partido
-   public void storeTunnelTargetY() {
-      pc(46236, 1, 13);
-      int var1 = A();
-      wMem(POSITION_B + 2, var1, 46236);
-      pc(46239, 1, 10);
-   }
-
-   // $B4A2: destino = donde ya esta: el jugador frena y se queda (MATCH_STATE 3 y 4).
-   // @abstraccion IA.Conduccion
-   public void targetOwnPosition() {
-      pc(46242, 2, 15);
-      push(IY());
-      pc(46244, 2, 14);
-      IX(pop());
-      pc(46246, 1, 17);
-      push(46249);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(46249, 1, 10);
-      }
-   }
-
-   // $B4AC: destino = su posicion de formacion (MATCH_STATE 0 y 2: antes del saque del medio).
-   // Evidencia: 6.116 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void targetFormationPosition() {
-      pc(46252, 1, 17);
-      push(46255);
-      int var1 = SP();
-      loadFormationPosition();
-      if(!returned(var1)) {
-         ;
-      }
    }
 
    // $B641: deja en POSITION_B la posicion de formacion del jugador de la entidad IY: Y = FORMATION_Y[numero], X = FORMATION_X[numero] (16 bits; 22 bytes mas adelante para el equipo del bit 7).
@@ -21108,7 +20870,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_16() {
+   void $93CB_16() {
       markPlayerLeftPitch();
 
       while(true) {
@@ -21234,131 +20996,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-
-   private int $93CB_21() {
-      pc(46183, 1, 4);
-      int var74 = A();
-      A(alu("dec", var74));
-      pc(46184, 1, 7);
-      if(!flag(64, false)) {
-         pc(46186, 1, 4);
-         int var75 = A();
-         A(alu("dec", var75));
-         pc(46187, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         } else {
-            pc(46189, 1, 4);
-            int var76 = A();
-            A(alu("dec", var76));
-            pc(46190, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               testTurnEntityIsScorer();
-               pc(46198, 1, 7);
-               if(!flag(64, true)) {
-                  gotoGoalCelebration();
-                  return 4;
-               }
-
-               tstates(5);
-            }
-
-            targetOwnPosition();
-            return 3;
-         }
-      } else {
-         label34: {
-            tstates(5);
-            targetTunnelAtHalfTime();
-            pc(46221, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               testInFrontOfTunnel();
-               pc(46228, 1, 7);
-               if(!flag(1, true)) {
-                  pc(46230, 1, 7);
-                  A(20);
-                  pc(46232, 1, 12);
-                  break label34;
-               }
-
-               tstates(5);
-            }
-
-            pc(46234, 1, 7);
-            A(65);
-         }
-
-         storeTunnelTargetY();
-         return 5;
-      }
-   }
-
-   private int $93CB_24() {
-      pc(46138, 1, 7);
-      int var72 = A();
-      alu("cp", var72, 65);
-      pc(46140, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         testEntityStillEntering();
-         pc(46146, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      testTurnEntityFirePressed();
-      pc(46153, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testTurnEntityFireHeld();
-         pc(46159, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      label38: {
-         testTurnEntityIdle();
-         pc(46165, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            pc(46167, 1, 7);
-            int var73 = A();
-            alu("cp", var73, 13);
-            pc(46169, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               break label38;
-            }
-         }
-
-         testPlayLive();
-         pc(46175, 1, 10);
-         if(flag(128, true)) {
-            pc(46181, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-               return 0;
-            }
-
-            return 4;
-         }
-      }
-
-      runLiveTurn();
-      return 3;
-   }
 
    private int $93CB_25() {
       pc(45730, 1, 7);

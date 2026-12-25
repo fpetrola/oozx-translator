@@ -1097,7 +1097,7 @@ class Player extends Entity {
          arrived();
          return;
       }
-      if (code.branch(0xB4F4, ball.isHeldBy(0xB4F0, game.match.inTurn(0xB4EC)))) {
+      if (code.branch(0xB4F4, ball.isHeldBy(0xB4F0, game.ai.inTurn(0xB4EC)))) {
          arrived();
          return;
       }
@@ -1360,10 +1360,20 @@ class Player extends Entity {
    }
 
    /** $C7B4: POSITION_B = su propia posicion, y conduce. */
-   void standStill() {
-      code.enter(0xC7B4);
-      targetSelf(0xC7B4);
-      steer(0xC7BB);
+   void standStill(int at) {
+      code.enter(at);
+      targetSelf(at);
+      steer(at + 7);
+   }
+
+   /** $B47B: al tunel, en X 0x132: baja derecho si esta en frente (X 0x12C a 0x13A); si no, primero a Y 0x41. */
+   void walkOff() {
+      geometry.bX(0x132);
+      geometry.copyA(0xB481, this);
+      int away = geometry.aX() - 0x12C;
+      boolean far = code.branch(0xB48D, away < 0) || code.branch(0xB494, away >= 0x0F);
+      geometry.bY(far ? 0x41 : 0x14);
+      steerFromA(0xB49F);
    }
 
    /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */

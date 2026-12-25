@@ -171,6 +171,10 @@ class Ball extends Entity {
       game.cells.set(Emlyn.SOUND_TRIGGERS + 5, volume);
    }
 
+   Identity lastKicker(int at) {
+      return game.match.team(at, Emlyn.LAST_KICKER_IDENTITY);
+   }
+
    void lastKicker(Identity identity) {
       identity.store(game, Emlyn.LAST_KICKER_IDENTITY);
    }

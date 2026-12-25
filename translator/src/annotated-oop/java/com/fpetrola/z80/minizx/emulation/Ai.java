@@ -4,8 +4,8 @@ import java.util.OptionalInt;
 
 /** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), el despacho por rol ($C760), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
-   /** Sus celdas en campos (Emlyn.cells): las vueltas del turno, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos. */
-   static final int[] CELLS = {Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION};
+   /** Sus celdas en campos (Emlyn.cells): el turno y sus vueltas, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos. */
+   static final int[] CELLS = {Emlyn.ROUND_ROBIN_ENTITY, Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION};
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
    private final Z80Code code;
@@ -43,6 +43,79 @@ class Ai {
       game.cells.set(Emlyn.PASS_TARGET, target);
    }
 
+   int entityInTurn() {
+      return game.cells.get(Emlyn.ROUND_ROBIN_ENTITY);
+   }
+
+   Player inTurn(int at) {
+      code.at(at);
+      return game.player(Emlyn.ENTITIES + entityInTurn());
+   }
+
+   /** $B42A (saltando desde from): termina el turno del jugador de la computadora. */
+   void endTurn(int from) {
+      code.jump(from, 0xB42A);
+   }
+
+   /** $B3C4: tarea 6: el jugador en turno. Con Y menor que 22 ya salio de la cancha y se detiene (en el fin del tiempo deja su lugar a otro); fuera de juego va a donde manda la fase. */
+   void turn() {
+      code.enter(0xB3C4);
+      game.asIY(0xB3C7, entityInTurn());
+      Player player = game.iy();
+      int y = player.y();
+      if (!code.branch(0xB3CF, y >= 22)) {
+         player.speed(0);
+         player.releaseJoystick();
+         if (!code.branch(0xB3DD, !game.match.state(0xB3D9).equals(Match.State.HALF_END)))
+            game.$93CB_16();
+      } else if (!isWaiting(player, y)) {
+         Entity.Action action = player.action();
+         boolean busy = !code.branch(0xB455, action == Entity.Action.RUN) && code.branch(0xB459, action != Entity.Action.CELEBRATE);
+         Match.State state = busy ? Match.State.PLAY : game.match.state(0xB45B);
+         if (!busy && code.branch(0xB45F, !state.contested()))
+            offPlay(player, state);
+         else if (!game.liveTurn())
+            return;
+      }
+      advance();
+   }
+
+   /** $B43A: todavia esta entrando a la cancha, o soltando el disparo. */
+   private boolean isWaiting(Player player, int y) {
+      if (!code.branch(0xB43C, y >= 0x41) && code.branch(0xB442, game.match.state(0xB43E).equals(Match.State.KICKOFF)))
+         return true;
+      return !code.branch(0xB449, player.joystick(0xB444).hasFireBit()) && code.branch(0xB44F, !player.fireHeld(0xB44B).isIdle());
+   }
+
+   /** $B465: antes del saque, a la formacion; en el fin del tiempo, al tunel; despues de un gol lo festeja quien lo hizo y el resto queda parado. */
+   private void offPlay(Player player, Match.State state) {
+      if (code.branch(0xB465, state.equals(Match.State.KICKOFF)) || !code.branch(0xB468, state.equals(Match.State.HALF_END)) && code.branch(0xB46B, state.equals(Match.State.BACK_TO_CENTRE))) {
+         code.at(0xB4AC);
+         code.call(() -> formationPlace(player));
+         player.steer();
+      } else if (state.equals(Match.State.HALF_END))
+         player.walkOff();
+      else if (code.branch(0xB46E, state.equals(Match.State.GOAL_PAUSE)) || code.branch(0xB476, !game.ball.lastKicker(0xB470).equals(player.identity(0xB473))))
+         player.standStill(0xB4A2);
+      else
+         game.celebrateGoal();
+   }
+
+   /** $B42A: el turno pasa al lugar anterior; despues del 0, al 6, con una vuelta mas. */
+   private void advance() {
+      code.enter(0xB42A);
+      code.at(0xB42D);
+      int next = game.cells.value(Emlyn.ROUND_ROBIN_ENTITY) - 1 & 0xFF;
+      game.cells.store(Emlyn.ROUND_ROBIN_ENTITY, next);
+      if (!code.branch(0xB42E, next < 0x80)) {
+         code.at(0xB431);
+         game.cells.store(Emlyn.ROUND_ROBIN_ENTITY, 6);
+         code.at(0xB436);
+         game.cells.store(Emlyn.ROUND_ROBIN_LAPS, game.cells.value(Emlyn.ROUND_ROBIN_LAPS) + 1 & 0xFF);
+      }
+      code.exit(0xB437);
+   }
+
    /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). La marca o el apoyo fuera de su zona vuelve a ella (formation). Devuelve si jugo el turno; si no, sigue la entidad anterior ($C6AC). */
    boolean takeTurn(Player player) {
       code.enter(0xC6F2);
@@ -53,7 +126,7 @@ class Ai {
       code.at(0xC6F6);
       Entity.Role period = role;
       if (role.isMarker()) {
-         period = new Entity.Role(game.match.entityInTurn() + 5 & 0xFF);
+         period = new Entity.Role(entityInTurn() + 5 & 0xFF);
       } else {
          code.at(0xC702);
          if (role.takesRestart())
@@ -199,13 +272,13 @@ class Ai {
       game.cells.set(Emlyn.MARKED_ENTITY_OPERAND, marked);
       if (marker.firePressed(0xC797)) {
          marker.releaseJoystick();
-         game.match.endTurn(0xC7A6);
+         endTurn(0xC7A6);
          return;
       }
       if (!code.branch(0xC7AD, game.cells.get(Emlyn.OPTION_PRACTISE) == 0)) {
          if (!marker.inFirstTeam(0xC7AF)) {
             code.at(0xC7B2);
-            marker.standStill();
+            marker.standStill(0xC7B4);
             return;
          }
       }
@@ -336,7 +409,7 @@ class Ai {
       game.cells.set(Emlyn.WORK_DIRECTION, offset);
       if (supporter.firePressed(0xC846)) {
          supporter.releaseJoystick();
-         game.match.endTurn(0xC854);
+         endTurn(0xC854);
          return;
       }
       game.geometry.copyA(0xC857, supporter);

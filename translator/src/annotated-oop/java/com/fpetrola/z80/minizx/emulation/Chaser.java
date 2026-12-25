@@ -23,12 +23,12 @@ class Chaser {
       code.enter(0xCCC1);
       if (!code.branch(0xCCC5, game.cells.get(Emlyn.OPTION_PRACTISE) == 0)) {
          if (code.branch(0xCCCA, !chaser.inFirstTeam(0xCCC7))) {
-            chaser.standStill();
+            chaser.standStill(0xC7B4);
             return;
          }
       }
       Player holder = game.ball.holder();
-      if (code.branch(0xCCD5, holder == game.match.inTurn(0xCCD1))) {
+      if (code.branch(0xCCD5, holder == game.ai.inTurn(0xCCD1))) {
          carry(chaser);
          return;
       }
@@ -187,7 +187,7 @@ class Chaser {
    /** $CE28: el joystick apunta en ENTITY_DIRECTION. */
    private void holdHeading(Player chaser) {
       chaser.set(Emlyn.ENTITY_JOYSTICK, Entity.Joystick.toward(game, 0xCE2B, chaser.direction()));
-      game.match.endTurn(0xCE31);
+      game.ai.endTurn(0xCE31);
    }
 
    /**
@@ -297,7 +297,7 @@ class Chaser {
 
    private boolean pressFire(Player chaser) {
       chaser.set(Emlyn.ENTITY_JOYSTICK, 0x11);
-      game.match.endTurn(0xCF15);
+      game.ai.endTurn(0xCF15);
       return true;
    }
 
@@ -333,7 +333,7 @@ class Chaser {
    private void carry(Player chaser) {
       if (!code.branch(0xCF3E, !chaser.joystick(0xCF39).hasFireBit())) {
          if (chaser.actionTimer() != 0) {
-            game.match.endTurn(0xCF44);
+            game.ai.endTurn(0xCF44);
             return;
          }
          code.jump(0xCF47, 0xCE28);
@@ -348,12 +348,12 @@ class Chaser {
       }
       chaser.set(Emlyn.ENTITY_SIDESTEP, 0);
       chaser.releaseJoystick();
-      game.match.endTurn(0xCF5E);
+      game.ai.endTurn(0xCF5E);
    }
 
    private void decide(Player chaser) {
       if (code.branch(0xCF65, chaser.get(Emlyn.ENTITY_ACTION) != 0)) {
-         game.match.endTurn(0xCF5E);
+         game.ai.endTurn(0xCF5E);
          return;
       }
       game.ai.inZone(0xCF67, chaser);
@@ -598,7 +598,7 @@ class Chaser {
       Entity.Joystick aside = Entity.Joystick.toward(game, 0xD10F, side + chaser.direction());
       chaser.set(Emlyn.ENTITY_JOYSTICK, aside);
       chaser.set(Emlyn.ENTITY_SIDESTEP, aside);
-      game.match.endTurn(0xD118);
+      game.ai.endTurn(0xD118);
       return true;
    }
 
@@ -687,6 +687,6 @@ class Chaser {
 
    private void storeKickPower(int power) {
       game.ball.kickPower(power);
-      game.match.endTurn(0xD2E8);
+      game.ai.endTurn(0xD2E8);
    }
 }

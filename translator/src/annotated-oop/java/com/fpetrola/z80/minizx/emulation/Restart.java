@@ -135,7 +135,7 @@ class Restart {
    /** $C9F9: el que saca el lateral (estado 5). Sin la pelota corre a buscarla; si todavia no la levanto, llega al punto de salida; gira hacia adentro de la cancha (0x40 desde arriba, 0 desde abajo) apuntando a quien le tira, la levanta y, cuando RESTART_KICK_READY, la saca. */
    void throwIn(Player taker) {
       Geometry geometry = game.geometry;
-      if (!game.ball.isHeldBy(0xC9FD, game.match.inTurn(0xC9F9))) {
+      if (!game.ball.isHeldBy(0xC9FD, game.ai.inTurn(0xC9F9))) {
          runToBall(taker);
          return;
       }
@@ -257,7 +257,7 @@ class Restart {
       game.match.stopTimer();
       player.role(0xCA75, Entity.Role.FREE);
       game.ball.touchCooldown(5);
-      game.match.endTurn(0xCA7D);
+      game.ai.endTurn(0xCA7D);
    }
 
    void resumePlay(Player player, int from) {
@@ -319,7 +319,7 @@ class Restart {
          taker.releaseJoystick();
          game.ball.speed(0);
          if (!game.match.state(0xCC3B).equals(Match.State.PLACE_BALL)) {
-            game.match.endTurn(0xCC40);
+            game.ai.endTurn(0xCC40);
             return;
          }
       } else
@@ -365,7 +365,7 @@ class Restart {
       geometry.copyA(0xCB6D, game.asIY(0xCB6A, 7));
       int heading = receiver.direction();
       geometry.workDirection(heading);
-      int turn = game.match.entityInTurn();
+      int turn = game.ai.entityInTurn();
       game.asIY(0xCB79, turn);
       geometry.measureDirection(0xCB7C);
       code.at(0xCB7F);
@@ -388,7 +388,7 @@ class Restart {
             aimFreeKick(taker);
             game.ball.lastTouch(0xCBE2, taker.identity(0xCBDF));
             game.ball.kickerLockout(0xFF);
-            game.ball.heldBy(0xCBED, game.match.inTurn(0xCBEA));
+            game.ball.heldBy(0xCBED, game.ai.inTurn(0xCBEA));
             code.jump(0xCBF0, 0xCA55);
             kick(taker, 0);
             return;
@@ -446,17 +446,17 @@ class Restart {
             code.jump(0xD344, 0xD330);
          } else
             code.jump(0xD33F, 0xD330);
-         game.match.endTurn(0xD330);
+         game.ai.endTurn(0xD330);
          return;
       }
       code.jump(0xD334, 0xD34C);
       if (placed == 3)
          chooseShot(taker);
-      else if (!game.ball.isHeldBy(0xD390, game.match.inTurn(0xD38D)))
+      else if (!game.ball.isHeldBy(0xD390, game.ai.inTurn(0xD38D)))
          resumePlay(taker, 0xD393);
       else {
          code.jump(0xD391, 0xD330);
-         game.match.endTurn(0xD330);
+         game.ai.endTurn(0xD330);
       }
    }
 
@@ -477,12 +477,12 @@ class Restart {
       game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.at(0xD32D);
       code.call(game.match::startTimer);
-      game.match.endTurn(0xD330);
+      game.ai.endTurn(0xD330);
    }
 
    /** $D34F: sin la pelota va hacia el arco que ataca ($CF8E); con ella anota LAST_KICKER_IDENTITY y, si KICK_POWER es 0, sortea una fila de PENALTY_KICKS: direccion (sumada a su rumbo), tipo y potencia. Suelta el joystick y pasa a patear. */
    private void chooseShot(Player taker) {
-      if (!game.ball.isHeldBy(0xD355, game.match.inTurn(0xD352))) {
+      if (!game.ball.isHeldBy(0xD355, game.ai.inTurn(0xD352))) {
          game.geometry.attackedGoalAsB(0xCF8E, taker);
          taker.steer(0xCF91);
          return;
@@ -510,7 +510,7 @@ class Restart {
       code.at(0xD349);
       game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.jump(0xD34A, 0xD330);
-      game.match.endTurn(0xD330);
+      game.ai.endTurn(0xD330);
    }
 
    OptionalInt insideArea(int call, Player player, boolean withArc) {
@@ -622,7 +622,7 @@ class Restart {
          if (!player.frozen()) {
             code.at(0xC938);
             game.HL(game.pop());
-            game.match.endTurn(0xC939);
+            game.ai.endTurn(0xC939);
             return true;
          }
          code.exit(0xC937);
