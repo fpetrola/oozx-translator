@@ -5,6 +5,7 @@ class Match {
    private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510;
    private final Emlyn game;
    private final Z80Code code;
+   private boolean over;
 
    /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, la espera del arbitro, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos y la entidad en turno. */
    static final int[] CELLS = {Emlyn.SCORE, Emlyn.SCORE + 1, Emlyn.SCORE_SHOWN, Emlyn.SCORE_SHOWN + 1, Emlyn.CLOCK_LAST_SECOND_TICK, Emlyn.HALF_MINUTES, Emlyn.CLOCK_MINUTES, Emlyn.CLOCK_SECONDS,
@@ -188,6 +189,7 @@ class Match {
 
    /** $93CB: entra al partido. Con A = 0 es nuevo y todo vuelve a cero; si no, sigue el que se dejo en pausa. Desde el EI corre la interrupcion. */
    void begin() {
+      over = false;
       game.enterMatch();
       code.enter(0x9429);
       game.cells.set(Emlyn.QUIT_REQUESTED, 0);
@@ -203,6 +205,21 @@ class Match {
       game.cells.set(Emlyn.OUT_RECHECK_COUNTDOWN, 10);
       code.at(0x94A9);
       game.ei();
+   }
+
+   /** $9534: vuelve al menu, que lee en E como termino: 0xFF con la tecla T, 1 dejado en pausa, 0 terminado, con los goles en BC. */
+   void leave() {
+      game.leaveMatch();
+      over = true;
+   }
+
+   boolean over() {
+      return over;
+   }
+
+   void collisionsAndReferee() {
+      collisions();
+      game.refereeTask();
    }
 
    /** $943E: lo que baja la energia: con las habilidades de cada uno, la palabra de ENERGY_DRAIN_TABLE (640 a 14) que toca a la duracion del tiempo (tabla $94FF, justo antes); si no, el 0 del final. */

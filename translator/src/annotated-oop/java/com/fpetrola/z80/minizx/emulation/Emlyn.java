@@ -6152,420 +6152,408 @@ public class Emlyn extends MiniZX {
       matchMainLoop();
    }
 
-   // $93CB: el partido entero visto desde el bucle principal: DI, enterMatch (pantalla y variables), EI y el planificador de 8 tareas ($94AA), que no vuelve hasta leaveMatch.
-   // Las tareas terminan con JP $94AA (no son llamadas): cada una es un caso de este cuerpo, con sus piezas $93CB_n.
-   // Tareas (TASK_ADDRESSES, periodo en ticks de TASK_TIMING): 0 $AB5A orden de dibujo (12); 1 $AE63 toma y disputa de la pelota (3); 2 $B0E8 a quien se manda a la pelota (3, IA); 3 $C25E cartel de abajo (12);
-   // 4 $DE30 marcador, reloj y teclas de pausa (9); 5 $ABBC plantel: entrada y reciclado de entidades (3); 6 $B3C4 jugador en turno: arbitro de la pelota afuera, roles y estado de cada jugador (0 = siempre); 7 $BF2B choques y paso del arbitro (6).
-   // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
+   // $93CB: entrada por nombre para las herramientas. Los tres partidos de r4 empiezan en el menu: uno se abandona con T y dos terminan.
    // @abstraccion Planificador
    public void matchMainLoop() {
       match.begin();
-
-      planner:
-      while(true) {
-         // planificador: una vuelta por tarea; cada tarea termina saltando aca
+      while(!match.over()) {
          pc(38058, 1, 13);
          A(cells.get(QUIT_REQUESTED));
          testQuitRequested();
          pc(38064, 1, 10);
          if(flag(64, true)) {
-            leaveMatch();
-            return;
-         }
-
-         switch($93CB_37()) {
-         case 2:
-            continue;
-         case 3:
-            clock: {
-               switch($93CB_35()) {
-               case 2:
-                  pc(32201, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     drawScore();
-                  }
-
-                  testClockRunning();
-                  pc(32219, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     testSecondElapsed();
-                     pc(32231, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break clock;
-                     }
-
-                     if($93CB_52() == 2) {
-                        break clock;
-                     }
-                  }
-                  break;
-               case 3:
-                  pc(32162, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     testVKey();
-                     pc(32171, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                     } else {
-                        skipClockToEndOfHalf();
-                     }
-                  }
-                  break;
-               case 4:
-                  pc(56830, 1, 10);
-                  if(!flag(128, false)) {
-                     markFoulAtBall();
-                  }
-                  continue;
-               default:
-                  leaveMatch();
-                  return;
-               }
-
-               formatClockMinutes();
-               pc(32287, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  pc(32289, 1, 7);
-                  A(32);
-               }
-
-               formatClockSeconds();
+            match.leave();
+         } else {
+            switch($93CB_37()) {
+            case 3 -> scoreboardTask();
+            case 4 -> match.contestBall();
+            case 5 -> turnTask();
+            case 6 -> ordersTask();
+            case 7 -> drawOrderTask();
+            case 8 -> match.collisionsAndReferee();
+            case 9 -> rosterTask();
+            case 10 -> bannerTask();
             }
+         }
+      }
+   }
 
-            testClockTextChanged();
-            pc(32314, 1, 7);
+   // $DE30: tarea 4 (periodo 9): marcador, reloj y teclas de pausa.
+   // @abstraccion Planificador
+   void scoreboardTask() {
+      clock: {
+         switch($93CB_35()) {
+         case 2:
+            pc(32201, 1, 7);
             if(flag(64, false)) {
                tstates(5);
             } else {
-               drawClock();
+               drawScore();
             }
 
-            pc(32327, 1, 10);
-            continue;
-         case 4:
-            // tarea 1 (periodo 3): toma y disputa de la pelota
-            match.contestBall();
-            continue;
-         case 6:
-            // tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor
-            pc(45288, 2, 14);
-            IY(37729);
-            beginOrderScan();
-
-            while(true) {
-               resetSwitchSearch();
-               pc(45312, 1, 7);
-               order: {
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     testEntityOrderPending();
-                     pc(45325, 1, 10);
-                     if(flag(128, false)) {
-                        testOrderEntityOwnsBall();
-                        switch($93CB_12()) {
-                        case 0:
-                           while(true) {
-                              scanSwitchCandidates();
-                              pc(45547, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                              } else {
-                                 testSwitchCandidateEntity();
-                                 pc(45557, 1, 7);
-                                 if(flag(1, true)) {
-                                    tstates(5);
-                                    testCandidateOnCamera();
-                                    $93CB_18();
-                                 }
-                              }
-
-                              pc(45559, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 pc(45561, 1, 10);
-                                 testSwitchCandidateChosen();
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-
-                           pc(45697, 1, 10);
-                           if(!flag(128, false)) {
-                              loadSwitchCandidate();
-                              transferHumanControl();
-                              pc(45723, 1, 10);
-                           }
-                           break;
-                        case 3:
-                           break order;
-                        }
-                     } else {
-                        checkHumanLeftCamera();
-                        switch($93CB_25()) {
-                        case 3:
-                           testSwitchCandidateChosen();
-                           pc(45697, 1, 10);
-                           if(flag(128, false)) {
-                              break;
-                           }
-
-                           loadSwitchCandidate();
-                           transferHumanControl();
-                        case 2:
-                           pc(45723, 1, 10);
-                        }
-                     }
-                  }
-
-                  pc(45331, 1, 7);
-                  A(0);
-               }
-
-               int next;
-               while((next = $93CB_32()) == 3) {
-                  pc(45723, 1, 10);
-                  pc(45331, 1, 7);
-                  A(0);
-               }
-
-               if(next == 4) {
-                  continue planner;
-               }
-            }
-         case 5:
-            // tarea 6: el jugador en turno. Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C
-            pc(46020, 1, 13);
-            A(cells.get(ROUND_ROBIN_ENTITY));
-            testTurnEntityLeftPitch();
-            pc(46031, 1, 7);
-            turn: {
-               if(!flag(1, true)) {
-                  stopEntityOffPitch();
-                  pc(46045, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     $93CB_16();
-                  }
-                  break turn;
-               }
-
+            testClockRunning();
+            pc(32219, 1, 7);
+            if(flag(1, false)) {
                tstates(5);
-               switch($93CB_24()) {
-               case 2:
-                  break turn;
-               case 3:
-                  break;
-               case 4:
-                  switch($93CB_21()) {
-                  case 3:
-                     iy().steer();
-                     break turn;
-                  case 4:
-                     switch($93CB_11()) {
-                     case 3:
-                        iy().arrived();
-                        break;
-                     case 4:
-                        iy().steerFromA();
-                     }
-                     break turn;
-                  case 5:
-                     iy().steerFromA();
-                     break turn;
-                  }
-               default:
-                  targetFormationPosition();
-                  iy().steer();
-                  break turn;
+            } else {
+               testSecondElapsed();
+               pc(32231, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+                  break clock;
                }
 
-               pc(50208, 1, 7);
+               if($93CB_52() == 2) {
+                  break clock;
+               }
+            }
+            break;
+         case 3:
+            pc(32162, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               testVKey();
+               pc(32171, 1, 7);
                if(flag(64, true)) {
                   tstates(5);
                } else {
-                  testKeeperWhileInPlay();
+                  skipClockToEndOfHalf();
                }
-
-               ballJustOut: {
-                  loadLastTouchSide();
-                  pc(50230, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     testRefereeTick();
-                     pc(50237, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                     } else {
-                        testBallJustOut();
-                        pc(50243, 1, 10);
-                        if(flag(1, true)) {
-                           break ballJustOut;
-                        }
-                     }
-                  }
-
-                  clearStaleRestartRoles();
-                  switch($93CB_5()) {
-                  case 2:
-                     return;
-                  case 4:
-                     continue planner;
-                  }
-               }
-
-               beginTurnEntity();
-
-               search:
-               while(true) {
-                  loadTurnEntity();
-                  pc(50823, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                     if(ai.takeTurn(iy())) {
-                        break turn;
-                     }
-                  } else {
-                     testHumanActsInRestart();
-                     pc(50830, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        skip: {
-                           pc(50832, 1, 7);
-                           int var84 = A();
-                           alu("cp", var84, 200);
-                           pc(50834, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                              switch($93CB_42()) {
-                              case 2:
-                                 break search;
-                              case 4:
-                                 break skip;
-                              }
-                           }
-
-                           testHumanOnDefendingSide();
-                           pc(50842, 1, 10);
-                           if(!flag(128, true)) {
-                              break search;
-                           }
-                        }
-                     }
-                  }
-
-                  skipToNextTurnEntity();
-                  pc(50864, 1, 10);
-                  if(!flag(128, true)) {
-                     wrapTurnEntity();
-                  }
-
-                  storeTurnEntity();
-               }
-
-               pc(50845, 1, 10);
-               ai.dispatch(iy());
             }
-
-            advanceRoundRobin();
-            pc(46126, 1, 10);
-            if(!flag(128, true)) {
-               wrapRoundRobin();
-            }
-
-            pc(46135, 1, 10);
-            continue;
-         case 7:
-            if($93CB_14()) {
-               continue;
+            break;
+         case 4:
+            pc(56830, 1, 10);
+            if(!flag(128, false)) {
+               markFoulAtBall();
             }
             return;
-         case 8:
-            match.collisions();
-            refereeStep();
-            switch($93CB_1()) {
-            case 2:
-               continue;
-            case 5:
-               leaveMatch();
-               return;
-            case 6:
-               match.begin();
-               continue;
-            default:
-               return;
-            }
-         case 9:
-            switch($93CB_4()) {
-            case 2:
-               continue;
-            case 3:
-               testFormationRightOfCamera();
-               pc(44421, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  label758: {
-                     label757: {
-                        testFormationInLeftHalfOfWindow();
-                        pc(44429, 1, 7);
-                        if(flag(1, true)) {
-                           tstates(5);
-                        } else {
-                           testLeftEdgeInsidePitch();
-                           pc(44447, 1, 7);
-                           if(!flag(1, false)) {
-                              break label757;
-                           }
-
-                           tstates(5);
-                        }
-
-                        while(true) {
-                           testRightEdgeInsidePitch();
-                           pc(44475, 1, 7);
-                           if(!flag(1, false)) {
-                              placeAtRightCameraEdge();
-                              break label758;
-                           }
-
-                           tstates(5);
-                           testLeftEdgeInsidePitch();
-                           pc(44447, 1, 7);
-                           if(!flag(1, false)) {
-                              break;
-                           }
-
-                           tstates(5);
-                        }
-                     }
-
-                     placeAtLeftCameraEdge();
-                  }
-               }
-            default:
-               placeEntityAtFormationPosition();
-            }
-            continue;
-         case 10:
-            $93CB_8();
-            continue;
          default:
+            match.leave();
             return;
          }
+
+         formatClockMinutes();
+         pc(32287, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            pc(32289, 1, 7);
+            A(32);
+         }
+
+         formatClockSeconds();
+      }
+
+      testClockTextChanged();
+      pc(32314, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
+      } else {
+         drawClock();
+      }
+
+      pc(32327, 1, 10);
+   }
+
+   // $B0E8: tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor.
+   // @abstraccion Planificador
+   void ordersTask() {
+      pc(45288, 2, 14);
+      IY(37729);
+      beginOrderScan();
+
+      while(true) {
+         resetSwitchSearch();
+         pc(45312, 1, 7);
+         order: {
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               testEntityOrderPending();
+               pc(45325, 1, 10);
+               if(flag(128, false)) {
+                  testOrderEntityOwnsBall();
+                  switch($93CB_12()) {
+                  case 0:
+                     while(true) {
+                        scanSwitchCandidates();
+                        pc(45547, 1, 7);
+                        if(flag(64, false)) {
+                           tstates(5);
+                        } else {
+                           testSwitchCandidateEntity();
+                           pc(45557, 1, 7);
+                           if(flag(1, true)) {
+                              tstates(5);
+                              testCandidateOnCamera();
+                              $93CB_18();
+                           }
+                        }
+
+                        pc(45559, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           pc(45561, 1, 10);
+                           testSwitchCandidateChosen();
+                           break;
+                        }
+
+                        tstates(5);
+                     }
+
+                     pc(45697, 1, 10);
+                     if(!flag(128, false)) {
+                        loadSwitchCandidate();
+                        transferHumanControl();
+                        pc(45723, 1, 10);
+                     }
+                     break;
+                  case 3:
+                     break order;
+                  }
+               } else {
+                  checkHumanLeftCamera();
+                  switch($93CB_25()) {
+                  case 3:
+                     testSwitchCandidateChosen();
+                     pc(45697, 1, 10);
+                     if(flag(128, false)) {
+                        break;
+                     }
+
+                     loadSwitchCandidate();
+                     transferHumanControl();
+                  case 2:
+                     pc(45723, 1, 10);
+                  }
+               }
+            }
+
+            pc(45331, 1, 7);
+            A(0);
+         }
+
+         int next;
+         while((next = $93CB_32()) == 3) {
+            pc(45723, 1, 10);
+            pc(45331, 1, 7);
+            A(0);
+         }
+
+         if(next == 4) {
+            return;
+         }
+      }
+   }
+
+   // $B3C4: tarea 6 (siempre): el jugador en turno (ROUND_ROBIN_ENTITY). Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C.
+   // @abstraccion Planificador
+   void turnTask() {
+      pc(46020, 1, 13);
+      A(cells.get(ROUND_ROBIN_ENTITY));
+      testTurnEntityLeftPitch();
+      pc(46031, 1, 7);
+      turn: {
+         if(!flag(1, true)) {
+            stopEntityOffPitch();
+            pc(46045, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               $93CB_16();
+            }
+            break turn;
+         }
+
+         tstates(5);
+         switch($93CB_24()) {
+         case 2:
+            break turn;
+         case 3:
+            break;
+         case 4:
+            switch($93CB_21()) {
+            case 3:
+               iy().steer();
+               break turn;
+            case 4:
+               switch($93CB_11()) {
+               case 3:
+                  iy().arrived();
+                  break;
+               case 4:
+                  iy().steerFromA();
+               }
+               break turn;
+            case 5:
+               iy().steerFromA();
+               break turn;
+            }
+         default:
+            targetFormationPosition();
+            iy().steer();
+            break turn;
+         }
+
+         pc(50208, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            testKeeperWhileInPlay();
+         }
+
+         ballJustOut: {
+            loadLastTouchSide();
+            pc(50230, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               testRefereeTick();
+               pc(50237, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+               } else {
+                  testBallJustOut();
+                  pc(50243, 1, 10);
+                  if(flag(1, true)) {
+                     break ballJustOut;
+                  }
+               }
+            }
+
+            clearStaleRestartRoles();
+            switch($93CB_5()) {
+            case 4:
+               return;
+            }
+         }
+
+         beginTurnEntity();
+
+         search:
+         while(true) {
+            loadTurnEntity();
+            pc(50823, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               if(ai.takeTurn(iy())) {
+                  break turn;
+               }
+            } else {
+               testHumanActsInRestart();
+               pc(50830, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+               } else {
+                  skip: {
+                     pc(50832, 1, 7);
+                     int var84 = A();
+                     alu("cp", var84, 200);
+                     pc(50834, 1, 7);
+                     if(flag(1, true)) {
+                        tstates(5);
+                        switch($93CB_42()) {
+                        case 2:
+                           break search;
+                        case 4:
+                           break skip;
+                        }
+                     }
+
+                     testHumanOnDefendingSide();
+                     pc(50842, 1, 10);
+                     if(!flag(128, true)) {
+                        break search;
+                     }
+                  }
+               }
+            }
+
+            skipToNextTurnEntity();
+            pc(50864, 1, 10);
+            if(!flag(128, true)) {
+               wrapTurnEntity();
+            }
+
+            storeTurnEntity();
+         }
+
+         pc(50845, 1, 10);
+         ai.dispatch(iy());
+      }
+
+      advanceRoundRobin();
+      pc(46126, 1, 10);
+      if(!flag(128, true)) {
+         wrapRoundRobin();
+      }
+
+      pc(46135, 1, 10);
+   }
+
+   // $ABBC: tarea 5 (periodo 3): que jugador ocupa cada lugar de pantalla.
+   // @abstraccion Planificador
+   void rosterTask() {
+      switch($93CB_4()) {
+      case 2:
+         return;
+      case 3:
+         testFormationRightOfCamera();
+         pc(44421, 1, 7);
+         if(flag(1, true)) {
+            tstates(5);
+         } else {
+            label758: {
+               label757: {
+                  testFormationInLeftHalfOfWindow();
+                  pc(44429, 1, 7);
+                  if(flag(1, true)) {
+                     tstates(5);
+                  } else {
+                     testLeftEdgeInsidePitch();
+                     pc(44447, 1, 7);
+                     if(!flag(1, false)) {
+                        break label757;
+                     }
+
+                     tstates(5);
+                  }
+
+                  while(true) {
+                     testRightEdgeInsidePitch();
+                     pc(44475, 1, 7);
+                     if(!flag(1, false)) {
+                        placeAtRightCameraEdge();
+                        break label758;
+                     }
+
+                     tstates(5);
+                     testLeftEdgeInsidePitch();
+                     pc(44447, 1, 7);
+                     if(!flag(1, false)) {
+                        break;
+                     }
+
+                     tstates(5);
+                  }
+               }
+
+               placeAtLeftCameraEdge();
+            }
+         }
+      default:
+         placeEntityAtFormationPosition();
+      }
+   }
+
+   // $B710: segunda parte de la tarea 7 (periodo 6): el paso del partido: publico, saque del medio, fin del tiempo, gol.
+   // @abstraccion Planificador
+   void refereeTask() {
+      refereeStep();
+      switch($93CB_1()) {
+      case 5 -> match.leave();
+      case 6 -> match.begin();
       }
    }
 
@@ -22150,7 +22138,7 @@ public class Emlyn extends MiniZX {
       if(flag(1, false)) {
          tstates(5);
          returnFinalScore();
-         return unwinding()?1:5;
+         return 5;
       } else {
          restartMatchWithoutMenu();
          return 6;
@@ -22846,9 +22834,6 @@ public class Emlyn extends MiniZX {
             }
 
             assignSupportRoles();
-            if(unwinding()) {
-               return 2;
-            }
 
             return 3;
          }
@@ -22857,7 +22842,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_8() {
+   void bannerTask() {
       // tarea 3 (periodo 12): cartel de abajo
       pc(49758, 1, 13);
       A(cells.get(PAUSE_STATE));
@@ -23239,7 +23224,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private boolean $93CB_14() {
+   void drawOrderTask() {
       // tarea 0 (periodo 12): orden de dibujo por profundidad
       pc(43866, 1, 13);
       A(mem(DRAW_ORDER_READY, 43866));
@@ -23290,7 +23275,7 @@ public class Emlyn extends MiniZX {
                               pc(43955, 1, 10);
                               if(!flag(128, true)) {
                                  markDrawOrderReady();
-                                 return true;
+                                 return;
                               }
                               break;
                            }
@@ -23306,8 +23291,6 @@ public class Emlyn extends MiniZX {
 
             tstates(5);
          }
-      } else {
-         return true;
       }
    }
 
