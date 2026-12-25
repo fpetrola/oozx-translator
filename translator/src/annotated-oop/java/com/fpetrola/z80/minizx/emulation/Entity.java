@@ -91,6 +91,10 @@ class Entity {
          return code & 0x7F;
       }
 
+      boolean takesRestart() {
+         return !isMarker() && !before(THROW_IN);
+      }
+
       boolean isCorner() {
          return equals(CORNER) || equals(CORNER_AIM);
       }

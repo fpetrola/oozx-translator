@@ -16095,7 +16095,7 @@ public class Emlyn extends MiniZX {
    // INCIERTO: el desvio con las manos ($BC3F) no corrio en r4.
    // @abstraccion IA.Arquero
    public void keeperTryToSave() {
-      match.keeperTriesToSave();
+      keeper.tryToSave();
    }
 
    // $BD9E: clase de altura de la pelota: 0xFF baja (al pie), 1 media, 0 alta. Subiendo (BALL_BOUNCE_PHASE menor que 20): media desde 7, alta desde 15; bajando: media desde 16, alta desde 26.

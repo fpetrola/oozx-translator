@@ -57,7 +57,7 @@ class Ai {
          period = new Entity.Role(game.match.entityInTurn() + 5 & 0xFF);
       } else {
          code.at(0xC702);
-         if (!role.before(Entity.Role.THROW_IN))
+         if (role.takesRestart())
             return decide(player, 0xC704);
          code.at(0xC706);
          if (!code.branch(0xC708, !role.equals(Entity.Role.CHASER)))
@@ -75,12 +75,7 @@ class Ai {
    private boolean chaserDecides(Player player) {
       if (!levelApplies(0xC70A, player))
          return decide(player, 0xC70D);
-      code.at(0xC712);
-      int level = 10;
-      if (!code.branch(0xC717, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
-         level = game.cells.get(Emlyn.OPTION_SKILL_LEVEL);
-      }
-      int skill = Emlyn.SKILL_TABLE + 3 * level;
+      int skill = Emlyn.SKILL_TABLE + 3 * game.match.skillLevel(0xC717);
       code.at(0xC725);
       int luck = game.mem(skill & 0xFFFF);
       game.cells.set(Emlyn.SKILL_LUCK_LIMIT, luck);
@@ -100,10 +95,10 @@ class Ai {
    boolean levelApplies(int call, Player player) {
       code.at(call);
       return code.call(0xD60A, () -> {
-         int mode = game.cells.get(Emlyn.OPTION_GAME_MODE);
-         if (!code.branch(0xD60F, mode == 3)) {
-            if (mode == 1 || game.match.firstTeam().sameTeam(player.identity(0xD617))) {
-               code.exit(mode == 1 ? 0xD613 : 0xD61A);
+         Match.Mode mode = game.match.mode();
+         if (!code.branch(0xD60F, mode.isDemo())) {
+            if (mode.isHeadToHead() || game.match.firstTeam().sameTeam(player.identity(0xD617))) {
+               code.exit(mode.isHeadToHead() ? 0xD613 : 0xD61A);
                return false;
             }
          }
@@ -661,11 +656,11 @@ class Ai {
       }
       code.at(0xD559);
       game.cells.store(cooldown, 0x28);
-      int mode = game.cells.get(Emlyn.OPTION_GAME_MODE);
-      boolean always = mode == 3;
+      Match.Mode mode = game.match.mode();
+      boolean always = mode.isDemo();
       if (always)
          code.jump(0xD560, 0xD571);
-      else if (!code.branch(0xD564, mode == 1)) {
+      else if (!code.branch(0xD564, mode.isHeadToHead())) {
          int side = game.cells.get(Emlyn.ATTACKING_SIDE);
          always = !game.match.firstTeam().sameTeam(new Entity.Identity(side));
          code.branch(0xD56E, !always);

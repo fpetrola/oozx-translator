@@ -664,12 +664,7 @@ class Chaser {
       if (!code.branch(0xD2AE, type != 3))
          type = 2;
       game.ball.kickType(type);
-      code.at(0xD2B5);
-      int level = 10;
-      if (!code.branch(0xD2BC, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
-         level = game.cells.get(Emlyn.OPTION_SKILL_LEVEL);
-      }
-      int skill = level - 1 & 0xFF;
+      int skill = game.match.skillLevel(0xD2BC) - 1 & 0xFF;
       int power = game.cells.get(Emlyn.COMPUTER_KICK_POWER);
       if (power < skill)
          code.jump(0xD2C7, 0xD2DE);

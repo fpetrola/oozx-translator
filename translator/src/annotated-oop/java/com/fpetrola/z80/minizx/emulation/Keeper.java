@@ -21,8 +21,28 @@ class Keeper {
       geometry = game.geometry;
    }
 
+   /** $BBBC: el arquero, si esta en pantalla, prueba si ataja. IY y B recorren los lugares como en el original: el resto del juego los sigue viendo mucho despues. */
+   void tryToSave() {
+      code.enter(0xBBBC);
+      code.at(0xBBBE);
+      game.IY(Emlyn.ENTITIES + 6);
+      for (int index = 6; index >= 0; index--) {
+         Player candidate = game.iy();
+         code.at(0xBBC2);
+         game.B(index);
+         if (code.branch(0xBBC7, candidate.isKeeper())) {
+            tryToSave(candidate);
+            return;
+         }
+         code.at(0xBBC9);
+         game.IY(candidate.base - 1);
+         code.branch(0xBBCB, index > 0);
+      }
+      code.at(0xBBCD);
+   }
+
    /** La pelota le pasa por arriba, le llega a las manos (la agarra o la desvia) o le pega en el cuerpo, segun su altura sobre el y KEEPER_REACH_HEIGHTS de su accion. */
-   void tryToSave(Player keeper) {
+   private void tryToSave(Player keeper) {
       game.cells.set(Emlyn.SCRATCH_ENTITY, keeper.index());
       code.at(0xBBD3);
       ball.asIX();
@@ -339,7 +359,7 @@ class Keeper {
       Entity.Identity lastTouch = ball.lastTouch(0xD792);
       ball.lastTouch(0xD799, keeper.identity(0xD796));
       code.at(0xD79C);
-      boolean fires = code.call(0xD6B8, match::takeFireOrder);
+      boolean fires = code.call(0xD6B8, game.restart::takeFireOrder);
       ball.lastTouch(0xD7A0, lastTouch);
       if (code.branch(0xD7A3, !fires))
          return false;

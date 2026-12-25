@@ -357,7 +357,7 @@ class Player extends Entity {
    /** $A0FB: los fondos inclinados X = (187 - Y) / 2 y X = 518 + Y / 2 lo frenan, salvo del estado 5 en adelante (sin la marca del bit 7). */
    private void stayOnPitch() {
       Role role = role(0xA0FB);
-      if (!code.branch(0xA0FF, role.isMarker()) && code.branch(0xA104, !role.before(Role.THROW_IN)))
+      if (!code.branch(0xA0FF, role.isMarker()) && code.branch(0xA104, role.takesRestart()))
          return;
       if (xHigh() == 0) {
          code.at(0xA12D);
@@ -392,6 +392,15 @@ class Player extends Entity {
          height = 0;
       }
       height(height);
+   }
+
+   /** Gasta su orden pendiente si es un disparo sin direccion. */
+   boolean takeFireOrder() {
+      int order = get(Emlyn.ENTITY_ORDER);
+      if (code.branch(0xD6D1, order < 0x80) || !code.branch(0xD6D5, (order & 0x0F) == 0))
+         return false;
+      set(Emlyn.ENTITY_ORDER, 0);
+      return true;
    }
 
    /** $AE7B: la tarea 1 para esta entidad (IX): si le llega la pelota la toma, la disputa con el poseedor, la cabecea o le rebota. Devuelve false si la tarea termino (el salto a $94AA ya cobrado). */
@@ -1051,7 +1060,7 @@ class Player extends Entity {
          }
       }
       Role role = role(0xB502);
-      int stopAt = role.isMarker() ? 0xB506 : role.before(Role.THROW_IN) ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
+      int stopAt = role.isMarker() ? 0xB506 : !role.takesRestart() ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
       if (code.branch(0xB515, stopAt == 0 && role.before(Role.FREE_KICK))) {
          turnToTarget(0xB51E);
          return;
@@ -1263,9 +1272,9 @@ class Player extends Entity {
    private boolean gradualChaser(Role role) {
       if (code.branch(0xB5B4, !role.equals(Role.CHASER)))
          return false;
-      int mode = game.cells.get(Emlyn.OPTION_GAME_MODE);
-      if (mode == 3 || mode == 1) {
-         code.jump(mode == 3 ? 0xB5BB : 0xB5BF, 0xB5D1);
+      Match.Mode mode = game.match.mode();
+      if (mode.isDemo() || mode.isHeadToHead()) {
+         code.jump(mode.isDemo() ? 0xB5BB : 0xB5BF, 0xB5D1);
          return true;
       }
       code.at(0xB5C1);

@@ -43,6 +43,26 @@ class Match {
       }
    }
 
+   /** OPTION_GAME_MODE: 1 dos humanos enfrentados, 3 demostracion; si no, uno (0) o dos juntos (2) contra la computadora. */
+   record Mode(int code) {
+      boolean isHeadToHead() {
+         return code == 1;
+      }
+
+      boolean isDemo() {
+         return code == 3;
+      }
+   }
+
+   Mode mode() {
+      return new Mode(game.cells.get(Emlyn.OPTION_GAME_MODE));
+   }
+
+   /** El nivel de la computadora: 10 en demostracion (salto en demoAt), si no el elegido. */
+   int skillLevel(int demoAt) {
+      return code.branch(demoAt, mode().isDemo()) ? 10 : game.cells.get(Emlyn.OPTION_SKILL_LEVEL);
+   }
+
    Entity.Identity team(int at, int cell) {
       code.at(at);
       return new Entity.Identity(game.cells.get(cell));
@@ -132,23 +152,6 @@ class Match {
       return left;
    }
 
-   /** $D6B8: un jugador con el mando, del equipo del ultimo que toco, tiene pendiente una orden sin direccion (ENTITY_ORDER): la gasta. */
-   boolean takeFireOrder() {
-      code.at(0xD6B8);
-      boolean fires = game.roster.first(game::IX, 0xD6BE, 0xD6D7, player -> {
-         Entity.Identity touch = game.ball.lastTouch(0xD6BE);
-         if (code.branch(0xD6C4, !touch.sameTeam(player.identity(0xD6C1))) || code.branch(0xD6CB, !player.control(0xD6C7).hasControl()))
-            return false;
-         int order = player.get(Emlyn.ENTITY_ORDER);
-         if (code.branch(0xD6D1, order < 0x80) || !code.branch(0xD6D5, (order & 0x0F) == 0))
-            return false;
-         player.set(Emlyn.ENTITY_ORDER, 0);
-         return true;
-      }) != null;
-      code.exit(fires ? 0xD6E2 : 0xD6DE);
-      return fires;
-   }
-
    /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */
    void readQuitKey() {
       code.at(0x9A44);
@@ -159,26 +162,6 @@ class Match {
    /** $B42A (saltando desde from): termina el turno del jugador de la computadora. */
    void endTurn(int from) {
       code.jump(from, 0xB42A);
-   }
-
-   /** $BBBC: busca al arquero entre las entidades en pantalla, de la 6 a la 0, y si esta prueba si ataja. IY y B recorren las entidades como en el original: son los dos registros que el resto del juego sigue viendo mucho despues de volver de aca. */
-   void keeperTriesToSave() {
-      code.enter(0xBBBC);
-      code.at(0xBBBE);
-      game.IY(Emlyn.ENTITIES + 6);
-      for (int index = 6; index >= 0; index--) {
-         Player candidate = game.iy();
-         code.at(0xBBC2);
-         game.B(index);
-         if (code.branch(0xBBC7, candidate.isKeeper())) {
-            game.keeper.tryToSave(candidate);
-            return;
-         }
-         code.at(0xBBC9);
-         game.IY(candidate.base - 1);
-         code.branch(0xBBCB, index > 0);
-      }
-      code.at(0xBBCD);
    }
 
    /** $93CB: el partido, desde que el menu lo llama hasta que vuelve: una tarea por vuelta, en el orden de la tabla $94EF. La interrupcion mueve y dibuja mientras tanto. */

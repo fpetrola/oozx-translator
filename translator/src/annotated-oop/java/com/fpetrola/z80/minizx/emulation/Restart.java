@@ -43,7 +43,7 @@ class Restart {
          return;
       }
       code.at(0xCADA);
-      if (!code.branch(0xCADD, code.call(0xD6B8, game.match::takeFireOrder))) {
+      if (!code.branch(0xCADD, code.call(0xD6B8, this::takeFireOrder))) {
          code.at(0xCAE0);
          if (!code.branch(0xCAE3, code.call(0xD3AE, this::delayElapsed))) {
             code.exit(0xCAE8);
@@ -52,6 +52,17 @@ class Restart {
       }
       game.cells.set(Emlyn.RESTART_KICK_READY, 1);
       code.exit(0xCAEF);
+   }
+
+   /** $D6B8: uno con el mando, del equipo del ultimo que toco, tenia pendiente una orden de disparo: la gasta. */
+   boolean takeFireOrder() {
+      code.at(0xD6B8);
+      boolean fires = game.roster.first(game::IX, 0xD6BE, 0xD6D7, player -> {
+         Entity.Identity touch = game.ball.lastTouch(0xD6BE);
+         return !code.branch(0xD6C4, !touch.sameTeam(player.identity(0xD6C1))) && !code.branch(0xD6CB, !player.control(0xD6C7).hasControl()) && player.takeFireOrder();
+      }) != null;
+      code.exit(fires ? 0xD6E2 : 0xD6DE);
+      return fires;
    }
 
    /** $D3AE: con el temporizador parado sortea la espera (RANDOM_DELAY, de 75 a 229 ticks) y lo arranca. Devuelve si ya paso. */
