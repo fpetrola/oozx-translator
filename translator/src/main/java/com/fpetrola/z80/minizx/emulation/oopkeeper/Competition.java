@@ -6,6 +6,9 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
  */
 class Competition {
    private static final int ROW = 16, POINTS_FOR_WIN = 0x5C1D, TALLY = 15;
+   private static final int RESULTS = 0x5C2E, BY_TEAM = 0x7D5A, SHOWN_WEEK = 0x7D5B, CUP = 4;
+
+   private enum Side { HOME, AWAY, IDLE, NO_WEEK }
    private final Emlyn game;
    private final Z80Code code;
 
@@ -197,12 +200,9 @@ class Competition {
 
    /** $6BAE: la semana week: su primer partido (fixtureOfWeek, o $6A17 si no hay); en la semana 13 y la 16 arma los cruces de la copa con los ganadores; recupera la forma y deja el tipo y CURRENT_FIXTURE. */
    private void nextWeek(int week) {
-      code.at(0x6BAE);
-      game.A(week);
-      code.at(0x6BAF);
-      code.call(game::fixtureOfWeek);
+      boolean found = findWeek(0x6BAF, week);
       int number = game.A(), first = game.HL();
-      if (!code.branch(0x6BB2, game.flag(64, true))) {
+      if (!code.branch(0x6BB2, found)) {
          code.at(0x6BB4);
          first = 0x6A17;
       }
@@ -289,16 +289,234 @@ class Competition {
       game.alu("cp", goals & 0xFF, goals >> 8);
       code.at(0x7088);
       int team = teams;
-      if ((goals & 0xFF) < goals >> 8) {
-         code.jump(0x7089, 0x6515);
-         code.at(0x6519);
-         team = game.alu("and", teams >> 4 | teams << 4 & 0xF0, 0x0F);
-         code.jump(0x651B, 0x708C);
-      } else
+      if ((goals & 0xFF) < goals >> 8)
+         team = away(0x7089, teams);
+      else
          code.at(0x7089);
       game.A(team);
       code.jump(0x708C, back);
       return team;
+   }
+
+   /** CALL $6515 en call (con su +7 si es condicional): el segundo equipo del cruce, el visitante: el nibble alto. */
+   private int away(int call, int teams) {
+      code.jump(call, 0x6515);
+      code.at(0x6519);
+      int team = game.alu("and", teams >> 4 | teams << 4 & 0xF0, 0x0F);
+      code.jump(0x651B, call + 3);
+      return team;
+   }
+
+   /** CALL $6595 en call: la semana number de las que juega la competencia mostrada; deja HL en su renglon del fixture y A en su numero entre todas. False si no hay tantas. */
+   private boolean findWeek(int call, int number) {
+      code.at(call);
+      game.A(number);
+      code.call(game::fixtureOfWeek);
+      return game.flag(64, true);
+   }
+
+   /** $65B6, SHOW RESULTS: la pantalla borrada y RESULTS en 0xFF. Por semana (BY_TEAM en 0): el titulo y los cuatro partidos; por equipo, sus partidos. Abajo, el partido a jugar. */
+   void fixturesOrResults() {
+      code.enter(0x65B6);
+      code.at(0x65B6);
+      code.call(game::clearMenuScreen);
+      code.at(0x65A7);
+      game.wMem(RESULTS, 0xFF);
+      code.at(0x65AA);
+      if (code.branch(0x65AE, game.mem(BY_TEAM) == 0)) {
+         code.at(0x661E);
+         code.call(0x6CAA, this::weekTitle);
+         code.at(0x6621);
+         code.call(0x65BD, this::weekFixtures);
+         code.jump(0x6624, 0x648E);
+      } else
+         teamFixtures();
+      game.squad.nextMatch();
+   }
+
+   private boolean results(int at) {
+      code.at(at);
+      return (game.mem(RESULTS) & 1) != 0;
+   }
+
+   /** $65BD: los cuatro partidos de la semana elegida, uno por renglon desde la fila 6. */
+   private Void weekFixtures() {
+      code.at(0x65BD);
+      findWeek(0x65C0, game.mem(SHOWN_WEEK));
+      code.at(0x65C7);
+      game.HL(game.HL() + 1 & 0xFFFF);
+      game.DE(0x0602);
+      for (int left = 4; left > 0; left--) {
+         game.B(left);
+         code.at(0x65C9);
+         code.call(game::drawFixtureLine);
+         code.at(0x65CF);
+         game.HL(game.HL() + 3 & 0xFFFF);
+         game.D(game.D() + 1);
+         code.djnz(left, 0x65D0, 0x65C9);
+      }
+      code.exit(0x65D2);
+      return null;
+   }
+
+   /** $6661: el nombre del equipo elegido y un renglon por cada semana en la que juega, hasta que no hay mas semanas. */
+   private void teamFixtures() {
+      game.DE(0x0207);
+      game.text.setPosition(0x6664, 0x0207);
+      code.at(0x6667);
+      code.call(game::locateTeamListEntry);
+      code.at(0x666A);
+      code.call(game::printPackedTextTrimmed);
+      boolean results = results(0x666D);
+      code.branch(0x6674, !results);
+      code.at(0x6679);
+      game.HL(results ? 0x6659 : 0x664A);
+      code.call(game::printTextUntilBang);
+      code.at(0x667C);
+      game.E(1);
+      for (int week = 1; teamWeek(week); week++)
+         game.E(week + 1);
+      code.jump(0x6686, 0x648E);
+   }
+
+   /** $667E: si el equipo juega esa semana, su renglon: el numero, " vs ", el rival, de local o visitante (H o A, la letra de $66B0) y el resultado si son los resultados. False si no hay tal semana. */
+   private boolean teamWeek(int week) {
+      code.at(0x667F);
+      game.A(week);
+      Side side = code.call(0x6627, () -> side(week));
+      if (code.branch(0x6682, side == Side.HOME || side == Side.AWAY)) {
+         code.at(0x6689);
+         int fixture = game.HL(), teams = game.mem(fixture);
+         code.at(0x668C);
+         game.push(game.DE());
+         game.push(fixture);
+         game.push(game.AF());
+         code.at(0x668E);
+         game.A(week);
+         code.call(game::printTwoDigits);
+         code.at(0x6691);
+         code.call(game::printVersus);
+         code.at(0x6695);
+         int rival = side == Side.HOME ? away(0x6696, teams) : teams & 0x0F;
+         code.at(0x669B);
+         game.A(rival);
+         code.call(game::locateTeamRecord);
+         code.at(0x669E);
+         code.call(game::printPackedText);
+         code.at(0x66A8);
+         game.pop();
+         game.wMem(0x66B0, side == Side.HOME ? 'H' : 'A');
+         code.at(0x66AB);
+         code.inline(game::printInlineText);
+         code.at(0x66B3);
+         game.HL(game.pop());
+         if (!code.branch(0x66B8, !results(0x66B4))) {
+            code.at(0x66BB);
+            game.HL(fixture + 1 & 0xFFFF);
+            code.call(game::formatFixtureScore);
+            code.at(0x66BE);
+            game.wMem(Emlyn.MENU_PRINT_POS, 0x1C);
+            code.at(0x66C5);
+            game.HL(0x66CF);
+            code.call(game::printTextUntilBang);
+         }
+         code.at(0x66C8);
+         code.call(game::printMenuNewLine);
+         code.at(0x66CB);
+         game.DE(game.pop());
+      } else if (!code.branch(0x6684, side == Side.IDLE))
+         return false;
+      code.at(0x66CC);
+      return true;
+   }
+
+   /** $6627: busca al equipo elegido en los cuatro partidos de esa semana; si juega deja HL en el byte del partido (local en el nibble bajo). */
+   private Side side(int week) {
+      if (!findWeek(0x6627, week)) {
+         code.exit(0x662A);
+         return Side.NO_WEEK;
+      }
+      code.at(0x662B);
+      int team = game.mem(Emlyn.SELECTED_TEAM);
+      game.C(team);
+      for (int left = 4; left > 0; left--) {
+         int fixture = game.HL() + 1 & 0xFFFF;
+         game.B(left);
+         game.HL(fixture);
+         code.at(0x6631);
+         if (code.branch(0x6635, (game.mem(fixture) & 0x0F) == team)) {
+            code.exit(0x6649);
+            return Side.HOME;
+         }
+         code.at(0x6637);
+         if (code.branch(0x663C, away(0x6638, game.mem(fixture)) == team)) {
+            code.exit(0x6649);
+            return Side.AWAY;
+         }
+         code.at(0x663F);
+         game.HL(fixture + 2 & 0xFFFF);
+         code.djnz(left, 0x6640, 0x6630);
+      }
+      code.exit(0x6644);
+      return Side.IDLE;
+   }
+
+   /** $6CAA: en la fila 2, columna 8, el titulo de la semana elegida: el primer byte de su renglon dice de que competencia es. */
+   private Void weekTitle() {
+      game.DE(0x0208);
+      game.text.setPosition(0x6CAD, 0x0208);
+      code.at(0x6CB0);
+      int week = game.mem(SHOWN_WEEK);
+      code.at(0x6CB4);
+      game.C(week);
+      game.push(game.BC());
+      findWeek(0x6CB5, week);
+      code.at(0x6CB8);
+      int type = game.mem(game.HL());
+      code.at(0x6CB9);
+      game.BC(game.pop());
+      code.jump(0x6CBA, 0x6CCC);
+      competitionAndRound(type, week);
+      return null;
+   }
+
+   /** $6CCC como entrada: el tipo de la semana en A y su numero en C. */
+   void printCompetitionAndRound() {
+      code.enter(0x6CCC);
+      competitionAndRound(game.A(), game.C());
+   }
+
+   /** $6CCC: "ASL" y, en liga, "LEAGUE - WEEK" con el numero; en copa "CUP" y la ronda segun la semana entre todas: la 6 "QUARTER FINAL", la 13 "SEMI FINAL" y si no "FINAL". */
+   private void competitionAndRound(int type, int week) {
+      code.at(0x6CCC);
+      game.L(type);
+      word(0x6CCF, 1);
+      if (!code.branch(0x6CD4, (type & CUP) != 0)) {
+         word(0x6CD8, 3);
+         code.at(0x6CDB);
+         game.A(week);
+         code.jump(0x6CDC, 0x5D6D);
+         game.text.printTwoDigits();
+         return;
+      }
+      word(0x6CE1, 2);
+      findWeek(0x6CE5, week);
+      int played = game.A();
+      if (played != 6) {
+         if (!code.branch(0x6CEE, played != 0x0D))
+            word(0x6CF2, 5);
+         code.at(0x6CF5);
+         game.A(7);
+      }
+      code.exit(played == 6 ? 0x6CEA : 0x6CF7);
+      game.printCompetitionWord();
+   }
+
+   /** CALL $6C9A en call: la palabra index de la tabla de $6C4E. */
+   private void word(int call, int index) {
+      code.at(call);
+      game.A(index);
+      code.call(game::printCompetitionWord);
    }
 
    private int word(int address) {

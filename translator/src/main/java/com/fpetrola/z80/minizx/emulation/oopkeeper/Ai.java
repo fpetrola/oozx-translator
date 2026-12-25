@@ -165,9 +165,7 @@ class Ai {
       code.at(0xC9C5);
       geometry.copyA();
       int leader = leader();
-      code.at(0xC9CB);
-      game.A(leader);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xC9CB, leader);
       code.at(0xC9CE);
       geometry.copyB();
       code.at(0xC9D1);
@@ -339,9 +337,7 @@ class Ai {
          return;
       }
       int leader = leader();
-      code.at(0xC8CE);
-      game.A(leader);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xC8CE, leader);
       code.at(0xC8D1);
       geometry.copyB();
       int offset = (byte) game.cells.get(Emlyn.WORK_DIRECTION);
@@ -392,9 +388,7 @@ class Ai {
       int marked = game.cells.get(Emlyn.MARKED_ENTITY_OPERAND);
       code.at(0xC7F0);
       game.push(game.IY());
-      code.at(0xC7F2);
-      game.A(marked);
-      code.call(game::entityIndexToIY);
+      game.asIY(0xC7F2, marked);
       code.at(0xC7F5);
       geometry.copyA();
       code.at(0xC7F8);
@@ -499,20 +493,18 @@ class Ai {
    private Void chooseChaser() {
       game.cells.set(Emlyn.CHOSEN_ENTITY, 0xFF);
       game.cells.set(Emlyn.MIN_DISTANCE + 1, 0xFF);
-      int owner = game.ball.owner();
-      if (code.branch(0xD477, owner >= 0x80))
+      Player holder = game.ball.holder();
+      if (code.branch(0xD477, holder == null))
          return reelect();
-      code.at(0xD47A);
-      game.A(owner);
-      code.call(game::entityIndexToIY);
-      if (code.branch(0xD483, rival(0xD47D, 0xD480, game.iy())))
+      Entity chaser = game.asIY(0xD47A, holder.index());
+      if (code.branch(0xD483, rival(0xD47D, 0xD480, chaser)))
          return reelect();
-      Entity.Role role = game.iy().role(0xD486);
+      Entity.Role role = chaser.role(0xD486);
       if (code.branch(0xD48B, role.equals(Entity.Role.CHASER)))
          return ownerChases();
       if (code.branch(0xD48D, Entity.Role.CHASER.before(role)))
          return reelect();
-      game.iy().role(0xD48F, Entity.Role.CHASER);
+      chaser.role(0xD48F, Entity.Role.CHASER);
       code.at(0xD493);
       game.B(7);
       code.at(0xD495);
@@ -561,9 +553,7 @@ class Ai {
       int chosen = game.cells.get(Emlyn.CHOSEN_ENTITY);
       if (code.branch(0xD535, chosen >= 0x80))
          return keepLeader();
-      code.at(0xD538);
-      game.A(chosen);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xD538, chosen);
       if (!code.branch(0xD540, game.ix().role(0xD53B).equals(Entity.Role.PENALTY)))
          game.ix().role(0xD542, Entity.Role.CHASER);
       if (!game.ix().control(0xD546).isUncontrolled()) {
@@ -677,9 +667,7 @@ class Ai {
       for (int b = 7; b > 0; b--) {
          if (!code.branch(0xD57E, (game.cells.get(Emlyn.CHOSEN_ENTITY) + 1 & 0xFF) == b) && !code.branch(0xD586, rival(0xD580, 0xD583, game.iy()))) {
             if (!code.branch(0xD58E, game.iy().control(0xD589).isUncontrolled())) {
-               game.A(game.cells.get(Emlyn.CHOSEN_ENTITY));
-               code.at(0xD593);
-               code.call(game::entityIndexToIX);
+               game.asIX(0xD593, game.cells.get(Emlyn.CHOSEN_ENTITY));
                game.ix().control(0xD599, game.iy().control(0xD596));
                game.iy().control(0xD59C, Entity.Control.NONE);
                code.exit(0xD5A0);
@@ -714,9 +702,7 @@ class Ai {
          game.IY(game.IY() - 1);
          code.djnz(b, 0xD5FE, 0xD5C2);
       }
-      game.A(game.cells.get(Emlyn.CHOSEN_ENTITY));
-      code.at(0xD603);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xD603, game.cells.get(Emlyn.CHOSEN_ENTITY));
       int chosen = game.cells.get(Emlyn.CHOSEN_ENTITY);
       code.exit(0xD609);
       return chosen;

@@ -396,8 +396,8 @@ class Player extends Entity {
 
    /** $AE7B: la tarea 1 para esta entidad (IX): si le llega la pelota la toma, la disputa con el poseedor, la cabecea o le rebota. Devuelve false si la tarea termino (el salto a $94AA ya cobrado). */
    boolean contestBall() {
-      int owner = ball.owner();
-      if (!code.branch(0xAE83, game.cells.get(Emlyn.SCRATCH_ENTITY) != owner))
+      Player holder = ball.holder();
+      if (!code.branch(0xAE83, game.player(Emlyn.ENTITIES + game.cells.get(Emlyn.SCRATCH_ENTITY)) != holder))
          return skip();
       if (!code.branch(0xAE8C, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
          if (ball.lastTouch(0xAE8E).equals(identity(0xAE91)))
@@ -688,9 +688,7 @@ class Player extends Entity {
    private Boolean challengeOwner(int call) {
       code.at(call);
       Boolean won = code.call(0xB09A, () -> {
-         game.A(ball.owner());
-         code.at(0xB09D);
-         code.call(game::entityIndexToIY);
+         game.asIY(0xB09D, ball.owner());
          if (ball.isLoose(0xB0A0)) {
             code.at(0xB0A7);
             return null;

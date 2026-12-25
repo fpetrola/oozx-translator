@@ -357,10 +357,7 @@ class Keeper {
       ball.lastTouch(0xD7A0, lastTouch);
       if (code.branch(0xD7A3, nobodyFires))
          return false;
-      code.at(0xD7A6);
-      game.A(7);
-      code.at(0xD7A8);
-      code.call(game::entityIndexToIX);
+      game.asIX(0xD7A8, 7);
       code.at(0xD7AB);
       geometry.copyB();
       code.at(0xD7AE);
@@ -471,15 +468,10 @@ class Keeper {
    private void takePosition(Player keeper) {
       code.at(0xD8BA);
       geometry.ownGoalAsB();
-      code.at(0xD8BD);
-      game.A(7);
-      code.at(0xD8BF);
-      code.call(game::entityIndexToIY);
+      game.asIY(0xD8BF, 7);
       code.at(0xD8C2);
       geometry.copyA();
-      game.A(match.entityInTurn());
-      code.at(0xD8C8);
-      code.call(game::entityIndexToIY);
+      game.asIY(0xD8C8, match.entityInTurn());
       code.at(0xD8CB);
       geometry.measureDeltas();
       boolean loose = ball.isLoose(0xD8CE);
