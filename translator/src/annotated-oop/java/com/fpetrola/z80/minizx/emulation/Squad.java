@@ -8,7 +8,7 @@ package com.fpetrola.z80.minizx.emulation;
  */
 class Squad {
    private static final int NAMES = 0x6A19, ARRAYS = 0x6A1B, FITNESS = 0x6A1D, MATCHES = 0x6A1F, GOALS = 0x6A21, LINEUP = 0x6A23, ARRAYS_END = 0x6A25, ARRAY_OPERAND = 0x6D6E;
-   private static final int SECOND_RECORDS = 0x7F0F, ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, PLAYERS = 11, NAME_LENGTH = 12, FULL_ENERGY = 99;
+   private static final int SECOND_RECORDS = 0x7F0F, SECOND_ENERGIES = 0x7FBF, PLAYERS = 11, NAME_LENGTH = 12, FULL_ENERGY = 99;
    private static final int SUBSTITUTIONS_ONLY = 0x6A27, BLOCK = 0xD0, FIRST_PLAYER_ROW = 5, BENCH = 12, SUBSTITUTIONS_OPTION = 0x7D59;
    private static final int ROW = -27, REDRAW = -17, HELD = -15, LIMITED = -9, SUBSTITUTIONS_LEFT = -8, LIMITS = 0x6859, CURSOR = 0x6862, POLL = 0x6865, DONE = -1;
    private final Emlyn game;
@@ -19,11 +19,51 @@ class Squad {
       code = game.code;
    }
 
+   void drain(int call, Entity.Identity player) {
+      code.at(call);
+      code.call(() -> drain(player.code()));
+   }
+
+   /** $BB79: el jugador de esa identidad pierde ENERGY_DRAIN de energia, hasta 0. */
+   void drain(int identity) {
+      code.enter(0xBB79);
+      code.push(0xBB79);
+      int player = game.match.firstTeam().code() ^ identity;
+      if (!code.branch(0xBB7F, player < 0x80))
+         player = player + 0x8B & 0xFF;
+      code.at(0xBB8B);
+      int lowCell = Emlyn.PLAYER_ENERGY_LOW + player & 0xFFFF, low = game.mem(lowCell);
+      code.push(0xBB8C);
+      code.at(0xBB91);
+      int energy = game.mem(Emlyn.PLAYER_ENERGY_HIGH + player) << 8 | low;
+      code.push(0xBB93);
+      energy -= game.cells.get16(Emlyn.ENERGY_DRAIN);
+      if (!code.branch(0xBB9C, energy >= 0))
+         energy = 0;
+      code.pop(0xBBA2);
+      code.at(0xBBA3);
+      game.wMem(Emlyn.PLAYER_ENERGY_HIGH + player, energy >> 8);
+      code.pop(0xBBA4);
+      code.at(0xBBA5);
+      game.wMem(lowCell, energy & 0xFF);
+      code.pop(0xBBA6);
+      code.exit(0xBBA7);
+   }
+
+   /** $6FFD: los dos arqueros no se cansan. */
+   void restKeepers() {
+      code.at(0x6FFD);
+      game.wMem(Emlyn.PLAYER_ENERGY_HIGH, FULL_ENERGY);
+      code.at(0x6FFE);
+      game.wMem(SECOND_ENERGIES, FULL_ENERGY);
+      game.HL(Emlyn.PLAYER_ENERGY_HIGH);
+   }
+
    /** CALL $6DBC ya cobrado: C = primer equipo, B = segundo; RET a back. */
    void copyToMatch(int teams, int back) {
       code.at(0x6DC1);
       code.jump(0x6DC4, 0x6DCF);
-      copyTeam(teams & 0xFF, Emlyn.PLAYER_RECORDS, ENERGIES, teams, 0x6DC7);
+      copyTeam(teams & 0xFF, Emlyn.PLAYER_RECORDS, Emlyn.PLAYER_ENERGY_HIGH, teams, 0x6DC7);
       code.at(0x6DCC);
       copyTeam(teams >> 8, SECOND_RECORDS, SECOND_ENERGIES, teams, back);
    }

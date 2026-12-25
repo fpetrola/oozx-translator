@@ -461,7 +461,7 @@ class Match {
 
    private static final int FRIENDLY_ARRANGED = 0x5C34, MATCH_STARTED = 0x5C31, SIDES = 0x5C30, KICKOFF = 0x5C32, KICKOFF_OPTION = 0x7D59, COMPUTER = 0x5C6C;
    private static final int MODES = 0x5C7B, TWO_HUMANS_TOGETHER = 0x7D55, KICK_DIRECTIONS = 0x7FE0, OPTION_COUNT = 11, NAME_LETTERS = 15;
-   private static final int ENERGIES = 0x7FB4, SECOND_ENERGIES = 0x7FBF, FULL_ENERGY = 99, MATCH_GOALS = 0x7F9E, WEEK_PLAYED = 0x7D5A, CURRENT_SCREEN = 0x5C2C, LINEUP = 0x8F;
+   private static final int MATCH_GOALS = 0x7F9E, WEEK_PLAYED = 0x7D5A, CURRENT_SCREEN = 0x5C2C, LINEUP = 0x8F;
 
    /**
     * $6E5C, prepareMatch: arma el partido del menu. Los dos equipos salen del partido arreglado (nibble alto el local); los que maneja un humano dan HUMAN_TEAMS, el modo
@@ -568,11 +568,7 @@ class Match {
       if (!code.branch(0x6E1D, friendly(0x6E1A))) {
          if (game.squad.individualSkills(0x6E1F)) {
             code.jump(0x6E22, 0x6FF8);
-            code.at(0x6FFD);
-            game.wMem(ENERGIES, FULL_ENERGY);
-            code.at(0x6FFE);
-            game.wMem(SECOND_ENERGIES, FULL_ENERGY);
-            game.HL(ENERGIES);
+            game.squad.restKeepers();
             code.jump(0x7004, 0x700C);
             game.squad.forBothTeams(Squad.Step.FITNESS_BACK, 0x6E25);
          } else

@@ -522,8 +522,7 @@ class Player extends Entity {
    private boolean deflect() {
       if (!nearBall(0xAF35, 0xB051, 0x10))
          return ignore();
-      code.at(0xAF3D);
-      int heading = ball.randomReboundDirection();
+      int heading = ball.reboundDirection(0xAF3D);
       ball.direction(heading);
       code.at(0xAF45);
       ball.kickSound(0xFF);
@@ -625,8 +624,7 @@ class Player extends Entity {
       if (!code.branch(0xB017, heading < 0x80)) {
          int slower = ball.speed() >> 1;
          ball.speed(slower);
-         code.at(0xB022);
-         heading = ball.randomReboundDirection();
+         heading = ball.reboundDirection(0xB022);
       }
       ball.direction(heading);
       if (!code.branch(0xB02D, ball.speed() >= 0x20)) {
@@ -703,12 +701,8 @@ class Player extends Entity {
 
    /** $B0AB: los dos pierden energia; gana (true) el que entra si el dueno esta casi parado, pierde si lo esta el; si no, (R & mascara) * 8 + aceleracion del dueno contra (R & 0xF0) / 2 + quite del que entra, y la mascara vuelve a 15. */
    boolean challenge(Player owner) {
-      owner.identity(0xB0AB).toA(game);
-      code.at(0xB0AE);
-      code.call(game::drainPlayerEnergy);
-      identity(0xB0B1).toA(game);
-      code.at(0xB0B4);
-      code.call(game::drainPlayerEnergy);
+      game.squad.drain(0xB0AE, owner.identity(0xB0AB));
+      game.squad.drain(0xB0B4, identity(0xB0B1));
       if (owner.speed() < 0x10)
          return won(0xB0BC, true);
       if (speed() < 0x10)

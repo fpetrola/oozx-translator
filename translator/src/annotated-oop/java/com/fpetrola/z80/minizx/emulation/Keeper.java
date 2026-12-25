@@ -128,8 +128,7 @@ class Keeper {
          code.exit(0xBC7F);
          return;
       }
-      code.at(0xBC80);
-      rebound(keeper, ball.randomReboundDirection());
+      rebound(keeper, ball.reboundDirection(0xBC80));
    }
 
    private void rebound(Player keeper, int direction) {
