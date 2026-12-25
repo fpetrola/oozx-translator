@@ -139,6 +139,11 @@ class Camera {
       return zone & 0xFF;
    }
 
+   boolean hides(int call, Entity entity) {
+      code.at(call);
+      return code.call(0xB69F, () -> hides(entity));
+   }
+
    /** $B69F: la entidad (en IY) queda fuera de la ventana, de 112 de ancho. Repite hasta leer a las dos en el mismo ciclo. */
    boolean hides(Entity entity) {
       code.enter(0xB69F);

@@ -6133,57 +6133,14 @@ public class Emlyn extends MiniZX {
                   testOrderEntityOwnsBall();
                   switch($93CB_12()) {
                   case 0:
-                     while(true) {
-                        scanSwitchCandidates();
-                        pc(45547, 1, 7);
-                        if(flag(64, false)) {
-                           tstates(5);
-                        } else {
-                           testSwitchCandidateEntity();
-                           pc(45557, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                              testCandidateOnCamera();
-                              $93CB_18();
-                           }
-                        }
-
-                        pc(45559, 1, 8);
-                        B(B() - 1 & 255);
-                        if(B() == 0) {
-                           pc(45561, 1, 10);
-                           testSwitchCandidateChosen();
-                           break;
-                        }
-
-                        tstates(5);
-                     }
-
-                     pc(45697, 1, 10);
-                     if(!flag(128, false)) {
-                        loadSwitchCandidate();
-                        transferHumanControl();
-                        pc(45723, 1, 10);
-                     }
+                     command.pass(iy());
                      break;
                   case 3:
                      break order;
                   }
                } else {
-                  checkHumanLeftCamera();
-                  switch($93CB_25()) {
-                  case 3:
-                     testSwitchCandidateChosen();
-                     pc(45697, 1, 10);
-                     if(flag(128, false)) {
-                        break;
-                     }
-
-                     loadSwitchCandidate();
-                     transferHumanControl();
-                  case 2:
-                     pc(45723, 1, 10);
-                  }
+                  pc(45328, 1, 10);
+                  command.passIfHidden(iy());
                }
             }
 
@@ -13388,17 +13345,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B110: sin orden pendiente: sigue en la prueba del humano que quedo fuera de camara ($B29E).
-   // @abstraccion Control.Seleccion
-   public void checkHumanLeftCamera() {
-      pc(45328, 1, 10);
-      pc(45726, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 45726));
-      pc(45729, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
    // $B115: guarda ENTITY_ORDER (0 = atendida) y pasa a la entidad anterior; al terminar las 7 sigue en testBallOwnerForControl.
    // @abstraccion Control.Seleccion
    public void storeOrderAndNextEntity() {
@@ -13666,298 +13612,12 @@ public class Emlyn extends MiniZX {
       iy().set(ENTITY_ACTION, E());
    }
 
-   // $B1D7: lejos de la pelota: el cambio de jugador solo vale para la entidad que tiene el mando.
-   // @abstraccion Control.Seleccion
-   public void testOrderEntityHasControl() {
-      pc(45527, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 45527));
-      pc(45530, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 192));
-   }
-
-   // $B1DE: con OPTION_AUTO_RESELECT distinto de 0 no hay cambio manual.
-   // @abstraccion Control.Seleccion
-   public void testManualSwitchEnabled() {
-      pc(45534, 1, 13);
-      A(mem(OPTION_AUTO_RESELECT, 45534));
-      pc(45537, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B1E6: recorre las otras entidades buscando a quien pasarle el mando en la direccion pedida.
-   // @abstraccion Control.Seleccion
-   public void scanSwitchCandidates() {
-      pc(45542, 1, 13);
-      A(mem(SCRATCH_ENTITY, 45542));
-      pc(45545, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(45546, 1, 4);
-      int var2 = B();
-      int var3 = A();
-      alu("cp", var3, var2);
-   }
-
-   // $B1ED: la entidad B-1 es candidata (testSwitchCandidate).
-   // @abstraccion Control.Seleccion
-   public void testSwitchCandidateEntity() {
-      pc(45549, 1, 4);
-      A(B());
-      pc(45550, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(45551, 1, 17);
-      push(45554);
-      int var2 = SP();
-      entityIndexToIX();
-      if(!returned(var2)) {
-         pc(45554, 1, 17);
-         push(45557);
-         int var3 = SP();
-         testSwitchCandidate();
-         if(!returned(var3)) {
-            ;
-         }
-      }
-   }
-
-   // $B1FC: y esta dentro de la camara.
-   // @abstraccion Control.Seleccion
-   public void testCandidateOnCamera() {
-      pc(45564, 2, 20);
-      int var1 = IY();
-      wMem16(SCRATCH_VALUE, var1, 45564);
-      pc(45568, 2, 15);
-      push(IX());
-      pc(45570, 2, 14);
-      IY(pop());
-      pc(45572, 1, 17);
-      push(45575);
-      int var2 = SP();
-      testEntityOutsideCamera();
-      if(!returned(var2)) {
-         pc(45575, 2, 20);
-         IY(mem16(SCRATCH_VALUE, 45575));
-      }
-   }
-
-   // $B20D: angulo entre la direccion pedida (WORK_DIRECTION) y la direccion hacia el candidato: menos de 45 grados, o exactamente 45.
-   // @abstraccion Control.Seleccion
-   public void measureCandidateAngle() {
-      pc(45581, 1, 17);
-      push(45584);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(45584, 1, 17);
-         push(45587);
-         int var2 = SP();
-         copyEntityIYPosition();
-         if(!returned(var2)) {
-            pc(45587, 1, 17);
-            push(45590);
-            int var3 = SP();
-            directionToTarget();
-            if(!returned(var3)) {
-               pc(45590, 1, 13);
-               A(mem(WORK_DIRECTION, 45590));
-               pc(45593, 1, 4);
-               E(A());
-               pc(45594, 1, 13);
-               A(mem(DIRECTION_TO_TARGET, 45594));
-               pc(45597, 1, 4);
-               int var4 = E();
-               int var5 = A();
-               A(alu("sub", var5, var4));
-            }
-         }
-      }
-   }
-
-   // $B22C: se queda con la clase de angulo mas chica (BEST_ANGLE).
-   // @abstraccion Control.Seleccion
-   public void compareCandidateAngle() {
-      pc(45612, 1, 4);
-      E(A());
-      pc(45613, 1, 13);
-      A(mem(BEST_ANGLE, 45613));
-      pc(45616, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $B235: angulo mejor: lo guarda y reinicia la distancia minima.
-   // @abstraccion Control.Seleccion
-   public void storeBestAngle() {
-      pc(45621, 1, 13);
-      int var1 = A();
-      wMem(BEST_ANGLE, var1, 45621);
-      pc(45624, 1, 7);
-      A(255);
-      pc(45626, 1, 13);
-      int var2 = A();
-      wMem(37484, var2, 45626);
-   }
-
-   // $B23D: a igual angulo gana el mas cercano (approximateDistance).
-   // @abstraccion Control.Seleccion
-   public void testCandidateNearer() {
-      pc(45629, 1, 17);
-      push(45632);
-      int var1 = SP();
-      approximateDistance();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B242: CHOSEN_ENTITY = candidato.
-   // Evidencia: 8 corridas en r4.
-   // @abstraccion Control.Seleccion
-   public void storeSwitchCandidate() {
-      pc(45634, 1, 4);
-      A(B());
-      pc(45635, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(45636, 1, 13);
-      int var2 = A();
-      wMem(CHOSEN_ENTITY, var2, 45636);
-      pc(45639, 1, 10);
-   }
-
    public void testSwitchCandidate() {
       alu("cp", command.canTake(ix(), iy()) ? 1 : 0, 1);
    }
 
-   // $B27D: si el recorrido eligio a alguien le pasa el mando.
-   // @abstraccion Control.Seleccion
-   public void testSwitchCandidateChosen() {
-      pc(45693, 1, 13);
-      A(mem(CHOSEN_ENTITY, 45693));
-      pc(45696, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B284: IX = el elegido; sigue en transferHumanControl.
-   // @abstraccion Control.Seleccion
-   public void loadSwitchCandidate() {
-      pc(45700, 1, 17);
-      push(45703);
-      int var1 = SP();
-      entityIndexToIX();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
    public void transferHumanControl() {
       command.transfer(iy(), ix());
-   }
-
-   // $B2A4: la entidad con mando humano salio de la camara: hay que darle otra.
-   // Evidencia: 191 corridas en r4, 96 candidatos.
-   // @abstraccion Control.Seleccion
-   public void testControlledEntityOffCamera() {
-      pc(45732, 1, 17);
-      push(45735);
-      int var1 = SP();
-      testEntityOutsideCamera();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B2A9: recorre las 7 entidades buscando un candidato en camara.
-   // @abstraccion Control.Seleccion
-   public void beginOnCameraSwitchScan() {
-      pc(45737, 2, 14);
-      IX(37729);
-      pc(45741, 1, 7);
-      B(7);
-   }
-
-   // $B2AF: saltea a la propia entidad.
-   // @abstraccion Control.Seleccion
-   public void testNotSameEntity() {
-      pc(45743, 1, 13);
-      A(mem(SCRATCH_ENTITY, 45743));
-      pc(45746, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(45747, 1, 4);
-      int var2 = B();
-      int var3 = A();
-      alu("cp", var3, var2);
-   }
-
-   // $B2B6: candidata por testSwitchCandidate.
-   // @abstraccion Control.Seleccion
-   public void testOnCameraSwitchCandidate() {
-      pc(45750, 1, 17);
-      push(45753);
-      int var1 = SP();
-      testSwitchCandidate();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B2BB: dentro de la camara.
-   // @abstraccion Control.Seleccion
-   public void testOnCameraCandidateVisible() {
-      pc(45755, 2, 20);
-      int var1 = IY();
-      wMem16(SCRATCH_VALUE, var1, 45755);
-      pc(45759, 2, 15);
-      push(IX());
-      pc(45761, 2, 14);
-      IY(pop());
-      pc(45763, 1, 17);
-      push(45766);
-      int var2 = SP();
-      testEntityOutsideCamera();
-      if(!returned(var2)) {
-         pc(45766, 2, 20);
-         IY(mem16(SCRATCH_VALUE, 45766));
-      }
-   }
-
-   // $B2CC: la mas cercana a la pelota.
-   // @abstraccion Control.Seleccion
-   public void testOnCameraCandidateNearer() {
-      pc(45772, 1, 17);
-      push(45775);
-      int var1 = SP();
-      positionDeltaAndQuadrant();
-      if(!returned(var1)) {
-         pc(45775, 1, 17);
-         push(45778);
-         int var2 = SP();
-         approximateDistance();
-         if(!returned(var2)) {
-            ;
-         }
-      }
-   }
-
-   // $B2D4: CHOSEN_ENTITY = candidata.
-   // @abstraccion Control.Seleccion
-   public void storeOnCameraCandidate() {
-      pc(45780, 1, 4);
-      A(B());
-      pc(45781, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(45782, 1, 13);
-      int var2 = A();
-      wMem(CHOSEN_ENTITY, var2, 45782);
    }
 
    // $B2E0: POSITION_A = posicion de la entidad IY (X de 16 bits, Y). Relee TICKS y repite si la ISR corrio en el medio (lectura sin bloqueo).
@@ -13978,14 +13638,6 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    public void positionDeltaAndQuadrant() {
       geometry.computeDeltas();
-   }
-
-   // $B35B: DIRECTION_TO_TARGET = una de las 8 direcciones (0x00 a 0x70) de POSITION_A a POSITION_B: refina el cuadrante comparando 3 * dx con dy y 3 * dy con dx (o 4 veces, segun el bit 4 de $9275), tabla $B3B8.
-   // Es la base de todo movimiento de la computadora: la direccion pasa despues por directionToJoystickBits.
-   // @abstraccion Geometria
-   // @abstraccion IA
-   public void directionToTarget() {
-      A(geometry.computeDirection());
    }
 
    // $B3DF: fin del tiempo: anota al jugador como salido en PLAYERS_ENTERED y busca otro que siga adentro.
@@ -19832,21 +19484,7 @@ public class Emlyn extends MiniZX {
                   tstates(5);
                }
 
-               testOrderEntityHasControl();
-               pc(45532, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  testManualSwitchEnabled();
-                  pc(45538, 1, 7);
-                  if(!flag(64, true)) {
-                     pc(45540, 1, 7);
-                     B(7);
-                     return 0;
-                  }
-
-                  tstates(5);
-               }
+               return 0;
             }
 
             pc(45524, 1, 10);
@@ -19989,125 +19627,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_18() {
-      pc(45579, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         measureCandidateAngle();
-         pc(45598, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            pc(45600, 1, 4);
-            int var180 = A();
-            A(alu("cpl", var180));
-            pc(45601, 1, 4);
-            int var181 = A();
-            A(alu("inc", var181));
-         }
-
-         pc(45602, 1, 7);
-         int var182 = A();
-         alu("cp", var182, 32);
-         pc(45604, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-         } else {
-            pc(45606, 1, 7);
-            int var183 = A();
-            alu("cp", var183, 112);
-            pc(45608, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-               return;
-            }
-
-            pc(45610, 1, 7);
-            int var184 = A();
-            A(alu("and", var184, 16));
-         }
-
-         compareCandidateAngle();
-         pc(45617, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            pc(45619, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-               return;
-            }
-
-            storeBestAngle();
-         }
-
-         testCandidateNearer();
-         pc(45632, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-         } else {
-            storeSwitchCandidate();
-         }
-      }
-   }
-
-
-   private int $93CB_25() {
-      pc(45730, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         testControlledEntityOffCamera();
-         pc(45735, 1, 7);
-         if(!flag(1, true)) {
-            beginOnCameraSwitchScan();
-
-            while(true) {
-               testNotSameEntity();
-               pc(45748, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  testOnCameraSwitchCandidate();
-                  pc(45753, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     testOnCameraCandidateVisible();
-                     pc(45770, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        testOnCameraCandidateNearer();
-                        pc(45778, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                        } else {
-                           storeOnCameraCandidate();
-                        }
-                     }
-                  }
-               }
-
-               pc(45785, 2, 10);
-               IX(dec16(IX()));
-               pc(45787, 1, 8);
-               B(B() - 1 & 255);
-               if(B() == 0) {
-                  pc(45789, 1, 10);
-                  return 3;
-               }
-
-               tstates(5);
-            }
-         }
-
-         tstates(5);
-      }
-
-      return 2;
-   }
 
    private int $93CB_32() {
       storeOrderAndNextEntity();

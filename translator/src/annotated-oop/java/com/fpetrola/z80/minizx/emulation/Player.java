@@ -1299,8 +1299,7 @@ class Player extends Entity {
          code.jump(0xB5A2, 0xB42A);
          return;
       }
-      code.at(0xB612);
-      if (!code.call(0xB69F, () -> game.camera.hides(this))) {
+      if (!game.camera.hides(0xB612, this)) {
          code.jump(0xB62E, 0xB42A);
          return;
       }
