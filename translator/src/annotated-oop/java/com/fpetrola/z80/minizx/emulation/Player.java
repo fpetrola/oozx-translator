@@ -1498,6 +1498,68 @@ class Player extends Entity {
       steerFromA(0xC90E);
    }
 
+   /** $D178: el que hizo el gol. Corre hasta pasar el borde del area (paso 0 de la reanudacion); de ahi hacia abajo, donde salta de cara a la tribuna (paso 1); al terminar, la pausa del gol (0xFF). */
+   void celebrate() {
+      code.jump(0xB478, 0xD178);
+      Identity scorer = identity(0xD178);
+      scorer.store(game, Emlyn.SCRATCH_ENTITY);
+      scorer.store(game, Emlyn.SOUND_TRIGGERS + 2);
+      int step = game.restart.step();
+      if (!code.branch(0xD185, step < 0x80)) {
+         if (!code.branch(0xD18C, actionTimer() != 0)) {
+            game.cells.set(Emlyn.ROSTER_FROZEN, 0);
+            game.match.state(0xD193, Match.State.GOAL_PAUSE);
+         }
+      } else if (code.branch(0xD199, step == 0)) {
+         if (!code.branch(0xD1E3, actionTimer() != 0)) {
+            if (code.branch(0xD1E8, !fireHeld(0xD1E5).isIdle()))
+               releaseJoystick();
+            else if (stillRuns()) {
+               geometry.attackedGoalAsB(0xD21F, this);
+               steerFromA(0xD222);
+               return;
+            } else {
+               actionTimer(40);
+               game.restart.nextStep(0xD21B);
+               code.jump(0xD21C, 0xB42A);
+               return;
+            }
+         }
+      } else if (!code.branch(0xD1A0, y() < 0xA6)) {
+         game.restart.step(0);
+         releaseJoystick();
+      } else {
+         boolean left = !code.branch(0xD1AD, !game.match.team(0xD1A6, Emlyn.SCRATCH_ENTITY).isLeft());
+         if (!code.branch(0xD1B6, actionTimer() == 0))
+            set(Emlyn.ENTITY_JOYSTICK, left ? 9 : 5);
+         else {
+            geometry.workDirection(left ? 0x10 : 0x70);
+            if (code.branch(0xD1C6, speed() >= 7)) {
+               arrived();
+               return;
+            }
+            code.at(0xD1C9);
+            code.call(game.match::startTimer);
+            actionTimer(20);
+            action(Action.CELEBRATE);
+            game.restart.step(0xFF);
+            releaseJoystick();
+         }
+      }
+      code.jump(0xD196, 0xB42A);
+   }
+
+   /** $D1EA: todavia no llego al costado del arco (X 0x3E o 0x226) o esta muy arriba. */
+   private boolean stillRuns() {
+      boolean left = game.match.team(0xD1ED, Emlyn.SCRATCH_ENTITY).isLeft();
+      code.push(0xD1F1);
+      geometry.bX(code.branch(0xD1F2, left) ? 0x3E : 0x226);
+      geometry.copyA(0xD1FA, this);
+      boolean beyond = code.branch(0xD203, geometry.reachesB(0xD200, geometry.aX()));
+      code.pop(beyond ? 0xD20A : 0xD205);
+      return (beyond ? code.branch(0xD20B, left) : code.branch(0xD206, !left)) || code.branch(0xD212, geometry.aY() < 0x58);
+   }
+
    void fall() {
       action(Action.FOULED);
       actionTimer(20);

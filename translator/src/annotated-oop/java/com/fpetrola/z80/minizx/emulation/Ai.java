@@ -98,7 +98,7 @@ class Ai {
       else if (code.branch(0xB46E, state.equals(Match.State.GOAL_PAUSE)) || code.branch(0xB476, !game.ball.lastKicker(0xB470).equals(player.identity(0xB473))))
          player.standStill(0xB4A2);
       else
-         game.celebrateGoal();
+         player.celebrate();
    }
 
    /** $C41C: con la pelota en juego: la atajada del arquero, cada 8 ticks (o con algo pendiente) el arbitro y los roles, y despues decide alguien. false si el arbitro corta la tarea. */

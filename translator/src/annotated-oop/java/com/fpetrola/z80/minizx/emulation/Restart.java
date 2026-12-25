@@ -183,7 +183,7 @@ class Restart {
    /** $C566 */
    private void appoint(Player taker) {
       taker.role(0xC56B, game.match.state(0xC566).taker());
-      game.cells.set(Emlyn.BALL_PLACED, 0);
+      step(0);
       game.cells.set(Emlyn.RESTART_KICK_READY, 0);
    }
 
@@ -201,8 +201,22 @@ class Restart {
    }
 
    /** BALL_PLACED: el paso de la reanudacion en curso (0 sin colocar la pelota; el penal sigue con 1 al punto, 2 espera, 3 elige y 4 patea). */
+   int step() {
+      return game.cells.get(Emlyn.BALL_PLACED);
+   }
+
+   void step(int step) {
+      game.cells.set(Emlyn.BALL_PLACED, step);
+   }
+
    boolean stepAtLeast(int step) {
-      return game.cells.get(Emlyn.BALL_PLACED) >= step;
+      return step() >= step;
+   }
+
+   /** El paso siguiente, con HL en at. */
+   void nextStep(int at) {
+      code.at(at);
+      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
    }
 
    boolean receiverSlotBelow(int slot) {
@@ -494,8 +508,8 @@ class Restart {
             return;
          }
          game.ball.placeWhereOut();
-         int placed = game.cells.get(Emlyn.BALL_PLACED);
-         game.cells.set(Emlyn.BALL_PLACED, placed + 1 & 0xFF);
+         int placed = step();
+         step(placed + 1 & 0xFF);
          taker.releaseJoystick();
          game.ball.speed(0);
          if (!game.match.state(0xCC3B).equals(Match.State.PLACE_BALL)) {
@@ -534,7 +548,7 @@ class Restart {
     */
    void freeKick(Player taker) {
       Geometry geometry = game.geometry;
-      if (code.branch(0xCB5C, game.cells.get(Emlyn.BALL_PLACED) == 0)) {
+      if (code.branch(0xCB5C, step() == 0)) {
          placeBall(taker);
          return;
       }
@@ -603,7 +617,7 @@ class Restart {
       if (taker.isHuman(0xD2EB)) {
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
       }
-      int placed = game.cells.get(Emlyn.BALL_PLACED);
+      int placed = step();
       if (code.branch(0xD2F7, placed == 0)) {
          placeBall(taker);
          return;
@@ -653,8 +667,7 @@ class Restart {
          return;
       code.at(0xD325);
       taker.releaseJoystick();
-      code.at(0xD32C);
-      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      nextStep(0xD32C);
       code.at(0xD32D);
       code.call(game.match::startTimer);
       game.ai.endTurn(0xD330);
@@ -687,8 +700,7 @@ class Restart {
 
    /** $D346: BALL_PLACED++ y termina el turno. */
    private void nextPenaltyPhase() {
-      code.at(0xD349);
-      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      nextStep(0xD349);
       code.jump(0xD34A, 0xD330);
       game.ai.endTurn(0xD330);
    }
