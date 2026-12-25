@@ -471,7 +471,7 @@ que se indican y un mutante detectado. "Líneas" es lo que hay hoy; "neto" = 1,1
 | 2 | `Player.refreshFitness()` | `$BAEA-$BB29` | 106, 31 | -72 | — | las cinco |
 | 3 | `Ai.turn()`: compuerta, `offPlay`, `advance`, `Player.walkOff`; el turno pasa de `Match` a `Ai` | `$B3C4-$B3DC`, `$B42A-$B4AE` | 380, 75 | -295 | C | las cinco; `-Dslot=6`. El túnel (`$B47B-$B49F`) solo en r4 |
 | 4 | `live`, `decider`, `humanMoved` | `$C41C-$C445`, `$C673-$C6BF` | 235, 50 | -180 | 3 | las cinco; `-Dslot=6`. `$C694-$C6AA` solo en r4 |
-| 5a | `Restart.judge()`: salida por la línea y por el fondo, quién saca, `staleRoles` | `$C446-$C594` | 650, 150 | -485 | B, C, 4 | las cinco; `-Dslot=6`. Sin correr: `$C478-$C481`, `$C4DE`, `$C508-$C513`, `$C51E`, `$C563` |
+| 5a | `Restart.judge()`: salida por la línea y por el fondo, quién saca, `staleRoles` | `$C446-$C594` | 650, 150 | -485 | B, C, 4 | las cinco; `-Dslot=6`. Sin correr: `$C478-$C481` (muerto), `$C4DE`, `$C508-$C513`, `$C51E`, `$C563` |
 | 5b | falta: penal y tiro libre | `$C59A-$C613` | 229, 50 | -175 | 5a | tiro libre en r4, penal solo en penal2 (25 instrucciones); `-Dslot=6`. Sin correr: `$C5DD`, `$C5F6`, `$C5FE`, `$C60E` |
 | 6 | `Player.celebrate()` | `$D178-$D222` | 339, 71 | -261 | 3 | r4 (dos festejos), penal2; `-Dslot=6`. Sin correr: `$D1A2-$D1A4` |
 | 7a | `Match.step()`, público, tabla de fases, `afterGoal` | `$B710-$B75D`, `$BA29-$BA48` | 188, 40 | -144 | 1 | las cinco; `-Dslot=7` |
@@ -504,7 +504,7 @@ Medido con `nightly/runs/emlyn-comp/pcs/` (las cinco grabaciones, reproducción 
 
 | qué | direcciones | instr. | commit |
 |---|---|---|---|
-| contar la espera para volver a mirar la salida | `$C478-$C481` | 5 | 5a |
+| contar la espera para volver a mirar la salida | `$C478-$C481`, código muerto | 5 | 5a |
 | saque de arco sin arquero en pantalla; sin quien saque | `$C4DE`, `$C563` | 2 | 5a |
 | córner de arriba, y de abajo a la derecha | `$C508-$C513`, `$C51E` | 7 | 5a |
 | penal a la izquierda; recortes del tiro libre | `$C5DD`, `$C5F6`, `$C5FE`, `$C60E` | 4 | 5b |
@@ -518,37 +518,41 @@ Medido con `nightly/runs/emlyn-comp/pcs/` (las cinco grabaciones, reproducción 
 
 Son 45 instrucciones de 1.374 dentro de lo que se convierte, más las 20 de la falta.
 
-**Qué alcanza la aleatoria (C).** Medido con la cobertura de los 13 modos de `batch6.sh` y de los dos que agregó el
-trabajo del bucle (`-Dslot=4 -Dkeys`: pausa más B; `-Dslot=7 -DhalfEnd -Dkeys`: fin de tiempo, alargue y otro partido
-sin menú). De las 45, 35 corren ahí; las 20 de la falta también. **Quedan 10 que no ejecuta ninguna prueba:**
-`$C478-$C481` (5), `$BA80-$BA84` (3) y `$D1A2-$D1A4` (2).
+**Qué alcanza cada prueba (C).** Medido el 2026-12-25 con `-Dcoverage` sobre `cd5bb00` (20.000 corridas por modo nuevo, semillas 13 y 31; los 13
+modos de antes, con una copia instrumentada). Las instrucciones son las direcciones de `pc()`; la última fila ya está convertida.
 
-| commit | corre en la aleatoria | lo que no |
-|---|---|---|
-| 1 | 46 de 57 | `$BA74-$BA88` |
-| 2, 4, 5b, 7a, 7d | todo | |
-| 3 | todo menos el túnel | `$B47B-$B49F` (16) |
-| 5a | 145 de 150 | `$C478-$C481` |
-| 6 | 68 de 71 | `$D1A2-$D1A4`, `$D1F4` |
-| 7b | 70 de 78 | `$B996-$B9A8` |
-| 7c | 74 de 103 | `$B7F0-$B835`, `$B874`, `$B886-$B891` |
-| 8a a 8c | 194 de 220 | `$B19B-$B1D1` (la jugada sobre la pelota) |
-| 9a a 9d | 240 de 252 | `$ACC6-$ACE5` |
-| 9e | 0 de 77 | todo |
-| 10 | 9 de 44 | casi todo |
+| tarea | instr. | 13 modos | con los nuevos | grabaciones | ninguna |
+|---|---|---|---|---|---|
+| turno: compuerta, fuera de juego, avance | 69 | 53 | 69 | 69 | 0 |
+| turno en juego y quién decide | 50 | 50 | 50 | 50 | 0 |
+| árbitro | 200 | 195 | 195 | 182 | 5: `$C478-$C481` |
+| festejo | 71 | 68 | 71 | 69 | 0 |
+| paso del partido | 302 | 204 | 302 | 285 | 0 |
+| pelota al medio y soltar | 57 | 46 | 57 | 53 | 0 |
+| cualidades por cansancio | 31 | 31 | 31 | 31 | 0 |
+| órdenes y mando | 220 | 194 | 220 | 220 | 0 |
+| plantel: rotar | 252 | 240 | 252 | 248 | 0 |
+| plantel: el que sale (`$B3DF-$B428`) | 40 | 0 | 40 | 40 | 0 |
+| plantel: aparecer con Space (`$B75E-$B7B6`) | 37 | 0 | 37 | 37 | 0 |
+| reloj y energía | 44 | 0 | 44 | 44 | 0 |
+| falta por pausa más B | 20 | 0 | 20 | 0 | 0 |
+| `Squad.drain` (`$BB79-$BBA7`) | 30 | 29 | 30 | 29 | 0 |
+| **total** | **1.423** | **1.110** | **1.418** | **1.357** | **5** |
 
-**`-DtaskRange` solo no alcanza (medido el 2026-12-25, 2.000 corridas, semilla 13).** Ninguna corrida difiere, pero el
-estado inicial casi no entra en lo que se va a convertir:
+**`$C478-$C481` es código muerto (C).** El `JP P` de `$C475` mira el signo, y `RLCA` no lo toca: queda el del `AND A` de `$C462`, que es 0 porque
+ahí A = 0. Nadie más salta a ese trozo. No se convierte; `OUT_RECHECK_COUNTDOWN` vale siempre 10, y `recheckPending` es siempre verdadero.
 
-| modo | corre | por qué falta el resto |
-|---|---|---|
-| `-Dslot=2 -DtaskRange=B0E8-B2DD` | 109 de 220 | nunca hay una orden pendiente (`$B158` en adelante) |
-| `-Dslot=5 -DtaskRange=ABBC-ADEF` | 227 de 252 | nadie espera para entrar (`$ACAE-$ACE5`) |
-| `-Dslot=6 -DtaskRange=B3C4-B4AE` | 37 de 109 | nunca es fin del tiempo: ni túnel ni `leave` |
-| `-Dslot=7 -Dkeys -DtaskRange=B710-BA48` | 122 de 339 | faltan el saque inicial y Space |
-| `-Dslot=4 -DtaskRange=7DD6-7E12` | sin medir | con 20 corridas anda (0 difieren); con 2.000 no terminó en su límite de tiempo: medir con menos corridas |
+**Modos** (`batch6.sh <copia> 13 20 14-20`, contra `roles/short-tasks.base`; los 13 de antes siguen contra `short.base`). La corrida corta, 1.000 por modo, ya pasa por las 1.418:
 
-**Antes del commit 1** hay que agregar a `OopFuzz` esos estados iniciales y medir otra vez con `-Dcoverage`.
+| modo | qué cubre |
+|---|---|
+| `-Dslot=2 -DtaskRange=B0E8-B2DD` | órdenes, muchas pendientes |
+| `-Dslot=5 -DtaskRange=ABBC-AE62` | plantel, con jugadores que faltan entrar |
+| `-Dslot=6 -DhalfEnd` | turno con la pelota detenida: fin de tiempo, túnel, festejo |
+| `-Dslot=7 -DmatchStep -Dkeys` | saque inicial, Space, reloj al final del tiempo, gol |
+| `-Dslot=7 -DhalfEnd -Dkeys` | alargue, menú, otro partido |
+| `-Dslot=4 -Dkeys` | pausa más B, falta |
+| `-Dslot=4 -Dclock` | reloj sin pausa y energías distintas por jugador: ve un índice equivocado |
 
 **Regla.** No se convierte una instrucción que ninguna prueba ejecuta: primero se la alcanza con la aleatoria. El
 corte de r1 era justo eso, una rama convertida que ninguna grabación había recorrido.
