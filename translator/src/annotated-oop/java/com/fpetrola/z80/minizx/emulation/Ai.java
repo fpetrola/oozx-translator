@@ -74,7 +74,7 @@ class Ai {
          Match.State state = busy ? Match.State.PLAY : game.match.state(0xB45B);
          if (!busy && code.branch(0xB45F, !state.contested()))
             offPlay(player, state);
-         else if (!game.liveTurn())
+         else if (!live())
             return;
       }
       advance();
@@ -101,6 +101,60 @@ class Ai {
          game.celebrateGoal();
    }
 
+   /** $C41C: con la pelota en juego: la atajada del arquero, cada 8 ticks (o con algo pendiente) el arbitro y los roles, y despues decide alguien. false si el arbitro corta la tarea. */
+   private boolean live() {
+      code.jump(0xB462, 0xC41C);
+      if (!code.branch(0xC420, game.ball.touchCooldown() != 0) && game.match.state(0xC422).equals(Match.State.PLAY)) {
+         code.at(0xC427);
+         code.callTaken(game.keeper::tryToSave);
+      }
+      game.cells.set(Emlyn.ATTACKING_SIDE, game.ball.lastTouch(0xC42A).teamBit());
+      if ((code.branch(0xC436, game.cells.get(Emlyn.ROLES_STALE) != 0) || code.branch(0xC43D, game.match.everyTicks(7)) || !code.branch(0xC443, !game.ball.outOfPlay())) && !game.referee())
+         return false;
+      code.enter(0xC673);
+      code.at(0xC673);
+      game.ball.asIX();
+      game.geometry.copyB(0xC677, game.ball);
+      do
+         game.asIY(0xC67D, entityInTurn());
+      while (!decides(game.iy()));
+      return true;
+   }
+
+   /** $C680: si juega el; si no, el turno queda en el lugar anterior. */
+   private boolean decides(Player player) {
+      if (code.branch(0xC687, !player.control(0xC680).isHuman())) {
+         if (takeTurn(player))
+            return true;
+      } else if (makesRoom(player)) {
+         code.jump(0xC69D, 0xC760);
+         dispatch(player);
+         return true;
+      }
+      int next = entityInTurn() - 1 & 0xFF;
+      if (!code.branch(0xC6B0, next < 0x80)) {
+         game.cells.set(Emlyn.ROUND_ROBIN_LAPS, game.cells.get(Emlyn.ROUND_ROBIN_LAPS) + 1 & 0xFF);
+         next = 6;
+      }
+      game.cells.set(Emlyn.ROUND_ROBIN_ENTITY, next);
+      code.jump(0xC6BF, 0xC67A);
+      return false;
+   }
+
+   /** $C689: al humano lo mueve la IA solo en una reanudacion: a cualquiera en el saque de arco y el penal, en el corner y el tiro libre al del equipo que no saca. */
+   private boolean makesRoom(Player human) {
+      Match.State state = game.match.state(0xC689);
+      if (code.branch(0xC68E, state.before(Match.State.CORNER)))
+         return false;
+      if (code.branch(0xC692, !state.before(Match.State.PLACE_BALL))) {
+         if (code.branch(0xC6A2, state.before(Match.State.KEEPER_HOLDS_BALL)))
+            return true;
+         if (!code.branch(0xC6A6, state.equals(Match.State.FREE_KICK)))
+            return code.branch(0xC6AA, state.equals(Match.State.PENALTY));
+      }
+      return !code.branch(0xC69A, game.ball.lastTouch(0xC694).sameTeam(human.identity(0xC697)));
+   }
+
    /** $B42A: el turno pasa al lugar anterior; despues del 0, al 6, con una vuelta mas. */
    private void advance() {
       code.enter(0xB42A);
@@ -117,7 +171,7 @@ class Ai {
    }
 
    /** $C6F2: decide ahora la entidad de la computadora en IY? El estado 0, las reanudaciones (5 o mas) y el perseguidor del equipo del humano, siempre; el resto cuando paso su periodo (DECISION_PERIODS; el del perseguidor rival sale del nivel). La marca o el apoyo fuera de su zona vuelve a ella (formation). Devuelve si jugo el turno; si no, sigue la entidad anterior ($C6AC). */
-   boolean takeTurn(Player player) {
+   private boolean takeTurn(Player player) {
       code.enter(0xC6F2);
       Entity.Role role = player.role(0xC6F2);
       code.at(0xC6F5);
@@ -192,8 +246,8 @@ class Ai {
       game.IX(game.pop());
       int laps = game.cells.get(Emlyn.ROUND_ROBIN_LAPS);
       int elapsed = laps - game.cells.get(stamp) & 0xFF;
-      if (elapsed < game.cells.get(stamp + 12))
-         return code.no(0xC757, 0xC6AC);
+      if (code.branch(0xC757, elapsed < game.cells.get(stamp + 12)))
+         return false;
       int now = game.cells.get(Emlyn.ROUND_ROBIN_LAPS);
       game.cells.set(stamp, now);
       dispatch(player);
@@ -207,7 +261,7 @@ class Ai {
    }
 
    /** $C760: el jugador hace lo que manda su ENTITY_STATE: con el bit 7 marca a la entidad de los otros 7 bits; si no, la conducta de la tabla $C778. Un estado fuera de la tabla salta a cualquier lado: falla como el JP (HL) del juego. */
-   void dispatch(Player player) {
+   private void dispatch(Player player) {
       code.enter(0xC760);
       code.at(0xC760);
       game.ball.asIX();

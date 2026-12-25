@@ -6204,95 +6204,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   /** $B462: el turno con la pelota en juego; false si corta la tarea sin pasar el turno. */
-   boolean liveTurn() {
-      runLiveTurn();
-      pc(50208, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testKeeperWhileInPlay();
-      }
-
-      ballJustOut: {
-         loadLastTouchSide();
-         pc(50230, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            testRefereeTick();
-            pc(50237, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               testBallJustOut();
-               pc(50243, 1, 10);
-               if(flag(1, true)) {
-                  break ballJustOut;
-               }
-            }
-         }
-
-         clearStaleRestartRoles();
-         switch($93CB_5()) {
-         case 4:
-            return false;
-         }
-      }
-
-      beginTurnEntity();
-
-      search:
-      while(true) {
-         loadTurnEntity();
-         pc(50823, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            if(ai.takeTurn(iy())) {
-               return true;
-            }
-         } else {
-            testHumanActsInRestart();
-            pc(50830, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               skip: {
-                  pc(50832, 1, 7);
-                  int var84 = A();
-                  alu("cp", var84, 200);
-                  pc(50834, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                     switch($93CB_42()) {
-                     case 2:
-                        break search;
-                     case 4:
-                        break skip;
-                     }
-                  }
-
-                  testHumanOnDefendingSide();
-                  pc(50842, 1, 10);
-                  if(!flag(128, true)) {
-                     break search;
-                  }
-               }
-            }
-         }
-
-         skipToNextTurnEntity();
-         pc(50864, 1, 10);
-         if(!flag(128, true)) {
-            wrapTurnEntity();
-         }
-
-         storeTurnEntity();
-      }
-
-      pc(50845, 1, 10);
-      ai.dispatch(iy());
-      return true;
+   /** $C446: el arbitro y los roles; false si corta la tarea porque falta el que saca. */
+   boolean referee() {
+      clearStaleRestartRoles();
+      return $93CB_5() != 4;
    }
 
    /** $B478: el festejo del goleador. */
@@ -14104,21 +14019,6 @@ public class Emlyn extends MiniZX {
       pc(46116, 1, 12);
    }
 
-   // $B462: salta a la IA de juego ($C41C): arquero, arbitro, roles y rutina por ENTITY_STATE.
-   // Evidencia: 14.054 corridas en r4.
-   // @abstraccion IA.Turno
-   public void runLiveTurn() {
-      code.jump(0xB462, 0xC41C);
-      // arbitro de la pelota afuera y reparto de roles, antes del jugador en turno
-      // IA de juego, una vez por turno: atajada del arquero (keeperTryToSave), y cada 8 ticks arbitro y reparto de roles (assignSupportRoles); despues la entidad en turno decide (loadTurnEntity)
-      pc(50204, 1, 13);
-      A(cells.get(BALL_TOUCH_COOLDOWN));
-      pc(50207, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
    // $B478: salta al festejo ($D178).
    // @abstraccion Partido
    public void gotoGoalCelebration() {
@@ -16211,71 +16111,10 @@ public class Emlyn extends MiniZX {
       pc(50201, 1, 10);
    }
 
-   // $C422: tarea del jugador en turno, primer paso: en juego (MATCH_STATE 0xC0) y sin enfriamiento de toque corre la rutina del arquero ($BBBC).
-   // @abstraccion Arbitro
-   // @abstraccion IA
-   public void testKeeperWhileInPlay() {
-      pc(50210, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50213, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 192);
-      pc(50215, 1, 10);
-      if(flag(64, false)) {
-         tstates(7);
-         push(50218);
-         int var2 = SP();
-         keeperTryToSave();
-         if(returned(var2)) {
-            return;
-         }
-      }
-
-   }
-
-   // $C42A: ATTACKING_SIDE = lado del ultimo que toco la pelota.
-   // @abstraccion Arbitro
-   public void loadLastTouchSide() {
-      pc(50218, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50221, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 128));
-      pc(50223, 1, 13);
-      int var2 = A();
-      wMem(ATTACKING_SIDE, var2, 50223);
-      pc(50226, 1, 13);
-      A(cells.get(ROLES_STALE));
-      pc(50229, 1, 4);
-      int var3 = A();
-      int var4 = A();
-      A(alu("and", var4, var3));
-   }
-
-   // $C438: el arbitro mira la pelota 1 de cada 8 ticks, salvo pedido ($929F) o pelota recien salida.
-   // @abstraccion Arbitro
-   public void testRefereeTick() {
-      pc(50232, 1, 13);
-      A(cells.get(TICKS));
-      pc(50235, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-   }
-
-   // $C43F: con BALL_OUT sin bit 7 saltea al jugador en turno ($C673).
-   // @abstraccion Arbitro
-   public void testBallJustOut() {
-      pc(50239, 1, 13);
-      A(cells.get(BALL_OUT));
-      pc(50242, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
    // $C446: deja ENTITY_STATE solo a quien tiene el rol de la reanudacion en curso (MATCH_STATE & 15) o el estado 1; el resto vuelve a 0.
    // @abstraccion Arbitro
    public void clearStaleRestartRoles() {
-      pc(50246, 1, 7);
+      code.at(0xC446);
       A(0);
       pc(50248, 1, 13);
       cells.set(ROLES_STALE, A());
@@ -16869,97 +16708,6 @@ public class Emlyn extends MiniZX {
    public void assignSupportRoles() {
       code.enter(0xC614);
       ai.assignRoles();
-   }
-
-   // $C673: jugador en turno: POSITION_B = la pelota y sigue con la entidad ROUND_ROBIN_ENTITY.
-   // @abstraccion IA
-   public void beginTurnEntity() {
-      pc(50803, 2, 14);
-      IX(37730);
-      pc(50807, 1, 17);
-      push(50810);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $C67A: IY = entidad en turno; si la maneja un humano (ENTITY_CONTROL 0x80 justo) va por su rama.
-   // @abstraccion IA
-   public void loadTurnEntity() {
-      pc(50810, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      pc(50813, 1, 17);
-      push(50816);
-      int var1 = SP();
-      entityIndexToIY();
-      if(!returned(var1)) {
-         pc(50816, 2, 19);
-         A(mem(IY() + ENTITY_CONTROL, 50816));
-         pc(50819, 1, 7);
-         int var2 = A();
-         A(alu("and", var2, 192));
-         pc(50821, 1, 7);
-         int var3 = A();
-         alu("cp", var3, 128);
-      }
-   }
-
-   // $C689: la entidad en turno la maneja un humano (bit 7 sin el 6): la IA no decide por ella, salvo en algunas reanudaciones.
-   // Regla: en corner (0xC6, 0xC7) y tiro libre (0xCB) la IA mueve al humano del equipo que NO saca (lo aparta de la pelota); en saque de arco (0xC8, 0xC9) y penal (0xCC) a cualquiera (lo saca del area). En juego, lateral y arquero con la pelota (0xCA) el humano no se toca.
-   // Evidencia: 7.028 turnos de humano en r4, 111 con la IA al mando.
-   // @abstraccion IA.Turno
-   public void testHumanActsInRestart() {
-      pc(50825, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50828, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 198);
-   }
-
-   // $C694: el humano es del equipo contrario al que saca (LAST_TOUCH_IDENTITY).
-   // @abstraccion IA.Turno
-   public void testHumanOnDefendingSide() {
-      pc(50836, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50839, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 50839);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $C6AC: esta entidad no decide ahora: pasa a la anterior sin salir de la tarea (y cuenta la vuelta).
-   // Evidencia: 35.435 corridas en r4: la tarea busca hasta dar con una entidad a la que le toque.
-   // @abstraccion IA.Turno
-   public void skipToNextTurnEntity() {
-      pc(50860, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      pc(50863, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-   }
-
-   // $C6B3: despues de la 0 viene la 6; ROUND_ROBIN_LAPS + 1.
-   // @abstraccion IA.Turno
-   public void wrapTurnEntity() {
-      pc(50867, 1, 13);
-      A(cells.get(ROUND_ROBIN_LAPS));
-      pc(50870, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(50871, 1, 13);
-      cells.set(ROUND_ROBIN_LAPS, A());
-      pc(50874, 1, 7);
-      A(6);
-   }
-
-   // $C6BC: guarda ROUND_ROBIN_ENTITY y vuelve a loadTurnEntity.
-   // @abstraccion IA.Turno
-   public void storeTurnEntity() {
-      pc(50876, 1, 13);
-      cells.set(ROUND_ROBIN_ENTITY, A());
-      pc(50879, 1, 12);
    }
 
    // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
@@ -21140,36 +20888,5 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-
-   private int $93CB_42() {
-      pc(50848, 1, 7);
-      int var169 = A();
-      alu("cp", var169, 202);
-      pc(50850, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(50852, 1, 7);
-         int var170 = A();
-         alu("cp", var170, 203);
-         pc(50854, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 3;
-         }
-
-         pc(50856, 1, 7);
-         int var171 = A();
-         alu("cp", var171, 204);
-         pc(50858, 1, 7);
-         if(!flag(64, false)) {
-            return 4;
-         }
-
-         tstates(5);
-      }
-
-      return 2;
-   }
 
 }
