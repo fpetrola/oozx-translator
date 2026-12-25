@@ -6126,9 +6126,6 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(37823, 1, 12);
       callMatchFromMenu();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $7FFA: vector de la tabla de saltos: JP $93C1, que pone A = 1 (reanudar el partido que se dejo con T) y entra en callMatchFromMenu.
@@ -6139,9 +6136,6 @@ public class Emlyn extends MiniZX {
       pc(37825, 1, 7);
       A(1);
       callMatchFromMenu();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $93C3: el partido es una subrutina del menu: saca la direccion de retorno a MENU_RETURN_ADDRESS, guarda la pila del menu en MENU_SAVED_SP y sigue en matchMainLoop. A = 0 partido nuevo, distinto de 0 reanudar.
@@ -6157,9 +6151,6 @@ public class Emlyn extends MiniZX {
       int var2 = SP();
       wMem16(MENU_SAVED_SP, var2, 37831);
       matchMainLoop();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $93CB: el partido entero visto desde el bucle principal: DI, enterMatch (pantalla y variables), EI y el planificador de 8 tareas ($94AA), que no vuelve hasta leaveMatch.
@@ -6266,7 +6257,6 @@ public class Emlyn extends MiniZX {
             match.contestBall();
             continue;
          case 6:
-            // tarea 2 (periodo 3): a quien se manda a la pelota (IA, fase 4h)
             // tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor
             pc(45288, 2, 14);
             IY(37729);
@@ -6355,7 +6345,6 @@ public class Emlyn extends MiniZX {
                }
             }
          case 5:
-            // tarea 6 (siempre): jugador en turno (ROUND_ROBIN_ENTITY)
             // tarea 6: el jugador en turno. Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C
             pc(46020, 1, 13);
             A(cells.get(ROUND_ROBIN_ENTITY));
@@ -7501,7 +7490,6 @@ public class Emlyn extends MiniZX {
    // Evidencia: push de todos los registros al entrar, pop + EI en $9A2C; 8937 corridas en 4467 cuadros.
    // @abstraccion Partido
    public void matchInterruptHandler() {
-      boolean entry = false;
       pc(38462, 2, 15);
       push(IX());
       saveRegistersAndTestPause();
@@ -7526,9 +7514,6 @@ public class Emlyn extends MiniZX {
          screen.prepare(camera, match);
       } else {
          prerenderEntities2To0();
-         if(unwinding()) {
-            return;
-         }
 
          pc(38524, 1, 10);
          if(!flag(1, false)) {
@@ -7720,9 +7705,6 @@ public class Emlyn extends MiniZX {
                   }
 
                   drawLeftDiagonal();
-                  if(unwinding()) {
-                     return;
-                  }
                }
 
                nextLeftDiagonal();
@@ -7760,9 +7742,6 @@ public class Emlyn extends MiniZX {
                   }
 
                   drawRightDiagonal();
-                  if(unwinding()) {
-                     return;
-                  }
                }
 
                nextRightDiagonal();
@@ -7771,9 +7750,6 @@ public class Emlyn extends MiniZX {
          }
 
          beginPitchCurves();
-         if(unwinding()) {
-            return;
-         }
 
          label1119:
          while(true) {
@@ -7793,15 +7769,9 @@ public class Emlyn extends MiniZX {
                      B(B() - 1 & 255);
                      if(B() == 0) {
                         beginSpriteLoop();
-                        if(unwinding()) {
-                           return;
-                        }
 
                         do {
                            selectSpriteInDrawOrder();
-                           if(unwinding()) {
-                              return;
-                           }
 
                            pc(39222, 1, 10);
                            if(!flag(1, false)) {
@@ -8046,9 +8016,6 @@ public class Emlyn extends MiniZX {
                               }
 
                               readBothPlayersControls();
-                              if(unwinding()) {
-                                 return;
-                              }
                               break label1119;
                            }
 
@@ -8128,9 +8095,7 @@ public class Emlyn extends MiniZX {
       }
 
       finishMatchInterrupt();
-      if(!unwinding()) {
-         pc(39488, 2, 14);
-      }
+      pc(39488, 2, 14);
    }
 
    // $9640: tramo de la ISR: guarda IY, HL, DE, BC, AF y SP (ISR_SAVED_SP) y lee PAUSE_STATE: con pausa los ticks no avanzan.
@@ -22012,9 +21977,6 @@ public class Emlyn extends MiniZX {
    public void interruptVectorJump() {
       pc(64764, 1, 10);
       matchInterruptHandler();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $FD37: menu de control de un jugador: pregunta "Keyboard or joystick? (K/J)"; con K llama 5 veces a redefineOneKey (Fire, Right, Left, Down, Up).
@@ -24476,21 +24438,12 @@ public class Emlyn extends MiniZX {
                   pc(43907, 1, 7);
                   if(!flag(64, true)) {
                      beginDrawSort();
-                     if(unwinding()) {
-                        return false;
-                     }
 
                      while(true) {
                         beginMinimumScan();
-                        if(unwinding()) {
-                           return false;
-                        }
 
                         while(true) {
                            compareWithMinimum();
-                           if(unwinding()) {
-                              return false;
-                           }
 
                            pc(43925, 1, 7);
                            if(flag(1, true)) {
