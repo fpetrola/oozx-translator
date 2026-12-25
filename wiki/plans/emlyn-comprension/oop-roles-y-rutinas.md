@@ -855,3 +855,35 @@ Fecha: 2026-12-24. Las 19 rutinas de las tandas 1, 2 y 3 son métodos; quedan 11
 **Verificación.** Por tanda: r1, r2, r3 y penal2 PASS; `oop-vtanda` PASS (71451, 0 escrituras distintas); los 13 modos cortos iguales a `short.base`. Código final: los 13 modos completos con semillas 13 y 31, 0 diferencias.
 Con una copia instrumentada, la prueba aleatoria pasa por todas las instrucciones convertidas menos los dos `INC H` de `$BAD7` y `$BAE5`, inalcanzables: la tabla de `$935B` no cruza de página.
 Sin correr: la llamada de `$DE01` (`markFoulAtBall`) al adaptador de `entityIndexToIY`.
+
+---
+
+# Hecho: tandas 4 a 8 de las rutinas
+
+Fecha: 2026-12-25. Quedan 10 adaptadores en `Emlyn.java` para lo que sigue con registros.
+
+| tanda | commit | neto | qué quedó |
+|---|---|---|---|
+| 4 | `ea95f7f` | -286 | `Geometry.measureDeltas`, `measureDistance`, `measureDirection`, `reachesB`, `goalLineBeforeB` |
+| 5 | `3aa68ea` | -397 | `Player.stoppedAtTarget`, `Restart.atSpot` e `insideArea`, `Camera.hides` y `zone`, `Ai.inZone` y `formationPlace` |
+| 6 | `5973e95` | -244 | `Player.aimKick`, `aimHarder` y `aimAtGoal`, `Restart.receiver` y `aimPass`, `Chaser.laneBlocked` |
+| 7 | `05f5db9` | -443 | `Geometry.fineDirection`, `projectFromA` y `lead` |
+| 8 | `119e8c9` | -358 | `Ball.follow`, `rollFrame` y `reboundDirection`, `Squad.drain` y `restKeepers` |
+
+**Diferencias con la especificación**
+
+- `goalLineBeforeB` devuelve un `OptionalInt` (la línea, solo si B está más allá) en lugar del par `goalLineX` / `beyondGoalLine`:
+  el `HL` que quedaba como salida oculta es ahora el valor. `insideArea` hace lo mismo.
+- `laneBlocked(call, blanco)` es un solo método para `$D635` y `$D639`; `aimHarder` absorbe a `harder`; `atSpot` incluye `$D3E0`.
+- `project` con rumbo `$60` también mueve Y hacia arriba: es así en el original y se conserva.
+
+**Fallas encontradas y corregidas**
+
+- `Camera.hides` no dejaba `DE` como `$B69F`: la tarea del plantel lee `E` en `$AD1D`. Lo corrigió `e1fc283`. Con `live.py` se revisaron
+  después los registros que leen los llamadores de los 21 adaptadores: no falta otro.
+- `Camera.zone` no daba la vuelta a los 8 bits en el contador ni a los 64K en la dirección (`d13731f`). Solo pasa con cámaras inventadas.
+
+**Verificación.** Por tanda: r1, r2, r3 y penal2 PASS; `oop-vtanda` PASS (71451, 0 escrituras distintas); los 13 modos cortos iguales a `short.base`.
+Los 13 modos completos con semillas 13 y 31: 0 diferencias. Los modos 1 a 9 de la semilla 13 corrieron antes del último arreglo de `Camera.zone`, que solo cambia direcciones
+desde `$10000`, donde antes había una excepción. Con una copia instrumentada, entre la prueba aleatoria y las grabaciones se ejecuta todo lo convertido menos `$BB9E`
+(la energía de un jugador se agota y queda en 0). El índice de energía del segundo equipo solo lo cuida r4: la prueba aleatoria no ve ese error.
