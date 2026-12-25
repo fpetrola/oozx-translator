@@ -5,6 +5,7 @@ package com.fpetrola.z80.minizx.emulation;
  * despues se mueve, queda dentro de la cancha y sigue su salto. En la tarea 1 del bucle principal ($AE7B-$B0E7) toma, disputa, cabecea o le rebota la pelota. Al de la computadora lo conduce $B4AF-$B62E. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
  */
 class Player extends Entity {
+   private static final int FITNESS = 0xBB6D;
    private final Ball ball;
    private final Geometry geometry;
 
@@ -56,6 +57,35 @@ class Player extends Entity {
 
    private int animationFrame() {
       return get(Emlyn.ENTITY_SPRITE_FRAME) & 7;
+   }
+
+   /** $BAEA: al entrar o al sacar del medio, la aceleracion, el quite y la velocidad que le dan su ficha (2 bits de cada una) y su cansancio. */
+   void refreshFitness() {
+      code.enter(0xBAEA);
+      code.push(0xBAEA);
+      int skills = game.squad.skills(0xBAEE, identity(0xBAEB));
+      int tiredness = game.squad.tiredness(this);
+      set(Emlyn.ENTITY_ACCELERATION, game.mem(FITNESS + fitness(0xBB11, skills, tiredness)));
+      set(Emlyn.ENTITY_TACKLE, game.mem(FITNESS + fitness(0xBB17, skills >> 2, tiredness)));
+      set(Emlyn.ENTITY_SPEED_BANK, game.mem(FITNESS + 6 + fitness(0xBB1D, skills >> 4, tiredness)));
+      code.pop(0xBB28);
+      code.exit(0xBB29);
+   }
+
+   /** $BB45: de 0, el mejor, a 5; fuera del juego o sin habilidades individuales, todos 0. */
+   private int fitness(int call, int skills, int tiredness) {
+      code.at(call);
+      return code.call(0xBB45, () -> {
+         int step = (skills >> 2 & 3) + tiredness & 0xFF;
+         if (!code.branch(0xBB4F, step < 6))
+            step = 5;
+         if (!code.branch(0xBB58, game.match.state(0xBB54).contested()))
+            step = 0;
+         if (!code.branch(0xBB5F, game.mem(Emlyn.OPTION_INDIVIDUAL_SKILLS) != 0))
+            step = 0;
+         code.exit(0xBB67);
+         return step;
+      });
    }
 
    /** Las tablas por cansancio tienen una fila por nibble alto de ENTITY_ACCELERATION (RRCA cuatro veces). */

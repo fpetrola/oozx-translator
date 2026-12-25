@@ -13388,7 +13388,7 @@ public class Emlyn extends MiniZX {
       pc(44522, 1, 17);
       push(44525);
       int var16 = SP();
-      refreshEntityFitness();
+      iy().refreshFitness();
       if(!returned(var16)) {
          pc(44525, 1, 10);
       }
@@ -14880,7 +14880,7 @@ public class Emlyn extends MiniZX {
       pc(47175, 1, 17);
       push(47178);
       int var1 = SP();
-      refreshEntityFitness();
+      iy().refreshFitness();
       if(!returned(var1)) {
          pc(47178, 1, 13);
          A(mem(OPTION_GAME_MODE, 47178));
@@ -15538,247 +15538,6 @@ public class Emlyn extends MiniZX {
       pointAt(0xBADC, A());
    }
 
-   // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
-   // Escalon de cansancio = cuantos umbrales (75, 50, 30, 15) quedaron por arriba del byte alto de la energia (0 fresco, 4 agotado). A cada cualidad se le suman 2 bits del byte de habilidad (bits 2-3, 4-5, 6-7), tope 5.
-   // Fuera del juego (MATCH_STATE sin bit 7) o con la opcion $7FE9 en 0 el escalon es 0. Evidencia: 165 corridas; tabla $BB6D = 0, 16, 32, 48, 64, 80 y $BB73 = 0, 0x20, 0x40...
-   // @abstraccion Plantel
-   // @abstraccion Jugador
-   public void refreshEntityFitness() {
-      pc(47850, 1, 11);
-      push(BC());
-      pc(47851, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 47851));
-      pc(47854, 1, 17);
-      push(47857);
-      int var1 = SP();
-      locatePlayerRecord();
-      if(!returned(var1)) {
-         pc(47857, 1, 10);
-         DE(12);
-         pc(47860, 1, 11);
-         int var2 = DE();
-         int var3 = HL();
-         HL(alu("add16", var3, var2));
-         pc(47861, 1, 7);
-         C(mem(HL(), 47861));
-         pc(47862, 1, 13);
-         A(cells.get(FIRST_TEAM_SIDE));
-         pc(47865, 2, 19);
-         int var4 = mem(IY() + ENTITY_IDENTITY, 47865);
-         int var5 = A();
-         A(alu("xor", var5, var4));
-         pc(47868, 1, 10);
-         if(!flag(128, true)) {
-            pc(47871, 1, 7);
-            int var22 = A();
-            A(alu("add", var22, 139));
-         }
-
-         pc(47873, 1, 4);
-         E(A());
-         pc(47874, 1, 10);
-         HL(PLAYER_ENERGY_HIGH);
-         pc(47877, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         pc(47878, 1, 7);
-         A(mem(HL(), 47878));
-         pc(47879, 1, 10);
-         HL(47981);
-         pc(47882, 1, 7);
-         B(5);
-
-         while(true) {
-            pc(47884, 1, 6);
-            HL(dec16(HL()));
-            pc(47885, 1, 4);
-            int var8 = B();
-            B(alu("dec", var8));
-            pc(47886, 1, 7);
-            int var9 = mem(HL(), 47886);
-            int var10 = A();
-            alu("cp", var10, var9);
-            pc(47887, 1, 7);
-            if(!flag(1, true)) {
-               pc(47889, 1, 17);
-               push(47892);
-               int var11 = SP();
-               nextFitnessStep();
-               if(returned(var11)) {
-                  return;
-               } else {
-                  pc(47892, 2, 19);
-                  iy().set(ENTITY_ACCELERATION, A());
-                  pc(47895, 1, 17);
-                  push(47898);
-                  int var14 = SP();
-                  nextFitnessStep();
-                  if(returned(var14)) {
-                     return;
-                  } else {
-                     pc(47898, 2, 19);
-                     iy().set(ENTITY_TACKLE, A());
-                     pc(47901, 1, 17);
-                     push(47904);
-                     int var17 = SP();
-                     nextFitnessStep();
-                     if(returned(var17)) {
-                        return;
-                     } else {
-                        pc(47904, 1, 10);
-                        DE(6);
-                        pc(47907, 1, 11);
-                        int var18 = DE();
-                        int var19 = HL();
-                        HL(alu("add16", var19, var18));
-                        pc(47908, 1, 7);
-                        A(mem(HL(), 47908));
-                        pc(47909, 2, 19);
-                        iy().set(ENTITY_SPEED_BANK, A());
-                        pc(47912, 1, 10);
-                        BC(pop());
-                        pc(47913, 1, 10);
-                        return;
-                     }
-                  }
-               }
-            }
-
-            tstates(5);
-         }
-      }
-   }
-
-   // $BB2A: HL = PLAYER_RECORDS + 13 * indice, con indice = numero del jugador para el equipo de $9283 y numero + 11 para el otro (A = identidad).
-   // Cada registro tiene 12 caracteres de nombre y un byte de habilidad; el registro 0 de cada equipo es el nombre del equipo ("SOUTHAMPTON", "LIVERPOOL" en la imagen).
-   // @abstraccion Plantel
-   public void locatePlayerRecord() {
-      pc(47914, 1, 4);
-      L(A());
-      pc(47915, 1, 13);
-      A(cells.get(FIRST_TEAM_SIDE));
-      pc(47918, 1, 4);
-      int var1 = L();
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(47919, 1, 10);
-      if(!flag(128, true)) {
-         pc(47922, 1, 7);
-         int var15 = A();
-         A(alu("add", var15, 139));
-      }
-
-      pc(47924, 1, 4);
-      L(A());
-      pc(47925, 1, 7);
-      H(0);
-      pc(47927, 1, 11);
-      push(HL());
-      pc(47928, 1, 11);
-      int var3 = HL();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(47929, 1, 11);
-      push(HL());
-      pc(47930, 1, 11);
-      int var5 = HL();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(47931, 1, 10);
-      DE(pop());
-      pc(47932, 1, 11);
-      int var7 = DE();
-      int var8 = HL();
-      HL(alu("add16", var8, var7));
-      pc(47933, 1, 11);
-      int var9 = HL();
-      int var10 = HL();
-      HL(alu("add16", var10, var9));
-      pc(47934, 1, 10);
-      DE(pop());
-      pc(47935, 1, 11);
-      int var11 = DE();
-      int var12 = HL();
-      HL(alu("add16", var12, var11));
-      pc(47936, 1, 10);
-      DE(PLAYER_RECORDS);
-      pc(47939, 1, 11);
-      int var13 = DE();
-      int var14 = HL();
-      HL(alu("add16", var14, var13));
-      pc(47940, 1, 10);
-   }
-
-   // $BB45: toma los 2 bits siguientes del byte de habilidad (C), les suma el escalon de cansancio (B), tope 5, y devuelve A = $BB6D[escalon].
-   // @abstraccion Plantel
-   public void nextFitnessStep() {
-      pc(47941, 2, 8);
-      int var1 = C();
-      C(alu("srl", var1));
-      pc(47943, 2, 8);
-      int var2 = C();
-      C(alu("srl", var2));
-      pc(47945, 1, 4);
-      A(C());
-      pc(47946, 1, 7);
-      int var3 = A();
-      A(alu("and", var3, 3));
-      pc(47948, 1, 4);
-      int var4 = B();
-      int var5 = A();
-      A(alu("add", var5, var4));
-      pc(47949, 1, 7);
-      int var6 = A();
-      alu("cp", var6, 6);
-      pc(47951, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(47953, 1, 7);
-         A(5);
-      }
-
-      pc(47955, 1, 4);
-      E(A());
-      pc(47956, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(47959, 1, 4);
-      int var7 = A();
-      A(alu("rlca", var7));
-      pc(47960, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(47962, 1, 4);
-         E(D());
-      }
-
-      pc(47963, 1, 13);
-      A(mem(OPTION_INDIVIDUAL_SKILLS, 47963));
-      pc(47966, 1, 4);
-      int var8 = A();
-      int var9 = A();
-      A(alu("and", var9, var8));
-      pc(47967, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(47969, 1, 4);
-         E(A());
-      }
-
-      pc(47970, 1, 10);
-      HL(47981);
-      pc(47973, 1, 11);
-      int var10 = DE();
-      int var11 = HL();
-      HL(alu("add16", var11, var10));
-      pc(47974, 1, 7);
-      A(mem(HL(), 47974));
-      pc(47975, 1, 10);
-   }
-
    // $BBBC: busca al arquero en pantalla (numero 0) y prueba si la pelota le llega a las manos o al cuerpo. Corre en cada turno con MATCH_STATE 0xC0 y sin BALL_TOUCH_COOLDOWN.
    // Regla: solo ataja con ENTITY_ACTION 2 o mas (en guardia, saltando, volando o agachado). La altura de la pelota sobre el arquero se compara con KEEPER_REACH_HEIGHTS[accion]: arriba del primer valor pasa de largo; entre los dos la alcanzan las manos; abajo, el cuerpo.
    // Manos (testBallWithinKeeperReach, caja de 3 x 4): agachado (10) o ya volando (6 o mas) la agarra siempre; parado, saltando o empezando a volar la agarra o la desvia segun el bit 0 de R. Agarrar = ENTITY_STATE 10, BALL_OWNER = el, MATCH_STATE 0xCA.
@@ -16281,7 +16040,7 @@ public class Emlyn extends MiniZX {
                pc(49840, 1, 17);
                push(49843);
                int var12 = SP();
-               locatePlayerRecord();
+               HL(squad.record(new Entity.Identity(A())));
                if(returned(var12)) {
                   return;
                }
@@ -16651,7 +16410,7 @@ public class Emlyn extends MiniZX {
       pc(50111, 1, 17);
       push(50114);
       int var4 = SP();
-      locatePlayerRecord();
+      HL(squad.record(new Entity.Identity(A())));
       if(!returned(var4)) {
          pc(50114, 1, 10);
          DE(BANNER_TEXT);
