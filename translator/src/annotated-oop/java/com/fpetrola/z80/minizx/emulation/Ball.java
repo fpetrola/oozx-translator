@@ -42,6 +42,23 @@ class Ball extends Entity {
       return holderOf(game.cells.value(Emlyn.BALL_OWNER)) == entity;
    }
 
+   /** $BD9E: a que altura viene: 0xFF baja (al pie), 1 media, 0 alta; bajando los limites son mas altos. */
+   int heightClass() {
+      boolean falling = jumpPhase() >= TOP;
+      int height = height();
+      code.branch(0xBDA6, falling);
+      if (code.branch(falling ? 0xBDB4 : 0xBDAA, height >= (falling ? 26 : 15))) {
+         code.exit(0xBDC1);
+         return 0;
+      }
+      if (code.branch(falling ? 0xBDB8 : 0xBDAE, height >= (falling ? 16 : 7))) {
+         code.exit(0xBDC5);
+         return 1;
+      }
+      code.exit(0xBDBD);
+      return 0xFF;
+   }
+
    /** $9E43: suelta, pierde 1 de velocidad por ciclo y 2 en los ticks impares. */
    void roll() {
       int odd = game.match.everyTicks(1) ? 0 : 1;

@@ -33,6 +33,54 @@ class Restart {
       return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
+   /** $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior. */
+   void nextSlot() {
+      code.enter(0xCDCA);
+      int before, slot;
+      do {
+         before = game.cells.get(Emlyn.RECEIVER_SLOT);
+         code.at(0xCDCE);
+         slot = game.R() & 7;
+      } while (code.branch(0xCDD3, slot == before));
+      game.cells.set(Emlyn.RECEIVER_SLOT, slot);
+      code.exit(0xCDD8);
+   }
+
+   /** $D3CD: el cuadrante de la reanudacion: bit 1 el lado del ultimo toque, bit 0 la mitad de abajo (BALL_OUT_Y 114 o mas). */
+   int quadrant() {
+      int side = game.ball.lastTouch(0xD3CD).isLeft() ? 2 : 0;
+      int half = game.cells.get(Emlyn.BALL_OUT_Y) >= 114 ? 1 : 0;
+      code.exit(0xD3DF);
+      return side | half;
+   }
+
+   /** $D422: si la direccion decidida para el tiro cae en el rango prohibido de la fila row o de la siguiente, la cambia: el saque no sale hacia afuera de la cancha. */
+   private void keepKickInside(int row) {
+      code.enter(0xD422);
+      int direction = game.ai.kickAim();
+      code.at(0xD426);
+      if (code.call(0xD42B, () -> replaced(direction, row)))
+         code.exit(0xD429);
+      else
+         replaced(direction, row + 1);
+   }
+
+   /** $D42B: una fila de KICK_DIRECTION_MIN / MAX / REPLACEMENT. */
+   private boolean replaced(int direction, int row) {
+      code.at(0xD431);
+      if (!code.branch(0xD432, direction < game.mem(Emlyn.KICK_DIRECTION_MIN + row))) {
+         code.at(0xD438);
+         if (!code.branch(0xD439, direction >= game.mem(Emlyn.KICK_DIRECTION_MAX + row))) {
+            code.at(0xD43F);
+            game.ai.aimKick(game.mem(Emlyn.KICK_DIRECTION_REPLACEMENT + row));
+            code.exit(0xD444);
+            return true;
+         }
+      }
+      code.exit(0xD446);
+      return false;
+   }
+
    /** $C9F9: el que saca el lateral (estado 5). Sin la pelota corre a buscarla; si todavia no la levanto, llega al punto de salida; gira hacia adentro de la cancha (0x40 desde arriba, 0 desde abajo) apuntando a quien le tira, la levanta y, cuando RESTART_KICK_READY, la saca. */
    void throwIn(Player taker) {
       Geometry geometry = game.geometry;
@@ -114,11 +162,9 @@ class Restart {
       code.at(at + 3);
       code.call(game::chooseRestartKick);
       code.at(at + 6);
-      code.call(game::restartQuadrant);
-      int quadrant = game.A();
+      int quadrant = code.call(0xD3CD, this::quadrant);
       code.at(at + 12);
-      game.A(corner ? (quadrant << 1) + 4 : quadrant << 1 & 2);
-      code.call(game::clampRestartKickDirection);
+      code.call(() -> keepKickInside(corner ? (quadrant << 1) + 4 : quadrant << 1 & 2));
    }
 
    /** $CA57: KICK_TYPE = type (0 lateral, 2 corner), KICK_POWER = COMPUTER_KICK_POWER y vuelve el juego ($CA60). */
@@ -220,8 +266,7 @@ class Restart {
       int out = game.cells.get(Emlyn.BALL_OUT);
       game.cells.set(Emlyn.BALL_OUT, out >> 1);
       code.at(0xCC51);
-      code.call(game::restartQuadrant);
-      int spot = GOAL_KICK_SPOTS + game.DE() & 0xFFFF;
+      int spot = GOAL_KICK_SPOTS + code.call(0xD3CD, this::quadrant);
       code.at(0xCC58);
       int x = game.mem(spot);
       game.cells.set(Emlyn.BALL_OUT_X, x);
@@ -300,7 +345,7 @@ class Restart {
    }
 
    /** $CBB2: la mitad de las veces (bit 0 de R), en la zona 4 de la camara, al arco ($D40B, $CB08, 10 de potencia mas) si queda a menos de 0x1A de su rumbo; si no, a quien tirarle ($CDF9, $CAF0). */
-   private void aimFreeKick(Entity taker) {
+   private void aimFreeKick(Player taker) {
       code.at(0xCBB2);
       if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
          code.at(0xCBB7);
@@ -311,9 +356,9 @@ class Restart {
             code.at(0xCBC4);
             code.call(game::aimKickAtPositionB);
             code.at(0xCBC7);
-            code.call(game::addTenToKickPower);
+            int power = code.call(0xCFB3, () -> taker.harder(game.A()));
             code.at(0xCBCA);
-            game.wMem(Emlyn.COMPUTER_KICK_POWER, game.A());
+            game.wMem(Emlyn.COMPUTER_KICK_POWER, power);
             code.at(0xCBCD);
             int kick = game.ai.kickAim();
             code.at(0xCBD0);

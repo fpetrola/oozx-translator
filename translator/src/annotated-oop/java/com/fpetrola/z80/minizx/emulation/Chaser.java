@@ -20,9 +20,7 @@ class Chaser {
    void play(Player chaser) {
       code.enter(0xCCC1);
       if (!code.branch(0xCCC5, game.cells.get(Emlyn.OPTION_PRACTISE) == 0)) {
-         code.at(0xCCC7);
-         code.call(game::teamIndexFromFirstTeam);
-         if (code.branch(0xCCCA, game.flag(64, true))) {
+         if (code.branch(0xCCCA, !chaser.inFirstTeam(0xCCC7))) {
             chaser.standStill();
             return;
          }
@@ -123,7 +121,7 @@ class Chaser {
             return;
          }
          code.at(0xCD9B);
-         code.call(game::pickRandomReceiverSlot);
+         code.call(game.restart::nextSlot);
          code.jump(0xCD9E, 0xCD49);
          throwIn = true;
       }
@@ -137,7 +135,7 @@ class Chaser {
          if (code.branch(0xCD38, right) ? code.branch(0xCD42, inner) : code.branch(0xCD3C, inner))
             break;
          code.at(0xCD44);
-         code.call(game::pickRandomReceiverSlot);
+         code.call(game.restart::nextSlot);
       }
       code.at(0xCD67);
    }
@@ -161,7 +159,7 @@ class Chaser {
             break;
          }
          code.at(0xCD5F);
-         code.call(game::pickRandomReceiverSlot);
+         code.call(game.restart::nextSlot);
       }
       code.at(0xCD67);
    }
@@ -196,11 +194,7 @@ class Chaser {
 
    /** $CE28: el joystick apunta en ENTITY_DIRECTION. */
    private void holdHeading(Player chaser) {
-      int direction = chaser.direction();
-      code.at(0xCE2B);
-      game.A(direction);
-      code.call(game::directionToJoystickBits);
-      chaser.set(Emlyn.ENTITY_JOYSTICK, game.A());
+      chaser.set(Emlyn.ENTITY_JOYSTICK, Entity.Joystick.toward(game, 0xCE2B, chaser.direction()));
       game.match.endTurn(0xCE31);
    }
 
@@ -236,8 +230,7 @@ class Chaser {
       if (geometry.distanceHigh() != 0)
          return remeasure(0xCE7F);
       code.at(0xCE81);
-      code.call(game::classifyBallHeight);
-      int height = game.A();
+      int height = code.call(0xBD9E, game.ball::heightClass);
       game.cells.set(BALL_HEIGHT_CLASS, height);
       if (code.branch(0xCE87, height == 0))
          return jumpToHighBall(chaser);
@@ -427,8 +420,8 @@ class Chaser {
       code.at(0xCFA7);
       code.call(game::aimKickAtPositionB);
       code.at(0xCFAA);
-      code.call(game::addTenToKickPower);
-      game.cells.set(Emlyn.COMPUTER_KICK_POWER, game.A());
+      int power = code.call(0xCFB3, () -> chaser.harder(game.A()));
+      game.cells.set(Emlyn.COMPUTER_KICK_POWER, power);
       code.jump(0xCFB0, 0xCFEA);
       kickWhenFacing(chaser);
    }
@@ -623,14 +616,9 @@ class Chaser {
       int side = 0x20;
       if (!code.branch(0xD108, (game.R() & 1) != 0))
          side = 0xE0;
-      code.at(0xD10C);
-      game.A(side + chaser.direction() & 0xFF);
-      code.at(0xD10F);
-      code.call(game::directionToJoystickBits);
-      code.at(0xD112);
-      chaser.set(Emlyn.ENTITY_JOYSTICK, game.A());
-      code.at(0xD115);
-      chaser.set(Emlyn.ENTITY_SIDESTEP, game.A());
+      Entity.Joystick aside = Entity.Joystick.toward(game, 0xD10F, side + chaser.direction());
+      chaser.set(Emlyn.ENTITY_JOYSTICK, aside);
+      chaser.set(Emlyn.ENTITY_SIDESTEP, aside);
       game.match.endTurn(0xD118);
       return true;
    }

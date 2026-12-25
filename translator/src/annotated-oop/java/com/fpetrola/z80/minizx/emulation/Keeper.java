@@ -297,8 +297,7 @@ class Keeper {
          return false;
       if (!match.state(0xD77F).taker().equals(Entity.Role.FREE))
          return code.no(0xD784, 0xD7B4);
-      code.at(0xD786);
-      if (!code.branch(0xD789, computerControlled())) {
+      if (!code.branch(0xD789, game.ai.levelApplies(0xD786, keeper))) {
          if (!match.autoGoalie())
             return reactOnFire(keeper);
       }
@@ -340,11 +339,6 @@ class Keeper {
 
    private Entity.Action stance() {
       return Entity.Action.values()[game.cells.get(Emlyn.KEEPER_STANCE)];
-   }
-
-   private boolean computerControlled() {
-      code.call(game::testSkillLimitedEntity);
-      return game.flag(128, false);
    }
 
    /** Sin arquero automatico se tira cuando un humano de su equipo aprieta el disparo: la rutina lo busca por LAST_TOUCH_IDENTITY, que se presta y se devuelve. */

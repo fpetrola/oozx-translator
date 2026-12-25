@@ -1092,6 +1092,23 @@ class Player extends Entity {
       arrived();
    }
 
+   /** $D61F (CALL en call): es del equipo de FIRST_TEAM_SIDE. */
+   boolean inFirstTeam(int call) {
+      code.at(call);
+      return code.call(0xD61F, () -> {
+         boolean first = game.match.firstTeam().sameTeam(identity(0xD622));
+         code.exit(first ? 0xD628 : 0xD62A);
+         return first;
+      });
+   }
+
+   /** $CFB3: 10 mas de potencia, tope 28. */
+   int harder(int power) {
+      int more = power + 10 & 0xFF;
+      code.exit(more < 29 ? 0xCFB7 : 0xCFBA);
+      return Math.min(more, 28);
+   }
+
    /**
     * $B521: llego. Quieto en el lugar de su reanudacion se planta; con velocidad 16 o mas frena (joystick hacia atras); si no, se para y gira hacia donde
     * tiene que mirar: antes del saque (MATCH_STATE 0 y 2) al arco rival, los estados 5, 7 y 10 o mas al destino, el resto a la pelota.
@@ -1110,12 +1127,9 @@ class Player extends Entity {
          }
       }
       if (speed() >= 0x10) {
-         int heading = direction();
-         code.at(0xB54E);
-         game.A(heading ^ HALF_TURN);
-         code.call(game::directionToJoystickBits);
+         Joystick back = Joystick.toward(game, 0xB54E, direction() ^ HALF_TURN);
          code.jump(0xB551, 0xB59F);
-         stick(game.A());
+         stick(back.code());
          return;
       }
       speed(0);
@@ -1189,10 +1203,7 @@ class Player extends Entity {
       if (heading < 0) {
          heading = geometry.direction();
       }
-      code.at(0xB604);
-      game.A(heading);
-      code.call(game::directionToJoystickBits);
-      set(Emlyn.ENTITY_JOYSTICK, game.A());
+      set(Emlyn.ENTITY_JOYSTICK, Joystick.toward(game, 0xB604, heading));
       if (identity(0xB60A).isKeeper()) {
          code.jump(0xB5A2, 0xB42A);
          return;
