@@ -8,7 +8,7 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
  */
 class Squad {
    private static final int NAMES = 0x6A19, ARRAYS = 0x6A1B, FITNESS = 0x6A1D, MATCHES = 0x6A1F, GOALS = 0x6A21, LINEUP = 0x6A23, ARRAYS_END = 0x6A25, ARRAY_OPERAND = 0x6D6E;
-   private static final int SECOND_RECORDS = 0x7F0F, SECOND_ENERGIES = 0x7FBF, PLAYERS = 11, NAME_LENGTH = 12, FULL_ENERGY = 99;
+   private static final int SECOND_RECORDS = 0x7F0F, SECOND_ENERGIES = 0x7FBF, ENERGY_LIMITS = 0xBB68, PLAYERS = 11, NAME_LENGTH = 12, RECORD_LENGTH = 13, FULL_ENERGY = 99;
    private static final int SUBSTITUTIONS_ONLY = 0x6A27, BLOCK = 0xD0, FIRST_PLAYER_ROW = 5, BENCH = 12, SUBSTITUTIONS_OPTION = 0x7D59;
    private static final int ROW = -27, REDRAW = -17, HELD = -15, LIMITED = -9, SUBSTITUTIONS_LEFT = -8, LIMITS = 0x6859, CURSOR = 0x6862, POLL = 0x6865, DONE = -1;
    private final Emlyn game;
@@ -19,18 +19,70 @@ class Squad {
       code = game.code;
    }
 
-   void drain(int call, Entity.Identity player) {
+   /** CALL $BF11 en call: cada medio minuto del reloj se cansan los 22. */
+   void tire(int call) {
       code.at(call);
-      code.call(() -> drain(player.code()));
+      code.call(() -> {
+         code.enter(0xBF11);
+         int seconds = game.cells.get(Emlyn.CLOCK_SECONDS);
+         if (!code.branch(0xBF15, seconds == 0) && seconds != 30) {
+            code.exit(0xBF19);
+            return;
+         }
+         for (int number = 10; number >= 0; number--) {
+            drain(0xBF1C, new Entity.Identity(number));
+            drain(0xBF21, new Entity.Identity(number | 0x80));
+            code.branch(0xBF27, number > 0);
+         }
+         code.exit(0xBF2A);
+      });
    }
 
-   /** $BB79: el jugador de esa identidad pierde ENERGY_DRAIN de energia, hasta 0. */
-   void drain(int identity) {
+   void drain(int call, Entity.Identity player) {
+      code.at(call);
+      code.call(() -> drain(player));
+   }
+
+   /** Su lugar entre los 22: los 11 del primer equipo y despues los del otro. */
+   private int slot(Entity.Identity firstTeam, Entity.Identity player, int jump) {
+      int slot = firstTeam.code() ^ player.code();
+      return code.branch(jump, slot < 0x80) ? slot : slot + 0x8B & 0xFF;
+   }
+
+   /** $BB2A: la ficha de ese jugador en PLAYER_RECORDS: el nombre y, detras, su habilidad. */
+   int record(Entity.Identity player) {
+      code.enter(0xBB2A);
+      int slot = slot(game.match.firstTeam(), player, 0xBB2F);
+      code.push(0xBB37);
+      code.push(0xBB39);
+      code.pop(0xBB3B);
+      code.pop(0xBB3E);
+      code.exit(0xBB44);
+      return Emlyn.PLAYER_RECORDS + slot * RECORD_LENGTH;
+   }
+
+   int skills(int call, Entity.Identity player) {
+      code.at(call);
+      return game.mem(code.call(0xBB2A, () -> record(player)) + NAME_LENGTH);
+   }
+
+   /** $BAF6: cuantos de los limites de energia de $BB68 no alcanza: 0 descansado, 4 agotado. */
+   int tiredness(Player player) {
+      int slot = slot(game.match.firstTeam(), player.identity(0xBAF9), 0xBAFC);
+      code.at(0xBB06);
+      int energy = game.mem(Emlyn.PLAYER_ENERGY_HIGH + slot), below = 5;
+      do {
+         code.at(0xBB0E);
+         below--;
+      } while (code.branch(0xBB0F, energy >= game.mem(ENERGY_LIMITS + below & 0xFFFF)));
+      return below;
+   }
+
+   /** $BB79: ese jugador pierde ENERGY_DRAIN de energia, hasta 0. */
+   private void drain(Entity.Identity identity) {
       code.enter(0xBB79);
       code.push(0xBB79);
-      int player = game.match.firstTeam().code() ^ identity;
-      if (!code.branch(0xBB7F, player < 0x80))
-         player = player + 0x8B & 0xFF;
+      int player = slot(game.match.firstTeam(), identity, 0xBB7F);
       code.at(0xBB8B);
       int lowCell = Emlyn.PLAYER_ENERGY_LOW + player & 0xFFFF, low = game.mem(lowCell);
       code.push(0xBB8C);
@@ -1025,6 +1077,66 @@ class Squad {
       code.at(0x6832);
       game.BC(BLOCK);
       code.jump(0x6835, call + 3);
+   }
+
+   /** $6F24, showLineupsScreen: la pantalla previa al partido: el titulo, los 11 nombres de cada equipo (de PLAYER_RECORDS, en las columnas 4 y 23) y el partido abajo. */
+   void showLineups() {
+      code.enter(0x6F24);
+      code.at(0x6F24);
+      code.call(game::clearMenuScreen);
+      code.at(0x6F27);
+      game.DE(0x0208);
+      game.text.setPosition(0x6F2A, 0x0208);
+      code.at(0x6F2D);
+      code.call(game::printMatchTitle);
+      code.at(0x6F38);
+      game.B(4);
+      game.HL(Emlyn.PLAYER_RECORDS);
+      game.DE(SECOND_RECORDS);
+      game.push(SECOND_RECORDS);
+      code.at(0x6F39);
+      code.call(0x6F56, () -> lineupColumn(4));
+      code.at(0x6F3D);
+      game.HL(game.pop());
+      game.B(0x17);
+      code.at(0x6F3F);
+      code.call(0x6F56, () -> lineupColumn(0x17));
+      code.at(0x6F42);
+      code.call(game::currentFixturePointer);
+      code.at(0x6F45);
+      int teams = game.mem(game.HL());
+      int swapped = game.cells.get(game.IY() - 10 & 0xFFFF) & 0x80;
+      if (!code.branch(0x6F4A, swapped == 0)) {
+         code.at(0x6F4F);
+         teams = teams >> 4 | teams << 4 & 0xF0;
+      }
+      code.at(0x6F50);
+      game.A(teams);
+      game.DE(0x1303);
+      code.jump(0x6F53, 0x65D4);
+      game.drawFixtureLineAtPosition();
+   }
+
+   /** $6F56: la columna b de 11 nombres de 12 letras desde HL, por drawListColumn con printLineupName. */
+   private Void lineupColumn(int b) {
+      code.at(0x6F5C);
+      game.DE(0x0700 | b);
+      game.BC(0x0B0C);
+      game.IX(0x6F63);
+      code.jump(0x6F60, 0x645D);
+      game.drawListColumn();
+      return null;
+   }
+
+   /** $6F63, printLineupName: imprime C letras desde HL y deja HL en el nombre siguiente (salta un byte). */
+   void printLineupName() {
+      code.enter(0x6F63);
+      code.jump(0x6F63, 0x5CF5);
+      game.text.textFromHL(0x6F66);
+      code.at(0x6F67);
+      game.exHLDE();
+      game.HL(game.HL() + 1 & 0xFFFF);
+      code.exit(0x6F68);
    }
 
    private int iy(int offset) {

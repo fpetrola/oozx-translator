@@ -21,8 +21,28 @@ class Keeper {
       geometry = game.geometry;
    }
 
+   /** $BBBC: el arquero, si esta en pantalla, prueba si ataja. IY y B recorren los lugares como en el original: el resto del juego los sigue viendo mucho despues. */
+   void tryToSave() {
+      code.enter(0xBBBC);
+      code.at(0xBBBE);
+      game.IY(Emlyn.ENTITIES + 6);
+      for (int index = 6; index >= 0; index--) {
+         Player candidate = game.iy();
+         code.at(0xBBC2);
+         game.B(index);
+         if (code.branch(0xBBC7, candidate.isKeeper())) {
+            tryToSave(candidate);
+            return;
+         }
+         code.at(0xBBC9);
+         game.IY(candidate.base - 1);
+         code.branch(0xBBCB, index > 0);
+      }
+      code.at(0xBBCD);
+   }
+
    /** La pelota le pasa por arriba, le llega a las manos (la agarra o la desvia) o le pega en el cuerpo, segun su altura sobre el y KEEPER_REACH_HEIGHTS de su accion. */
-   void tryToSave(Player keeper) {
+   private void tryToSave(Player keeper) {
       game.cells.set(Emlyn.SCRATCH_ENTITY, keeper.index());
       code.at(0xBBD3);
       ball.asIX();
@@ -86,7 +106,7 @@ class Keeper {
          }
       }
       keeper.releaseJoystick();
-      ball.clearKickPower();
+      ball.kickPower(0);
       keeper.role(0xBC2E, Entity.Role.KEEPER_WITH_BALL);
       int me = game.cells.get(Emlyn.SCRATCH_ENTITY);
       ball.heldBy(0xBC35, game.player(Emlyn.ENTITIES + me));
@@ -198,13 +218,13 @@ class Keeper {
    void guardGoal(Player keeper) {
       code.enter(0xD6E3);
       if (!keeper.isKeeper()) {
-         match.endTurn(0xD6E8);
+         game.ai.endTurn(0xD6E8);
          return;
       }
       if (landedFromJump(keeper)) {
          code.at(0xD6FF);
          keeper.action(Entity.Action.READY);
-         match.endTurn(0xD703);
+         game.ai.endTurn(0xD703);
          return;
       }
       Entity.Action action = keeper.action();
@@ -232,12 +252,12 @@ class Keeper {
          return;
       }
       keeper.action(Entity.Action.RUN);
-      match.endTurn(0xD759);
+      game.ai.endTurn(0xD759);
    }
 
    private void endTurn(int jumpAt, int through) {
       code.jump(jumpAt, through);
-      match.endTurn(through);
+      game.ai.endTurn(through);
    }
 
    private boolean landedFromJump(Player keeper) {
@@ -260,7 +280,7 @@ class Keeper {
       if (code.branch(0xD71C, !code.branch(0xD720, keeper.action() == Entity.Action.PUNT)))
          next = Entity.Action.READY;
       keeper.action(next);
-      match.endTurn(0xD727);
+      game.ai.endTurn(0xD727);
    }
 
    /** Volando: cuando al temporizador le quedan menos de 13 pasa a estirado (accion + 2) y se desplaza otro tramo. */
@@ -339,7 +359,7 @@ class Keeper {
       Entity.Identity lastTouch = ball.lastTouch(0xD792);
       ball.lastTouch(0xD799, keeper.identity(0xD796));
       code.at(0xD79C);
-      boolean fires = code.call(0xD6B8, match::takeFireOrder);
+      boolean fires = code.call(0xD6B8, game.restart::takeFireOrder);
       ball.lastTouch(0xD7A0, lastTouch);
       if (code.branch(0xD7A3, !fires))
          return false;
@@ -376,7 +396,7 @@ class Keeper {
       keeper.jumpPhase(14);
       code.at(0xD813);
       keeper.action(Entity.Action.JUMP);
-      match.endTurn(0xD817);
+      game.ai.endTurn(0xD817);
       return true;
    }
 
@@ -398,7 +418,7 @@ class Keeper {
       }
       keeper.actionTimer(13);
       keeper.action(Entity.Action.CROUCH);
-      match.endTurn(0xD844);
+      game.ai.endTurn(0xD844);
       return true;
    }
 
@@ -443,14 +463,14 @@ class Keeper {
       code.at(0xD8B1);
       int y = game.mem(shift + 1) + keeper.y() & 0xFF;
       keeper.y(y);
-      match.endTurn(0xD8B7);
+      game.ai.endTurn(0xD8B7);
    }
 
    /** $D8BA: destino frente al arco: la Y del centro mas o menos la diferencia de Y con la pelota (achicada por distancia, tope 15), la X unas unidades delante de la linea. En su lugar queda en la accion de guardia; si no, camina. */
    private void takePosition(Player keeper) {
       geometry.ownGoalAsB(0xD8BA, keeper);
       geometry.copyA(0xD8C2, game.asIY(0xD8BF, 7));
-      game.asIY(0xD8C8, match.entityInTurn());
+      game.asIY(0xD8C8, game.ai.entityInTurn());
       geometry.measureDeltas(0xD8CB);
       boolean loose = ball.isLoose(0xD8CE);
       code.branch(0xD8D2, !loose);

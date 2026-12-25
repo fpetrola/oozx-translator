@@ -5,6 +5,7 @@ package com.fpetrola.z80.minizx.emulation.oopkeeper;
  * despues se mueve, queda dentro de la cancha y sigue su salto. En la tarea 1 del bucle principal ($AE7B-$B0E7) toma, disputa, cabecea o le rebota la pelota. Al de la computadora lo conduce $B4AF-$B62E. Cada code.at(direccion) cobra el codigo original hasta esa instruccion; lo que sigue es su efecto.
  */
 class Player extends Entity {
+   private static final int FITNESS = 0xBB6D;
    private final Ball ball;
    private final Geometry geometry;
 
@@ -56,6 +57,35 @@ class Player extends Entity {
 
    private int animationFrame() {
       return get(Emlyn.ENTITY_SPRITE_FRAME) & 7;
+   }
+
+   /** $BAEA: al entrar o al sacar del medio, la aceleracion, el quite y la velocidad que le dan su ficha (2 bits de cada una) y su cansancio. */
+   void refreshFitness() {
+      code.enter(0xBAEA);
+      code.push(0xBAEA);
+      int skills = game.squad.skills(0xBAEE, identity(0xBAEB));
+      int tiredness = game.squad.tiredness(this);
+      set(Emlyn.ENTITY_ACCELERATION, game.mem(FITNESS + fitness(0xBB11, skills, tiredness)));
+      set(Emlyn.ENTITY_TACKLE, game.mem(FITNESS + fitness(0xBB17, skills >> 2, tiredness)));
+      set(Emlyn.ENTITY_SPEED_BANK, game.mem(FITNESS + 6 + fitness(0xBB1D, skills >> 4, tiredness)));
+      code.pop(0xBB28);
+      code.exit(0xBB29);
+   }
+
+   /** $BB45: de 0, el mejor, a 5; fuera del juego o sin habilidades individuales, todos 0. */
+   private int fitness(int call, int skills, int tiredness) {
+      code.at(call);
+      return code.call(0xBB45, () -> {
+         int step = (skills >> 2 & 3) + tiredness & 0xFF;
+         if (!code.branch(0xBB4F, step < 6))
+            step = 5;
+         if (!code.branch(0xBB58, game.match.state(0xBB54).contested()))
+            step = 0;
+         if (!code.branch(0xBB5F, game.mem(Emlyn.OPTION_INDIVIDUAL_SKILLS) != 0))
+            step = 0;
+         code.exit(0xBB67);
+         return step;
+      });
    }
 
    /** Las tablas por cansancio tienen una fila por nibble alto de ENTITY_ACCELERATION (RRCA cuatro veces). */
@@ -356,8 +386,7 @@ class Player extends Entity {
 
    /** $A0FB: los fondos inclinados X = (187 - Y) / 2 y X = 518 + Y / 2 lo frenan, salvo del estado 5 en adelante (sin la marca del bit 7). */
    private void stayOnPitch() {
-      Role role = role(0xA0FB);
-      if (!code.branch(0xA0FF, role.isMarker()) && code.branch(0xA104, !role.before(Role.THROW_IN)))
+      if (takesRestart(0xA0FB))
          return;
       if (xHigh() == 0) {
          code.at(0xA12D);
@@ -394,12 +423,21 @@ class Player extends Entity {
       height(height);
    }
 
+   /** Gasta su orden pendiente si es un disparo sin direccion. */
+   boolean takeFireOrder() {
+      int order = get(Emlyn.ENTITY_ORDER);
+      if (code.branch(0xD6D1, order < 0x80) || !code.branch(0xD6D5, (order & 0x0F) == 0))
+         return false;
+      set(Emlyn.ENTITY_ORDER, 0);
+      return true;
+   }
+
    /** $AE7B: la tarea 1 para esta entidad (IX): si le llega la pelota la toma, la disputa con el poseedor, la cabecea o le rebota. Devuelve false si la tarea termino (el salto a $94AA ya cobrado). */
    boolean contestBall() {
       Player holder = ball.holder();
       if (!code.branch(0xAE83, game.player(Emlyn.ENTITIES + game.cells.get(Emlyn.SCRATCH_ENTITY)) != holder))
          return skip();
-      if (!code.branch(0xAE8C, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
+      if (!code.branch(0xAE8C, !ball.kickerLocked())) {
          if (ball.lastTouch(0xAE8E).equals(identity(0xAE91)))
             return skip(0xAE94);
       }
@@ -569,7 +607,7 @@ class Player extends Entity {
 
    /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es suya; un dueno nuevo empieza sin patada, pase ni bloqueo. */
    private boolean possess(int cooldown) {
-      if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
+      if (ball.touchCooldown() != 0)
          return end(0xAF87);
       ball.touchCooldown(cooldown);
       indexAsL(0xAF8D);
@@ -577,11 +615,11 @@ class Player extends Entity {
       ball.heldBy(0xAF9B, this);
       if (!code.branch(0xAF9E, had)) {
          if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
-            ball.clearKickPower();
+            ball.kickPower(0);
          }
          game.ai.passTarget(0);
          releaseJoystick();
-         game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
+         ball.kickerLockout(0);
       }
       return recordTouch();
    }
@@ -598,7 +636,7 @@ class Player extends Entity {
    private boolean recordTouch() {
       Identity toucher = identity(0xAFB5);
       ball.lastTouch(0xAFB8, toucher);
-      if ((game.cells.get(Emlyn.BALL_OUT) & 0x80) != 0)
+      if (ball.outOfPlay())
          return end(0xAFC0);
       boolean rightEnd = game.match.rightEndInView();
       if (!code.branch(0xAFCB, rightEnd != attacksLeft())) {
@@ -608,7 +646,7 @@ class Player extends Entity {
                return end(0xAFE1);
          }
       }
-      toucher.store(game, Emlyn.LAST_KICKER_IDENTITY);
+      ball.lastKicker(toucher);
       code.exit(0xAFE7);
       return false;
    }
@@ -729,6 +767,25 @@ class Player extends Entity {
       return won;
    }
 
+   /** $BA9B: sin mando, joystick, rol ni impulso; el que iba a sacar del costado baja la pelota. */
+   void release() {
+      control(0xBA9D, Control.NONE);
+      releaseJoystick();
+      set(Emlyn.ENTITY_FIRE_HELD, 0);
+      quickTurn(0xBAA6, QuickTurn.NONE);
+      role(0xBAA9, Role.FREE);
+      set(Emlyn.ENTITY_SPEED_BANK, 0);
+      set(Emlyn.ENTITY_ACCELERATION, 0);
+      if (!code.branch(0xBAB6, actionCode() != Action.BALL_OVERHEAD.ordinal()))
+         action(Action.RUN);
+   }
+
+   /** Tiene un rol de reanudacion: lee ENTITY_STATE en at, descarta al que marca (JP M en at + 4) y compara con 5 (salto en at + 9). */
+   boolean takesRestart(int at) {
+      Role role = role(at);
+      return !code.branch(at + 4, role.isMarker()) && code.branch(at + 9, role.takesRestart());
+   }
+
    private int actionCode() {
       return get(Emlyn.ENTITY_ACTION);
    }
@@ -824,12 +881,7 @@ class Player extends Entity {
       code.at(0xBFF3);
       ball.asIX();
       geometry.copyB(0xBFF7, ball);
-      int x = geometry.bX();
-      int y = geometry.bY();
-      game.cells.set16(Emlyn.BALL_OUT_X, x);
-      game.cells.set(Emlyn.BALL_OUT_Y, y);
-      game.cells.set(Emlyn.BALL_OUT, 0x81);
-      ball.owner(0xC00B, 0x81);
+      ball.dieAt(geometry.bX(), geometry.bY(), 0xC00B);
       code.at(0xC00E);
       ball.kickSound(0x81);
       ball.lastTouch(0xC014, identity(0xC011));
@@ -1045,7 +1097,7 @@ class Player extends Entity {
          arrived();
          return;
       }
-      if (code.branch(0xB4F4, ball.isHeldBy(0xB4F0, game.match.inTurn(0xB4EC)))) {
+      if (code.branch(0xB4F4, ball.isHeldBy(0xB4F0, game.ai.inTurn(0xB4EC)))) {
          arrived();
          return;
       }
@@ -1056,7 +1108,7 @@ class Player extends Entity {
          }
       }
       Role role = role(0xB502);
-      int stopAt = role.isMarker() ? 0xB506 : role.before(Role.THROW_IN) ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
+      int stopAt = role.isMarker() ? 0xB506 : !role.takesRestart() ? 0xB50B : role.equals(Role.PLACE_BALL) ? 0xB50F : role.equals(Role.FREE_KICK) ? 0xB513 : 0;
       if (code.branch(0xB515, stopAt == 0 && role.before(Role.FREE_KICK))) {
          turnToTarget(0xB51E);
          return;
@@ -1268,9 +1320,9 @@ class Player extends Entity {
    private boolean gradualChaser(Role role) {
       if (code.branch(0xB5B4, !role.equals(Role.CHASER)))
          return false;
-      int mode = game.cells.get(Emlyn.OPTION_GAME_MODE);
-      if (mode == 3 || mode == 1) {
-         code.jump(mode == 3 ? 0xB5BB : 0xB5BF, 0xB5D1);
+      Match.Mode mode = game.match.mode();
+      if (mode.isDemo() || mode.isHeadToHead()) {
+         code.jump(mode.isDemo() ? 0xB5BB : 0xB5BF, 0xB5D1);
          return true;
       }
       code.at(0xB5C1);
@@ -1308,10 +1360,20 @@ class Player extends Entity {
    }
 
    /** $C7B4: POSITION_B = su propia posicion, y conduce. */
-   void standStill() {
-      code.enter(0xC7B4);
-      targetSelf(0xC7B4);
-      steer(0xC7BB);
+   void standStill(int at) {
+      code.enter(at);
+      targetSelf(at);
+      steer(at + 7);
+   }
+
+   /** $B47B: al tunel, en X 0x132: baja derecho si esta en frente (X 0x12C a 0x13A); si no, primero a Y 0x41. */
+   void walkOff() {
+      geometry.bX(0x132);
+      geometry.copyA(0xB481, this);
+      int away = geometry.aX() - 0x12C;
+      boolean far = code.branch(0xB48D, away < 0) || code.branch(0xB494, away >= 0x0F);
+      geometry.bY(far ? 0x41 : 0x14);
+      steerFromA(0xB49F);
    }
 
    /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */

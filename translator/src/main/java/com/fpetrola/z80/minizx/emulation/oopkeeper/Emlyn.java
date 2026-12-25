@@ -22,8 +22,9 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
-   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Keeper.CELLS);
+   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Command.CELLS, Keeper.CELLS);
    final Match match = new Match(this);
+   final Roster roster = new Roster(this);
    final Restart restart = new Restart(this);
    final Camera camera = new Camera(this);
    final Screen screen = new Screen(this);
@@ -35,6 +36,7 @@ public class Emlyn extends MiniZX {
    final Chaser chaser = new Chaser(this);
    final Keeper keeper = new Keeper(this);
    final Ai ai = new Ai(this);
+   final Command command = new Command(this);
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
@@ -5245,7 +5247,7 @@ public class Emlyn extends MiniZX {
    // INCIERTO: las ramas de partido terminado no corrieron.
    // @abstraccion Competencia
    public void handleMatchResult() {
-      match.result();
+      competition.matchResult();
       menuStart();
    }
 
@@ -5255,20 +5257,20 @@ public class Emlyn extends MiniZX {
    // @abstraccion Competencia
    // @abstraccion Opciones
    public void prepareMatch() {
-      match.prepare();
+      competition.prepareMatch();
    }
 
    // $6F24: pantalla previa al partido: titulo (printMatchTitle), los 11 nombres de cada equipo desde PLAYER_RECORDS y el partido abajo.
    // Evidencia: 3 corridas.
    // @abstraccion Competencia
    public void showLineupsScreen() {
-      match.showLineups();
+      squad.showLineups();
    }
 
    // $6F63: renglon: 12 letras con printMenuTextFromHL y salta el byte de habilidad.
    // @abstraccion Competencia
    public void printLineupName() {
-      match.printLineupName();
+      squad.printLineupName();
    }
 
    // $7021: solo en liga: suma el resultado a los registros de los dos equipos en TEAM_LIST.
@@ -5802,114 +5804,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $7DD6: el reloj solo corre con MATCH_STATE 2 o mas (no antes del saque inicial ni en el fin del tiempo).
-   // @abstraccion Marcador
-   public void testClockRunning() {
-      pc(32214, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(32217, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 2);
-   }
-
-   // $7DDD: tramo del reloj: compara TICKS con CLOCK_LAST_SECOND_TICK; pasaron 50 ticks = un segundo de partido.
-   // @abstraccion Marcador
-   public void testSecondElapsed() {
-      pc(32221, 1, 13);
-      A(cells.get(CLOCK_LAST_SECOND_TICK));
-      pc(32224, 1, 4);
-      E(A());
-      pc(32225, 1, 13);
-      A(cells.get(TICKS));
-      pc(32228, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-      pc(32229, 1, 7);
-      int var3 = A();
-      alu("cp", var3, 50);
-   }
-
-   // $7DE9: tramo del reloj: adelanta CLOCK_LAST_SECOND_TICK en 50 y carga E = minutos, D = segundos.
-   // @abstraccion Marcador
-   public void loadClock() {
-      pc(32233, 1, 4);
-      A(E());
-      pc(32234, 1, 7);
-      int var1 = A();
-      A(alu("add", var1, 50));
-      pc(32236, 1, 13);
-      int var2 = A();
-      cells.set(CLOCK_LAST_SECOND_TICK, var2);
-      pc(32239, 1, 13);
-      A(cells.get(CLOCK_MINUTES));
-      pc(32242, 1, 4);
-      E(A());
-      pc(32243, 1, 13);
-      A(cells.get(CLOCK_SECONDS));
-      pc(32246, 1, 4);
-      D(A());
-      pc(32247, 1, 4);
-      int var3 = A();
-      int var4 = A();
-      A(alu("and", var4, var3));
-   }
-
-   // $7DFA: con los segundos en 0 y los minutos iguales a HALF_MINUTES el reloj queda quieto.
-   // @abstraccion Marcador
-   public void testClockAtHalfEnd() {
-      pc(32250, 1, 13);
-      A(cells.get(HALF_MINUTES));
-      pc(32253, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $7E00: tramo del reloj: segundos + 1, compara con 60.
-   // @abstraccion Marcador
-   public void advanceClockSecond() {
-      pc(32256, 1, 4);
-      int var1 = D();
-      D(alu("inc", var1));
-      pc(32257, 1, 4);
-      A(D());
-      pc(32258, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 60);
-   }
-
-   // $7E06: tramo del reloj: minutos + 1, segundos = 0.
-   // @abstraccion Marcador
-   public void advanceClockMinute() {
-      pc(32262, 1, 4);
-      int var1 = E();
-      E(alu("inc", var1));
-      pc(32263, 1, 7);
-      A(0);
-   }
-
-   // $7E09: tramo del reloj: guarda CLOCK_SECONDS y CLOCK_MINUTES y llama a $BF11 (una vez por minuto).
-   // INCIERTO: que hace $BF11 (el informe de octubre dice: descuento de energia de los jugadores).
-   // @abstraccion Marcador
-   public void storeClock() {
-      pc(32265, 1, 13);
-      int var1 = A();
-      cells.set(CLOCK_SECONDS, var1);
-      pc(32268, 1, 4);
-      A(E());
-      pc(32269, 1, 13);
-      int var2 = A();
-      cells.set(CLOCK_MINUTES, var2);
-      pc(32272, 1, 17);
-      push(32275);
-      int var3 = SP();
-      drainAllPlayersEveryHalfMinute();
-      if(!returned(var3)) {
-         ;
-      }
-   }
-
    // $7E13: tramo del reloj: pasa los minutos a texto (CLOCK_TEXT + 1; la decena en CLOCK_TEXT la escribe el tramo siguiente, $7E23).
    // @abstraccion Marcador
    public void formatClockMinutes() {
@@ -6167,21 +6061,8 @@ public class Emlyn extends MiniZX {
                drawScore();
             }
 
-            testClockRunning();
-            pc(32219, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               testSecondElapsed();
-               pc(32231, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-                  break clock;
-               }
-
-               if($93CB_52() == 2) {
-                  break clock;
-               }
+            if(!match.clock()) {
+               break clock;
             }
             break;
          case 3:
@@ -6323,149 +6204,22 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B3C4: tarea 6 (siempre): el jugador en turno (ROUND_ROBIN_ENTITY). Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C.
-   // @abstraccion Planificador
-   void turnTask() {
-      pc(46020, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      testTurnEntityLeftPitch();
-      pc(46031, 1, 7);
-      turn: {
-         if(!flag(1, true)) {
-            stopEntityOffPitch();
-            pc(46045, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               $93CB_16();
-            }
-            break turn;
-         }
+   /** $C446: el arbitro y los roles; false si corta la tarea porque falta el que saca. */
+   boolean referee() {
+      clearStaleRestartRoles();
+      return $93CB_5() != 4;
+   }
 
-         tstates(5);
-         switch($93CB_24()) {
-         case 2:
-            break turn;
-         case 3:
-            break;
-         case 4:
-            switch($93CB_21()) {
-            case 3:
-               iy().steer();
-               break turn;
-            case 4:
-               switch($93CB_11()) {
-               case 3:
-                  iy().arrived();
-                  break;
-               case 4:
-                  iy().steerFromA();
-               }
-               break turn;
-            case 5:
-               iy().steerFromA();
-               break turn;
-            }
-         default:
-            targetFormationPosition();
-            iy().steer();
-            break turn;
-         }
-
-         pc(50208, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            testKeeperWhileInPlay();
-         }
-
-         ballJustOut: {
-            loadLastTouchSide();
-            pc(50230, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               testRefereeTick();
-               pc(50237, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  testBallJustOut();
-                  pc(50243, 1, 10);
-                  if(flag(1, true)) {
-                     break ballJustOut;
-                  }
-               }
-            }
-
-            clearStaleRestartRoles();
-            switch($93CB_5()) {
-            case 4:
-               return;
-            }
-         }
-
-         beginTurnEntity();
-
-         search:
-         while(true) {
-            loadTurnEntity();
-            pc(50823, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               if(ai.takeTurn(iy())) {
-                  break turn;
-               }
-            } else {
-               testHumanActsInRestart();
-               pc(50830, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  skip: {
-                     pc(50832, 1, 7);
-                     int var84 = A();
-                     alu("cp", var84, 200);
-                     pc(50834, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        switch($93CB_42()) {
-                        case 2:
-                           break search;
-                        case 4:
-                           break skip;
-                        }
-                     }
-
-                     testHumanOnDefendingSide();
-                     pc(50842, 1, 10);
-                     if(!flag(128, true)) {
-                        break search;
-                     }
-                  }
-               }
-            }
-
-            skipToNextTurnEntity();
-            pc(50864, 1, 10);
-            if(!flag(128, true)) {
-               wrapTurnEntity();
-            }
-
-            storeTurnEntity();
-         }
-
-         pc(50845, 1, 10);
-         ai.dispatch(iy());
+   /** $B478: el festejo del goleador. */
+   void celebrateGoal() {
+      gotoGoalCelebration();
+      switch($93CB_11()) {
+      case 3:
+         iy().arrived();
+         break;
+      case 4:
+         iy().steerFromA();
       }
-
-      advanceRoundRobin();
-      pc(46126, 1, 10);
-      if(!flag(128, true)) {
-         wrapRoundRobin();
-      }
-
-      pc(46135, 1, 10);
    }
 
    // $ABBC: tarea 5 (periodo 3): que jugador ocupa cada lugar de pantalla.
@@ -13508,7 +13262,7 @@ public class Emlyn extends MiniZX {
       pc(44522, 1, 17);
       push(44525);
       int var16 = SP();
-      refreshEntityFitness();
+      iy().refreshFitness();
       if(!returned(var16)) {
          pc(44525, 1, 10);
       }
@@ -14017,95 +13771,8 @@ public class Emlyn extends MiniZX {
       pc(45639, 1, 10);
    }
 
-   // $B24A: la entidad IX puede recibir el mando o un rol: ENTITY_STATE menor que 5 (o marcando), sin mando, no es el que acaba de patear (KICKER_LOCKOUT), tiene numero (no es el arquero) y es del equipo de IY. Carry = no sirve.
-   // @abstraccion Control.Seleccion
    public void testSwitchCandidate() {
-      label29: {
-         pc(45642, 2, 19);
-         A(mem(IX() + ENTITY_STATE, 45642));
-         pc(45645, 1, 4);
-         int var1 = A();
-         int var2 = A();
-         A(alu("and", var2, var1));
-         pc(45646, 1, 10);
-         if(!flag(128, false)) {
-            pc(45649, 1, 7);
-            int var13 = A();
-            alu("cp", var13, 5);
-            pc(45651, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               break label29;
-            }
-         }
-
-         pc(45653, 2, 19);
-         A(mem(IX() + ENTITY_CONTROL, 45653));
-         pc(45656, 1, 7);
-         int var3 = A();
-         A(alu("and", var3, 192));
-         pc(45658, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            label24: {
-               pc(45660, 1, 13);
-               A(cells.get(LAST_TOUCH_IDENTITY));
-               pc(45663, 2, 19);
-               int var4 = mem(IX() + ENTITY_IDENTITY, 45663);
-               int var5 = A();
-               alu("cp", var5, var4);
-               pc(45666, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  pc(45668, 1, 13);
-                  A(cells.get(KICKER_LOCKOUT));
-                  pc(45671, 1, 4);
-                  int var6 = A();
-                  A(alu("rlca", var6));
-                  pc(45672, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                     break label24;
-                  }
-               }
-
-               pc(45674, 2, 19);
-               A(mem(IX() + ENTITY_IDENTITY, 45674));
-               pc(45677, 1, 4);
-               E(A());
-               pc(45678, 1, 7);
-               int var7 = A();
-               A(alu("and", var7, 127));
-               pc(45680, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(45682, 1, 4);
-                  A(E());
-                  pc(45683, 2, 19);
-                  int var8 = mem(IY() + ENTITY_IDENTITY, 45683);
-                  int var9 = A();
-                  A(alu("xor", var9, var8));
-                  pc(45686, 1, 10);
-                  if(!flag(128, false)) {
-                     pc(45689, 1, 4);
-                     int var11 = A();
-                     int var12 = A();
-                     A(alu("and", var12, var11));
-                     pc(45690, 1, 10);
-                     return;
-                  }
-               }
-            }
-         }
-      }
-
-      pc(45691, 1, 4);
-      int var10 = A();
-      alu("scf", var10);
-      pc(45692, 1, 10);
+      alu("cp", command.canTake(ix(), iy()) ? 1 : 0, 1);
    }
 
    // $B27D: si el recorrido eligio a alguien le pasa el mando.
@@ -14131,25 +13798,8 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B287: pasa el control humano de la entidad IY a la entidad IX: copia ENTITY_CONTROL, lo borra en la vieja y pone en 0 los dos joysticks y la orden de la nueva.
-   // Evidencia: las cinco escrituras del cuerpo; 109 corridas.
-   // @abstraccion Control
-   // @abstraccion Jugador
    public void transferHumanControl() {
-      pc(45703, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 45703));
-      pc(45706, 2, 19);
-      ix().set(ENTITY_CONTROL, A());
-      pc(45709, 1, 7);
-      A(0);
-      pc(45711, 2, 19);
-      iy().set(ENTITY_CONTROL, A());
-      pc(45714, 2, 19);
-      iy().set(ENTITY_JOYSTICK, A());
-      pc(45717, 2, 19);
-      ix().set(ENTITY_JOYSTICK, A());
-      pc(45720, 2, 19);
-      ix().set(ENTITY_ORDER, A());
+      command.transfer(iy(), ix());
    }
 
    // $B2A4: la entidad con mando humano salio de la camara: hay que darle otra.
@@ -14279,43 +13929,11 @@ public class Emlyn extends MiniZX {
       A(geometry.computeDirection());
    }
 
-   // $B3C7: tarea 6: IY = entidad en turno (ROUND_ROBIN_ENTITY); con ENTITY_Y menor que 22 ya salio por arriba.
-   // @abstraccion IA.Turno
-   public void testTurnEntityLeftPitch() {
-      pc(46023, 1, 17);
-      push(46026);
-      int var1 = SP();
-      entityIndexToIY();
-      if(!returned(var1)) {
-         pc(46026, 2, 19);
-         A(mem(IY() + ENTITY_Y, 46026));
-         pc(46029, 1, 7);
-         int var2 = A();
-         alu("cp", var2, 22);
-      }
-   }
-
-   // $B3D1: fuera de la cancha: velocidad y joystick en 0. En el fin del tiempo (MATCH_STATE 1) la entidad se recicla para sacar a otro jugador.
-   // @abstraccion Partido
-   public void stopEntityOffPitch() {
-      pc(46033, 1, 7);
-      A(0);
-      pc(46035, 2, 19);
-      iy().set(ENTITY_SPEED, A());
-      pc(46038, 2, 19);
-      iy().set(ENTITY_JOYSTICK, A());
-      pc(46041, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46044, 1, 4);
-      int var5 = A();
-      A(alu("dec", var5));
-   }
-
    // $B3DF: fin del tiempo: anota al jugador como salido en PLAYERS_ENTERED y busca otro que siga adentro.
    // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
    // @abstraccion Partido
    public void markPlayerLeftPitch() {
-      pc(46047, 2, 19);
+      code.at(0xB3DF);
       A(mem(IY() + ENTITY_IDENTITY, 46047));
       pc(46050, 1, 4);
       int var1 = A();
@@ -14401,110 +14019,10 @@ public class Emlyn extends MiniZX {
       pc(46116, 1, 12);
    }
 
-   // $B42A: fin del turno: ROUND_ROBIN_ENTITY baja en 1. Todas las rutinas de estado terminan aca.
-   // @abstraccion IA.Turno
-   public void advanceRoundRobin() {
-      pc(46122, 1, 10);
-      HL(ROUND_ROBIN_ENTITY);
-      pc(46125, 1, 11);
-      cells.set(HL(), alu("dec", cells.get(HL())));
-   }
-
-   // $B431: despues de la entidad 0 vuelve a la 6 y cuenta una vuelta en ROUND_ROBIN_LAPS (el reloj de las decisiones).
-   // @abstraccion IA.Turno
-   public void wrapRoundRobin() {
-      pc(46129, 1, 10);
-      cells.set(HL(), 6);
-      pc(46131, 1, 10);
-      HL(ROUND_ROBIN_LAPS);
-      pc(46134, 1, 11);
-      cells.set(HL(), alu("inc", cells.get(HL())));
-   }
-
-   // $B43E: con Y menor que 65 y MATCH_STATE 0 el jugador todavia esta entrando a la cancha: no se lo toca.
-   // @abstraccion IA.Turno
-   public void testEntityStillEntering() {
-      pc(46142, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46145, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B444: con el disparo en el joystick sigue.
-   // @abstraccion IA.Turno
-   public void testTurnEntityFirePressed() {
-      pc(46148, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 46148));
-      pc(46151, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 16));
-   }
-
-   // $B44B: con ENTITY_FIRE_HELD (patada en carga) no se decide nada.
-   // @abstraccion IA.Turno
-   public void testTurnEntityFireHeld() {
-      pc(46155, 2, 19);
-      A(mem(IY() + ENTITY_FIRE_HELD, 46155));
-      pc(46158, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B451: accion 0 o 13: puede recibir destino de formacion; cualquier otra accion va directo a la IA de juego.
-   // @abstraccion IA.Turno
-   public void testTurnEntityIdle() {
-      pc(46161, 2, 19);
-      A(mem(IY() + ENTITY_ACTION, 46161));
-      pc(46164, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B45B: bit 7 de MATCH_STATE: en juego o en una reanudacion decide la IA ($C41C); si no, el destino sale de MATCH_STATE.
-   // @abstraccion IA.Turno
-   public void testPlayLive() {
-      pc(46171, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46174, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B462: salta a la IA de juego ($C41C): arquero, arbitro, roles y rutina por ENTITY_STATE.
-   // Evidencia: 14.054 corridas en r4.
-   // @abstraccion IA.Turno
-   public void runLiveTurn() {
-      pc(46178, 1, 10);
-      // arbitro de la pelota afuera y reparto de roles, antes del jugador en turno
-      // IA de juego, una vez por turno: atajada del arquero (keeperTryToSave), y cada 8 ticks arbitro y reparto de roles (assignSupportRoles); despues la entidad en turno decide (loadTurnEntity)
-      pc(50204, 1, 13);
-      A(cells.get(BALL_TOUCH_COOLDOWN));
-      pc(50207, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B470: MATCH_STATE 4: solo el goleador (LAST_KICKER_IDENTITY) festeja; el resto se queda donde esta.
-   // @abstraccion Partido
-   public void testTurnEntityIsScorer() {
-      pc(46192, 1, 13);
-      A(cells.get(LAST_KICKER_IDENTITY));
-      pc(46195, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 46195);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
    // $B478: salta al festejo ($D178).
    // @abstraccion Partido
    public void gotoGoalCelebration() {
-      pc(46200, 1, 10);
+      code.jump(0xB478, 0xD178);
       // el goleador festeja (MATCH_STATE 4)
       // festejo del gol (MATCH_STATE 4): el goleador corre hacia el fondo, despues en diagonal a la tribuna, frena y salta; al terminar MATCH_STATE = 3
       pc(53624, 2, 19);
@@ -14521,85 +14039,6 @@ public class Emlyn extends MiniZX {
       int var3 = A();
       int var4 = A();
       A(alu("and", var4, var3));
-   }
-
-   // $B47B: MATCH_STATE 1: destino X = 306 (el medio de la cancha), arriba.
-   // Evidencia: 166 corridas en r4, todas antes de llegar frente a la salida.
-   // @abstraccion Partido
-   public void targetTunnelAtHalfTime() {
-      pc(46203, 1, 10);
-      HL(306);
-      pc(46206, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 46206);
-      pc(46209, 1, 17);
-      push(46212);
-      int var2 = SP();
-      copyEntityIYPosition();
-      if(!returned(var2)) {
-         pc(46212, 1, 16);
-         HL(mem16(POSITION_A, 46212));
-         pc(46215, 1, 10);
-         DE(300);
-         pc(46218, 1, 4);
-         int var3 = A();
-         int var4 = A();
-         A(alu("and", var4, var3));
-         pc(46219, 2, 15);
-         int var5 = DE();
-         int var6 = HL();
-         HL(alu("sbc16", var6, var5));
-      }
-   }
-
-   // $B48F: entre X 300 y 314 el destino pasa a Y = 20 (sale de la cancha); si no, Y = 65 (el borde de arriba).
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion Partido
-   public void testInFrontOfTunnel() {
-      pc(46223, 1, 10);
-      DE(15);
-      pc(46226, 2, 15);
-      int var1 = DE();
-      int var2 = HL();
-      HL(alu("sbc16", var2, var1));
-   }
-
-   // $B49C: guarda la Y del destino y conduce.
-   // @abstraccion Partido
-   public void storeTunnelTargetY() {
-      pc(46236, 1, 13);
-      int var1 = A();
-      wMem(POSITION_B + 2, var1, 46236);
-      pc(46239, 1, 10);
-   }
-
-   // $B4A2: destino = donde ya esta: el jugador frena y se queda (MATCH_STATE 3 y 4).
-   // @abstraccion IA.Conduccion
-   public void targetOwnPosition() {
-      pc(46242, 2, 15);
-      push(IY());
-      pc(46244, 2, 14);
-      IX(pop());
-      pc(46246, 1, 17);
-      push(46249);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(46249, 1, 10);
-      }
-   }
-
-   // $B4AC: destino = su posicion de formacion (MATCH_STATE 0 y 2: antes del saque del medio).
-   // Evidencia: 6.116 corridas en r4.
-   // @abstraccion IA.Conduccion
-   public void targetFormationPosition() {
-      pc(46252, 1, 17);
-      push(46255);
-      int var1 = SP();
-      loadFormationPosition();
-      if(!returned(var1)) {
-         ;
-      }
    }
 
    // $B641: deja en POSITION_B la posicion de formacion del jugador de la entidad IY: Y = FORMATION_Y[numero], X = FORMATION_X[numero] (16 bits; 22 bytes mas adelante para el equipo del bit 7).
@@ -15000,7 +14439,7 @@ public class Emlyn extends MiniZX {
       pc(47175, 1, 17);
       push(47178);
       int var1 = SP();
-      refreshEntityFitness();
+      iy().refreshFitness();
       if(!returned(var1)) {
          pc(47178, 1, 13);
          A(mem(OPTION_GAME_MODE, 47178));
@@ -15431,12 +14870,12 @@ public class Emlyn extends MiniZX {
       pc(47522, 1, 17);
       push(47525);
       int var5 = SP();
-      resetEntitiesForRestart();
+      match.releasePlayers();
       if(!returned(var5)) {
          pc(47525, 1, 17);
          push(47528);
          int var6 = SP();
-         resetBallToCentre();
+         ball.toCentre();
          if(!returned(var6)) {
             pc(47528, 1, 17);
             push(47531);
@@ -15517,7 +14956,7 @@ public class Emlyn extends MiniZX {
       pc(47594, 1, 17);
       push(47597);
       int var6 = SP();
-      resetEntitiesForRestart();
+      match.releasePlayers();
       if(!returned(var6)) {
          pc(47597, 1, 13);
          A(cells.get(LAST_KICKER_IDENTITY));
@@ -15621,7 +15060,7 @@ public class Emlyn extends MiniZX {
       pc(47667, 1, 17);
       push(47670);
       int var1 = SP();
-      resetBallToCentre();
+      ball.toCentre();
       if(!returned(var1)) {
          pc(47670, 1, 7);
          A(2);
@@ -15644,186 +15083,6 @@ public class Emlyn extends MiniZX {
       cells.set(KICKOFF_SIDE, A());
    }
 
-   // $BA49: pone la pelota en el centro: X = 306, altura 0, velocidad 0, fase de pique 20; CAMERA_LEAD = 0xC0, CAMERA_TARGET_X = 246, PITCH_TOP_LIMIT = 0 y BALL_OUT = 0. BALL_Y = 111 (el punto central) o 0 en un caso del segundo tiempo.
-   // Fase 4e: BALL_Y = 0 es el fin del segundo tiempo sin alargue por jugar: la pelota se saca de la cancha.
-   // Evidencia: 7 corridas, las de los saques del medio de r4.
-   // @abstraccion Pelota
-   public void resetBallToCentre() {
-      label25: {
-         label24: {
-            pc(47689, 1, 7);
-            A(0);
-            pc(47691, 1, 13);
-            cells.set(PITCH_TOP_LIMIT, A());
-            pc(47694, 1, 13);
-            int var2 = A();
-            ball.set(ENTITY_HEIGHT, var2);
-            pc(47697, 1, 13);
-            int var3 = A();
-            ball.set(ENTITY_SPEED, var3);
-            pc(47700, 1, 7);
-            A(50);
-            pc(47702, 1, 13);
-            int var4 = A();
-            ball.set(ENTITY_X_LOW, var4);
-            pc(47705, 1, 7);
-            A(1);
-            pc(47707, 1, 13);
-            int var5 = A();
-            ball.set(ENTITY_X_HIGH, var5);
-            pc(47710, 1, 7);
-            A(20);
-            pc(47712, 1, 13);
-            int var6 = A();
-            ball.set(ENTITY_JUMP_PHASE, var6);
-            pc(47715, 1, 7);
-            A(192);
-            pc(47717, 1, 13);
-            camera.lead(A());
-            pc(47720, 1, 10);
-            HL(246);
-            pc(47723, 1, 16);
-            int var8 = HL();
-            camera.target(var8);
-            pc(47726, 1, 13);
-            A(cells.get(MATCH_STATE));
-            pc(47729, 1, 4);
-            int var9 = A();
-            A(alu("dec", var9));
-            pc(47730, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-            } else {
-               pc(47732, 1, 13);
-               A(cells.get(FIRST_TEAM_SIDE));
-               pc(47735, 1, 4);
-               int var10 = A();
-               A(alu("rlca", var10));
-               pc(47736, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(47738, 1, 13);
-                  A(mem(OPTION_EXTRA_TIME, 47738));
-                  pc(47741, 1, 4);
-                  int var11 = A();
-                  int var12 = A();
-                  A(alu("and", var12, var11));
-                  pc(47742, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label24;
-                  }
-
-                  pc(47744, 1, 13);
-                  A(cells.get(EXTRA_TIME));
-                  pc(47747, 1, 4);
-                  int var13 = A();
-                  int var14 = A();
-                  A(alu("and", var14, var13));
-                  pc(47748, 1, 7);
-                  if(!flag(64, false)) {
-                     break label24;
-                  }
-
-                  tstates(5);
-               }
-            }
-
-            pc(47754, 1, 7);
-            A(111);
-            break label25;
-         }
-
-         pc(47750, 1, 7);
-         A(0);
-         pc(47752, 1, 12);
-      }
-
-      pc(47756, 1, 13);
-      int var15 = A();
-      ball.set(ENTITY_Y, var15);
-      pc(47759, 1, 7);
-      A(0);
-      pc(47761, 1, 13);
-      int var16 = A();
-      cells.set(BALL_OUT, var16);
-      pc(47764, 1, 10);
-   }
-
-   // $BA95: deja las 7 entidades sin control humano, joystick, disparo, giro, estado ni cansancio aplicado, y suelta la pelota (BALL_OWNER = 0xFF, velocidad 0) si alguien la tenia.
-   // @abstraccion Jugador
-   public void resetEntitiesForRestart() {
-      pc(47765, 1, 7);
-      B(7);
-      pc(47767, 2, 14);
-      IY(37729);
-
-      while(true) {
-         pc(47771, 1, 7);
-         A(0);
-         pc(47773, 2, 19);
-         iy().set(ENTITY_CONTROL, A());
-         pc(47776, 2, 19);
-         iy().set(ENTITY_JOYSTICK, A());
-         pc(47779, 2, 19);
-         iy().set(ENTITY_FIRE_HELD, A());
-         pc(47782, 2, 19);
-         iy().set(ENTITY_QUICK_TURN, A());
-         pc(47785, 2, 19);
-         iy().set(ENTITY_STATE, A());
-         pc(47788, 2, 19);
-         iy().set(ENTITY_SPEED_BANK, A());
-         pc(47791, 2, 19);
-         iy().set(ENTITY_ACCELERATION, A());
-         pc(47794, 2, 19);
-         A(mem(IY() + ENTITY_ACTION, 47794));
-         pc(47797, 1, 4);
-         int var15 = A();
-         A(alu("dec", var15));
-         pc(47798, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            pc(47800, 2, 19);
-            iy().set(ENTITY_ACTION, A());
-         }
-
-         pc(47803, 2, 10);
-         IY(dec16(IY()));
-         pc(47805, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(47807, 1, 13);
-            A(cells.get(BALL_OWNER));
-            pc(47810, 1, 4);
-            int var18 = A();
-            A(alu("rlca", var18));
-            pc(47811, 1, 5);
-            if(flag(1, false)) {
-               tstates(6);
-               return;
-            }
-
-            pc(47812, 1, 7);
-            A(255);
-            pc(47814, 1, 13);
-            int var19 = A();
-            cells.set(BALL_OWNER, var19);
-            pc(47817, 1, 4);
-            int var20 = A();
-            A(alu("inc", var20));
-            pc(47818, 1, 13);
-            int var21 = A();
-            ball.set(ENTITY_SPEED, var21);
-            pc(47821, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
-   }
-
    // $BACE: IY = ENTITIES + (A & 7).
    // Evidencia: 81371 corridas.
    // @abstraccion Jugador
@@ -15838,254 +15097,6 @@ public class Emlyn extends MiniZX {
       pointAt(0xBADC, A());
    }
 
-   // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
-   // Escalon de cansancio = cuantos umbrales (75, 50, 30, 15) quedaron por arriba del byte alto de la energia (0 fresco, 4 agotado). A cada cualidad se le suman 2 bits del byte de habilidad (bits 2-3, 4-5, 6-7), tope 5.
-   // Fuera del juego (MATCH_STATE sin bit 7) o con la opcion $7FE9 en 0 el escalon es 0. Evidencia: 165 corridas; tabla $BB6D = 0, 16, 32, 48, 64, 80 y $BB73 = 0, 0x20, 0x40...
-   // @abstraccion Plantel
-   // @abstraccion Jugador
-   public void refreshEntityFitness() {
-      pc(47850, 1, 11);
-      push(BC());
-      pc(47851, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 47851));
-      pc(47854, 1, 17);
-      push(47857);
-      int var1 = SP();
-      locatePlayerRecord();
-      if(!returned(var1)) {
-         pc(47857, 1, 10);
-         DE(12);
-         pc(47860, 1, 11);
-         int var2 = DE();
-         int var3 = HL();
-         HL(alu("add16", var3, var2));
-         pc(47861, 1, 7);
-         C(mem(HL(), 47861));
-         pc(47862, 1, 13);
-         A(cells.get(FIRST_TEAM_SIDE));
-         pc(47865, 2, 19);
-         int var4 = mem(IY() + ENTITY_IDENTITY, 47865);
-         int var5 = A();
-         A(alu("xor", var5, var4));
-         pc(47868, 1, 10);
-         if(!flag(128, true)) {
-            pc(47871, 1, 7);
-            int var22 = A();
-            A(alu("add", var22, 139));
-         }
-
-         pc(47873, 1, 4);
-         E(A());
-         pc(47874, 1, 10);
-         HL(PLAYER_ENERGY_HIGH);
-         pc(47877, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         pc(47878, 1, 7);
-         A(mem(HL(), 47878));
-         pc(47879, 1, 10);
-         HL(47981);
-         pc(47882, 1, 7);
-         B(5);
-
-         while(true) {
-            pc(47884, 1, 6);
-            HL(dec16(HL()));
-            pc(47885, 1, 4);
-            int var8 = B();
-            B(alu("dec", var8));
-            pc(47886, 1, 7);
-            int var9 = mem(HL(), 47886);
-            int var10 = A();
-            alu("cp", var10, var9);
-            pc(47887, 1, 7);
-            if(!flag(1, true)) {
-               pc(47889, 1, 17);
-               push(47892);
-               int var11 = SP();
-               nextFitnessStep();
-               if(returned(var11)) {
-                  return;
-               } else {
-                  pc(47892, 2, 19);
-                  iy().set(ENTITY_ACCELERATION, A());
-                  pc(47895, 1, 17);
-                  push(47898);
-                  int var14 = SP();
-                  nextFitnessStep();
-                  if(returned(var14)) {
-                     return;
-                  } else {
-                     pc(47898, 2, 19);
-                     iy().set(ENTITY_TACKLE, A());
-                     pc(47901, 1, 17);
-                     push(47904);
-                     int var17 = SP();
-                     nextFitnessStep();
-                     if(returned(var17)) {
-                        return;
-                     } else {
-                        pc(47904, 1, 10);
-                        DE(6);
-                        pc(47907, 1, 11);
-                        int var18 = DE();
-                        int var19 = HL();
-                        HL(alu("add16", var19, var18));
-                        pc(47908, 1, 7);
-                        A(mem(HL(), 47908));
-                        pc(47909, 2, 19);
-                        iy().set(ENTITY_SPEED_BANK, A());
-                        pc(47912, 1, 10);
-                        BC(pop());
-                        pc(47913, 1, 10);
-                        return;
-                     }
-                  }
-               }
-            }
-
-            tstates(5);
-         }
-      }
-   }
-
-   // $BB2A: HL = PLAYER_RECORDS + 13 * indice, con indice = numero del jugador para el equipo de $9283 y numero + 11 para el otro (A = identidad).
-   // Cada registro tiene 12 caracteres de nombre y un byte de habilidad; el registro 0 de cada equipo es el nombre del equipo ("SOUTHAMPTON", "LIVERPOOL" en la imagen).
-   // @abstraccion Plantel
-   public void locatePlayerRecord() {
-      pc(47914, 1, 4);
-      L(A());
-      pc(47915, 1, 13);
-      A(cells.get(FIRST_TEAM_SIDE));
-      pc(47918, 1, 4);
-      int var1 = L();
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(47919, 1, 10);
-      if(!flag(128, true)) {
-         pc(47922, 1, 7);
-         int var15 = A();
-         A(alu("add", var15, 139));
-      }
-
-      pc(47924, 1, 4);
-      L(A());
-      pc(47925, 1, 7);
-      H(0);
-      pc(47927, 1, 11);
-      push(HL());
-      pc(47928, 1, 11);
-      int var3 = HL();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(47929, 1, 11);
-      push(HL());
-      pc(47930, 1, 11);
-      int var5 = HL();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(47931, 1, 10);
-      DE(pop());
-      pc(47932, 1, 11);
-      int var7 = DE();
-      int var8 = HL();
-      HL(alu("add16", var8, var7));
-      pc(47933, 1, 11);
-      int var9 = HL();
-      int var10 = HL();
-      HL(alu("add16", var10, var9));
-      pc(47934, 1, 10);
-      DE(pop());
-      pc(47935, 1, 11);
-      int var11 = DE();
-      int var12 = HL();
-      HL(alu("add16", var12, var11));
-      pc(47936, 1, 10);
-      DE(PLAYER_RECORDS);
-      pc(47939, 1, 11);
-      int var13 = DE();
-      int var14 = HL();
-      HL(alu("add16", var14, var13));
-      pc(47940, 1, 10);
-   }
-
-   // $BB45: toma los 2 bits siguientes del byte de habilidad (C), les suma el escalon de cansancio (B), tope 5, y devuelve A = $BB6D[escalon].
-   // @abstraccion Plantel
-   public void nextFitnessStep() {
-      pc(47941, 2, 8);
-      int var1 = C();
-      C(alu("srl", var1));
-      pc(47943, 2, 8);
-      int var2 = C();
-      C(alu("srl", var2));
-      pc(47945, 1, 4);
-      A(C());
-      pc(47946, 1, 7);
-      int var3 = A();
-      A(alu("and", var3, 3));
-      pc(47948, 1, 4);
-      int var4 = B();
-      int var5 = A();
-      A(alu("add", var5, var4));
-      pc(47949, 1, 7);
-      int var6 = A();
-      alu("cp", var6, 6);
-      pc(47951, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(47953, 1, 7);
-         A(5);
-      }
-
-      pc(47955, 1, 4);
-      E(A());
-      pc(47956, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(47959, 1, 4);
-      int var7 = A();
-      A(alu("rlca", var7));
-      pc(47960, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(47962, 1, 4);
-         E(D());
-      }
-
-      pc(47963, 1, 13);
-      A(mem(OPTION_INDIVIDUAL_SKILLS, 47963));
-      pc(47966, 1, 4);
-      int var8 = A();
-      int var9 = A();
-      A(alu("and", var9, var8));
-      pc(47967, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(47969, 1, 4);
-         E(A());
-      }
-
-      pc(47970, 1, 10);
-      HL(47981);
-      pc(47973, 1, 11);
-      int var10 = DE();
-      int var11 = HL();
-      HL(alu("add16", var11, var10));
-      pc(47974, 1, 7);
-      A(mem(HL(), 47974));
-      pc(47975, 1, 10);
-   }
-
-   // $BB79: resta ENERGY_DRAIN a la energia de 16 bits del jugador de identidad A (byte alto en PLAYER_ENERGY_HIGH + indice, bajo en PLAYER_ENERGY_LOW + indice), piso 0. Conserva A.
-   // Evidencia: 248 corridas; lo llaman la disputa (Player.challenge) y drainAllPlayersEveryHalfMinute.
-   // @abstraccion Plantel
-   public void drainPlayerEnergy() {
-      squad.drain(A());
-   }
-
    // $BBBC: busca al arquero en pantalla (numero 0) y prueba si la pelota le llega a las manos o al cuerpo. Corre en cada turno con MATCH_STATE 0xC0 y sin BALL_TOUCH_COOLDOWN.
    // Regla: solo ataja con ENTITY_ACTION 2 o mas (en guardia, saltando, volando o agachado). La altura de la pelota sobre el arquero se compara con KEEPER_REACH_HEIGHTS[accion]: arriba del primer valor pasa de largo; entre los dos la alcanzan las manos; abajo, el cuerpo.
    // Manos (testBallWithinKeeperReach, caja de 3 x 4): agachado (10) o ya volando (6 o mas) la agarra siempre; parado, saltando o empezando a volar la agarra o la desvia segun el bit 0 de R. Agarrar = ENTITY_STATE 10, BALL_OWNER = el, MATCH_STATE 0xCA.
@@ -16094,7 +15105,7 @@ public class Emlyn extends MiniZX {
    // INCIERTO: el desvio con las manos ($BC3F) no corrio en r4.
    // @abstraccion IA.Arquero
    public void keeperTryToSave() {
-      match.keeperTriesToSave();
+      keeper.tryToSave();
    }
 
    // $BD9E: clase de altura de la pelota: 0xFF baja (al pie), 1 media, 0 alta. Subiendo (BALL_BOUNCE_PHASE menor que 20): media desde 7, alta desde 15; bajando: media desde 16, alta desde 26.
@@ -16116,65 +15127,6 @@ public class Emlyn extends MiniZX {
       int var2 = A();
       A(alu("and", var2, var1));
       pc(48912, 1, 10);
-   }
-
-   // $BF11: cuando CLOCK_SECONDS vale 0 o 30 descuenta energia a los 22 jugadores (numeros 10 a 0 de los dos equipos).
-   // Evidencia: 250 corridas (una por segundo del reloj). El informe de octubre decia una vez por minuto: son dos.
-   // @abstraccion Plantel
-   public void drainAllPlayersEveryHalfMinute() {
-      pc(48913, 1, 13);
-      A(cells.get(CLOCK_SECONDS));
-      pc(48916, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(48917, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(48919, 1, 7);
-         int var3 = A();
-         alu("cp", var3, 30);
-         pc(48921, 1, 5);
-         if(flag(64, true)) {
-            tstates(6);
-            return;
-         }
-      }
-
-      pc(48922, 1, 7);
-      A(10);
-
-      do {
-         pc(48924, 1, 17);
-         push(48927);
-         int var4 = SP();
-         drainPlayerEnergy();
-         if(returned(var4)) {
-            return;
-         }
-
-         pc(48927, 1, 7);
-         int var5 = A();
-         A(alu("or", var5, 128));
-         pc(48929, 1, 17);
-         push(48932);
-         int var6 = SP();
-         drainPlayerEnergy();
-         if(returned(var6)) {
-            return;
-         }
-
-         pc(48932, 1, 7);
-         int var7 = A();
-         A(alu("and", var7, 127));
-         pc(48934, 1, 4);
-         int var8 = A();
-         A(alu("dec", var8));
-         pc(48935, 1, 10);
-      } while(flag(128, true));
-
-      pc(48938, 1, 10);
    }
 
    // $C156: intercambia los dos escudos del marcador con sus buffers: pantalla $4001 con BADGE_LEFT_BUFFER y $4019 con BADGE_RIGHT_BUFFER.
@@ -16647,7 +15599,7 @@ public class Emlyn extends MiniZX {
                pc(49840, 1, 17);
                push(49843);
                int var12 = SP();
-               locatePlayerRecord();
+               HL(squad.record(new Entity.Identity(A())));
                if(returned(var12)) {
                   return;
                }
@@ -17017,7 +15969,7 @@ public class Emlyn extends MiniZX {
       pc(50111, 1, 17);
       push(50114);
       int var4 = SP();
-      locatePlayerRecord();
+      HL(squad.record(new Entity.Identity(A())));
       if(!returned(var4)) {
          pc(50114, 1, 10);
          DE(BANNER_TEXT);
@@ -17159,71 +16111,10 @@ public class Emlyn extends MiniZX {
       pc(50201, 1, 10);
    }
 
-   // $C422: tarea del jugador en turno, primer paso: en juego (MATCH_STATE 0xC0) y sin enfriamiento de toque corre la rutina del arquero ($BBBC).
-   // @abstraccion Arbitro
-   // @abstraccion IA
-   public void testKeeperWhileInPlay() {
-      pc(50210, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50213, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 192);
-      pc(50215, 1, 10);
-      if(flag(64, false)) {
-         tstates(7);
-         push(50218);
-         int var2 = SP();
-         keeperTryToSave();
-         if(returned(var2)) {
-            return;
-         }
-      }
-
-   }
-
-   // $C42A: ATTACKING_SIDE = lado del ultimo que toco la pelota.
-   // @abstraccion Arbitro
-   public void loadLastTouchSide() {
-      pc(50218, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50221, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 128));
-      pc(50223, 1, 13);
-      int var2 = A();
-      wMem(ATTACKING_SIDE, var2, 50223);
-      pc(50226, 1, 13);
-      A(cells.get(ROLES_STALE));
-      pc(50229, 1, 4);
-      int var3 = A();
-      int var4 = A();
-      A(alu("and", var4, var3));
-   }
-
-   // $C438: el arbitro mira la pelota 1 de cada 8 ticks, salvo pedido ($929F) o pelota recien salida.
-   // @abstraccion Arbitro
-   public void testRefereeTick() {
-      pc(50232, 1, 13);
-      A(cells.get(TICKS));
-      pc(50235, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-   }
-
-   // $C43F: con BALL_OUT sin bit 7 saltea al jugador en turno ($C673).
-   // @abstraccion Arbitro
-   public void testBallJustOut() {
-      pc(50239, 1, 13);
-      A(cells.get(BALL_OUT));
-      pc(50242, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
    // $C446: deja ENTITY_STATE solo a quien tiene el rol de la reanudacion en curso (MATCH_STATE & 15) o el estado 1; el resto vuelve a 0.
    // @abstraccion Arbitro
    public void clearStaleRestartRoles() {
-      pc(50246, 1, 7);
+      code.at(0xC446);
       A(0);
       pc(50248, 1, 13);
       cells.set(ROLES_STALE, A());
@@ -17817,97 +16708,6 @@ public class Emlyn extends MiniZX {
    public void assignSupportRoles() {
       code.enter(0xC614);
       ai.assignRoles();
-   }
-
-   // $C673: jugador en turno: POSITION_B = la pelota y sigue con la entidad ROUND_ROBIN_ENTITY.
-   // @abstraccion IA
-   public void beginTurnEntity() {
-      pc(50803, 2, 14);
-      IX(37730);
-      pc(50807, 1, 17);
-      push(50810);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $C67A: IY = entidad en turno; si la maneja un humano (ENTITY_CONTROL 0x80 justo) va por su rama.
-   // @abstraccion IA
-   public void loadTurnEntity() {
-      pc(50810, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      pc(50813, 1, 17);
-      push(50816);
-      int var1 = SP();
-      entityIndexToIY();
-      if(!returned(var1)) {
-         pc(50816, 2, 19);
-         A(mem(IY() + ENTITY_CONTROL, 50816));
-         pc(50819, 1, 7);
-         int var2 = A();
-         A(alu("and", var2, 192));
-         pc(50821, 1, 7);
-         int var3 = A();
-         alu("cp", var3, 128);
-      }
-   }
-
-   // $C689: la entidad en turno la maneja un humano (bit 7 sin el 6): la IA no decide por ella, salvo en algunas reanudaciones.
-   // Regla: en corner (0xC6, 0xC7) y tiro libre (0xCB) la IA mueve al humano del equipo que NO saca (lo aparta de la pelota); en saque de arco (0xC8, 0xC9) y penal (0xCC) a cualquiera (lo saca del area). En juego, lateral y arquero con la pelota (0xCA) el humano no se toca.
-   // Evidencia: 7.028 turnos de humano en r4, 111 con la IA al mando.
-   // @abstraccion IA.Turno
-   public void testHumanActsInRestart() {
-      pc(50825, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50828, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 198);
-   }
-
-   // $C694: el humano es del equipo contrario al que saca (LAST_TOUCH_IDENTITY).
-   // @abstraccion IA.Turno
-   public void testHumanOnDefendingSide() {
-      pc(50836, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50839, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 50839);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $C6AC: esta entidad no decide ahora: pasa a la anterior sin salir de la tarea (y cuenta la vuelta).
-   // Evidencia: 35.435 corridas en r4: la tarea busca hasta dar con una entidad a la que le toque.
-   // @abstraccion IA.Turno
-   public void skipToNextTurnEntity() {
-      pc(50860, 1, 13);
-      A(cells.get(ROUND_ROBIN_ENTITY));
-      pc(50863, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-   }
-
-   // $C6B3: despues de la 0 viene la 6; ROUND_ROBIN_LAPS + 1.
-   // @abstraccion IA.Turno
-   public void wrapTurnEntity() {
-      pc(50867, 1, 13);
-      A(cells.get(ROUND_ROBIN_LAPS));
-      pc(50870, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(50871, 1, 13);
-      cells.set(ROUND_ROBIN_LAPS, A());
-      pc(50874, 1, 7);
-      A(6);
-   }
-
-   // $C6BC: guarda ROUND_ROBIN_ENTITY y vuelve a loadTurnEntity.
-   // @abstraccion IA.Turno
-   public void storeTurnEntity() {
-      pc(50876, 1, 13);
-      cells.set(ROUND_ROBIN_ENTITY, A());
-      pc(50879, 1, 12);
    }
 
    // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
@@ -21818,7 +20618,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_16() {
+   void $93CB_16() {
       markPlayerLeftPitch();
 
       while(true) {
@@ -21944,131 +20744,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-
-   private int $93CB_21() {
-      pc(46183, 1, 4);
-      int var74 = A();
-      A(alu("dec", var74));
-      pc(46184, 1, 7);
-      if(!flag(64, false)) {
-         pc(46186, 1, 4);
-         int var75 = A();
-         A(alu("dec", var75));
-         pc(46187, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         } else {
-            pc(46189, 1, 4);
-            int var76 = A();
-            A(alu("dec", var76));
-            pc(46190, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               testTurnEntityIsScorer();
-               pc(46198, 1, 7);
-               if(!flag(64, true)) {
-                  gotoGoalCelebration();
-                  return 4;
-               }
-
-               tstates(5);
-            }
-
-            targetOwnPosition();
-            return 3;
-         }
-      } else {
-         label34: {
-            tstates(5);
-            targetTunnelAtHalfTime();
-            pc(46221, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               testInFrontOfTunnel();
-               pc(46228, 1, 7);
-               if(!flag(1, true)) {
-                  pc(46230, 1, 7);
-                  A(20);
-                  pc(46232, 1, 12);
-                  break label34;
-               }
-
-               tstates(5);
-            }
-
-            pc(46234, 1, 7);
-            A(65);
-         }
-
-         storeTunnelTargetY();
-         return 5;
-      }
-   }
-
-   private int $93CB_24() {
-      pc(46138, 1, 7);
-      int var72 = A();
-      alu("cp", var72, 65);
-      pc(46140, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         testEntityStillEntering();
-         pc(46146, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      testTurnEntityFirePressed();
-      pc(46153, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testTurnEntityFireHeld();
-         pc(46159, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      label38: {
-         testTurnEntityIdle();
-         pc(46165, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            pc(46167, 1, 7);
-            int var73 = A();
-            alu("cp", var73, 13);
-            pc(46169, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               break label38;
-            }
-         }
-
-         testPlayLive();
-         pc(46175, 1, 10);
-         if(flag(128, true)) {
-            pc(46181, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-               return 0;
-            }
-
-            return 4;
-         }
-      }
-
-      runLiveTurn();
-      return 3;
-   }
 
    private int $93CB_25() {
       pc(45730, 1, 7);
@@ -22213,62 +20888,5 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-
-   private int $93CB_42() {
-      pc(50848, 1, 7);
-      int var169 = A();
-      alu("cp", var169, 202);
-      pc(50850, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(50852, 1, 7);
-         int var170 = A();
-         alu("cp", var170, 203);
-         pc(50854, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 3;
-         }
-
-         pc(50856, 1, 7);
-         int var171 = A();
-         alu("cp", var171, 204);
-         pc(50858, 1, 7);
-         if(!flag(64, false)) {
-            return 4;
-         }
-
-         tstates(5);
-      }
-
-      return 2;
-   }
-
-   private int $93CB_52() {
-      loadClock();
-      pc(32248, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testClockAtHalfEnd();
-         pc(32254, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            return 2;
-         }
-      }
-
-      advanceClockSecond();
-      pc(32260, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         advanceClockMinute();
-      }
-
-      storeClock();
-      return 3;
-   }
 
 }

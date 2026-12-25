@@ -9,6 +9,15 @@ class Ball extends Entity {
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
    private static final int TOP = 0x14, POSE_BY_DIRECTION = 0xA8BB;
 
+   /** BALL_OUT: 0 adentro, 0xFF recien salio, 0x81 falta (con el bit 7 falta cobrarla), 3 rebote en el palo; atendida se corre un bit. */
+   record Out(int code) implements Cell {
+      static final Out IN = new Out(0), JUST_LEFT = new Out(0xFF), FOUL = new Out(0x81), POST = new Out(3);
+
+      boolean isPending() {
+         return code >= 0x80;
+      }
+   }
+
    Ball(Emlyn game) {
       super(game, Emlyn.ENTITIES + 7);
    }
@@ -81,12 +90,72 @@ class Ball extends Entity {
       game.cells.set(Emlyn.BALL_OWNER, owner);
    }
 
-   boolean outOfPlay() {
-      return game.cells.get(Emlyn.BALL_OUT) >= 0x80;
+   private Out out() {
+      return new Out(game.cells.get(Emlyn.BALL_OUT));
    }
 
-   void clearKickPower() {
-      game.cells.set(Emlyn.KICK_POWER, 0);
+   private void out(Out out) {
+      out.store(game, Emlyn.BALL_OUT);
+   }
+
+   boolean outOfPlay() {
+      return out().isPending();
+   }
+
+   void attendOut() {
+      out(new Out(out().code() >> 1));
+   }
+
+   int outX() {
+      return game.cells.get16(Emlyn.BALL_OUT_X);
+   }
+
+   void outX(int x) {
+      game.cells.set16(Emlyn.BALL_OUT_X, x);
+   }
+
+   /** $BA49: al medio de la cancha, quieta y en el piso, con la camara centrada; al terminar el segundo tiempo sin alargue por jugar, en el borde de arriba: ya no se saca. */
+   void toCentre() {
+      code.enter(0xBA49);
+      game.cells.set(Emlyn.PITCH_TOP_LIMIT, 0);
+      height(0);
+      speed(0);
+      xLow(0x32);
+      xHigh(1);
+      jumpPhase(TOP);
+      code.at(0xBA65);
+      game.camera.lead(0xC0);
+      code.at(0xBA6B);
+      game.camera.target(0xF6);
+      boolean atTop = !code.branch(0xBA72, !game.match.state(0xBA6E).equals(Match.State.HALF_END)) && !code.branch(0xBA78, !game.match.firstTeam().isLeft())
+            && (code.branch(0xBA7E, game.mem(Emlyn.OPTION_EXTRA_TIME) == 0) || !code.branch(0xBA84, game.cells.get(Emlyn.EXTRA_TIME) == 0));
+      if (atTop)
+         code.jump(0xBA88, 0xBA8C);
+      y(atTop ? 0 : 0x6F);
+      out(Out.IN);
+      code.exit(0xBA94);
+   }
+
+   void outXLow(int x) {
+      game.cells.set(Emlyn.BALL_OUT_X, x);
+   }
+
+   int outY() {
+      return game.cells.get(Emlyn.BALL_OUT_Y);
+   }
+
+   void placeWhereOut() {
+      y(outY());
+      xLow(game.cells.get(Emlyn.BALL_OUT_X));
+      xHigh(game.cells.get(Emlyn.BALL_OUT_X + 1));
+   }
+
+   /** Una falta en x, y: sin dueño (en ownerAt) hasta que se cobre. */
+   void dieAt(int x, int y, int ownerAt) {
+      outX(x);
+      game.cells.set(Emlyn.BALL_OUT_Y, y);
+      out(Out.FOUL);
+      owner(ownerAt, 0x81);
    }
 
    Identity lastTouch(int at) {
@@ -100,6 +169,32 @@ class Ball extends Entity {
 
    void kickSound(int volume) {
       game.cells.set(Emlyn.SOUND_TRIGGERS + 5, volume);
+   }
+
+   Identity lastKicker(int at) {
+      return game.match.team(at, Emlyn.LAST_KICKER_IDENTITY);
+   }
+
+   void lastKicker(Identity identity) {
+      identity.store(game, Emlyn.LAST_KICKER_IDENTITY);
+   }
+
+   /** KICKER_LOCKOUT, con el bit 7: el ultimo que la toco no la puede volver a tomar. */
+   boolean kickerLocked() {
+      return game.cells.get(Emlyn.KICKER_LOCKOUT) >= 0x80;
+   }
+
+   /** Ese jugador es el ultimo que la toco y no la puede volver a tomar. */
+   boolean lockedFor(int at, Entity player) {
+      return !code.branch(at + 6, !lastTouch(at).equals(player.identity(at + 3))) && code.branch(at + 12, kickerLocked());
+   }
+
+   void kickerLockout(int value) {
+      game.cells.set(Emlyn.KICKER_LOCKOUT, value);
+   }
+
+   int touchCooldown() {
+      return game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN);
    }
 
    void touchCooldown(int cycles) {
@@ -125,15 +220,19 @@ class Ball extends Entity {
       });
    }
 
-   private int kickPower() {
+   int kickPower() {
       return game.cells.get(Emlyn.KICK_POWER);
+   }
+
+   void kickPower(int power) {
+      game.cells.set(Emlyn.KICK_POWER, power);
    }
 
    private int kickType() {
       return game.cells.get(Emlyn.KICK_TYPE);
    }
 
-   private void kickType(int bits) {
+   void kickType(int bits) {
       game.cells.set(Emlyn.KICK_TYPE, bits);
    }
 
@@ -189,9 +288,8 @@ class Ball extends Entity {
       }
       int pad = kicker.control(0xA19F).player() & 1;
       code.branch(0xA1A6, pad == 0);
-      if (!code.branch(0xA1AD, kickPower() != 0)) {
+      if (!code.branch(0xA1AD, kickPower() != 0))
          kickType(0);
-      }
       code.at(0xA1B2);
       Joystick bits = new Joystick(game.match.controls(pad));
       if (!bits.isFire()) {
@@ -263,7 +361,7 @@ class Ball extends Entity {
       game.pop();
       if (above >= 0x0C) {
          code.at(0xA25B);
-         clearKickPower();
+         kickPower(0);
          code.jump(0xA25E, 0xA3AC);
          return;
       }
@@ -272,9 +370,8 @@ class Ball extends Entity {
          kick(holder);
          return;
       }
-      if (!code.branch(0xA26C, kickPower() != 0)) {
+      if (!code.branch(0xA26C, kickPower() != 0))
          kickType(0);
-      }
       int action = holder.action().ordinal();
       if (!code.branch(0xA277, action < 8) && action < 0x0D) {
          code.jump(0xA2A1, 0xA3AC);
@@ -304,10 +401,8 @@ class Ball extends Entity {
 
    /** $A280: con el disparo apretado se acumulan los bits de direccion (atras borra adelante) y la potencia sube 3, tope 28. */
    private void chargeKick(int kind) {
-      if (!code.branch(0xA282, (game.mem(kind) & 2) == 0)) {
-         int bits = kickType();
-         kickType(bits & 0x0E);
-      }
+      if (!code.branch(0xA282, (game.mem(kind) & 2) == 0))
+         kickType(kickType() & 0x0E);
       int bits = kickType();
       code.at(0xA28F);
       bits |= game.mem(kind);
@@ -315,7 +410,7 @@ class Ball extends Entity {
       int power = kickPower() + 3 & 0xFF;
       if (!code.branch(0xA29A, power < 0x1D))
          power = 0x1C;
-      game.cells.set(Emlyn.KICK_POWER, power);
+      kickPower(power);
       code.jump(0xA2A1, 0xA3AC);
    }
 
@@ -332,7 +427,7 @@ class Ball extends Entity {
             return;
          }
       }
-      clearKickPower();
+      kickPower(0);
       if (!code.branch(0xA2C1, power < 0x1D))
          power = 0x1C;
       int speed = power * 4 + 0x30 + kicker.speed();
@@ -377,8 +472,7 @@ class Ball extends Entity {
       speed(-speed);
       int heading = direction();
       direction(heading ^ HALF_TURN);
-      int bits = kickType();
-      kickType(bits ^ 0x0C);
+      kickType(kickType() ^ 0x0C);
       code.jump(0xA325, 0xA351);
    }
 
@@ -449,10 +543,9 @@ class Ball extends Entity {
 
    /** $A3AC: cuenta las esperas y mira si salio. Devuelve false si va directo al pique ($A400): en juego o por encima del travesano. */
    private boolean netRulesApply() {
-      int cooldown = game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN);
-      if (!code.branch(0xA3B0, cooldown == 0)) {
+      int cooldown = touchCooldown();
+      if (!code.branch(0xA3B0, cooldown == 0))
          touchCooldown(cooldown - 1);
-      }
       if (code.branch(0xA3BA, outOfPlay()))
          return true;
       int postCooldown = game.cells.get(Emlyn.POST_REBOUND_COOLDOWN);
@@ -464,33 +557,30 @@ class Ball extends Entity {
       int y = y();
       if (y < 0x41 || y >= 0xA6) {
          code.jump(y < 0x41 ? 0xA3D0 : 0xA3D4, 0xA403);
-         return out(y);
+         return goesOut(y);
       }
       int x = x(0xA3D6, 0xA3DA);
       if (!code.branch(0xA3DE, x > 0xFF)) {
          if (code.branch(0xA3E6, (0xBD - y) >> 1 >= x))
-            return out(y);
+            return goesOut(y);
       } else {
          if (code.branch(0xA3F9, (y >> 1) + 0x206 < x))
-            return out(y);
+            return goesOut(y);
       }
-      game.cells.set(Emlyn.BALL_OUT, 0);
+      out(Out.IN);
       code.jump(0xA400, 0xA527);
       return false;
    }
 
    /** $A403: anota donde salio (una vez); por el arco, rebota en el travesano o en los palos, o pasa por encima (false). */
-   private boolean out(int y) {
-      if ((game.cells.get(Emlyn.BALL_OUT) & 0x40) != 0)
+   private boolean goesOut(int y) {
+      if ((out().code() & 0x40) != 0)
          return toNet(0xA40A);
       game.cells.set(Emlyn.BALL_OUT_Y, y);
-      int xLow = xLow();
-      game.cells.set(Emlyn.BALL_OUT_X, xLow);
-      int xHigh = xHigh();
-      game.cells.set(Emlyn.BALL_OUT_X + 1, xHigh);
-      int ballHeight = height();
-      game.cells.set(Emlyn.BALL_OUT_HEIGHT, ballHeight);
-      game.cells.set(Emlyn.BALL_OUT, 0xFF);
+      outXLow(xLow());
+      game.cells.set(Emlyn.BALL_OUT_X + 1, xHigh());
+      game.cells.set(Emlyn.BALL_OUT_HEIGHT, height());
+      out(Out.JUST_LEFT);
       if (speed() < 0x10)
          return toNet(0xA42D);
       if (y < 0x5C)
@@ -511,7 +601,7 @@ class Ball extends Entity {
          reflectDirection();
       } else
          crossbarTop();
-      game.cells.set(Emlyn.BALL_OUT, 3);
+      out(Out.POST);
       postReboundCooldown(3);
       kickSound(3);
       return true;
