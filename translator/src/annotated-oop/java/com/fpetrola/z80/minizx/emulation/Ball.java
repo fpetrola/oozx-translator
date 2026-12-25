@@ -162,10 +162,8 @@ class Ball extends Entity {
       xHigh(game.cells.get(Emlyn.BALL_OUT_X + 1));
    }
 
-   /** Una falta en x, y: sin dueño (en ownerAt) hasta que se cobre. */
-   void dieAt(int x, int y, int ownerAt) {
-      outX(x);
-      outY(y);
+   /** Muerta por una falta: sin dueño hasta que se cobre. */
+   void die(int ownerAt) {
       out(Out.FOUL);
       owner(ownerAt, 0x81);
    }

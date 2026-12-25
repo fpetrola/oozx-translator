@@ -966,13 +966,15 @@ class Player extends Entity {
 
    /** $BFE7: falta: victim cae (accion 14 por 20 ciclos), la pelota queda muerta donde esta (BALL_OUT = BALL_OWNER = 0x81) y el ultimo toque es de este; decideRestart cobra tiro libre o penal. IX queda en la pelota. */
    private boolean foul(Player victim) {
-      victim.action(Action.FOULED);
-      victim.actionTimer(20);
+      victim.fall();
       ball.touchCooldown(20);
       code.at(0xBFF3);
       ball.asIX();
       geometry.copyB(0xBFF7, ball);
-      ball.dieAt(geometry.bX(), geometry.bY(), 0xC00B);
+      int x = geometry.bX(), y = geometry.bY();
+      ball.outX(x);
+      ball.outY(y);
+      ball.die(0xC00B);
       code.at(0xC00E);
       ball.kickSound(0x81);
       ball.lastTouch(0xC014, identity(0xC011));
@@ -1467,14 +1469,6 @@ class Player extends Entity {
    }
 
    /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */
-   void targetSelf(int at) {
-      code.at(at);
-      game.push(game.IY());
-      code.at(at + 2);
-      game.IX(game.pop());
-      geometry.copyB(at + 4, this);
-   }
-
    boolean stoppedAtTarget(int call) {
       code.at(call);
       return code.call(0xD3EC, this::stoppedAtTarget);
@@ -1502,6 +1496,11 @@ class Player extends Entity {
       code.enter(0xC90A);
       set(Emlyn.ENTITY_FROZEN, 0);
       steerFromA(0xC90E);
+   }
+
+   void fall() {
+      action(Action.FOULED);
+      actionTimer(20);
    }
 
    /** ENTITY_FROZEN = 0, con HL: el humano recupera el mando. */

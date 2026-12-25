@@ -6080,10 +6080,7 @@ public class Emlyn extends MiniZX {
             }
             break;
          case 4:
-            pc(56830, 1, 10);
-            if(!flag(128, false)) {
-               markFoulAtBall();
-            }
+            restart.foulHolder();
             return;
          default:
             match.leave();
@@ -6111,71 +6108,6 @@ public class Emlyn extends MiniZX {
       }
 
       pc(32327, 1, 10);
-   }
-
-   /** $C59A: la falta; true si es penal, con el que patea en IY. */
-   boolean chargePenalty() {
-      awardFoul();
-      pc(50596, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         testFoulByDefendingSide();
-         pc(50609, 1, 10);
-         if(!flag(128, true)) {
-            findPenaltyTaker();
-
-            while(true) {
-               testPenaltyTakerCandidate();
-               pc(50624, 1, 10);
-               if(!flag(128, true)) {
-                  testPenaltyTakerControlled();
-                  pc(50632, 1, 7);
-                  if(!flag(64, false)) {
-                     awardPenalty();
-                     pc(50651, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        selectLeftPenaltySpot();
-                     }
-
-                     storePenaltySpot();
-                     return true;
-                  }
-
-                  tstates(5);
-               }
-            }
-         }
-      }
-
-      awardFreeKick();
-      pc(50676, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         clampFreeKickTop();
-      }
-
-      testFreeKickBottom();
-      pc(50684, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         clampFreeKickBottom();
-      }
-
-      adjustFreeKickX();
-      pc(50700, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         storeFreeKickX();
-      }
-
-      pc(50705, 1, 10);
-      return false;
    }
 
    /** $B478: el festejo del goleador. */
@@ -15412,205 +15344,6 @@ public class Emlyn extends MiniZX {
       pc(50201, 1, 10);
    }
 
-   // $C59A: falta (BALL_OUT 0x81): dentro del area del que la cometio es penal; si no, tiro libre.
-   // INCIERTO: no corrio en r4 (ver markFoulAtBall).
-   // @abstraccion Arbitro
-   public void awardFoul() {
-      pc(50586, 1, 17);
-      push(50589);
-      int var1 = SP();
-      startTimer();
-      if(!returned(var1)) {
-         pc(50589, 2, 14);
-         IY(37730);
-         pc(50593, 1, 17);
-         push(50596);
-         int var2 = SP();
-         testInsidePenaltyArea();
-         if(!returned(var2)) {
-            ;
-         }
-      }
-   }
-
-   // $C5A6: el penal solo vale si la falta es del equipo que defiende ese fondo.
-   // @abstraccion Arbitro
-   public void testFoulByDefendingSide() {
-      pc(50598, 1, 13);
-      A(cells.get(BALL_OUT_X + 1));
-      pc(50601, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 1);
-      pc(50603, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50606, 1, 4);
-      E(A());
-      pc(50607, 1, 4);
-      int var2 = A();
-      A(alu("rra", var2));
-      pc(50608, 1, 4);
-      int var3 = E();
-      int var4 = A();
-      A(alu("xor", var4, var3));
-   }
-
-   // $C5B4: busca hacia atras una entidad del equipo favorecido con control humano o activo.
-   // INCIERTO: no corrio.
-   // @abstraccion Arbitro
-   public void findPenaltyTaker() {
-      pc(50612, 2, 14);
-      IY(37730);
-   }
-
-   // $C5B8: bucle: equipo.
-   // @abstraccion Arbitro
-   public void testPenaltyTakerCandidate() {
-      pc(50616, 2, 10);
-      IY(dec16(IY()));
-      pc(50618, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50621, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 50621);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $C5C3: bucle: ENTITY_CONTROL con bit 6 o 7.
-   // @abstraccion Arbitro
-   public void testPenaltyTakerControlled() {
-      pc(50627, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 50627));
-      pc(50630, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 192));
-   }
-
-   // $C5CA: MATCH_STATE = 0xCC, BALL_OUT_Y = 111 y X = 528 o 84 (los puntos del penal).
-   // INCIERTO: no corrio en r4.
-   // @abstraccion Arbitro
-   public void awardPenalty() {
-      pc(50634, 1, 7);
-      A(204);
-      pc(50636, 1, 13);
-      int var1 = A();
-      cells.set(MATCH_STATE, var1);
-      pc(50639, 1, 7);
-      A(111);
-      pc(50641, 1, 13);
-      int var2 = A();
-      cells.set(BALL_OUT_Y, var2);
-      pc(50644, 1, 10);
-      HL(528);
-      pc(50647, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50650, 1, 4);
-      int var3 = A();
-      A(alu("rlca", var3));
-   }
-
-   // $C5DD: X = 84.
-   // @abstraccion Arbitro
-   public void selectLeftPenaltySpot() {
-      pc(50653, 1, 10);
-      HL(84);
-   }
-
-   // $C5E0: guarda BALL_OUT_X.
-   // @abstraccion Arbitro
-   public void storePenaltySpot() {
-      pc(50656, 1, 16);
-      int var1 = HL();
-      cells.set16(BALL_OUT_X, var1);
-      pc(50659, 1, 12);
-   }
-
-   // $C5E5: MATCH_STATE = 0xCB; la Y de la falta se recorta a 69-162 y la X se corre si quedo detras de la linea de fondo.
-   // INCIERTO: no corrio en r4.
-   // @abstraccion Arbitro
-   public void awardFreeKick() {
-      pc(50661, 1, 7);
-      A(203);
-      pc(50663, 1, 13);
-      int var1 = A();
-      cells.set(MATCH_STATE, var1);
-      pc(50666, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(50669, 1, 13);
-      int var2 = A();
-      wMem(POSITION_B + 2, var2, 50669);
-      pc(50672, 1, 4);
-      E(A());
-      pc(50673, 1, 7);
-      A(69);
-      pc(50675, 1, 4);
-      int var3 = E();
-      int var4 = A();
-      alu("cp", var4, var3);
-   }
-
-   // $C5F6: Y minima 69.
-   // @abstraccion Arbitro
-   public void clampFreeKickTop() {
-      pc(50678, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OUT_Y, var1);
-   }
-
-   // $C5F9: Y maxima 162.
-   // @abstraccion Arbitro
-   public void testFreeKickBottom() {
-      pc(50681, 1, 7);
-      A(162);
-      pc(50683, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $C5FE: Y = 162.
-   // @abstraccion Arbitro
-   public void clampFreeKickBottom() {
-      pc(50686, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OUT_Y, var1);
-   }
-
-   // $C601: testBeyondSlantedLine con margen 4.
-   // @abstraccion Arbitro
-   public void adjustFreeKickX() {
-      pc(50689, 1, 16);
-      HL(cells.get16(BALL_OUT_X));
-      pc(50692, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 50692);
-      pc(50695, 1, 7);
-      A(4);
-      pc(50697, 1, 17);
-      push(50700);
-      int var2 = SP();
-      testBeyondSlantedLine();
-      if(!returned(var2)) {
-         ;
-      }
-   }
-
-   // $C60E: guarda la X corregida.
-   // @abstraccion Arbitro
-   public void storeFreeKickX() {
-      pc(50702, 1, 16);
-      int var1 = HL();
-      cells.set16(BALL_OUT_X, var1);
-   }
-
-   // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
-   // INCIERTO: el sentido exacto del carry en cada fondo.
-   // @abstraccion Cancha
-   public void testBeyondSlantedLine() {
-      OptionalInt line = geometry.goalLine(A());
-      line.ifPresent(this::HL);
-      alu("cp", line.isPresent() ? 0 : 1, 1);
-   }
-
    // $CCA2: CCF de HL - X de POSITION_B.
    // @abstraccion Cancha
    public void compareWithPositionBX() {
@@ -15842,12 +15575,6 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    public void loadAttackedGoalPosition() {
       geometry.goalAsB(0xD40B, iy());
-   }
-
-   // $D67E: carry = la entidad IY esta dentro del area: Y entre 76 y 153 y X mas alla de la linea del area (testBeyondSlantedLine con margen 76).
-   // @abstraccion Arbitro
-   public void testInsidePenaltyArea() {
-      alu("cp", restart.insideArea(iy(), false).isPresent() ? 0 : 1, 1);
    }
 
    // $DD52: pinta rectangulos de atributos desde una lista en HL: (atributo, direccion de 16 bits, ancho, alto), termina con 0xFF.
@@ -16131,63 +15858,6 @@ public class Emlyn extends MiniZX {
          E(A());
          pc(56776, 1, 10);
       }
-   }
-
-   // $DDFA: pausa mas B con la opcion $7FEA: si nadie lleva la pelota no hace nada.
-   // INCIERTO: ver markFoulAtBall.
-   // @abstraccion Arbitro
-   public void testBallOwnedForFoul() {
-      pc(56826, 1, 13);
-      A(cells.get(BALL_OWNER));
-      pc(56829, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $DE01: marca una falta contra el que lleva la pelota: anota la posicion de la pelota en BALL_OUT_X / BALL_OUT_Y, tira al poseedor (accion 14 por 20 ciclos), LAST_TOUCH_IDENTITY = su rival y BALL_OUT = BALL_OWNER = 0x81.
-   // BALL_OUT 0x81 es la marca que awardFoul convierte en tiro libre (0xCB) o penal (0xCC).
-   // Fase 4h: el otro escritor de 0x81 es callFoulForTackle ($BFE7), la falta del juego normal. INCIERTO: este camino solo se alcanza con pausa, B y la opcion $7FEA: parece una ayuda de prueba del autor. No corrio en r4.
-   // @abstraccion Arbitro
-   public void markFoulAtBall() {
-      pc(56833, 1, 17);
-      entityIndexToIY();
-      pc(56836, 1, 13);
-      A(mem(BALL_X_LOW, 56836));
-      pc(56839, 1, 4);
-      L(A());
-      pc(56840, 1, 13);
-      A(mem(BALL_X_HIGH, 56840));
-      pc(56843, 1, 4);
-      H(A());
-      pc(56844, 1, 13);
-      A(mem(BALL_Y, 56844));
-      pc(56847, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OUT_Y, var1);
-      pc(56850, 1, 16);
-      int var2 = HL();
-      cells.set16(BALL_OUT_X, var2);
-      pc(56853, 2, 19);
-      iy().set(ENTITY_ACTION, 14);
-      pc(56857, 2, 19);
-      iy().set(ENTITY_ACTION_TIMER, 20);
-      pc(56861, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 56861));
-      pc(56864, 1, 7);
-      int var3 = A();
-      A(alu("xor", var3, 128));
-      pc(56866, 1, 13);
-      cells.set(LAST_TOUCH_IDENTITY, A());
-      pc(56869, 1, 7);
-      A(129);
-      pc(56871, 1, 13);
-      int var5 = A();
-      cells.set(BALL_OUT, var5);
-      pc(56874, 1, 13);
-      int var6 = A();
-      cells.set(BALL_OWNER, var6);
-      pc(56877, 1, 10);
    }
 
    // $DE37: pregunta por la tecla B (semifila 0x7F, bit 4) con testKeyRow; solo cuando el partido no esta en pausa.
@@ -19142,7 +18812,6 @@ public class Emlyn extends MiniZX {
          pc(56901, 1, 7);
          if(flag(64, true)) {
             tstates(5);
-            testBallOwnedForFoul();
             return 4;
          }
 

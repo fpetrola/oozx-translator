@@ -359,6 +359,14 @@ class Entity {
    }
 
    /** El resto del juego recibe "la entidad" en IY (o IX): asi se la pasa quien llama a sus rutinas. */
+   void targetSelf(int at) {
+      code.at(at);
+      game.push(game.IY());
+      code.at(at + 2);
+      game.IX(game.pop());
+      game.geometry.copyB(at + 4, this);
+   }
+
    void asIY() {
       game.IY(base);
    }
