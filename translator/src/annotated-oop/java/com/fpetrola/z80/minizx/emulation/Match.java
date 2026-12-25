@@ -132,29 +132,21 @@ class Match {
       return left;
    }
 
-   /** $D6B8: un jugador con el mando, del equipo del ultimo que toco, tiene pendiente una orden sin direccion (ENTITY_ORDER): la gasta. IX y B recorren las entidades como en el original. */
+   /** $D6B8: un jugador con el mando, del equipo del ultimo que toco, tiene pendiente una orden sin direccion (ENTITY_ORDER): la gasta. */
    boolean takeFireOrder() {
       code.at(0xD6B8);
-      game.IX(Emlyn.ENTITIES + 6);
-      code.at(0xD6BC);
-      game.B(7);
-      for (int b = 7; b > 0; b--) {
-         Player player = game.ix();
+      boolean fires = game.roster.first(game::IX, 0xD6BE, 0xD6D7, player -> {
          Entity.Identity touch = game.ball.lastTouch(0xD6BE);
-         if (!code.branch(0xD6C4, !touch.sameTeam(player.identity(0xD6C1))) && !code.branch(0xD6CB, !player.control(0xD6C7).hasControl())) {
-            int order = player.get(Emlyn.ENTITY_ORDER);
-            if (!code.branch(0xD6D1, order < 0x80) && code.branch(0xD6D5, (order & 0x0F) == 0)) {
-               player.set(Emlyn.ENTITY_ORDER, 0);
-               code.exit(0xD6E2);
-               return true;
-            }
-         }
-         code.at(0xD6D7);
-         game.IX(player.base - 1);
-         code.djnz(b, 0xD6D9, 0xD6BE);
-      }
-      code.exit(0xD6DE);
-      return false;
+         if (code.branch(0xD6C4, !touch.sameTeam(player.identity(0xD6C1))) || code.branch(0xD6CB, !player.control(0xD6C7).hasControl()))
+            return false;
+         int order = player.get(Emlyn.ENTITY_ORDER);
+         if (code.branch(0xD6D1, order < 0x80) || !code.branch(0xD6D5, (order & 0x0F) == 0))
+            return false;
+         player.set(Emlyn.ENTITY_ORDER, 0);
+         return true;
+      }) != null;
+      code.exit(fires ? 0xD6E2 : 0xD6DE);
+      return fires;
    }
 
    /** $9A42: la tecla T (semifila 0xFB, bit 4) deja QUIT_REQUESTED en 0x10. */

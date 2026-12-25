@@ -472,21 +472,14 @@ class Chaser {
          geometry.distanceToBeat();
          code.push(0xD64B);
          code.at(0xD64F);
-         game.IX(Emlyn.ENTITIES + 6);
-         boolean blocked = false;
-         for (int b = 7; b > 0 && !blocked; ) {
+         boolean blocked = game.roster.first(game::IX, 0xD653, 0xD66F, player -> {
             Entity.Identity holder = game.ball.lastTouch(0xD653);
-            if (!code.branch(0xD659, holder.sameTeam(game.ix().identity(0xD656)))) {
-               geometry.copyB(0xD65C, game.ix());
-               int toRival = geometry.measureDirection(0xD65F);
-               blocked = !code.branch(0xD664, toRival != game.cells.get(Emlyn.LANE_DIRECTION_OPERAND)) && !code.branch(0xD669, !geometry.measureDistance(0xD666));
-            }
-            if (!blocked) {
-               code.at(0xD66F);
-               game.IX(game.IX() - 1);
-               code.djnz(b--, 0xD671, 0xD653);
-            }
-         }
+            if (code.branch(0xD659, holder.sameTeam(player.identity(0xD656))))
+               return false;
+            geometry.copyB(0xD65C, player);
+            int toRival = geometry.measureDirection(0xD65F);
+            return !code.branch(0xD664, toRival != game.cells.get(Emlyn.LANE_DIRECTION_OPERAND)) && !code.branch(0xD669, !geometry.measureDistance(0xD666));
+         }) != null;
          code.pop(0xD675);
          game.IX(target.base);
          code.exit(0xD679);
@@ -532,40 +525,30 @@ class Chaser {
    /** $D05E: el rival mas cercano que viene de frente, cerca en X (0x16) y en Y (0x0E), en CHOSEN_ENTITY; si hay, gambetea o pasa; si no, empuja la pelota adelante o corre al arco. */
    private void rivalInFront(Player chaser) {
       code.at(0xD05E);
-      game.B(7);
       game.cells.set(Emlyn.MIN_DISTANCE + 1, 0xFF);
       game.cells.set(Emlyn.CHOSEN_ENTITY, 0xFF);
       code.at(0xD068);
-      game.IX(Emlyn.ENTITIES + 6);
-      for (int b = 7; b > 0; b--) {
+      game.roster.first(game::IX, 0xD06C, 0xD0A0, player -> {
          Entity.Identity lastTouch = game.ball.lastTouch(0xD06C);
-         if (!code.branch(0xD072, lastTouch.sameTeam(game.ix().identity(0xD06F))))
-            code.branch(0xD080, !headOn(b));
-         code.at(0xD0A0);
-         game.IX(game.IX() - 1);
-         code.djnz(b, 0xD0A2, 0xD06C);
-      }
+         if (!code.branch(0xD072, lastTouch.sameTeam(player.identity(0xD06F))))
+            code.branch(0xD080, !headOn(player));
+         return false;
+      });
       if (code.branch(0xD0A8, game.cells.get(Emlyn.CHOSEN_ENTITY) < 0x80) && (sidestep(chaser) || tryPasses(chaser)))
          return;
       if (!pushAhead(chaser))
          runAtGoal(chaser, 0xD0B8);
    }
 
-   /** $D075: el rival en IX viene de frente (su rumbo es el opuesto a la direccion hacia el) y esta cerca; si es el mas cercano hasta ahora, queda en CHOSEN_ENTITY. Devuelve si vino de frente. */
-   private boolean headOn(int b) {
-      geometry.copyB(0xD075, game.ix());
+   /** $D075: el rival viene de frente (su rumbo es el opuesto a la direccion hacia el) y esta cerca; si es el mas cercano hasta ahora, queda en CHOSEN_ENTITY. Devuelve si vino de frente. */
+   private boolean headOn(Player rival) {
+      geometry.copyB(0xD075, rival);
       int toRival = geometry.measureDirection(0xD078);
-      if ((toRival ^ Entity.HALF_TURN) != game.ix().direction())
+      if ((toRival ^ Entity.HALF_TURN) != rival.direction())
          return false;
-      if (!code.branch(0xD087, geometry.deltaY() >= 0x0E)) {
-         if (!code.branch(0xD08D, geometry.deltaXHigh() != 0)) {
-            if (!code.branch(0xD094, geometry.deltaXLow() >= 0x16)) {
-               if (!code.branch(0xD099, !geometry.measureDistance(0xD096))) {
-                  game.cells.set(Emlyn.CHOSEN_ENTITY, b - 1);
-               }
-            }
-         }
-      }
+      if (!code.branch(0xD087, geometry.deltaY() >= 0x0E) && !code.branch(0xD08D, geometry.deltaXHigh() != 0) && !code.branch(0xD094, geometry.deltaXLow() >= 0x16)
+            && !code.branch(0xD099, !geometry.measureDistance(0xD096)))
+         game.cells.set(Emlyn.CHOSEN_ENTITY, rival.index());
       return true;
    }
 

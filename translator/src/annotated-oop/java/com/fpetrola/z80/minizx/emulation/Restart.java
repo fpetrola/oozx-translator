@@ -197,17 +197,8 @@ class Restart {
       code.at(call);
       return code.call(0xCDF9, () -> {
          code.at(0xCDFB);
-         game.IX(Emlyn.ENTITIES + 6);
-         for (int b = 7; code.branch(0xCE05, !game.ix().identity(0xCDFF).sameTeam(taker.identity(0xCE02))) || !code.branch(0xCE0C, game.ix().control(0xCE08).hasControl()); ) {
-            code.at(0xCE0E);
-            game.IX(game.IX() - 1);
-            code.djnz(b--, 0xCE10, 0xCDFF);
-            if (b == 0) {
-               int leader = game.ai.leader();
-               game.asIX(0xCE15, leader);
-               break;
-            }
-         }
+         if (game.roster.first(game::IX, 0xCDFF, 0xCE0E, mate -> !code.branch(0xCE05, !mate.identity(0xCDFF).sameTeam(taker.identity(0xCE02))) && code.branch(0xCE0C, mate.control(0xCE08).hasControl())) == null)
+            game.asIX(0xCE15, game.ai.leader());
          Player receiver = game.ix();
          code.jump(0xCE18, 0xB2FE);
          game.geometry.copy(0xB2FE, Emlyn.POSITION_B, receiver);

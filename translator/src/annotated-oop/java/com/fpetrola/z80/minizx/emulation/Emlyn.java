@@ -24,6 +24,7 @@ public class Emlyn extends MiniZX {
    final Ball ball = new Ball(this);
    final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Keeper.CELLS);
    final Match match = new Match(this);
+   final Roster roster = new Roster(this);
    final Restart restart = new Restart(this);
    final Camera camera = new Camera(this);
    final Screen screen = new Screen(this);

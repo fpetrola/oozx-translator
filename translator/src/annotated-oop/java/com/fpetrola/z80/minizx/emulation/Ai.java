@@ -520,26 +520,15 @@ class Ai {
    }
 
    private Entity.Role supportSlot() {
-      code.at(0xC6C5);
-      game.B(7);
+      Player me = game.ix();
       code.at(0xC6C7);
-      game.IY(Emlyn.ENTITIES + 6);
-      for (int b = 7; b > 0; b--) {
-         Entity.Identity me = game.ix().identity(0xC6CB);
-         if (!code.branch(0xC6D1, me.equals(game.iy().identity(0xC6CE)))) {
-            if (!code.branch(0xC6D6, !me.sameTeam(game.iy().identity(0xC6D3)))) {
-               if (code.branch(0xC6DE, game.iy().role(0xC6D9).equals(Entity.Role.SUPPORT_SIDE))) {
-                  code.jump(0xC6EA, 0xC6EE);
-                  return Entity.Role.SUPPORT_BEHIND;
-               }
-            }
-         }
-         code.at(0xC6E0);
-         game.IY(game.IY() - 1);
-         code.djnz(b, 0xC6E2, 0xC6CB);
-      }
-      code.jump(0xC6E6, 0xC6EE);
-      return Entity.Role.SUPPORT_SIDE;
+      boolean taken = game.roster.first(game::IY, 0xC6CB, 0xC6E0, other -> {
+         Entity.Identity mine = me.identity(0xC6CB);
+         return !code.branch(0xC6D1, mine.equals(other.identity(0xC6CE))) && !code.branch(0xC6D6, !mine.sameTeam(other.identity(0xC6D3)))
+               && code.branch(0xC6DE, other.role(0xC6D9).equals(Entity.Role.SUPPORT_SIDE));
+      }) != null;
+      code.jump(taken ? 0xC6EA : 0xC6E6, 0xC6EE);
+      return taken ? Entity.Role.SUPPORT_BEHIND : Entity.Role.SUPPORT_SIDE;
    }
 
    /** $D46B: el perseguidor del equipo ATTACKING_SIDE en CHOSEN_ENTITY. El poseedor, si es de ese equipo; si no, 1 de cada 8 ticks el mas cercano a POSITION_B entre los libres (en una reanudacion se queda el que estaba), y los otros ticks POSSESSION_LEADER. El elegido recibe el mando de su equipo si hace falta. */
@@ -558,24 +547,13 @@ class Ai {
       if (code.branch(0xD48D, Entity.Role.CHASER.before(role)))
          return reelect();
       chaser.role(0xD48F, Entity.Role.CHASER);
-      code.at(0xD493);
-      game.B(7);
       code.at(0xD495);
-      game.IX(Emlyn.ENTITIES + 6);
-      for (int b = 7; b > 0; b--) {
-         if (!code.branch(0xD49F, rival(0xD499, 0xD49C, game.ix()))) {
-            if (!code.branch(0xD4A7, game.ball.isHeldBy(0xD4A2, game.ix()))) {
-               if (!code.branch(0xD4AE, !game.ix().role(0xD4A9).equals(Entity.Role.CHASER))) {
-                  game.ix().role(0xD4B0, Entity.Role.FREE);
-                  return ownerChases();
-               }
-            }
-         }
-         code.at(0xD4BB);
-         game.IX(game.IX() - 1);
-         code.djnz(b, 0xD4BD, 0xD499);
-      }
-      code.jump(0xD4BF, 0xD4B4);
+      Player former = game.roster.first(game::IX, 0xD499, 0xD4BB, mate -> !code.branch(0xD49F, rival(0xD499, 0xD49C, mate)) && !code.branch(0xD4A7, game.ball.isHeldBy(0xD4A2, mate))
+            && !code.branch(0xD4AE, !mate.role(0xD4A9).equals(Entity.Role.CHASER)));
+      if (former == null)
+         code.jump(0xD4BF, 0xD4B4);
+      else
+         former.role(0xD4B0, Entity.Role.FREE);
       return ownerChases();
    }
 
@@ -599,10 +577,7 @@ class Ai {
       if (!code.branch(0xD4CF, game.match.everyTicks(7)))
          return keepLeader();
       code.at(0xD4D8);
-      game.IY(Emlyn.ENTITIES + 6);
-      code.at(0xD4DC);
-      game.B(7);
-      nearestFree();
+      game.roster.first(game::IY, 0xD4DE, 0xD52D, this::staysChaser);
       int chosen = game.cells.get(Emlyn.CHOSEN_ENTITY);
       if (code.branch(0xD535, chosen >= 0x80))
          return keepLeader();
@@ -616,40 +591,35 @@ class Ai {
       return handOverControl();
    }
 
-   /** $D4DE: recorre de la 6 a la 0 y deja en CHOSEN_ENTITY la mas cercana; con una reanudacion en curso, el perseguidor que ya estaba. */
-   private void nearestFree() {
-      for (int b = 7; b > 0; b--) {
-         Entity entity = game.iy();
-         if (!code.branch(0xD4E4, rival(0xD4DE, 0xD4E1, entity))) {
-            Entity.Role role = entity.role(0xD4E7);
-            boolean chasing = role.equals(Entity.Role.CHASER);
-            if (!code.branch(0xD4EC, chasing)) {
-               code.at(0xD4EE);
-               chasing = role.equals(Entity.Role.PENALTY);
-               code.branch(0xD4F0, !chasing);
-            }
-            if (chasing) {
-               if (!game.match.state(0xD4F2).taker().equals(Entity.Role.FREE)) {
-                  game.cells.set(Emlyn.CHOSEN_ENTITY, b - 1);
-                  code.jump(0xD4FE, 0xD531);
-                  return;
-               }
-               code.jump(0xD4F7, 0xD500);
-               entity.role(0xD502, Entity.Role.FREE);
-               role = Entity.Role.FREE;
-            }
-            code.at(0xD505);
-            if (!code.branch(0xD506, !role.equals(Entity.Role.FREE)))
-               tryNearest(entity, b - 1);
-         }
-         code.at(0xD52D);
-         game.IY(entity.base - 1);
-         code.djnz(b, 0xD52F, 0xD4DE);
+   /** $D4DE: CHOSEN_ENTITY pasa a ser este si esta mas cerca; con una reanudacion en curso, el perseguidor que ya estaba (true: no se busca mas). */
+   private boolean staysChaser(Player player) {
+      if (code.branch(0xD4E4, rival(0xD4DE, 0xD4E1, player)))
+         return false;
+      Entity.Role role = player.role(0xD4E7);
+      boolean chasing = role.equals(Entity.Role.CHASER);
+      if (!code.branch(0xD4EC, chasing)) {
+         code.at(0xD4EE);
+         chasing = role.equals(Entity.Role.PENALTY);
+         code.branch(0xD4F0, !chasing);
       }
+      if (chasing) {
+         if (!game.match.state(0xD4F2).taker().equals(Entity.Role.FREE)) {
+            game.cells.set(Emlyn.CHOSEN_ENTITY, player.index());
+            code.jump(0xD4FE, 0xD531);
+            return true;
+         }
+         code.jump(0xD4F7, 0xD500);
+         player.role(0xD502, Entity.Role.FREE);
+         role = Entity.Role.FREE;
+      }
+      code.at(0xD505);
+      if (!code.branch(0xD506, !role.equals(Entity.Role.FREE)))
+         tryNearest(player);
+      return false;
    }
 
    /** $D508: si no acaba de patear, no es el arquero y esta mas cerca de POSITION_B que la mejor hasta ahora, pasa a ser la elegida. */
-   private void tryNearest(Entity entity, int index) {
+   private void tryNearest(Player entity) {
       Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
       if (!code.branch(0xD50E, !lastTouch.equals(entity.identity(0xD50B)))) {
          if (code.branch(0xD514, game.ball.kickerLocked()))
@@ -661,7 +631,7 @@ class Ai {
       game.geometry.measureDeltas(0xD520);
       if (code.branch(0xD526, !game.geometry.measureDistance(0xD523)))
          return;
-      game.cells.set(Emlyn.CHOSEN_ENTITY, index);
+      game.cells.set(Emlyn.CHOSEN_ENTITY, entity.index());
    }
 
    /** $A160: en la interrupcion, baja la espera del cambio de jugador de cada equipo. */
@@ -710,24 +680,14 @@ class Ai {
          }
       }
       code.at(0xD573);
-      game.IY(Emlyn.ENTITIES + 6);
-      code.at(0xD577);
-      game.B(7);
-      for (int b = 7; b > 0; b--) {
-         if (!code.branch(0xD57E, (game.cells.get(Emlyn.CHOSEN_ENTITY) + 1 & 0xFF) == b) && !code.branch(0xD586, rival(0xD580, 0xD583, game.iy()))) {
-            if (!code.branch(0xD58E, game.iy().control(0xD589).isUncontrolled())) {
-               game.asIX(0xD593, game.cells.get(Emlyn.CHOSEN_ENTITY));
-               game.ix().control(0xD599, game.iy().control(0xD596));
-               game.iy().control(0xD59C, Entity.Control.NONE);
-               code.exit(0xD5A0);
-               return null;
-            }
-         }
-         code.at(0xD5A1);
-         game.IY(game.IY() - 1);
-         code.djnz(b, 0xD5A3, 0xD579);
+      Player holder = game.roster.first(game::IY, 0xD579, 0xD5A1, mate -> !code.branch(0xD57E, game.cells.get(Emlyn.CHOSEN_ENTITY) == mate.index())
+            && !code.branch(0xD586, rival(0xD580, 0xD583, mate)) && !code.branch(0xD58E, mate.control(0xD589).isUncontrolled()));
+      if (holder != null) {
+         game.asIX(0xD593, game.cells.get(Emlyn.CHOSEN_ENTITY));
+         game.ix().control(0xD599, holder.control(0xD596));
+         holder.control(0xD59C, Entity.Control.NONE);
       }
-      code.exit(0xD5A5);
+      code.exit(holder != null ? 0xD5A0 : 0xD5A5);
       return null;
    }
 
@@ -738,27 +698,23 @@ class Ai {
       game.cells.set(Emlyn.MIN_DISTANCE, start);
       code.at(0xD5B8);
       game.IY(Emlyn.ENTITIES + 6);
-      code.at(0xD5BC);
-      game.B(7);
       game.cells.set(Emlyn.CHOSEN_ENTITY, 7);
-      for (int b = 7; b > 0; b--) {
-         if (!code.branch(0xD5C6, !game.iy().role(0xD5C2).equals(Entity.Role.FREE))) {
-            Entity.Identity side = game.match.team(0xD5C8, Emlyn.ATTACKING_SIDE), identity = game.iy().identity(0xD5CB);
+      game.roster.first(game::IY, 0xD5C2, 0xD5FC, player -> {
+         if (!code.branch(0xD5C6, !player.role(0xD5C2).equals(Entity.Role.FREE))) {
+            Entity.Identity side = game.match.team(0xD5C8, Emlyn.ATTACKING_SIDE), identity = player.identity(0xD5CB);
             if (!code.branch(0xD5CE, !side.sameTeam(identity)) && !code.branch(0xD5D3, side.number() == identity.number()))
-               tryAhead(b - 1);
+               tryAhead(player);
          }
-         code.at(0xD5FC);
-         game.IY(game.IY() - 1);
-         code.djnz(b, 0xD5FE, 0xD5C2);
-      }
+         return false;
+      });
       game.asIX(0xD603, game.cells.get(Emlyn.CHOSEN_ENTITY));
       int chosen = game.cells.get(Emlyn.CHOSEN_ENTITY);
       code.exit(0xD609);
       return chosen;
    }
 
-   private void tryAhead(int index) {
-      game.geometry.copyA(0xD5D5, game.iy());
+   private void tryAhead(Player player) {
+      game.geometry.copyA(0xD5D5, player);
       int x = game.geometry.aX();
       boolean behind = x < game.cells.get16(Emlyn.MIN_DISTANCE);
       code.push(0xD5E2);
@@ -770,6 +726,6 @@ class Ai {
       }
       x = game.geometry.aX();
       game.cells.set16(Emlyn.MIN_DISTANCE, x);
-      game.cells.set(Emlyn.CHOSEN_ENTITY, index);
+      game.cells.set(Emlyn.CHOSEN_ENTITY, player.index());
    }
 }
