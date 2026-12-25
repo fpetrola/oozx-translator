@@ -134,7 +134,7 @@ jugador; `$C12D`, lugar -19). La "interrupción" de `OopFuzz` no es la rutina de
   afuera ni lanza con ellas (una vista de afuera nunca es `==`). Si la aleatoria marca ahí una diferencia con
   un lugar fuera de 0 a 6, es este estado inventado: se anota, no se corrige.
 
-## Fases 10 y 11: ordenar el modelo y convertir las tareas (propuestas, 2026-12-25)
+## Fases 10 y 11: ordenar el modelo y convertir las tareas (aprobadas, 2026-12-25)
 
 Diseño, orden de los commits, pruebas y decisiones en `emlyn-comprension/oop-modelo-y-tareas.md`. Empiezan cuando
 terminan el esqueleto del bucle y las tandas 5 a 8.

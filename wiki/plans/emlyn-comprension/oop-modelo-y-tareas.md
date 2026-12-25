@@ -550,6 +550,9 @@ grabación, r4. Un mutante por cada rama de `7d`.
 
 # Decisiones de Fernando
 
+**Aprobado el 2026-12-25**, con las recomendaciones de abajo y la clase `Command` para el mando (punto 3): los commits 8a a 8c
+ponen ahí lo que 2.3 reparte entre `Player`, `Ai.handOverControl` y el saque.
+
 1. **El turno, en `Ai` o en `Match`.** Recomiendo `Ai`: ya tiene la mitad (vueltas, períodos, despacho) y `Match`
    queda con el partido. Cuesta cambiar `match.` por `ai.` en 40 sitios.
 2. **Sacar el menú de `Match`** a `Competition` (`prepare`, `result`) y `Squad` (`showLineups`). Recomiendo sí,
@@ -584,7 +587,7 @@ grabación, r4. Un mutante por cada rama de `7d`.
 ## Neto y qué se reusa
 
 Este documento no cambia código. Lo propuesto: unas -4.530 líneas, una clase nueva (`Roster`, ya aceptada) y
-`Command` si se acepta. Se reusan la tabla por índice de `Ai.conducts` (para las fases), el molde de `Match.State` (para
+`Command` (aceptada). Se reusan la tabla por índice de `Ai.conducts` (para las fases), el molde de `Match.State` (para
 `Ball.Out` y `Match.Mode`), el de `Player.QuickTurn` (para `Order`), `Match.contestBall` como forma de las tareas
 que recorren, `Match.betweenTicks`, `Match.startTimer`/`timerLeft`, `Camera.hides`, `Squad.drain` y los
 adaptadores de `Emlyn`.
