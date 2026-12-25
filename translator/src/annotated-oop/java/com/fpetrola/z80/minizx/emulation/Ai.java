@@ -721,11 +721,9 @@ class Ai {
       game.geometry.copyA();
       int x = game.geometry.aX();
       boolean behind = x < game.cells.get16(Emlyn.MIN_DISTANCE);
-      code.at(0xD5E2);
-      game.push(0);
+      code.push(0xD5E2);
       boolean leftward = game.ball.lastTouch(0xD5E3).isLeft();
-      code.at(leftward ? 0xD5EE : 0xD5E9);
-      game.pop();
+      code.pop(leftward ? 0xD5EE : 0xD5E9);
       if (leftward != behind) {
          code.jump(leftward ? 0xD5EF : 0xD5EA, 0xD5FC);
          return;

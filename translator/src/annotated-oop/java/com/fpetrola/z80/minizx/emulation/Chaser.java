@@ -146,11 +146,9 @@ class Chaser {
          if (code.branch(0xCD4E, !game.match.state(0xCD49).equals(Match.State.FREE_KICK)))
             break;
          boolean high = !game.restart.receiverSlotBelow(4);
-         code.at(0xCD55);
-         game.push(0);
+         code.push(0xCD55);
          boolean bit7 = chaser.identity(0xCD56).isLeft();
-         code.at(bit7 ? 0xCD64 : 0xCD5C);
-         game.pop();
+         code.pop(bit7 ? 0xCD64 : 0xCD5C);
          if (bit7 != high) {
             if (bit7)
                code.at(0xCD65);
@@ -472,11 +470,9 @@ class Chaser {
       geometry.copyB();
       int x = geometry.aX();
       boolean behind = x < geometry.bX();
-      code.at(0xD016);
-      game.push(0);
+      code.push(0xD016);
       boolean leftward = game.ball.lastTouch(0xD017).isLeft();
-      code.at(leftward ? 0xD022 : 0xD01D);
-      game.pop();
+      code.pop(leftward ? 0xD022 : 0xD01D);
       if (leftward == behind)
          return code.no(leftward ? 0xD023 : 0xD01E, 0xD05E);
       code.at(0xD025);

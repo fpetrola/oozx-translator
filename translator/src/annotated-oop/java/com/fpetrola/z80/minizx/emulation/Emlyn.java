@@ -16137,69 +16137,16 @@ public class Emlyn extends MiniZX {
    // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
    // @abstraccion Partido
    public void startTimer() {
-      pc(46831, 1, 13);
-      A(cells.get(TICKS));
-      pc(46834, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(46835, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(46837, 1, 4);
-         int var3 = A();
-         A(alu("dec", var3));
-      }
-
-      pc(46838, 1, 13);
-      int var4 = A();
-      cells.set(TIMER_START, var4);
-      pc(46841, 1, 10);
+      match.startTimer();
    }
 
    // $B6FA: carry = pasaron A ticks desde startTimer; al cumplirse borra $92C4.
    // @abstraccion Partido
    public void testTimerElapsed() {
-      pc(46842, 1, 11);
-      push(DE());
-      pc(46843, 1, 4);
-      D(A());
-      pc(46844, 1, 13);
-      A(cells.get(TIMER_START));
-      pc(46847, 1, 4);
-      E(A());
-      pc(46848, 1, 13);
-      A(cells.get(TICKS));
-      pc(46851, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-      pc(46852, 1, 4);
-      int var3 = D();
-      int var4 = A();
-      alu("cp", var4, var3);
-      pc(46853, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(46855, 1, 7);
-         A(0);
-         pc(46857, 1, 13);
-         int var5 = A();
-         cells.set(TIMER_START, var5);
-         pc(46860, 1, 4);
-         int var6 = A();
-         int var7 = A();
-         A(alu("and", var7, var6));
-      }
-
-      pc(46861, 1, 10);
-      DE(pop());
-      pc(46862, 1, 4);
-      int var8 = A();
-      alu("ccf", var8);
-      pc(46863, 1, 10);
+      int ticks = A(), left = match.timerLeft(ticks);
+      A(left > 0 ? ticks - left : 0);
+      alu(left > 0 ? "cp" : "and", A(), ticks);
+      alu("ccf", A());
    }
 
    // $B710: paso del arbitro, al final de la tarea de choques ($BF2B, periodo 6): despacha por MATCH_STATE con las tablas $B74C (valores 0, 1, 2, 3, 4, 0xC0) y $B752 (rutinas).
@@ -20151,62 +20098,6 @@ public class Emlyn extends MiniZX {
       pc(50879, 1, 12);
    }
 
-   // $CAD5: RESTART_KICK_READY: si es 0 lo decide: un humano del equipo que saca aprieta el disparo (testHumanFiresRestart) o, si no hay, pasa una espera al azar (testRandomDelayElapsed).
-   // @abstraccion Reanudacion
-   public void testRestartKickReady() {
-      pc(51925, 1, 13);
-      A(cells.get(RESTART_KICK_READY));
-      pc(51928, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(51929, 1, 5);
-      if(flag(64, true)) {
-         tstates(6);
-      } else {
-         pc(51930, 1, 17);
-         push(51933);
-         int var3 = SP();
-         testHumanFiresRestart();
-         if(!returned(var3)) {
-            pc(51933, 1, 10);
-            if(!flag(128, true)) {
-               pc(51936, 1, 17);
-               push(51939);
-               int var7 = SP();
-               testRandomDelayElapsed();
-               if(returned(var7)) {
-                  return;
-               }
-
-               pc(51939, 1, 7);
-               if(!flag(1, false)) {
-                  pc(51941, 1, 7);
-                  A(0);
-                  pc(51943, 1, 4);
-                  int var8 = A();
-                  int var9 = A();
-                  A(alu("and", var9, var8));
-                  pc(51944, 1, 10);
-                  return;
-               }
-
-               tstates(5);
-            }
-
-            pc(51945, 1, 7);
-            A(1);
-            pc(51947, 1, 13);
-            cells.set(RESTART_KICK_READY, A());
-            pc(51950, 1, 4);
-            int var5 = A();
-            int var6 = A();
-            A(alu("and", var6, var5));
-            pc(51951, 1, 10);
-         }
-      }
-   }
-
    // $CAF0: COMPUTER_KICK_DIRECTION y COMPUTER_KICK_POWER para el pase de la reanudacion.
    // INCIERTO: como elige (fase 4h).
    // @abstraccion Reanudacion
@@ -20768,66 +20659,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $D3AE: espera al azar: la primera vez guarda en $92CB un valor de R entre 75 y 229 y arranca el temporizador; carry = ya pasaron esos ticks.
-   // @abstraccion Reanudacion
-   // @abstraccion IA
-   public void testRandomDelayElapsed() {
-      while(true) {
-         pc(54190, 1, 13);
-         A(cells.get(TIMER_START));
-         pc(54193, 1, 4);
-         int var1 = A();
-         int var2 = A();
-         A(alu("and", var2, var1));
-         pc(54194, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-            break;
-         }
-
-         pc(54196, 2, 9);
-         A(ldAR());
-         pc(54198, 1, 4);
-         int var3 = A();
-         A(alu("rlca", var3));
-         pc(54199, 1, 7);
-         int var4 = A();
-         alu("cp", var4, 75);
-         pc(54201, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            pc(54203, 1, 7);
-            int var5 = A();
-            A(alu("add", var5, 75));
-         }
-
-         pc(54205, 1, 7);
-         int var6 = A();
-         alu("cp", var6, 230);
-         pc(54207, 1, 7);
-         if(!flag(1, true)) {
-            pc(54209, 1, 13);
-            cells.set(RANDOM_DELAY, A());
-            pc(54212, 1, 17);
-            push(54215);
-            int var8 = SP();
-            startTimer();
-            if(returned(var8)) {
-               return;
-            }
-            break;
-         }
-
-         tstates(5);
-      }
-
-      pc(54215, 1, 13);
-      A(cells.get(RANDOM_DELAY));
-      pc(54218, 1, 10);
-      testTimerElapsed();
-   }
-
    // $D3CD: DE = 0 a 3: bit 1 = lado del ultimo toque, bit 0 = mitad de abajo (BALL_OUT_Y 114 o mas). Indice de las tablas de reanudacion.
    // @abstraccion Reanudacion
    public void restartQuadrant() {
@@ -21212,75 +21043,6 @@ public class Emlyn extends MiniZX {
          int var10 = A();
          alu("scf", var10);
          pc(54965, 1, 10);
-      }
-   }
-
-   // $D6B8: busca un humano del equipo que saca con el disparo apretado solo (sin direccion); Z = lo hay, y le borra el joystick.
-   // @abstraccion Reanudacion
-   public void testHumanFiresRestart() {
-      pc(54968, 2, 14);
-      IX(37729);
-      pc(54972, 1, 7);
-      B(7);
-
-      while(true) {
-         pc(54974, 1, 13);
-         A(cells.get(LAST_TOUCH_IDENTITY));
-         pc(54977, 2, 19);
-         int var1 = mem(IX() + ENTITY_IDENTITY, 54977);
-         int var2 = A();
-         A(alu("xor", var2, var1));
-         pc(54980, 1, 10);
-         if(!flag(128, false)) {
-            pc(54983, 2, 19);
-            A(mem(IX() + ENTITY_CONTROL, 54983));
-            pc(54986, 1, 4);
-            int var5 = A();
-            A(alu("rlca", var5));
-            pc(54987, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(54989, 2, 19);
-               A(mem(IX() + 0, 54989));
-               pc(54992, 1, 4);
-               int var6 = A();
-               A(alu("rlca", var6));
-               pc(54993, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(54995, 1, 7);
-                  int var7 = A();
-                  A(alu("and", var7, 30));
-                  pc(54997, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     pc(55007, 2, 19);
-                     ix().set(ENTITY_ORDER, A());
-                     pc(55010, 1, 10);
-                     return;
-                  }
-               }
-            }
-         }
-
-         pc(54999, 2, 10);
-         IX(dec16(IX()));
-         pc(55001, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(55003, 1, 7);
-            A(255);
-            pc(55005, 1, 4);
-            int var3 = A();
-            int var4 = A();
-            A(alu("and", var4, var3));
-            pc(55006, 1, 10);
-            return;
-         }
-
-         tstates(5);
       }
    }
 

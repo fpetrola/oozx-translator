@@ -33,6 +33,44 @@ class Restart {
       return table + ((slot << 1 | slot >> 7) & 0xFF);
    }
 
+   /** $CAD5: RESTART_KICK_READY = 1 con la orden de disparo de quien tiene el mando o, si no la hay, cuando pasa una espera al azar. */
+   private void checkKickReady() {
+      code.enter(0xCAD5);
+      if (game.cells.get(Emlyn.RESTART_KICK_READY) != 0) {
+         code.exit(0xCAD9);
+         return;
+      }
+      code.at(0xCADA);
+      if (!code.branch(0xCADD, code.call(0xD6B8, game.match::takeFireOrder))) {
+         code.at(0xCAE0);
+         if (!code.branch(0xCAE3, code.call(0xD3AE, this::delayElapsed))) {
+            code.exit(0xCAE8);
+            return;
+         }
+      }
+      game.cells.set(Emlyn.RESTART_KICK_READY, 1);
+      code.exit(0xCAEF);
+   }
+
+   /** $D3AE: con el temporizador parado sortea la espera (RANDOM_DELAY, de 75 a 229 ticks) y lo arranca. Devuelve si ya paso. */
+   private boolean delayElapsed() {
+      int delay = 0xFF;
+      while (delay >= 230 && !code.branch(0xD3B2, game.match.timerStarted())) {
+         code.at(0xD3B4);
+         delay = (game.R() << 1 | game.R() >> 7) & 0xFF;
+         if (!code.branch(0xD3B9, delay >= 75))
+            delay += 75;
+         if (!code.branch(0xD3BF, delay >= 230)) {
+            game.cells.set(Emlyn.RANDOM_DELAY, delay);
+            code.at(0xD3C4);
+            code.call(game.match::startTimer);
+         }
+      }
+      int wait = game.cells.get(Emlyn.RANDOM_DELAY);
+      code.jump(0xD3CA, 0xB6FA);
+      return game.match.timerLeft(wait) <= 0;
+   }
+
    /** $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior. */
    void nextSlot() {
       code.enter(0xCDCA);
@@ -100,7 +138,7 @@ class Restart {
       code.at(0xCA22);
       aim(false, 0xCA25);
       code.at(0xCA34);
-      code.call(game::testRestartKickReady);
+      code.call(this::checkKickReady);
       boolean fromBelow = game.cells.get(Emlyn.BALL_OUT_Y) >= 0x80;
       int inward = 0x40;
       if (!code.branch(0xCA3D, !fromBelow)) {
@@ -214,7 +252,7 @@ class Restart {
       if (!faces(taker, aim, 0xCAA9, 0xCAB2))
          return;
       code.at(0xCAB5);
-      code.call(game::testRestartKickReady);
+      code.call(this::checkKickReady);
       if (game.cells.get(Emlyn.RESTART_KICK_READY) == 0) {
          wait(taker, 0xCABC);
          return;
@@ -237,9 +275,7 @@ class Restart {
          code.jump(0xCBF8, 0xCC03);
       if (game.match.timerStarted()) {
          code.at(0xCC0B);
-         game.A(0x64);
-         code.call(game::testTimerElapsed);
-         if (game.flag(1, true)) {
+         if (code.call(0xB6FA, () -> game.match.timerLeft(100)) > 0) {
             taker.targetSelf(0xCC10);
             taker.steer(0xCC17);
             return;
@@ -327,7 +363,7 @@ class Restart {
       if (!atSpot(taker, game::testStoppedAtPositionB, 0xCB99))
          return;
       code.at(0xCB9C);
-      code.call(game::testRestartKickReady);
+      code.call(this::checkKickReady);
       aim = game.cells.get(FREE_KICK_AIM_OPERAND);
       geometry.direction(aim);
       if (!code.branch(0xCBA7, taker.direction() != aim)) {
@@ -393,13 +429,12 @@ class Restart {
       code.jump(0xD2FB, 0xD333);
       if (placed == 2) {
          code.at(0xD338);
-         game.A(0x64);
-         code.call(game::testTimerElapsed);
-         if (code.branch(0xD33B, game.flag(64, false))) {
+         int left = code.call(0xB6FA, () -> game.match.timerLeft(100));
+         if (code.branch(0xD33B, left <= 0)) {
             nextPenaltyPhase();
             return;
          }
-         int waited = game.A();
+         int waited = 100 - left;
          if (waited >= 0x4B) {
             game.cells.set(Emlyn.SOUND_TRIGGERS, waited);
             code.jump(0xD344, 0xD330);
@@ -436,7 +471,7 @@ class Restart {
       code.at(0xD32C);
       game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
       code.at(0xD32D);
-      code.call(game::startTimer);
+      code.call(game.match::startTimer);
       game.match.endTurn(0xD330);
    }
 

@@ -346,10 +346,9 @@ class Keeper {
       Entity.Identity lastTouch = ball.lastTouch(0xD792);
       ball.lastTouch(0xD799, keeper.identity(0xD796));
       code.at(0xD79C);
-      code.call(game::testHumanFiresRestart);
-      boolean nobodyFires = game.flag(128, false);
+      boolean fires = code.call(0xD6B8, match::takeFireOrder);
       ball.lastTouch(0xD7A0, lastTouch);
-      if (code.branch(0xD7A3, nobodyFires))
+      if (code.branch(0xD7A3, !fires))
          return false;
       game.asIX(0xD7A8, 7);
       code.at(0xD7AB);
@@ -552,7 +551,7 @@ class Keeper {
             code.at(0xD267);
             game.camera.lead(lastTouch.code());
             code.at(0xD26A);
-            match.startTimer();
+            code.call(match::startTimer);
          }
          int upfield = Entity.LEFT;
          if (code.branch(0xD273, !keeper.attacksLeft()))
@@ -563,7 +562,7 @@ class Keeper {
             return;
          }
          code.at(0xD282);
-         if (!match.timerElapsed(100)) {
+         if (code.call(0xB6FA, () -> match.timerLeft(100)) > 0) {
             keeper.arrived(0xD285);
             return;
          }

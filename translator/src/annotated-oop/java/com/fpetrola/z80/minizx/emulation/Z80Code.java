@@ -130,6 +130,10 @@ class Z80Code {
       region(0xBD9E, 3113, 2107, 3113, 2107, 2107, 2107, 2107, 2107, 2112, 2107, 2107, 2107, 2107, 2107, 1104, 1110, 2107, 1104, 1110, 2107, 1104, 1110);
       region(0xD3CD, 3113, 1104, 1104, 3113, 2107, 1104, 1104, 1104, 2107, 1104, 2107, 1110);
       region(0xD422, 1104, 3113, 3117, 1105, 1104, 2107, 3110, 1111, 1107, 2107, 3110, 1111, 1107, 2107, 3110, 1111, 1107, 3113, 1104, 1110, 1104, 1110);
+      region(0xB6EF, 3113, 1104, 2107, 1104, 3113, 1110, 1111, 1104, 3113, 1104, 3113, 1104, 1104, 2107, 2107, 3113, 1104, 1110, 1104, 1110);
+      region(0xCAD5, 3113, 1104, 1105, 3117, 3110, 3117, 2107, 2107, 1104, 1110, 2107, 3113, 1104, 1110);
+      region(0xD3AE, 3113, 1104, 2107, 2209, 1104, 2107, 2107, 2107, 2107, 2107, 3113, 3117, 3113, 3110);
+      region(0xD6B8, 4214, 2107, 3113, 3219, 3110, 3219, 1104, 2107, 3219, 1104, 2107, 2107, 2107, 2210, 2108, 2107, 1104, 1110, 3219, 1110);
    }
 
    private void region(int start, int... instructions) {
@@ -323,6 +327,17 @@ class Z80Code {
    <T> T callTaken(int routine, Supplier<T> body) {
       game.tstates(7);
       return call(routine, body);
+   }
+
+   /** PUSH de un registro que la logica no usa: la interrupcion guarda SP en una celda ($9251) y el lockstep la compara. */
+   void push(int address) {
+      at(address);
+      game.push(0);
+   }
+
+   void pop(int address) {
+      at(address);
+      game.pop();
    }
 
    int jump(int address, int target) {
