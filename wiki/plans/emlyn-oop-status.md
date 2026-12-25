@@ -1,9 +1,9 @@
 # Estado: Emlyn en objetos
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
-- **Plan Phases**: 8 de 11
-- **Last Action**: revisión del modelo y diseño de las tareas que faltan (Fable, revisado): `emlyn-comprension/oop-modelo-y-tareas.md`. Tanda 4 de rutinas (ea95f7f) y dos de los cinco commits del bucle principal (4ca66ae, 8221ea8): -477 líneas
-- **Next Action**: fase 9, dos agentes en paralelo: commits 3 a 5 del bucle principal (`oop-bucle-principal.md`, parte 1) y tandas 5 a 8. Después, las fases 10 y 11 (aprobadas por Fernando el 2026-12-25, con la clase `Command` para el mando). Por decidir: `Ball` (+46)
+- **Plan Phases**: 9 de 11
+- **Last Action**: fase 9 cerrada: 8 tandas de rutinas (-2.323 líneas) y el bucle principal en `Match` (-373). Las cinco grabaciones pasan sobre `84acb96`, prueba aleatoria completa con 0 diferencias; catálogo actualizado
+- **Next Action**: dos agentes en paralelo: fase 10 (commits A a D de `oop-modelo-y-tareas.md`) y ampliar `OopFuzz` para que llegue al código de las tareas antes de la fase 11. Por decidir: `Ball` (+46), se vuelve a medir después de la fase 10
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -21,8 +21,8 @@
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. La pantalla de resultados ya está en `Competition`. Falta decidir `Ball` (+46) |
 | 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ✅ Hecho: `Ball.holder()` y una sola conversión de número a entidad; las celdas de elegido, líder y pase quedan como números |
-| 9 | Convertir las rutinas que las clases llaman y el esqueleto del bucle principal (pasos 10 y 11) | 🔄 En curso: 4 de 8 tandas de rutinas y 2 de 5 commits del bucle principal |
-| 10 | Ordenar el modelo: el menú sale de `Match`, la pelota maneja su salida, `Roster`, el modo de juego con nombre (4 commits) | ⬜ Pendiente; aprobada |
+| 9 | Convertir las rutinas que las clases llaman y el esqueleto del bucle principal (pasos 10 y 11) | ✅ Hecho: 8 tandas de rutinas y 5 commits del bucle principal |
+| 10 | Ordenar el modelo: el menú sale de `Match`, la pelota maneja su salida, `Roster`, el modo de juego con nombre (4 commits) | 🔄 En curso |
 | 11 | Convertir lo que hace cada tarea del partido por dentro: turno, árbitro, saque, goles, mando, plantel, reloj (unas 6.000 líneas de registros, 20 commits) | ⬜ Pendiente; aprobada |
 
 ## Para retomar (2026-12-21)
