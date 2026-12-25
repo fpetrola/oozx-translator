@@ -381,7 +381,7 @@ correrlo una vez antes, sobre el archivo que dejen las tandas.
 2. **El plantel del partido** (qué jugador de los 22 ocupa cada lugar; `PLAYERS_ENTERED`, zonas, cuentas por
    equipo). Iría en `Match`, que hoy tiene `ROSTER_FROZEN` y `ENTRY_LAST_TICK`; no va ahí porque es otro
    concepto con estado propio y `Match` ya junta estado, reloj, turno, tareas y la preparación del menú.
-   `Squad` es el plantel de los 8 equipos del menú, otra cosa. Recomiendo una clase `Roster`, la única nueva.
+   `Squad` es el plantel de los 8 equipos del menú, otra cosa. Clase `Roster`, la única nueva: aceptada por Fernando (2026-12-24).
 3. **El reloj de la tarea 4.** La tarea es teclado y texto, salvo contar el segundo (`$7DD6-$7E12`).
    Recomiendo convertir solo eso a `Match.clock()` y dejar el resto en `Emlyn`.
 4. **El gol al jugador se anota en el código del cartel** (`creditGoalToPlayer`, `incrementPlayerGoals`,

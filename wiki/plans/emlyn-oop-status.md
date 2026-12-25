@@ -3,7 +3,7 @@
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
 - **Last Action**: dueño de la pelota y conversión de número a entidad por referencia (02911ce, 28ebbc6); las cinco grabaciones pasan; catálogo actualizado (319d4ac)
-- **Next Action**: fase 9: rutinas llamadas, tandas 1 a 3 (Opus, en curso); después, los 5 commits del esqueleto del bucle principal (`oop-bucle-principal.md`, parte 1) y las tandas 4 a 8. Los cuerpos de las tareas (parte 2) van después de las tandas 4 y 5. Por decidir: clase `Roster` (parte 2) y `Ball` (+46)
+- **Next Action**: fase 9: rutinas llamadas, tandas 1 a 3 (Opus, en curso); después, los 5 commits del esqueleto del bucle principal (`oop-bucle-principal.md`, parte 1) y las tandas 4 a 8. Los cuerpos de las tareas (parte 2) van después de las tandas 4 y 5. Clase `Roster` aceptada por Fernando (2026-12-24) para la parte 2. Por decidir: `Ball` (+46)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
