@@ -546,7 +546,7 @@ estado inicial casi no entra en lo que se va a convertir:
 | `-Dslot=5 -DtaskRange=ABBC-ADEF` | 227 de 252 | nadie espera para entrar (`$ACAE-$ACE5`) |
 | `-Dslot=6 -DtaskRange=B3C4-B4AE` | 37 de 109 | nunca es fin del tiempo: ni túnel ni `leave` |
 | `-Dslot=7 -Dkeys -DtaskRange=B710-BA48` | 122 de 339 | faltan el saque inicial y Space |
-| `-Dslot=4 -DtaskRange=7DD6-7E12` | sin resultado | la corrida no terminó en su límite de tiempo; falta ver por qué |
+| `-Dslot=4 -DtaskRange=7DD6-7E12` | sin medir | con 20 corridas anda (0 difieren); con 2.000 no terminó en su límite de tiempo: medir con menos corridas |
 
 **Antes del commit 1** hay que agregar a `OopFuzz` esos estados iniciales y medir otra vez con `-Dcoverage`.
 
