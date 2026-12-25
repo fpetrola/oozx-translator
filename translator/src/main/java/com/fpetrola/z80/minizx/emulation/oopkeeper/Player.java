@@ -522,8 +522,7 @@ class Player extends Entity {
    private boolean deflect() {
       if (!nearBall(0xAF35, 0xB051, 0x10))
          return ignore();
-      code.at(0xAF3D);
-      int heading = ball.randomReboundDirection();
+      int heading = ball.reboundDirection(0xAF3D);
       ball.direction(heading);
       code.at(0xAF45);
       ball.kickSound(0xFF);
@@ -625,8 +624,7 @@ class Player extends Entity {
       if (!code.branch(0xB017, heading < 0x80)) {
          int slower = ball.speed() >> 1;
          ball.speed(slower);
-         code.at(0xB022);
-         heading = ball.randomReboundDirection();
+         heading = ball.reboundDirection(0xB022);
       }
       ball.direction(heading);
       if (!code.branch(0xB02D, ball.speed() >= 0x20)) {
@@ -703,12 +701,8 @@ class Player extends Entity {
 
    /** $B0AB: los dos pierden energia; gana (true) el que entra si el dueno esta casi parado, pierde si lo esta el; si no, (R & mascara) * 8 + aceleracion del dueno contra (R & 0xF0) / 2 + quite del que entra, y la mascara vuelve a 15. */
    boolean challenge(Player owner) {
-      owner.identity(0xB0AB).toA(game);
-      code.at(0xB0AE);
-      code.call(game::drainPlayerEnergy);
-      identity(0xB0B1).toA(game);
-      code.at(0xB0B4);
-      code.call(game::drainPlayerEnergy);
+      game.squad.drain(0xB0AE, owner.identity(0xB0AB));
+      game.squad.drain(0xB0B4, identity(0xB0B1));
       if (owner.speed() < 0x10)
          return won(0xB0BC, true);
       if (speed() < 0x10)
@@ -796,8 +790,7 @@ class Player extends Entity {
    private boolean tackle(Player victim) {
       geometry.copyA(0xBFB4, this);
       geometry.copyB(0xBFB7, victim);
-      code.at(0xBFBA);
-      geometry.measureDirection();
+      geometry.measureDirection(0xBFBA);
       code.at(0xBFBD);
       if (!code.branch(0xBFC0, !ownsBall(0xC124)))
          return pushFrom(0xBFC2, victim);
@@ -863,8 +856,7 @@ class Player extends Entity {
          heading = direction();
          geometry.workDirection(heading);
       });
-      code.at(0xC041);
-      toward = geometry.measureDirection();
+      toward = geometry.measureDirection(0xC041);
       code.at(0xC047);
       if (!code.branch(0xC048, toward != game.mem(Emlyn.WORK_DIRECTION))) {
          code.at(0xC04D);
@@ -985,9 +977,7 @@ class Player extends Entity {
 
    /** $C109: other queda un paso mas alla de este en DIRECTION_TO_TARGET. */
    private boolean push(Player other) {
-      code.at(0xC10B);
-      game.A(1);
-      code.call(game::projectFromPositionA);
+      geometry.projectFromA(0xC10B, 1);
       int x = geometry.bX();
       int y = geometry.bY();
       other.x(0xC114, 0xC117, x);
@@ -1013,8 +1003,7 @@ class Player extends Entity {
       code.enter(0xB4B2);
       int heading = direction();
       geometry.workDirection(heading);
-      code.at(0xB4B8);
-      geometry.measureDirection();
+      geometry.measureDirection(0xB4B8);
       steerMeasured();
    }
 
@@ -1030,8 +1019,7 @@ class Player extends Entity {
          onArrival();
          return;
       }
-      code.at(0xB4C2);
-      geometry.measureDistance();
+      geometry.measureDistance(0xB4C2);
       if (code.branch(0xB4C9, geometry.distanceHigh() != 0)) {
          turnToTarget(0xB4E1);
          return;
@@ -1094,11 +1082,72 @@ class Player extends Entity {
       });
    }
 
-   /** $CFB3: 10 mas de potencia, tope 28. */
-   int harder(int power) {
-      int more = power + 10 & 0xFF;
-      code.exit(more < 29 ? 0xCFB7 : 0xCFBA);
-      return Math.min(more, 28);
+   /** Apunta al arco que ataca, con 10 mas de fuerza. */
+   void aimAtGoal(int at) {
+      geometry.attackedGoalAsB(at, this);
+      aimHarder(at + 6, aimKick(at + 3));
+   }
+
+   /** CALL $CFB3 en call y su LD (COMPUTER_KICK_POWER),A: 10 mas de potencia, tope 28. */
+   void aimHarder(int call, int power) {
+      code.at(call);
+      int harder = code.call(0xCFB3, () -> {
+         int more = power + 10 & 0xFF;
+         code.exit(more < 29 ? 0xCFB7 : 0xCFBA);
+         return Math.min(more, 28);
+      });
+      game.cells.set(Emlyn.COMPUTER_KICK_POWER, harder);
+   }
+
+   int aimKick(int call) {
+      code.at(call);
+      return code.call(0xCB08, this::aimKick);
+   }
+
+   /** CALL $CB05 en call: aimKick a donde va a estar target en steps pasos. */
+   int aimKick(int call, Player target, int steps) {
+      code.at(call);
+      return code.call(0xCB05, () -> {
+         geometry.lead(0xCB05, target, steps);
+         return aimKick();
+      });
+   }
+
+   /** $CB08: COMPUTER_KICK_DIRECTION = la direccion fina a POSITION_B y COMPUTER_KICK_POWER (que devuelve) la justa para que la pelota llegue, descontada su velocidad. */
+   private int aimKick() {
+      code.enter(0xCB08);
+      int aim = geometry.fineDirection(0xCB08);
+      game.ai.aimKick(aim);
+      geometry.measureDistance(0xCB0E);
+      int spare = (ballSpeedFor() - speed() & 0xFF) - 0x30, power = 1;
+      if (!code.branch(0xCB3C, spare < 0)) {
+         power = spare >> 2;
+         if (!code.branch(0xCB44, power < 29))
+            power = 28;
+      }
+      game.cells.set(Emlyn.COMPUTER_KICK_POWER, power);
+      code.exit(0xCB4F);
+      return power;
+   }
+
+   /** La velocidad de pelota para la distancia medida: 0xC0 desde 171, 0x70 a menos de 51, y en el medio los pares (velocidad, desde) de KICK_POWER_BY_DISTANCE. */
+   private int ballSpeedFor() {
+      if (code.branch(0xCB15, geometry.distanceHigh() != 0))
+         return 0xC0;
+      int distance = geometry.distanceLow();
+      if (code.branch(0xCB1C, distance >= 171))
+         return 0xC0;
+      if (code.branch(0xCB20, distance < 51))
+         return 0x70;
+      int row = Emlyn.KICK_POWER_BY_DISTANCE + 6;
+      code.at(0xCB28);
+      while (!code.branch(0xCB2A, distance >= game.mem(row + 1))) {
+         row -= 2;
+         code.jump(0xCB2C, 0xCB27);
+         code.at(0xCB28);
+      }
+      code.at(0xCB2E);
+      return game.mem(row);
    }
 
    /**
@@ -1156,8 +1205,7 @@ class Player extends Entity {
          code.at(0xB575);
          game.ball.asIX();
          geometry.copyB(0xB579, game.ball);
-         code.at(0xB57C);
-         int facing = geometry.measureDirection();
+         int facing = geometry.measureDirection(0xB57C);
          code.jump(0xB57F, 0xB58B);
          return facing;
       }
@@ -1200,8 +1248,7 @@ class Player extends Entity {
          return;
       }
       code.at(0xB612);
-      code.call(game::testEntityOutsideCamera);
-      if (!game.flag(1, false)) {
+      if (!code.call(0xB69F, () -> game.camera.hides(this))) {
          code.jump(0xB62E, 0xB42A);
          return;
       }
@@ -1274,6 +1321,28 @@ class Player extends Entity {
       code.at(at + 2);
       game.IX(game.pop());
       geometry.copyB(at + 4, this);
+   }
+
+   boolean stoppedAtTarget(int call) {
+      code.at(call);
+      return code.call(0xD3EC, this::stoppedAtTarget);
+   }
+
+   /** $D3EC: parado (velocidad menor que 0x10) justo en POSITION_B. */
+   boolean stoppedAtTarget() {
+      geometry.copyA(0xD3EC, this);
+      if (speed() >= 0x10) {
+         code.exit(0xD3F4);
+         return false;
+      }
+      geometry.measureDeltas(0xD3F5);
+      if (geometry.deltaX() != 0) {
+         code.exit(0xD3FD);
+         return false;
+      }
+      boolean there = geometry.deltaY() == 0;
+      code.exit(0xD402);
+      return there;
    }
 
    /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */

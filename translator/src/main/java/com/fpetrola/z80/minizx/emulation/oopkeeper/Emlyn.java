@@ -1,5 +1,6 @@
 package com.fpetrola.z80.minizx.emulation.oopkeeper;
 
+import java.util.OptionalInt;
 import com.fpetrola.z80.cpu.State;
 import com.fpetrola.z80.minizx.MiniZX;
 /**
@@ -385,12 +386,6 @@ public class Emlyn extends MiniZX {
    static final int SHOWN_PLAYER_IDENTITIES = 37464;
    // $9295: tarea del planificador en curso, 0 a 7. @abstraccion Planificador (2 accesos)
    static final int CURRENT_TASK = 37525;
-   // $94DF: 8 pares (ultimo tick, periodo) del planificador; periodos 12, 3, 3, 12, 9, 3, 0, 6. @abstraccion Planificador (1 accesos)
-   static final int TASK_TIMING = 38111;
-   // $94EF: 8 direcciones de tarea: $AB5A, $AE63, $B0E8, $C25E, $DE30, $ABBC, $B3C4, $BF2B. @abstraccion Planificador (1 accesos)
-   static final int TASK_ADDRESSES = 38127;
-   // $9510: 16 palabras de descuento de energia, una por duracion de la tabla $94FF, mas un 0 final en $9532 para "sin cansancio". @abstraccion Plantel (2 accesos)
-   static final int ENERGY_DRAIN_TABLE = 38160;
    // $929D: direccion hacia la que tiene que mirar el que saca el corner. @abstraccion Reanudacion (2 accesos)
    static final int CORNER_AIM_DIRECTION = 37533;
    // $92A6: bit 7 = lado del equipo que saca del medio (0 al empezar cada tiempo; despues de un gol, el que lo recibio). @abstraccion Partido (9 accesos)
@@ -6126,9 +6121,6 @@ public class Emlyn extends MiniZX {
       A(0);
       pc(37823, 1, 12);
       callMatchFromMenu();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $7FFA: vector de la tabla de saltos: JP $93C1, que pone A = 1 (reanudar el partido que se dejo con T) y entra en callMatchFromMenu.
@@ -6139,9 +6131,6 @@ public class Emlyn extends MiniZX {
       pc(37825, 1, 7);
       A(1);
       callMatchFromMenu();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $93C3: el partido es una subrutina del menu: saca la direccion de retorno a MENU_RETURN_ADDRESS, guarda la pila del menu en MENU_SAVED_SP y sigue en matchMainLoop. A = 0 partido nuevo, distinto de 0 reanudar.
@@ -6157,436 +6146,400 @@ public class Emlyn extends MiniZX {
       int var2 = SP();
       wMem16(MENU_SAVED_SP, var2, 37831);
       matchMainLoop();
-      if(!unwinding()) {
-         ;
-      }
    }
 
-   // $93CB: el partido entero visto desde el bucle principal: DI, enterMatch (pantalla y variables), EI y el planificador de 8 tareas ($94AA), que no vuelve hasta leaveMatch.
-   // Las tareas terminan con JP $94AA (no son llamadas): cada una es un caso de este cuerpo, con sus piezas $93CB_n.
-   // Tareas (TASK_ADDRESSES, periodo en ticks de TASK_TIMING): 0 $AB5A orden de dibujo (12); 1 $AE63 toma y disputa de la pelota (3); 2 $B0E8 a quien se manda a la pelota (3, IA); 3 $C25E cartel de abajo (12);
-   // 4 $DE30 marcador, reloj y teclas de pausa (9); 5 $ABBC plantel: entrada y reciclado de entidades (3); 6 $B3C4 jugador en turno: arbitro de la pelota afuera, roles y estado de cada jugador (0 = siempre); 7 $BF2B choques y paso del arbitro (6).
-   // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
+   // $93CB: entrada por nombre para las herramientas. Los tres partidos de r4 empiezan en el menu: uno se abandona con T y dos terminan.
    // @abstraccion Planificador
    public void matchMainLoop() {
-      $93CB_33();
+      match.play();
+   }
 
-      planner:
-      while(true) {
-         // planificador: una vuelta por tarea; cada tarea termina saltando aca
-         pc(38058, 1, 13);
-         A(cells.get(QUIT_REQUESTED));
-         testQuitRequested();
-         pc(38064, 1, 10);
-         if(flag(64, true)) {
-            leaveMatch();
-            return;
-         }
-
-         switch($93CB_37()) {
+   // $DE30: tarea 4 (periodo 9): marcador, reloj y teclas de pausa.
+   // @abstraccion Planificador
+   void scoreboardTask() {
+      clock: {
+         switch($93CB_35()) {
          case 2:
-            continue;
-         case 3:
-            clock: {
-               switch($93CB_35()) {
-               case 2:
-                  pc(32201, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     drawScore();
-                  }
-
-                  testClockRunning();
-                  pc(32219, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     testSecondElapsed();
-                     pc(32231, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break clock;
-                     }
-
-                     if($93CB_52() == 2) {
-                        break clock;
-                     }
-                  }
-                  break;
-               case 3:
-                  pc(32162, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     testVKey();
-                     pc(32171, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                     } else {
-                        skipClockToEndOfHalf();
-                     }
-                  }
-                  break;
-               case 4:
-                  pc(56830, 1, 10);
-                  if(!flag(128, false)) {
-                     markFoulAtBall();
-                  }
-                  continue;
-               default:
-                  leaveMatch();
-                  return;
-               }
-
-               formatClockMinutes();
-               pc(32287, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  pc(32289, 1, 7);
-                  A(32);
-               }
-
-               formatClockSeconds();
-            }
-
-            testClockTextChanged();
-            pc(32314, 1, 7);
+            pc(32201, 1, 7);
             if(flag(64, false)) {
                tstates(5);
             } else {
-               drawClock();
+               drawScore();
             }
 
-            pc(32327, 1, 10);
-            continue;
-         case 4:
-            // tarea 1 (periodo 3): toma y disputa de la pelota
-            match.contestBall();
-            continue;
-         case 6:
-            // tarea 2 (periodo 3): a quien se manda a la pelota (IA, fase 4h)
-            // tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor
-            pc(45288, 2, 14);
-            IY(37729);
-            beginOrderScan();
-
-            while(true) {
-               resetSwitchSearch();
-               pc(45312, 1, 7);
-               order: {
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     testEntityOrderPending();
-                     pc(45325, 1, 10);
-                     if(flag(128, false)) {
-                        testOrderEntityOwnsBall();
-                        switch($93CB_12()) {
-                        case 0:
-                           while(true) {
-                              scanSwitchCandidates();
-                              pc(45547, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                              } else {
-                                 testSwitchCandidateEntity();
-                                 pc(45557, 1, 7);
-                                 if(flag(1, true)) {
-                                    tstates(5);
-                                    testCandidateOnCamera();
-                                    $93CB_18();
-                                 }
-                              }
-
-                              pc(45559, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 pc(45561, 1, 10);
-                                 testSwitchCandidateChosen();
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-
-                           pc(45697, 1, 10);
-                           if(!flag(128, false)) {
-                              loadSwitchCandidate();
-                              transferHumanControl();
-                              pc(45723, 1, 10);
-                           }
-                           break;
-                        case 3:
-                           break order;
-                        }
-                     } else {
-                        checkHumanLeftCamera();
-                        switch($93CB_25()) {
-                        case 3:
-                           testSwitchCandidateChosen();
-                           pc(45697, 1, 10);
-                           if(flag(128, false)) {
-                              break;
-                           }
-
-                           loadSwitchCandidate();
-                           transferHumanControl();
-                        case 2:
-                           pc(45723, 1, 10);
-                        }
-                     }
-                  }
-
-                  pc(45331, 1, 7);
-                  A(0);
-               }
-
-               int next;
-               while((next = $93CB_32()) == 3) {
-                  pc(45723, 1, 10);
-                  pc(45331, 1, 7);
-                  A(0);
-               }
-
-               if(next == 4) {
-                  continue planner;
-               }
-            }
-         case 5:
-            // tarea 6 (siempre): jugador en turno (ROUND_ROBIN_ENTITY)
-            // tarea 6: el jugador en turno. Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C
-            pc(46020, 1, 13);
-            A(cells.get(ROUND_ROBIN_ENTITY));
-            testTurnEntityLeftPitch();
-            pc(46031, 1, 7);
-            turn: {
-               if(!flag(1, true)) {
-                  stopEntityOffPitch();
-                  pc(46045, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     $93CB_16();
-                  }
-                  break turn;
-               }
-
+            testClockRunning();
+            pc(32219, 1, 7);
+            if(flag(1, false)) {
                tstates(5);
-               switch($93CB_24()) {
-               case 2:
-                  break turn;
-               case 3:
-                  break;
-               case 4:
-                  switch($93CB_21()) {
-                  case 3:
-                     iy().steer();
-                     break turn;
-                  case 4:
-                     switch($93CB_11()) {
-                     case 3:
-                        iy().arrived();
-                        break;
-                     case 4:
-                        iy().steerFromA();
-                     }
-                     break turn;
-                  case 5:
-                     iy().steerFromA();
-                     break turn;
-                  }
-               default:
-                  targetFormationPosition();
-                  iy().steer();
-                  break turn;
+            } else {
+               testSecondElapsed();
+               pc(32231, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+                  break clock;
                }
 
-               pc(50208, 1, 7);
+               if($93CB_52() == 2) {
+                  break clock;
+               }
+            }
+            break;
+         case 3:
+            pc(32162, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               testVKey();
+               pc(32171, 1, 7);
                if(flag(64, true)) {
                   tstates(5);
                } else {
-                  testKeeperWhileInPlay();
+                  skipClockToEndOfHalf();
                }
-
-               ballJustOut: {
-                  loadLastTouchSide();
-                  pc(50230, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     testRefereeTick();
-                     pc(50237, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                     } else {
-                        testBallJustOut();
-                        pc(50243, 1, 10);
-                        if(flag(1, true)) {
-                           break ballJustOut;
-                        }
-                     }
-                  }
-
-                  clearStaleRestartRoles();
-                  switch($93CB_5()) {
-                  case 2:
-                     return;
-                  case 4:
-                     continue planner;
-                  }
-               }
-
-               beginTurnEntity();
-
-               search:
-               while(true) {
-                  loadTurnEntity();
-                  pc(50823, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                     if(ai.takeTurn(iy())) {
-                        break turn;
-                     }
-                  } else {
-                     testHumanActsInRestart();
-                     pc(50830, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        skip: {
-                           pc(50832, 1, 7);
-                           int var84 = A();
-                           alu("cp", var84, 200);
-                           pc(50834, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                              switch($93CB_42()) {
-                              case 2:
-                                 break search;
-                              case 4:
-                                 break skip;
-                              }
-                           }
-
-                           testHumanOnDefendingSide();
-                           pc(50842, 1, 10);
-                           if(!flag(128, true)) {
-                              break search;
-                           }
-                        }
-                     }
-                  }
-
-                  skipToNextTurnEntity();
-                  pc(50864, 1, 10);
-                  if(!flag(128, true)) {
-                     wrapTurnEntity();
-                  }
-
-                  storeTurnEntity();
-               }
-
-               pc(50845, 1, 10);
-               ai.dispatch(iy());
             }
-
-            advanceRoundRobin();
-            pc(46126, 1, 10);
-            if(!flag(128, true)) {
-               wrapRoundRobin();
-            }
-
-            pc(46135, 1, 10);
-            continue;
-         case 7:
-            if($93CB_14()) {
-               continue;
+            break;
+         case 4:
+            pc(56830, 1, 10);
+            if(!flag(128, false)) {
+               markFoulAtBall();
             }
             return;
-         case 8:
-            match.collisions();
-            refereeStep();
-            switch($93CB_1()) {
-            case 2:
-               continue;
-            case 5:
-               leaveMatch();
-               return;
-            case 6:
-               $93CB_33();
-               continue;
-            default:
-               return;
-            }
-         case 9:
-            switch($93CB_4()) {
-            case 2:
-               continue;
-            case 3:
-               testFormationRightOfCamera();
-               pc(44421, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  label758: {
-                     label757: {
-                        testFormationInLeftHalfOfWindow();
-                        pc(44429, 1, 7);
-                        if(flag(1, true)) {
+         default:
+            match.leave();
+            return;
+         }
+
+         formatClockMinutes();
+         pc(32287, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            pc(32289, 1, 7);
+            A(32);
+         }
+
+         formatClockSeconds();
+      }
+
+      testClockTextChanged();
+      pc(32314, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
+      } else {
+         drawClock();
+      }
+
+      pc(32327, 1, 10);
+   }
+
+   // $B0E8: tarea 2 (periodo 3): ordenes del disparo sin pelota (barrida, salto, cambio de jugador) y mando al poseedor.
+   // @abstraccion Planificador
+   void ordersTask() {
+      pc(45288, 2, 14);
+      IY(37729);
+      beginOrderScan();
+
+      while(true) {
+         resetSwitchSearch();
+         pc(45312, 1, 7);
+         order: {
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               testEntityOrderPending();
+               pc(45325, 1, 10);
+               if(flag(128, false)) {
+                  testOrderEntityOwnsBall();
+                  switch($93CB_12()) {
+                  case 0:
+                     while(true) {
+                        scanSwitchCandidates();
+                        pc(45547, 1, 7);
+                        if(flag(64, false)) {
                            tstates(5);
                         } else {
-                           testLeftEdgeInsidePitch();
-                           pc(44447, 1, 7);
-                           if(!flag(1, false)) {
-                              break label757;
+                           testSwitchCandidateEntity();
+                           pc(45557, 1, 7);
+                           if(flag(1, true)) {
+                              tstates(5);
+                              testCandidateOnCamera();
+                              $93CB_18();
                            }
-
-                           tstates(5);
                         }
 
-                        while(true) {
-                           testRightEdgeInsidePitch();
-                           pc(44475, 1, 7);
-                           if(!flag(1, false)) {
-                              placeAtRightCameraEdge();
-                              break label758;
-                           }
-
-                           tstates(5);
-                           testLeftEdgeInsidePitch();
-                           pc(44447, 1, 7);
-                           if(!flag(1, false)) {
-                              break;
-                           }
-
-                           tstates(5);
+                        pc(45559, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           pc(45561, 1, 10);
+                           testSwitchCandidateChosen();
+                           break;
                         }
+
+                        tstates(5);
                      }
 
-                     placeAtLeftCameraEdge();
+                     pc(45697, 1, 10);
+                     if(!flag(128, false)) {
+                        loadSwitchCandidate();
+                        transferHumanControl();
+                        pc(45723, 1, 10);
+                     }
+                     break;
+                  case 3:
+                     break order;
+                  }
+               } else {
+                  checkHumanLeftCamera();
+                  switch($93CB_25()) {
+                  case 3:
+                     testSwitchCandidateChosen();
+                     pc(45697, 1, 10);
+                     if(flag(128, false)) {
+                        break;
+                     }
+
+                     loadSwitchCandidate();
+                     transferHumanControl();
+                  case 2:
+                     pc(45723, 1, 10);
                   }
                }
-            default:
-               placeEntityAtFormationPosition();
             }
-            continue;
-         case 10:
-            $93CB_8();
-            continue;
-         default:
+
+            pc(45331, 1, 7);
+            A(0);
+         }
+
+         int next;
+         while((next = $93CB_32()) == 3) {
+            pc(45723, 1, 10);
+            pc(45331, 1, 7);
+            A(0);
+         }
+
+         if(next == 4) {
             return;
          }
       }
    }
 
-   // $93CC: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
-   // Marcador: fillAttributeRects con MATCH_ATTRIBUTE_RECTS (el color de la cancha sale de las opciones $7FE5/$7FE6 y se escribe en la lista, $DDD8), drawScoreboardBars, los textos "TIME" ($4062) y "HALF" ($409A), swapTeamBadges; invalida la copia del marcador ($9255-$9259 = 0xFF).
-   // INCIERTO: lo que sigue al marcador (inicializacion de variables del partido), que no es de pantalla.
+   // $B3C4: tarea 6 (siempre): el jugador en turno (ROUND_ROBIN_ENTITY). Fuera del juego (MATCH_STATE sin bit 7) le da un destino fijo; en juego sigue en $C41C.
+   // @abstraccion Planificador
+   void turnTask() {
+      pc(46020, 1, 13);
+      A(cells.get(ROUND_ROBIN_ENTITY));
+      testTurnEntityLeftPitch();
+      pc(46031, 1, 7);
+      turn: {
+         if(!flag(1, true)) {
+            stopEntityOffPitch();
+            pc(46045, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               $93CB_16();
+            }
+            break turn;
+         }
+
+         tstates(5);
+         switch($93CB_24()) {
+         case 2:
+            break turn;
+         case 3:
+            break;
+         case 4:
+            switch($93CB_21()) {
+            case 3:
+               iy().steer();
+               break turn;
+            case 4:
+               switch($93CB_11()) {
+               case 3:
+                  iy().arrived();
+                  break;
+               case 4:
+                  iy().steerFromA();
+               }
+               break turn;
+            case 5:
+               iy().steerFromA();
+               break turn;
+            }
+         default:
+            targetFormationPosition();
+            iy().steer();
+            break turn;
+         }
+
+         pc(50208, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            testKeeperWhileInPlay();
+         }
+
+         ballJustOut: {
+            loadLastTouchSide();
+            pc(50230, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+            } else {
+               testRefereeTick();
+               pc(50237, 1, 7);
+               if(flag(64, false)) {
+                  tstates(5);
+               } else {
+                  testBallJustOut();
+                  pc(50243, 1, 10);
+                  if(flag(1, true)) {
+                     break ballJustOut;
+                  }
+               }
+            }
+
+            clearStaleRestartRoles();
+            switch($93CB_5()) {
+            case 4:
+               return;
+            }
+         }
+
+         beginTurnEntity();
+
+         search:
+         while(true) {
+            loadTurnEntity();
+            pc(50823, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               if(ai.takeTurn(iy())) {
+                  break turn;
+               }
+            } else {
+               testHumanActsInRestart();
+               pc(50830, 1, 7);
+               if(flag(1, false)) {
+                  tstates(5);
+               } else {
+                  skip: {
+                     pc(50832, 1, 7);
+                     int var84 = A();
+                     alu("cp", var84, 200);
+                     pc(50834, 1, 7);
+                     if(flag(1, true)) {
+                        tstates(5);
+                        switch($93CB_42()) {
+                        case 2:
+                           break search;
+                        case 4:
+                           break skip;
+                        }
+                     }
+
+                     testHumanOnDefendingSide();
+                     pc(50842, 1, 10);
+                     if(!flag(128, true)) {
+                        break search;
+                     }
+                  }
+               }
+            }
+
+            skipToNextTurnEntity();
+            pc(50864, 1, 10);
+            if(!flag(128, true)) {
+               wrapTurnEntity();
+            }
+
+            storeTurnEntity();
+         }
+
+         pc(50845, 1, 10);
+         ai.dispatch(iy());
+      }
+
+      advanceRoundRobin();
+      pc(46126, 1, 10);
+      if(!flag(128, true)) {
+         wrapRoundRobin();
+      }
+
+      pc(46135, 1, 10);
+   }
+
+   // $ABBC: tarea 5 (periodo 3): que jugador ocupa cada lugar de pantalla.
+   // @abstraccion Planificador
+   void rosterTask() {
+      switch($93CB_4()) {
+      case 2:
+         return;
+      case 3:
+         testFormationRightOfCamera();
+         pc(44421, 1, 7);
+         if(flag(1, true)) {
+            tstates(5);
+         } else {
+            label758: {
+               label757: {
+                  testFormationInLeftHalfOfWindow();
+                  pc(44429, 1, 7);
+                  if(flag(1, true)) {
+                     tstates(5);
+                  } else {
+                     testLeftEdgeInsidePitch();
+                     pc(44447, 1, 7);
+                     if(!flag(1, false)) {
+                        break label757;
+                     }
+
+                     tstates(5);
+                  }
+
+                  while(true) {
+                     testRightEdgeInsidePitch();
+                     pc(44475, 1, 7);
+                     if(!flag(1, false)) {
+                        placeAtRightCameraEdge();
+                        break label758;
+                     }
+
+                     tstates(5);
+                     testLeftEdgeInsidePitch();
+                     pc(44447, 1, 7);
+                     if(!flag(1, false)) {
+                        break;
+                     }
+
+                     tstates(5);
+                  }
+               }
+
+               placeAtLeftCameraEdge();
+            }
+         }
+      default:
+         placeEntityAtFormationPosition();
+      }
+   }
+
+   // $B710: segunda parte de la tarea 7 (periodo 6): el paso del partido: publico, saque del medio, fin del tiempo, gol.
+   // @abstraccion Planificador
+   void refereeTask() {
+      refereeStep();
+      switch($93CB_1()) {
+      case 5 -> match.leave();
+      case 6 -> match.begin();
+      }
+   }
+
+   // $93CB: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
+   // Marcador: fillAttributeRects con MATCH_ATTRIBUTE_RECTS (el color de la cancha sale de las opciones $7FE5/$7FE6 y se escribe en la lista, $DDD8), drawScoreboardBars, los textos "TIME" ($4062) y "HALF" ($409A), swapTeamBadges. Sigue en Match.begin.
    // Evidencia: 3 corridas (3 partidos en r4), 6144 escrituras de pixel (el LDIR de borrado).
    // @abstraccion Partido
    public void enterMatch() {
+      pc(37835, 1, 4);
+      di();
       pc(37836, 1, 10);
       SP(0);
       pc(37839, 1, 11);
@@ -6685,270 +6638,11 @@ public class Emlyn extends MiniZX {
                   push(37929);
                   int var13 = SP();
                   swapTeamBadges();
-                  if(!returned(var13)) {
-                     pc(37929, 1, 7);
-                     A(0);
-                     pc(37931, 1, 13);
-                     cells.set(QUIT_REQUESTED, A());
-                     pc(37934, 1, 4);
-                     int var15 = A();
-                     A(alu("dec", var15));
-                     pc(37935, 1, 13);
-                     int var16 = A();
-                     cells.set(SCORE_SHOWN, var16);
-                     pc(37938, 1, 13);
-                     int var17 = A();
-                     cells.set(SCORE_SHOWN + 1, var17);
-                     pc(37941, 1, 13);
-                     int var18 = A();
-                     cells.set(CLOCK_LAST_SECOND_TICK, var18);
-                     pc(37944, 1, 13);
-                     cells.set(SHOWN_PLAYER_IDENTITIES, A());
-                     pc(37947, 1, 13);
-                     cells.set(SHOWN_PLAYER_IDENTITIES + 1, A());
-                     pc(37950, 1, 10);
-                     DE(ENERGY_DRAIN_TABLE + 34);
-                     pc(37953, 1, 13);
-                     A(mem(OPTION_INDIVIDUAL_SKILLS, 37953));
-                     pc(37956, 1, 4);
-                     int var21 = A();
-                     int var22 = A();
-                     A(alu("and", var22, var21));
-                  }
+                  returned(var13);
                }
             }
          }
       }
-   }
-
-   // $9447: con cansancio activado (OPTION_INDIVIDUAL_SKILLS distinto de 0): busca OPTION_HALF_LENGTH en la tabla $94FF-$950F para elegir el descuento de energia.
-   // Tabla de duraciones $94FF: 0, 2 a 10, 15, 20, 25, 30, 35, 40 minutos; a cada una le toca una palabra de ENERGY_DRAIN_TABLE (640 para la mas corta, 14 para la mas larga). Sin cansancio el descuento es 0.
-   // @abstraccion Plantel
-   public void selectEnergyDrain() {
-      pc(37959, 1, 13);
-      A(mem(OPTION_HALF_LENGTH, 37959));
-      pc(37962, 1, 10);
-      HL(ENERGY_DRAIN_TABLE);
-   }
-
-   // $944D: bucle: retrocede en la tabla de duraciones (HL) y en la de descuentos (DE, de a 2) hasta la primera duracion que no supera la elegida.
-   // @abstraccion Plantel
-   public void scanHalfLengthTable() {
-      pc(37965, 1, 6);
-      HL(dec16(HL()));
-      pc(37966, 1, 6);
-      DE(dec16(DE()));
-      pc(37967, 1, 6);
-      DE(dec16(DE()));
-      pc(37968, 1, 7);
-      int var1 = mem(HL(), 37968);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $9453: ENERGY_DRAIN = la palabra elegida; despues, con A distinto de 0 (reanudar) saltea el reinicio de variables.
-   // @abstraccion Plantel
-   public void storeEnergyDrain() {
-      pc(37971, 1, 4);
-      exHLDE();
-      pc(37972, 1, 7);
-      E(mem(HL(), 37972));
-      pc(37973, 1, 6);
-      HL(inc16(HL()));
-      pc(37974, 1, 7);
-      D(mem(HL(), 37974));
-      pc(37975, 2, 20);
-      cells.set16(ENERGY_DRAIN, DE());
-      pc(37979, 1, 10);
-      AF(pop());
-      pc(37980, 1, 4);
-      int var2 = A();
-      int var3 = A();
-      A(alu("and", var3, var2));
-   }
-
-   // $945F: partido nuevo: pone en 0 los 0x150 bytes de variables desde QUIT_REQUESTED ($925C-$93AB), fase de salto 20 (en el suelo) para las 7 entidades, CAMERA_X = 246, BALL_OWNER = 0xFF, pelota al centro, HALF_MINUTES = OPTION_HALF_LENGTH y PLAYER_GOALS en 0.
-   // Evidencia: 3 corridas; MATCH_STATE pasa a 0 en $9469 (cuadro 45024, el LDIR).
-   // @abstraccion Partido
-   public void resetMatchVariables() {
-      pc(37983, 1, 10);
-      HL(37468);
-      pc(37986, 1, 10);
-      DE(BALL_ROLL_FRAME);
-      pc(37989, 1, 7);
-      cells.set(HL(), A());
-      pc(37990, 1, 10);
-      BC(335);
-      pc(37993, 2, 21);
-      ldir(37993);
-      pc(37995, 1, 10);
-      HL(37759);
-      pc(37998, 1, 10);
-      wMem(HL(), 20, 37998);
-      pc(38000, 1, 10);
-      DE(37760);
-      pc(38003, 1, 7);
-      C(6);
-      pc(38005, 2, 21);
-      ldir(38005);
-      memoryLoaded();
-      pc(38007, 1, 10);
-      HL(246);
-      pc(38010, 1, 16);
-      int var2 = HL();
-      camera.x(var2);
-      pc(38013, 1, 7);
-      A(255);
-      pc(38015, 1, 13);
-      int var3 = A();
-      cells.set(BALL_OWNER, var3);
-      pc(38018, 1, 17);
-      push(38021);
-      int var4 = SP();
-      resetBallToCentre();
-      if(!returned(var4)) {
-         pc(38021, 1, 13);
-         A(mem(OPTION_HALF_LENGTH, 38021));
-         pc(38024, 1, 13);
-         int var5 = A();
-         cells.set(HALF_MINUTES, var5);
-         pc(38027, 1, 7);
-         A(0);
-         pc(38029, 1, 10);
-         HL(PLAYER_GOALS);
-         pc(38032, 1, 7);
-         B(22);
-      }
-   }
-
-   // $9496: SCORE = 0 a 0.
-   // @abstraccion Marcador
-   public void clearScore() {
-      pc(38038, 1, 13);
-      int var1 = A();
-      cells.set(SCORE, var1);
-      pc(38041, 1, 13);
-      int var2 = A();
-      cells.set(SCORE + 1, var2);
-   }
-
-   // $949C: dibuja los nombres de los equipos, ISR_PHASE = 0, OUT_RECHECK_COUNTDOWN = 10 y EI: desde aca corre la ISR del partido. Sigue el planificador.
-   // @abstraccion Partido
-   public void startMatchInterrupts() {
-      pc(38044, 1, 17);
-      push(38047);
-      int var1 = SP();
-      drawTeamNames();
-      if(!returned(var1)) {
-         pc(38047, 1, 7);
-         A(0);
-         pc(38049, 1, 13);
-         cells.set(ISR_PHASE, A());
-         pc(38052, 1, 7);
-         A(10);
-         pc(38054, 1, 13);
-         cells.set(OUT_RECHECK_COUNTDOWN, A());
-         pc(38057, 1, 4);
-         ei();
-      }
-   }
-
-   // $94AD: planificador, en cada vuelta: con QUIT_REQUESTED distinto de 0 (tecla T, la lee la ISR) sale por leaveMatch con E = 0xFF.
-   // Evidencia: las 3 salidas de r4 fueron por aca (el menu siguio en $6E53).
-   // @abstraccion Planificador
-   public void testQuitRequested() {
-      pc(38061, 1, 7);
-      E(255);
-      pc(38063, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $94B3: planificador: CURRENT_TASK = (CURRENT_TASK + 1) & 7; BC = indice * 2. Con PAUSE_STATE distinto de 0 no mira periodos: todas las tareas corren en cada vuelta.
-   // @abstraccion Planificador
-   public void selectNextTask() {
-      pc(38067, 1, 13);
-      A(cells.get(CURRENT_TASK));
-      pc(38070, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(38071, 1, 7);
-      int var2 = A();
-      A(alu("and", var2, 7));
-      pc(38073, 1, 13);
-      cells.set(CURRENT_TASK, A());
-      pc(38076, 1, 4);
-      int var4 = A();
-      A(alu("rlca", var4));
-      pc(38077, 1, 4);
-      C(A());
-      pc(38078, 1, 7);
-      B(0);
-      pc(38080, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(38083, 1, 4);
-      int var5 = A();
-      int var6 = A();
-      A(alu("and", var6, var5));
-   }
-
-   // $94C6: planificador: si TICKS - ultimo tick de la tarea es menor que su periodo, pasa a la tarea siguiente.
-   // @abstraccion Planificador
-   public void testTaskPeriodElapsed() {
-      pc(38086, 1, 10);
-      HL(TASK_TIMING);
-      pc(38089, 1, 11);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(38090, 1, 13);
-      A(cells.get(TICKS));
-      pc(38093, 1, 7);
-      int var3 = mem(HL(), 38093);
-      int var4 = A();
-      A(alu("sub", var4, var3));
-      pc(38094, 1, 6);
-      HL(inc16(HL()));
-      pc(38095, 1, 7);
-      int var5 = mem(HL(), 38095);
-      int var6 = A();
-      alu("cp", var6, var5);
-   }
-
-   // $94D2: planificador: ultimo tick de la tarea += periodo.
-   // @abstraccion Planificador
-   public void stampTaskRun() {
-      pc(38098, 1, 7);
-      A(mem(HL(), 38098));
-      pc(38099, 1, 6);
-      HL(dec16(HL()));
-      pc(38100, 1, 7);
-      int var1 = mem(HL(), 38100);
-      int var2 = A();
-      A(alu("add", var2, var1));
-      pc(38101, 1, 7);
-      int var3 = A();
-      wMem(HL(), var3, 38101);
-   }
-
-   // $94D6: planificador: HL = TASK_ADDRESSES[tarea]; el JP (HL) que sigue entra a la tarea, que termina con JP $94AA.
-   // @abstraccion Planificador
-   public void loadTaskAddress() {
-      pc(38102, 1, 10);
-      HL(TASK_ADDRESSES);
-      pc(38105, 1, 11);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(38106, 1, 7);
-      E(mem(HL(), 38106));
-      pc(38107, 1, 6);
-      HL(inc16(HL()));
-      pc(38108, 1, 7);
-      D(mem(HL(), 38108));
-      pc(38109, 1, 4);
-      exHLDE();
    }
 
    // $9534: salida del partido al menu: DI, swapTeamBadges, recupera SP ($924B), HL ($9249), I, IM 1 e IY del menu, EI y JP (HL) a $6E0E, en el menu.
@@ -7492,650 +7186,603 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $963E: rutina de interrupcion del partido: guarda los registros y SP ($9251); si no hay pausa avanza los ticks ($9280); en interrupciones alternadas ($9281) mueve las 7 entidades y la pelota (fisica) o dibuja; lee la pausa, los controles y la tecla T; sale por finishMatchInterrupt.
-   // Aca es donde el byte de joystick de cada entidad (ENTITY_JOYSTICK) se convierte en giro, aceleracion y movimiento, venga de un humano o de la computadora.
-   // Mitad de dibujo (ISR_PHASE par), en orden: prerenderEntities2To0 + igualador de tiempo; borrado de la ventana (clearPitchCharacterRow); linea de mitad de cancha; lineas de banda y areas; lineas inclinadas del extremo (drawPitchDiagonal);
-   // marcas curvas (beginPitchCurves); los 8 sprites en orden de profundidad (selectSpriteInDrawOrder: pelota con sombra, indicador del humano, blitSpriteRow); disparadores de sonido; pausa; controles.
-   // Mitad de fisica ($9E2F): mueve las entidades y la pelota, mueve la camara, publica el orden de dibujo (publishDrawOrder), pre-renderiza las entidades 6 a 3, lee la tecla T y prepara las marcas del cuadro siguiente.
-   // Toda la pantalla del partido se dibuja aca adentro; el bucle principal solo escribe textos del marcador. INCIERTO: la mitad de fisica, que se leyo solo en el camino de la entrada (piloto) y en la preparacion del dibujo (fase 4).
-   // Evidencia: push de todos los registros al entrar, pop + EI en $9A2C; 8937 corridas en 4467 cuadros.
+   // $963E: rutina de interrupcion del partido. Entrada por nombre para las herramientas.
    // @abstraccion Partido
    public void matchInterruptHandler() {
-      boolean entry = false;
-      pc(38462, 2, 15);
-      push(IX());
-      saveRegistersAndTestPause();
-      pc(38478, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         advanceTicks();
+      match.interrupt();
+   }
+
+   // Mitad de dibujo (ISR_PHASE par), en orden: prerenderEntities2To0 + igualador de tiempo; borrado de la ventana (clearPitchCharacterRow); linea de mitad de cancha; lineas de banda y areas; lineas inclinadas del extremo (drawPitchDiagonal);
+   // marcas curvas (beginPitchCurves); los 8 sprites en orden de profundidad (selectSpriteInDrawOrder: pelota con sombra, indicador del humano, blitSpriteRow); disparadores de sonido; pausa; controles.
+   // Toda la pantalla del partido se dibuja aca adentro; el bucle principal solo escribe textos del marcador.
+   // @abstraccion Partido
+   void drawHalf() {
+      prerenderEntities2To0();
+
+      pc(38524, 1, 10);
+      if(!flag(1, false)) {
+         pc(38527, 1, 4);
+         int var1 = A();
+         A(alu("inc", var1));
+
+         do {
+            burnEqualizerCycle();
+            pc(38534, 1, 10);
+         } while(flag(64, true));
       }
 
-      toggleIsrPhase();
-      pc(38500, 1, 10);
-      if(flag(1, false)) {
-         beginPhysicsHalf();
-         pc(40499, 1, 10);
-         if(!flag(64, true)) {
-            match.moveEntities();
-            ball.physics();
-            camera.follow(ball);
-         }
+      screen.clear();
 
-         screen.prepare(camera, match);
-      } else {
-         prerenderEntities2To0();
-         if(unwinding()) {
-            return;
-         }
+      screen.halfwayLine();
 
-         pc(38524, 1, 10);
-         if(!flag(1, false)) {
-            pc(38527, 1, 4);
-            int var1 = A();
-            A(alu("inc", var1));
-
-            do {
-               burnEqualizerCycle();
-               pc(38534, 1, 10);
-            } while(flag(64, true));
-         }
-
-         screen.clear();
-
-         screen.halfwayLine();
-
-         label1612: {
-            drawBottomTouchline();
-            pc(38792, 1, 10);
-            if(flag(1, true)) {
-               drawTopTouchlineRightView();
-               pc(38839, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(38841, 1, 4);
-                  A(E());
-               }
-
-               pc(38842, 2, 8);
-               int var10 = A();
-               A(alu("srl", var10));
-               pc(38844, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38846, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38847, 1, 11);
-                     push(DE());
-                     pc(38848, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38850, 1, 4);
-               int var11 = E();
-               E(alu("dec", var11));
-               pc(38851, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(38853, 1, 11);
-                  push(DE());
-               }
-
-               drawTopTouchlineRightLinePart();
-               pc(38860, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38862, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38863, 1, 11);
-                     push(DE());
-                     pc(38864, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               drawTopTouchlineRightEnd();
-               pc(38878, 1, 10);
-               if(flag(1, true)) {
-                  break label1612;
-               }
-
-               selectRightAreaLines();
+      label1612: {
+         drawBottomTouchline();
+         pc(38792, 1, 10);
+         if(flag(1, true)) {
+            drawTopTouchlineRightView();
+            pc(38839, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
             } else {
-               drawTopTouchlineLeftView();
-               pc(38804, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(38806, 1, 7);
-                  A(14);
-               }
-
-               drawTopTouchlineRun();
-               pc(38811, 1, 10);
-               if(!flag(64, false)) {
-                  while(true) {
-                     pc(38814, 1, 11);
-                     push(DE());
-                     pc(38815, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38817, 1, 10);
-               if(!flag(1, true)) {
-                  pc(38820, 1, 11);
-                  push(HL());
-               }
-
-               testLeftAreaVisible();
-               pc(38825, 1, 10);
-               if(flag(1, true)) {
-                  break label1612;
-               }
-
-               selectLeftAreaLines();
+               pc(38841, 1, 4);
+               A(E());
             }
 
-            beginPenaltyAreaLines();
+            pc(38842, 2, 8);
+            int var10 = A();
+            A(alu("srl", var10));
+            pc(38844, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38846, 1, 4);
+               B(A());
 
-            do {
-               drawPenaltyAreaLine();
-               pc(38917, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(38919, 1, 4);
-                  B(A());
-
-                  while(true) {
-                     pc(38920, 1, 11);
-                     push(DE());
-                     pc(38921, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(38923, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(38925, 1, 11);
-                  push(HL());
-               }
-
-               nextPenaltyAreaLine();
-               pc(38930, 1, 10);
-            } while(flag(64, true));
-         }
-
-         selectPitchEndDiagonals();
-         pc(38944, 1, 10);
-         if(!flag(1, true)) {
-            selectLeftEndDiagonals();
-
-            while(true) {
-               testLeftDiagonalVisible();
-               pc(38967, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  clipLeftDiagonalLength();
-                  pc(38977, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(38979, 1, 4);
-                     B(A());
-                  }
-
-                  drawLeftDiagonal();
-                  if(unwinding()) {
-                     return;
-                  }
-               }
-
-               nextLeftDiagonal();
-               pc(38993, 1, 10);
-               if(!flag(64, true)) {
-                  pc(38996, 1, 10);
-                  break;
-               }
-            }
-         } else {
-            selectRightEndDiagonals();
-
-            do {
-               label1620: {
-                  testRightDiagonalVisible();
-                  pc(39029, 1, 10);
-                  if(!flag(128, false)) {
-                     pc(39032, 1, 7);
-                     int var9 = A();
-                     alu("cp", var9, 26);
-                     pc(39034, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        break label1620;
-                     }
-                  }
-
-                  clipRightDiagonalLength();
-                  pc(39054, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(39056, 1, 4);
-                     B(A());
-                  }
-
-                  drawRightDiagonal();
-                  if(unwinding()) {
-                     return;
-                  }
-               }
-
-               nextRightDiagonal();
-               pc(39064, 1, 10);
-            } while(flag(64, true));
-         }
-
-         beginPitchCurves();
-         if(unwinding()) {
-            return;
-         }
-
-         label1119:
-         while(true) {
-            pc(39073, 1, 4);
-            exx();
-
-            while(true) {
                while(true) {
-                  readPitchCurveRow();
-                  pc(39077, 1, 7);
-                  if(!flag(64, true)) {
-                     pc(39079, 1, 6);
-                     SP(dec16(SP()));
-                     pc(39080, 1, 4);
-                     exx();
-                     pc(39081, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        beginSpriteLoop();
-                        if(unwinding()) {
-                           return;
-                        }
+                  pc(38847, 1, 11);
+                  push(DE());
+                  pc(38848, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
 
-                        do {
-                           selectSpriteInDrawOrder();
-                           if(unwinding()) {
-                              return;
-                           }
+                  tstates(5);
+               }
+            }
 
-                           pc(39222, 1, 10);
-                           if(!flag(1, false)) {
-                              spriteScreenColumn();
-                              pc(39237, 1, 10);
-                              if(!flag(1, true)) {
-                                 testSpriteIsBall();
-                                 pc(39246, 1, 10);
-                                 if(flag(64, false)) {
-                                    locateBallImage();
-                                    pc(40133, 1, 10);
-                                    if(!flag(1, false)) {
-                                       pc(40136, 1, 7);
-                                       int var5 = A();
-                                       alu("cp", var5, 196);
-                                       pc(40138, 1, 10);
-                                       if(!flag(1, true)) {
-                                          pc(40141, 1, 7);
-                                          int var6 = A();
-                                          alu("cp", var6, 192);
-                                          pc(40143, 1, 7);
-                                          if(flag(1, true)) {
-                                             tstates(5);
-                                          } else {
-                                             drawBallShadow();
-                                          }
+            pc(38850, 1, 4);
+            int var11 = E();
+            E(alu("dec", var11));
+            pc(38851, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               pc(38853, 1, 11);
+               push(DE());
+            }
 
-                                          ballScreenY();
-                                          pc(40177, 1, 10);
-                                          if(!flag(1, false)) {
-                                             ballScreenAddress();
+            drawTopTouchlineRightLinePart();
+            pc(38860, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38862, 1, 4);
+               B(A());
 
-                                             while(true) {
-                                                drawBallRow();
-                                                pc(40202, 1, 7);
-                                                if(flag(64, false)) {
-                                                   tstates(5);
-                                                   ballRowDown();
-                                                   pc(40213, 1, 7);
-                                                   if(flag(1, false)) {
-                                                      tstates(5);
-                                                      testBallReachedAttributes();
-                                                      pc(40225, 1, 7);
-                                                      if(!flag(64, true)) {
-                                                         pc(40227, 1, 10);
-                                                         break;
-                                                      }
+               while(true) {
+                  pc(38863, 1, 11);
+                  push(DE());
+                  pc(38864, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
 
-                                                      tstates(5);
-                                                   } else {
-                                                      ballSameScreenThird();
-                                                   }
-                                                }
+                  tstates(5);
+               }
+            }
 
-                                                pc(40204, 1, 8);
-                                                B(B() - 1 & 255);
-                                                if(B() == 0) {
-                                                   pc(40206, 1, 10);
-                                                   break;
-                                                }
+            drawTopTouchlineRightEnd();
+            pc(38878, 1, 10);
+            if(flag(1, true)) {
+               break label1612;
+            }
 
-                                                tstates(5);
-                                             }
-                                          }
+            selectRightAreaLines();
+         } else {
+            drawTopTouchlineLeftView();
+            pc(38804, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               pc(38806, 1, 7);
+               A(14);
+            }
+
+            drawTopTouchlineRun();
+            pc(38811, 1, 10);
+            if(!flag(64, false)) {
+               while(true) {
+                  pc(38814, 1, 11);
+                  push(DE());
+                  pc(38815, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
+
+                  tstates(5);
+               }
+            }
+
+            pc(38817, 1, 10);
+            if(!flag(1, true)) {
+               pc(38820, 1, 11);
+               push(HL());
+            }
+
+            testLeftAreaVisible();
+            pc(38825, 1, 10);
+            if(flag(1, true)) {
+               break label1612;
+            }
+
+            selectLeftAreaLines();
+         }
+
+         beginPenaltyAreaLines();
+
+         do {
+            drawPenaltyAreaLine();
+            pc(38917, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               pc(38919, 1, 4);
+               B(A());
+
+               while(true) {
+                  pc(38920, 1, 11);
+                  push(DE());
+                  pc(38921, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     break;
+                  }
+
+                  tstates(5);
+               }
+            }
+
+            pc(38923, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               pc(38925, 1, 11);
+               push(HL());
+            }
+
+            nextPenaltyAreaLine();
+            pc(38930, 1, 10);
+         } while(flag(64, true));
+      }
+
+      selectPitchEndDiagonals();
+      pc(38944, 1, 10);
+      if(!flag(1, true)) {
+         selectLeftEndDiagonals();
+
+         while(true) {
+            testLeftDiagonalVisible();
+            pc(38967, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+            } else {
+               clipLeftDiagonalLength();
+               pc(38977, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(38979, 1, 4);
+                  B(A());
+               }
+
+               drawLeftDiagonal();
+            }
+
+            nextLeftDiagonal();
+            pc(38993, 1, 10);
+            if(!flag(64, true)) {
+               pc(38996, 1, 10);
+               break;
+            }
+         }
+      } else {
+         selectRightEndDiagonals();
+
+         do {
+            label1620: {
+               testRightDiagonalVisible();
+               pc(39029, 1, 10);
+               if(!flag(128, false)) {
+                  pc(39032, 1, 7);
+                  int var9 = A();
+                  alu("cp", var9, 26);
+                  pc(39034, 1, 7);
+                  if(flag(1, true)) {
+                     tstates(5);
+                     break label1620;
+                  }
+               }
+
+               clipRightDiagonalLength();
+               pc(39054, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(39056, 1, 4);
+                  B(A());
+               }
+
+               drawRightDiagonal();
+            }
+
+            nextRightDiagonal();
+            pc(39064, 1, 10);
+         } while(flag(64, true));
+      }
+
+      beginPitchCurves();
+
+      label1119:
+      while(true) {
+         pc(39073, 1, 4);
+         exx();
+
+         while(true) {
+            while(true) {
+               readPitchCurveRow();
+               pc(39077, 1, 7);
+               if(!flag(64, true)) {
+                  pc(39079, 1, 6);
+                  SP(dec16(SP()));
+                  pc(39080, 1, 4);
+                  exx();
+                  pc(39081, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     beginSpriteLoop();
+
+                     do {
+                        selectSpriteInDrawOrder();
+
+                        pc(39222, 1, 10);
+                        if(!flag(1, false)) {
+                           spriteScreenColumn();
+                           pc(39237, 1, 10);
+                           if(!flag(1, true)) {
+                              testSpriteIsBall();
+                              pc(39246, 1, 10);
+                              if(flag(64, false)) {
+                                 locateBallImage();
+                                 pc(40133, 1, 10);
+                                 if(!flag(1, false)) {
+                                    pc(40136, 1, 7);
+                                    int var5 = A();
+                                    alu("cp", var5, 196);
+                                    pc(40138, 1, 10);
+                                    if(!flag(1, true)) {
+                                       pc(40141, 1, 7);
+                                       int var6 = A();
+                                       alu("cp", var6, 192);
+                                       pc(40143, 1, 7);
+                                       if(flag(1, true)) {
+                                          tstates(5);
+                                       } else {
+                                          drawBallShadow();
                                        }
-                                    }
-                                 } else {
-                                    testEntityIsHumanForMarker();
-                                    pc(39257, 1, 10);
-                                    if(flag(64, false)) {
-                                       label1627: {
-                                          testMarkerHidden();
-                                          pc(40358, 1, 7);
-                                          if(flag(64, false)) {
-                                             tstates(5);
-                                          } else {
-                                             testMarkerBlinkPhase();
-                                             pc(40365, 1, 7);
-                                             if(flag(1, true)) {
-                                                tstates(5);
-                                                break label1627;
-                                             }
-                                          }
 
-                                          locateControlMarker();
+                                       ballScreenY();
+                                       pc(40177, 1, 10);
+                                       if(!flag(1, false)) {
+                                          ballScreenAddress();
 
                                           while(true) {
-                                             drawControlMarkerRow();
-                                             pc(40425, 1, 7);
+                                             drawBallRow();
+                                             pc(40202, 1, 7);
                                              if(flag(64, false)) {
                                                 tstates(5);
-                                                markerRowDown();
-                                                pc(40438, 1, 7);
+                                                ballRowDown();
+                                                pc(40213, 1, 7);
                                                 if(flag(1, false)) {
                                                    tstates(5);
+                                                   testBallReachedAttributes();
+                                                   pc(40225, 1, 7);
+                                                   if(!flag(64, true)) {
+                                                      pc(40227, 1, 10);
+                                                      break;
+                                                   }
+
+                                                   tstates(5);
                                                 } else {
-                                                   markerSameScreenThird();
+                                                   ballSameScreenThird();
                                                 }
                                              }
 
-                                             pc(40427, 1, 8);
+                                             pc(40204, 1, 8);
                                              B(B() - 1 & 255);
                                              if(B() == 0) {
-                                                pc(40429, 1, 7);
-                                                E(mem(CONTROL_MARKER_COLUMN_OPERAND, 40429));
+                                                pc(40206, 1, 10);
                                                 break;
                                              }
 
                                              tstates(5);
                                           }
                                        }
-
-                                       pc(40431, 1, 10);
                                     }
-
-                                    spriteTopScreenY();
-                                    pc(39268, 1, 10);
-                                    if(!flag(1, false)) {
-                                       testSpriteAboveWindow();
-                                       pc(39276, 1, 7);
-                                       if(flag(1, true)) {
+                                 }
+                              } else {
+                                 testEntityIsHumanForMarker();
+                                 pc(39257, 1, 10);
+                                 if(flag(64, false)) {
+                                    label1627: {
+                                       testMarkerHidden();
+                                       pc(40358, 1, 7);
+                                       if(flag(64, false)) {
                                           tstates(5);
                                        } else {
-                                          clipSpriteRowsAbove();
+                                          testMarkerBlinkPhase();
+                                          pc(40365, 1, 7);
+                                          if(flag(1, true)) {
+                                             tstates(5);
+                                             break label1627;
+                                          }
                                        }
 
-                                       testSpriteLeadingRows();
-                                       pc(39287, 1, 7);
-                                       if(flag(1, true)) {
-                                          tstates(5);
-                                       } else {
-                                          skipSpriteLeadingRows();
-                                       }
-
-                                       locateSpriteRows();
+                                       locateControlMarker();
 
                                        while(true) {
-                                          blitSpriteRow();
-                                          pc(39348, 1, 7);
+                                          drawControlMarkerRow();
+                                          pc(40425, 1, 7);
                                           if(flag(64, false)) {
                                              tstates(5);
-                                             spriteRowDown();
-                                             pc(39366, 1, 7);
+                                             markerRowDown();
+                                             pc(40438, 1, 7);
                                              if(flag(1, false)) {
                                                 tstates(5);
-                                                testSpriteReachedAttributes();
-                                                pc(39378, 1, 7);
-                                                if(!flag(64, true)) {
-                                                   pc(39380, 1, 12);
-                                                   break;
-                                                }
-
-                                                tstates(5);
                                              } else {
-                                                spriteSameScreenThird();
+                                                markerSameScreenThird();
                                              }
                                           }
 
-                                          pc(39350, 1, 4);
-                                          exx();
-                                          pc(39351, 1, 8);
+                                          pc(40427, 1, 8);
                                           B(B() - 1 & 255);
                                           if(B() == 0) {
+                                             pc(40429, 1, 7);
+                                             E(mem(CONTROL_MARKER_COLUMN_OPERAND, 40429));
                                              break;
                                           }
 
                                           tstates(5);
                                        }
                                     }
+
+                                    pc(40431, 1, 10);
                                  }
-                              }
-                           }
 
-                           nextSpriteInLoop();
-                           pc(39357, 1, 10);
-                        } while(flag(128, true));
-
-                        beginSoundTriggerScan();
-
-                        while(true) {
-                           testSoundTrigger();
-                           pc(39394, 1, 7);
-                           if(flag(64, false)) {
-                              tstates(5);
-                           } else {
-                              restartSoundChannel();
-                           }
-
-                           pc(39399, 1, 6);
-                           HL(inc16(HL()));
-                           pc(39400, 1, 6);
-                           DE(inc16(DE()));
-                           pc(39401, 1, 8);
-                           B(B() - 1 & 255);
-                           if(B() == 0) {
-                              label1031: {
-                                 testPauseKey();
-                                 pc(39412, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                    pc(39418, 1, 4);
-                                    int var3 = A();
-                                    int var4 = A();
-                                    A(alu("and", var4, var3));
-                                    pc(39419, 1, 7);
-                                    if(flag(64, false)) {
-                                       tstates(5);
-                                       break label1031;
-                                    }
-
-                                    nextPauseStateOnKeyRelease();
-                                    pc(39425, 1, 7);
-                                    if(flag(64, false)) {
+                                 spriteTopScreenY();
+                                 pc(39268, 1, 10);
+                                 if(!flag(1, false)) {
+                                    testSpriteAboveWindow();
+                                    pc(39276, 1, 7);
+                                    if(flag(1, true)) {
                                        tstates(5);
                                     } else {
-                                       pc(39427, 1, 7);
-                                       A(64);
+                                       clipSpriteRowsAbove();
                                     }
-                                 } else {
-                                    pc(39414, 1, 7);
-                                    int var2 = A();
-                                    A(alu("or", var2, 128));
-                                    pc(39416, 1, 12);
-                                 }
 
-                                 storePauseState();
-                              }
-
-                              label1025: {
-                                 advanceBlinkPhase();
-                                 pc(39436, 1, 10);
-                                 if(!flag(128, false)) {
-                                    pc(39439, 1, 7);
-                                    if(flag(64, true)) {
+                                    testSpriteLeadingRows();
+                                    pc(39287, 1, 7);
+                                    if(flag(1, true)) {
                                        tstates(5);
-                                       break label1025;
+                                    } else {
+                                       skipSpriteLeadingRows();
+                                    }
+
+                                    locateSpriteRows();
+
+                                    while(true) {
+                                       blitSpriteRow();
+                                       pc(39348, 1, 7);
+                                       if(flag(64, false)) {
+                                          tstates(5);
+                                          spriteRowDown();
+                                          pc(39366, 1, 7);
+                                          if(flag(1, false)) {
+                                             tstates(5);
+                                             testSpriteReachedAttributes();
+                                             pc(39378, 1, 7);
+                                             if(!flag(64, true)) {
+                                                pc(39380, 1, 12);
+                                                break;
+                                             }
+
+                                             tstates(5);
+                                          } else {
+                                             spriteSameScreenThird();
+                                          }
+                                       }
+
+                                       pc(39350, 1, 4);
+                                       exx();
+                                       pc(39351, 1, 8);
+                                       B(B() - 1 & 255);
+                                       if(B() == 0) {
+                                          break;
+                                       }
+
+                                       tstates(5);
                                     }
                                  }
+                              }
+                           }
+                        }
 
-                                 pc(39441, 1, 7);
-                                 A(3);
+                        nextSpriteInLoop();
+                        pc(39357, 1, 10);
+                     } while(flag(128, true));
+
+                     beginSoundTriggerScan();
+
+                     while(true) {
+                        testSoundTrigger();
+                        pc(39394, 1, 7);
+                        if(flag(64, false)) {
+                           tstates(5);
+                        } else {
+                           restartSoundChannel();
+                        }
+
+                        pc(39399, 1, 6);
+                        HL(inc16(HL()));
+                        pc(39400, 1, 6);
+                        DE(inc16(DE()));
+                        pc(39401, 1, 8);
+                        B(B() - 1 & 255);
+                        if(B() == 0) {
+                           label1031: {
+                              testPauseKey();
+                              pc(39412, 1, 7);
+                              if(flag(64, true)) {
+                                 tstates(5);
+                                 pc(39418, 1, 4);
+                                 int var3 = A();
+                                 int var4 = A();
+                                 A(alu("and", var4, var3));
+                                 pc(39419, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                    break label1031;
+                                 }
+
+                                 nextPauseStateOnKeyRelease();
+                                 pc(39425, 1, 7);
+                                 if(flag(64, false)) {
+                                    tstates(5);
+                                 } else {
+                                    pc(39427, 1, 7);
+                                    A(64);
+                                 }
+                              } else {
+                                 pc(39414, 1, 7);
+                                 int var2 = A();
+                                 A(alu("or", var2, 128));
+                                 pc(39416, 1, 12);
                               }
 
-                              readBothPlayersControls();
-                              if(unwinding()) {
-                                 return;
-                              }
-                              break label1119;
+                              storePauseState();
                            }
 
-                           tstates(5);
-                        }
-                     }
+                           label1025: {
+                              advanceBlinkPhase();
+                              pc(39436, 1, 10);
+                              if(!flag(128, false)) {
+                                 pc(39439, 1, 7);
+                                 if(flag(64, true)) {
+                                    tstates(5);
+                                    break label1025;
+                                 }
+                              }
 
-                     tstates(5);
-                     continue label1119;
+                              pc(39441, 1, 7);
+                              A(3);
+                           }
+
+                           readBothPlayersControls();
+                           break label1119;
+                        }
+
+                        tstates(5);
+                     }
                   }
 
                   tstates(5);
-                  drawPitchCurveRun();
-                  pc(39104, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     drawCurveOddFirstByte();
-                     pc(39109, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        continue;
-                     }
+                  continue label1119;
+               }
 
-                     pc(39111, 1, 4);
-                     int var7 = H();
-                     H(alu("inc", var7));
-                     pc(39112, 1, 4);
-                     int var8 = C();
-                     C(alu("dec", var8));
-                     pc(39113, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterOddByte();
-                        pc(39137, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterOddByte();
-                        }
+               tstates(5);
+               drawPitchCurveRun();
+               pc(39104, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  drawCurveOddFirstByte();
+                  pc(39109, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     continue;
+                  }
+
+                  pc(39111, 1, 4);
+                  int var7 = H();
+                  H(alu("inc", var7));
+                  pc(39112, 1, 4);
+                  int var8 = C();
+                  C(alu("dec", var8));
+                  pc(39113, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     curveRowDownAfterOddByte();
+                     pc(39137, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterOddByte();
+                     }
+                  }
+               }
+
+               while(true) {
+                  drawCurveFirstByteOfPair();
+                  pc(39119, 1, 7);
+                  if(flag(64, false)) {
+                     tstates(5);
+                     curveRowDownAfterFirstByte();
+                     pc(39152, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterFirstByte();
                      }
                   }
 
-                  while(true) {
-                     drawCurveFirstByteOfPair();
-                     pc(39119, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterFirstByte();
-                        pc(39152, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterFirstByte();
-                        }
-                     }
-
-                     drawCurveSecondByteOfPair();
-                     pc(39124, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        curveRowDownAfterSecondByte();
-                        pc(39167, 1, 10);
-                        if(!flag(1, false)) {
-                           curveSameThirdAfterSecondByte();
-                        }
-                     }
-
-                     pc(39126, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        pc(39128, 1, 10);
-                        break;
-                     }
-
+                  drawCurveSecondByteOfPair();
+                  pc(39124, 1, 7);
+                  if(flag(64, false)) {
                      tstates(5);
+                     curveRowDownAfterSecondByte();
+                     pc(39167, 1, 10);
+                     if(!flag(1, false)) {
+                        curveSameThirdAfterSecondByte();
+                     }
                   }
+
+                  pc(39126, 1, 8);
+                  B(B() - 1 & 255);
+                  if(B() == 0) {
+                     pc(39128, 1, 10);
+                     break;
+                  }
+
+                  tstates(5);
                }
             }
          }
       }
-
-      finishMatchInterrupt();
-      if(!unwinding()) {
-         pc(39488, 2, 14);
-      }
    }
 
-   // $9640: tramo de la ISR: guarda IY, HL, DE, BC, AF y SP (ISR_SAVED_SP) y lee PAUSE_STATE: con pausa los ticks no avanzan.
+   // $963E: tramo de la ISR: guarda IX, IY, HL, DE, BC, AF y SP (ISR_SAVED_SP).
    // @abstraccion Partido
-   public void saveRegistersAndTestPause() {
+   void saveRegisters() {
+      pc(38462, 2, 15);
+      push(IX());
       pc(38464, 2, 15);
       push(IY());
       pc(38466, 1, 11);
@@ -8149,44 +7796,6 @@ public class Emlyn extends MiniZX {
       pc(38470, 2, 20);
       int savedSp = SP();
       wMem16(ISR_SAVED_SP, savedSp, 38470);
-      pc(38474, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(38477, 1, 4);
-      int var2 = A();
-      int var3 = A();
-      A(alu("and", var3, var2));
-   }
-
-   // $9650: tramo de la ISR: TICKS += 1 + bit 7 de ISR_PHASE (1 en una interrupcion, 2 en la siguiente: 1,5 en promedio).
-   // @abstraccion Partido
-   public void advanceTicks() {
-      pc(38480, 1, 13);
-      A(cells.get(ISR_PHASE));
-      pc(38483, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(38484, 1, 13);
-      A(cells.get(TICKS));
-      pc(38487, 1, 7);
-      int var2 = A();
-      A(alu("adc", var2, 1));
-      pc(38489, 1, 13);
-      cells.set(TICKS, A());
-   }
-
-   // $965C: tramo de la ISR: invierte ISR_PHASE; con el bit 7 nuevo en 1 toca la mitad de fisica (beginPhysicsHalf), si no la de dibujo.
-   // @abstraccion Partido
-   public void toggleIsrPhase() {
-      pc(38492, 1, 13);
-      A(cells.get(ISR_PHASE));
-      pc(38495, 1, 4);
-      int var1 = A();
-      A(alu("cpl", var1));
-      pc(38496, 1, 13);
-      cells.set(ISR_PHASE, A());
-      pc(38499, 1, 4);
-      int var3 = A();
-      A(alu("rlca", var3));
    }
 
    // $9667: tramo de la ISR (mitad de dibujo): pone en 0 PRERENDER_ROWS y pre-renderiza los sprites de las entidades 2, 1 y 0 (IY = $935D, A = 3). Las otras cuatro (6 a 3) se hacen en la mitad de fisica.
@@ -9403,6 +9012,7 @@ public class Emlyn extends MiniZX {
       IX(pop());
       pc(39487, 1, 4);
       ei();
+      pc(39488, 2, 14);
    }
 
    // $9AF3: dibuja una linea inclinada de la cancha (un pixel por linea): carga DE con las dos primeras mascaras (operando generado en $9AF4) y entra en el cuerpo generado.
@@ -12459,20 +12069,6 @@ public class Emlyn extends MiniZX {
       pc(40444, 1, 10);
    }
 
-   // $9E2F: mitad de fisica de la ISR del partido: con pausa (PAUSE_STATE distinto de 0) no hay fisica y se salta a publicar el orden de dibujo.
-   // Orden de la mitad de fisica: 1) bucle de entidades de la 7 (pelota, solo si esta suelta) a la 0: entrada, giro, aceleracion, cuadro de sprite, movimiento, limites, salto; 2) enfriamientos del cambio de jugador;
-   // 3) pelota: llevada por el poseedor (carga y suelta de la patada) o suelta (fuera, palos, red, pique); 4) giro de la pelota; 5) camara; 6) orden de dibujo y pre-render.
-   // Evidencia: 4467 corridas en r4 (una por cuadro de partido).
-   // @abstraccion Partido
-   public void beginPhysicsHalf() {
-      pc(40495, 1, 13);
-      A(cells.get(PAUSE_STATE));
-      pc(40498, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
    // $A682: elige ENTITY_SPRITE_FRAME de la entidad IX segun ENTITY_ACTION, la direccion y la animacion.
    // Accion 0 (correr): nibble bajo = paso de animacion (0 parado con velocidad menor que 16; 1 a 5 en ciclo, avanza con el acarreo de ENTITY_ANIMATION += velocidad * 1,5); bits 4-6 = direccion; las direcciones 0x50 a 0x70 usan la imagen espejada de 0x30 a 0x10 (bit 7).
    // Accion 1: cuadros 6 o 0x16 (brazos arriba, saque de banda). Acciones 2 a 7: tabla $A705 por accion y direccion. Accion 8: tabla $A6CE por temporizador. Accion 9: tabla $A74B por temporizador, con el bit de equipo. Acciones 10 en adelante: frenan 6 por ciclo y usan los cuadros 12 a 14.
@@ -12951,338 +12547,6 @@ public class Emlyn extends MiniZX {
       pc(42926, 1, 10);
    }
 
-   // $A802: ubica la pelota junto a su poseedor IX: BALL_X = X del jugador + BALL_CARRY_X_OFFSETS[i], BALL_Y = Y + BALL_CARRY_Y_OFFSETS[i], con i = direccion / 16 (pelota al pie, adelante) u otro indice segun la accion.
-   // Tambien la altura: accion 1 o 3 = 22 sobre el jugador (arriba de la cabeza); accion 2, arquero con la pelota (estado 10) y accion 9 = 11 (en las manos); acciones 4 y 5 = 17; en esos casos BALL_BOUNCE_PHASE = 20.
-   // Evidencia: escritores de BALL_Y ($A86D) y BALL_X ($A85D, $A861); 4409 corridas.
-   // @abstraccion Pelota
-   public void carryBall() {
-      pc(43010, 1, 7);
-      D(0);
-      pc(43012, 2, 19);
-      A(mem(IX() + ENTITY_DIRECTION, 43012));
-      pc(43015, 1, 4);
-      int var1 = A();
-      A(alu("rrca", var1));
-      pc(43016, 1, 4);
-      int var2 = A();
-      A(alu("rrca", var2));
-      pc(43017, 1, 4);
-      int var3 = A();
-      A(alu("rrca", var3));
-      pc(43018, 1, 4);
-      int var4 = A();
-      A(alu("rrca", var4));
-      pc(43019, 1, 4);
-      E(A());
-      pc(43020, 2, 19);
-      A(mem(IX() + ENTITY_ACTION, 43020));
-      pc(43023, 1, 4);
-      int var5 = A();
-      int var6 = A();
-      A(alu("and", var6, var5));
-      pc(43024, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(43026, 1, 7);
-         int var7 = A();
-         alu("cp", var7, 10);
-         pc(43028, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            label88: {
-               pc(43030, 1, 7);
-               int var8 = A();
-               alu("cp", var8, 3);
-               pc(43032, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(43034, 1, 7);
-                  int var9 = A();
-                  alu("cp", var9, 8);
-                  pc(43036, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label88;
-                  }
-
-                  pc(43038, 1, 7);
-                  int var10 = A();
-                  alu("cp", var10, 2);
-                  pc(43040, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label88;
-                  }
-
-                  pc(43042, 1, 7);
-                  int var11 = A();
-                  alu("cp", var11, 1);
-                  pc(43044, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                     pc(43050, 1, 7);
-                     int var40 = A();
-                     alu("cp", var40, 9);
-                     pc(43052, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                     } else {
-                        pc(43054, 1, 7);
-                        int var41 = A();
-                        alu("cp", var41, 12);
-                        pc(43056, 1, 7);
-                        if(flag(64, false)) {
-                           tstates(5);
-                        } else {
-                           pc(43058, 1, 7);
-                           int var42 = A();
-                           alu("cp", var42, 11);
-                           pc(43060, 1, 7);
-                           if(flag(64, true)) {
-                              tstates(5);
-                              pc(43068, 1, 7);
-                              int var44 = A();
-                              A(alu("sub", var44, 4));
-                              pc(43070, 1, 4);
-                              C(A());
-                              pc(43071, 1, 4);
-                              int var45 = A();
-                              A(alu("rlca", var45));
-                              pc(43072, 1, 4);
-                              int var46 = A();
-                              A(alu("rlca", var46));
-                              pc(43073, 1, 4);
-                              int var47 = C();
-                              int var48 = A();
-                              A(alu("add", var48, var47));
-                              pc(43074, 1, 7);
-                              int var49 = A();
-                              A(alu("add", var49, 9));
-                              pc(43076, 1, 10);
-                              HL(43195);
-                              pc(43079, 1, 11);
-                              int var50 = DE();
-                              int var51 = HL();
-                              HL(alu("add16", var51, var50));
-                              pc(43080, 1, 7);
-                              int var52 = mem(HL(), 43080);
-                              int var53 = A();
-                              A(alu("add", var53, var52));
-                              pc(43081, 1, 4);
-                              E(A());
-                           } else {
-                              pc(43062, 1, 4);
-                              A(E());
-                              pc(43063, 1, 7);
-                              int var43 = A();
-                              A(alu("add", var43, 29));
-                              pc(43065, 1, 4);
-                              E(A());
-                              pc(43066, 1, 12);
-                           }
-                        }
-                     }
-                     break label88;
-                  }
-               }
-
-               pc(43046, 1, 7);
-               E(8);
-               pc(43048, 1, 12);
-            }
-         }
-      }
-
-      pc(43082, 1, 10);
-      HL(BALL_CARRY_X_OFFSETS);
-      pc(43085, 1, 11);
-      int var12 = DE();
-      int var13 = HL();
-      HL(alu("add16", var13, var12));
-      pc(43086, 1, 11);
-      push(DE());
-      pc(43087, 1, 7);
-      E(mem(HL(), 43087));
-      pc(43088, 2, 8);
-      int var14 = E();
-      bit(7, var14);
-      pc(43090, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(43092, 1, 4);
-         int var15 = D();
-         D(alu("dec", var15));
-      }
-
-      label78: {
-         label77: {
-            pc(43093, 2, 19);
-            L(mem(IX() + ENTITY_X_LOW, 43093));
-            pc(43096, 2, 19);
-            H(mem(IX() + ENTITY_X_HIGH, 43096));
-            pc(43099, 1, 11);
-            int var16 = DE();
-            int var17 = HL();
-            HL(alu("add16", var17, var16));
-            pc(43100, 1, 4);
-            A(L());
-            pc(43101, 1, 13);
-            int var18 = A();
-            ball.set(ENTITY_X_LOW, var18);
-            pc(43104, 1, 4);
-            A(H());
-            pc(43105, 1, 13);
-            int var19 = A();
-            ball.set(ENTITY_X_HIGH, var19);
-            pc(43108, 1, 10);
-            DE(pop());
-            pc(43109, 1, 10);
-            HL(BALL_CARRY_Y_OFFSETS);
-            pc(43112, 1, 11);
-            int var20 = DE();
-            int var21 = HL();
-            HL(alu("add16", var21, var20));
-            pc(43113, 2, 19);
-            A(mem(IX() + ENTITY_Y, 43113));
-            pc(43116, 1, 7);
-            int var22 = mem(HL(), 43116);
-            int var23 = A();
-            A(alu("add", var23, var22));
-            pc(43117, 1, 13);
-            int var24 = A();
-            ball.set(ENTITY_Y, var24);
-            pc(43120, 2, 19);
-            A(mem(IX() + ENTITY_ACTION, 43120));
-            pc(43123, 1, 4);
-            int var25 = A();
-            int var26 = A();
-            A(alu("and", var26, var25));
-            pc(43124, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               pc(43134, 1, 7);
-               int var32 = A();
-               alu("cp", var32, 8);
-               pc(43136, 1, 5);
-               if(flag(64, false)) {
-                  tstates(6);
-                  return;
-               }
-
-               pc(43137, 1, 7);
-               int var33 = A();
-               alu("cp", var33, 2);
-               pc(43139, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(43141, 1, 7);
-                  int var34 = A();
-                  alu("cp", var34, 3);
-                  pc(43143, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label77;
-                  }
-
-                  pc(43145, 1, 7);
-                  int var35 = A();
-                  alu("cp", var35, 1);
-                  pc(43147, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     break label77;
-                  }
-
-                  pc(43149, 1, 7);
-                  int var36 = A();
-                  alu("cp", var36, 10);
-                  pc(43151, 1, 7);
-                  if(!flag(64, true)) {
-                     pc(43153, 1, 7);
-                     A(4);
-                     pc(43155, 1, 12);
-                     break label78;
-                  }
-
-                  tstates(5);
-                  pc(43161, 1, 7);
-                  int var37 = A();
-                  alu("cp", var37, 9);
-                  pc(43163, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                     pc(43175, 1, 7);
-                     int var39 = A();
-                     alu("cp", var39, 6);
-                     pc(43177, 1, 7);
-                     A(0);
-                     pc(43179, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                     } else {
-                        pc(43181, 1, 7);
-                        A(17);
-                     }
-                     break label78;
-                  }
-
-                  pc(43165, 2, 19);
-                  A(mem(IX() + ENTITY_ACTION_TIMER, 43165));
-                  pc(43168, 1, 7);
-                  int var38 = A();
-                  alu("cp", var38, 10);
-                  pc(43170, 1, 5);
-                  if(flag(1, false)) {
-                     tstates(6);
-                     return;
-                  }
-               }
-            } else {
-               pc(43126, 2, 19);
-               A(mem(IX() + ENTITY_STATE, 43126));
-               pc(43129, 1, 7);
-               int var27 = A();
-               alu("cp", var27, 10);
-               pc(43131, 1, 7);
-               if(!flag(64, false)) {
-                  pc(43133, 1, 10);
-                  return;
-               }
-
-               tstates(5);
-            }
-
-            pc(43171, 1, 7);
-            A(11);
-            pc(43173, 1, 12);
-            break label78;
-         }
-
-         pc(43157, 1, 7);
-         A(22);
-         pc(43159, 1, 12);
-      }
-
-      pc(43183, 2, 19);
-      int var28 = mem(IX() + ENTITY_HEIGHT, 43183);
-      int var29 = A();
-      A(alu("add", var29, var28));
-      pc(43186, 1, 13);
-      int var30 = A();
-      ball.set(ENTITY_HEIGHT, var30);
-      pc(43189, 1, 7);
-      A(20);
-      pc(43191, 1, 13);
-      int var31 = A();
-      ball.set(ENTITY_JUMP_PHASE, var31);
-      pc(43194, 1, 10);
-   }
-
    // $A939: lee el control de UN jugador y lo devuelve en A como 5 bits: bit0 arriba, bit1 abajo, bit2 izquierda, bit3 derecha, bit4 disparo.
    // Entrada: HL = tabla de control del jugador (P1_CONTROL_TABLE o P2_CONTROL_TABLE). Si su primer byte es 0 el jugador usa joystick Kempston (puerto 0x1F);
    // si no, la tabla son 5 pares (semifila, mascara) en el orden disparo, derecha, izquierda, abajo, arriba, y se lee cada tecla del puerto 0xFE.
@@ -13386,34 +12650,6 @@ public class Emlyn extends MiniZX {
             tstates(5);
          }
       }
-   }
-
-   // $A962: BALL_ROLL_FRAME = (cuadro + 1) mod 3. Conserva A.
-   // @abstraccion Pelota
-   public void advanceBallRollFrame() {
-      pc(43362, 1, 4);
-      D(A());
-      pc(43363, 1, 13);
-      A(cells.get(BALL_ROLL_FRAME));
-      pc(43366, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      pc(43367, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 3);
-      pc(43369, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(43371, 1, 7);
-         A(0);
-      }
-
-      pc(43373, 1, 13);
-      cells.set(BALL_ROLL_FRAME, A());
-      pc(43376, 1, 4);
-      A(D());
-      pc(43377, 1, 10);
    }
 
    // $AB61: tarea del orden de dibujo (solo si DRAW_ORDER_READY esta en 0): llena DRAW_ORDER_NEXT con 0xFF.
@@ -14284,169 +13520,8 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    // @abstraccion IA
    public void classifyCameraZone() {
-      pc(44528, 1, 11);
-      push(HL());
-      pc(44529, 1, 11);
-      push(DE());
-      pc(44530, 1, 11);
-      push(BC());
-      pc(44531, 1, 7);
-      A(255);
-      pc(44533, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(44534, 1, 10);
-      HL(CAMERA_ZONE_LIMITS);
-
-      while(true) {
-         pc(44537, 1, 4);
-         int var3 = A();
-         A(alu("inc", var3));
-         pc(44538, 1, 7);
-         C(mem(HL(), 44538));
-         pc(44539, 1, 6);
-         HL(inc16(HL()));
-         pc(44540, 1, 7);
-         B(mem(HL(), 44540));
-         pc(44541, 1, 6);
-         HL(inc16(HL()));
-         pc(44542, 1, 4);
-         exHLDE();
-         pc(44543, 1, 16);
-         HL(mem16(CAMERA_X, 44543));
-         pc(44546, 2, 15);
-         int var4 = BC();
-         int var5 = HL();
-         HL(alu("sbc16", var5, var4));
-         pc(44548, 1, 4);
-         exHLDE();
-         pc(44549, 1, 7);
-         if(!flag(1, true)) {
-            pc(44551, 1, 4);
-            E(A());
-            pc(44552, 2, 19);
-            A(mem(IY() + ENTITY_IDENTITY, 44552));
-            pc(44555, 1, 11);
-            push(AF());
-            pc(44556, 1, 7);
-            int var6 = A();
-            A(alu("and", var6, 127));
-            pc(44558, 1, 13);
-            int var7 = A();
-            wMem(SCRATCH_ENTITY, var7, 44558);
-            pc(44561, 1, 10);
-            AF(pop());
-            pc(44562, 1, 7);
-            int var8 = A();
-            A(alu("and", var8, 128));
-            pc(44564, 1, 13);
-            int var9 = A();
-            wMem(ATTACKING_SIDE, var9, 44564);
-            pc(44567, 1, 4);
-            A(E());
-            pc(44568, 1, 10);
-            if(!flag(128, true)) {
-               pc(44571, 1, 7);
-               A(4);
-               pc(44573, 1, 4);
-               int var25 = E();
-               int var26 = A();
-               A(alu("sub", var26, var25));
-            }
-
-            label30: {
-               label29: {
-                  pc(44574, 1, 4);
-                  E(A());
-                  pc(44575, 1, 13);
-                  int var10 = A();
-                  wMem(CAMERA_ZONE, var10, 44575);
-                  pc(44578, 1, 13);
-                  A(cells.get(MATCH_STATE));
-                  pc(44581, 1, 7);
-                  int var11 = A();
-                  alu("cp", var11, 2);
-                  pc(44583, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     pc(44585, 1, 13);
-                     A(cells.get(KICKOFF_SIDE));
-                     pc(44588, 2, 19);
-                     int var12 = mem(IY() + ENTITY_IDENTITY, 44588);
-                     int var13 = A();
-                     A(alu("xor", var13, var12));
-                     pc(44591, 1, 7);
-                     int var14 = A();
-                     alu("cp", var14, 135);
-                     pc(44593, 1, 7);
-                     if(flag(64, false)) {
-                        tstates(5);
-                        break label29;
-                     }
-                  }
-
-                  pc(44595, 1, 13);
-                  A(mem(SCRATCH_ENTITY, 44595));
-                  pc(44598, 1, 7);
-                  D(0);
-                  pc(44600, 1, 10);
-                  HL(ZONE_NUMBER_RANGES);
-                  pc(44603, 1, 11);
-                  int var15 = DE();
-                  int var16 = HL();
-                  HL(alu("add16", var16, var15));
-                  pc(44604, 1, 11);
-                  int var17 = DE();
-                  int var18 = HL();
-                  HL(alu("add16", var18, var17));
-                  pc(44605, 1, 7);
-                  int var19 = mem(HL(), 44605);
-                  int var20 = A();
-                  alu("cp", var20, var19);
-                  pc(44606, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     pc(44608, 1, 6);
-                     HL(inc16(HL()));
-                     pc(44609, 1, 7);
-                     int var21 = mem(HL(), 44609);
-                     int var22 = A();
-                     alu("cp", var22, var21);
-                     pc(44610, 1, 7);
-                     if(!flag(1, true)) {
-                        pc(44612, 1, 7);
-                        A(0);
-                        pc(44614, 1, 12);
-                        break label30;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               pc(44616, 1, 7);
-               A(1);
-            }
-
-            pc(44618, 1, 10);
-            BC(pop());
-            pc(44619, 1, 10);
-            DE(pop());
-            pc(44620, 1, 10);
-            HL(pop());
-            pc(44621, 1, 4);
-            int var23 = A();
-            int var24 = A();
-            A(alu("and", var24, var23));
-            pc(44622, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      int outside = ai.inZone(iy()) ? 0 : 1;
+      A(alu("and", outside, outside));
    }
 
    // $B0EC: tarea 2: empieza por la entidad 6 (SCRATCH_ENTITY) el recorrido de ordenes pendientes.
@@ -15193,98 +14268,7 @@ public class Emlyn extends MiniZX {
    // $B31C: de POSITION_A a POSITION_B: DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha, 1 abajo-derecha, 2 abajo-izquierda, 3 arriba-izquierda).
    // @abstraccion Geometria
    public void positionDeltaAndQuadrant() {
-      pc(45852, 1, 7);
-      A(1);
-      pc(45854, 1, 13);
-      int var1 = A();
-      wMem(DIRECTION_TO_TARGET, var1, 45854);
-      pc(45857, 1, 11);
-      push(HL());
-      pc(45858, 1, 11);
-      push(DE());
-      pc(45859, 1, 13);
-      A(mem(POSITION_B + 2, 45859));
-      pc(45862, 1, 10);
-      HL(POSITION_A + 2);
-      pc(45865, 1, 7);
-      int var2 = mem(HL(), 45865);
-      int var3 = A();
-      A(alu("sub", var3, var2));
-      pc(45866, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(45868, 1, 4);
-         int var4 = A();
-         A(alu("cpl", var4));
-         pc(45869, 1, 4);
-         int var5 = A();
-         A(alu("inc", var5));
-         pc(45870, 1, 10);
-         HL(DIRECTION_TO_TARGET);
-         pc(45873, 1, 11);
-         int var6 = mem(HL(), 45873);
-         int var7 = alu("dec", var6);
-         wMem(HL(), var7, 45873);
-      }
-
-      pc(45874, 1, 13);
-      int var8 = A();
-      wMem(DELTA_Y, var8, 45874);
-      pc(45877, 1, 16);
-      HL(mem16(POSITION_B, 45877));
-      pc(45880, 2, 20);
-      DE(mem16(POSITION_A, 45880));
-      pc(45884, 1, 4);
-      int var9 = A();
-      int var10 = A();
-      A(alu("and", var10, var9));
-      pc(45885, 1, 11);
-      push(HL());
-      pc(45886, 2, 15);
-      int var11 = DE();
-      int var12 = HL();
-      HL(alu("sbc16", var12, var11));
-      pc(45888, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-         pc(45908, 1, 16);
-         int var20 = HL();
-         wMem16(DELTA_X, var20, 45908);
-         pc(45911, 1, 10);
-         HL(pop());
-      } else {
-         pc(45890, 1, 10);
-         HL(pop());
-         pc(45891, 1, 4);
-         exHLDE();
-         pc(45892, 1, 4);
-         int var13 = A();
-         int var14 = A();
-         A(alu("and", var14, var13));
-         pc(45893, 2, 15);
-         int var15 = DE();
-         int var16 = HL();
-         HL(alu("sbc16", var16, var15));
-         pc(45895, 1, 16);
-         int var17 = HL();
-         wMem16(DELTA_X, var17, 45895);
-         pc(45898, 1, 13);
-         A(mem(DIRECTION_TO_TARGET, 45898));
-         pc(45901, 1, 7);
-         int var18 = A();
-         A(alu("xor", var18, 3));
-         pc(45903, 1, 13);
-         int var19 = A();
-         wMem(DIRECTION_TO_TARGET, var19, 45903);
-         pc(45906, 1, 12);
-      }
-
-      pc(45912, 1, 10);
-      DE(pop());
-      pc(45913, 1, 10);
-      HL(pop());
-      pc(45914, 1, 10);
+      geometry.computeDeltas();
    }
 
    // $B35B: DIRECTION_TO_TARGET = una de las 8 direcciones (0x00 a 0x70) de POSITION_A a POSITION_B: refina el cuadrante comparando 3 * dx con dy y 3 * dy con dx (o 4 veces, segun el bit 4 de $9275), tabla $B3B8.
@@ -15292,162 +14276,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    // @abstraccion IA
    public void directionToTarget() {
-      pc(45915, 1, 17);
-      push(45918);
-      int var1 = SP();
-      positionDeltaAndQuadrant();
-      if(!returned(var1)) {
-         label36: {
-            label35: {
-               label34: {
-                  pc(45918, 1, 11);
-                  push(HL());
-                  pc(45919, 1, 11);
-                  push(DE());
-                  pc(45920, 1, 16);
-                  HL(mem16(DELTA_X, 45920));
-                  pc(45923, 2, 20);
-                  DE(mem16(DELTA_Y, 45923));
-                  pc(45927, 1, 13);
-                  A(mem(WORK_DIRECTION, 45927));
-                  pc(45930, 1, 7);
-                  int var2 = A();
-                  A(alu("and", var2, 16));
-                  pc(45932, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     pc(45952, 2, 20);
-                     DE(mem16(DELTA_X, 45952));
-                     pc(45956, 1, 11);
-                     int var20 = HL();
-                     int var21 = HL();
-                     HL(alu("add16", var21, var20));
-                     pc(45957, 1, 11);
-                     int var22 = DE();
-                     int var23 = HL();
-                     HL(alu("add16", var23, var22));
-                     pc(45958, 2, 20);
-                     DE(mem16(DELTA_Y, 45958));
-                     pc(45962, 2, 15);
-                     int var24 = DE();
-                     int var25 = HL();
-                     HL(alu("sbc16", var25, var24));
-                     pc(45964, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break label35;
-                     }
-
-                     pc(45966, 1, 16);
-                     HL(mem16(DELTA_Y, 45966));
-                     pc(45969, 1, 4);
-                     exHLDE();
-                     pc(45970, 1, 11);
-                     int var26 = HL();
-                     int var27 = HL();
-                     HL(alu("add16", var27, var26));
-                     pc(45971, 1, 11);
-                     int var28 = DE();
-                     int var29 = HL();
-                     HL(alu("add16", var29, var28));
-                     pc(45972, 2, 20);
-                     DE(mem16(DELTA_X, 45972));
-                     pc(45976, 2, 15);
-                     int var30 = DE();
-                     int var31 = HL();
-                     HL(alu("sbc16", var31, var30));
-                     pc(45978, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        break label34;
-                     }
-                  } else {
-                     pc(45934, 1, 11);
-                     int var3 = HL();
-                     int var4 = HL();
-                     HL(alu("add16", var4, var3));
-                     pc(45935, 1, 11);
-                     int var5 = HL();
-                     int var6 = HL();
-                     HL(alu("add16", var6, var5));
-                     pc(45936, 2, 15);
-                     int var7 = DE();
-                     int var8 = HL();
-                     HL(alu("sbc16", var8, var7));
-                     pc(45938, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break label35;
-                     }
-
-                     pc(45940, 1, 16);
-                     HL(mem16(DELTA_X, 45940));
-                     pc(45943, 1, 4);
-                     exHLDE();
-                     pc(45944, 1, 11);
-                     int var9 = HL();
-                     int var10 = HL();
-                     HL(alu("add16", var10, var9));
-                     pc(45945, 1, 11);
-                     int var11 = HL();
-                     int var12 = HL();
-                     HL(alu("add16", var12, var11));
-                     pc(45946, 2, 15);
-                     int var13 = DE();
-                     int var14 = HL();
-                     HL(alu("sbc16", var14, var13));
-                     pc(45948, 1, 7);
-                     if(!flag(1, false)) {
-                        pc(45950, 1, 12);
-                        break label34;
-                     }
-
-                     tstates(5);
-                  }
-
-                  pc(45980, 1, 7);
-                  E(4);
-                  pc(45982, 1, 12);
-                  break label36;
-               }
-
-               pc(45988, 1, 7);
-               E(0);
-               break label36;
-            }
-
-            pc(45984, 1, 7);
-            E(8);
-            pc(45986, 1, 12);
-         }
-
-         pc(45990, 1, 7);
-         D(0);
-         pc(45992, 1, 13);
-         A(mem(DIRECTION_TO_TARGET, 45992));
-         pc(45995, 1, 4);
-         int var15 = E();
-         int var16 = A();
-         A(alu("add", var16, var15));
-         pc(45996, 1, 4);
-         E(A());
-         pc(45997, 1, 10);
-         HL(46008);
-         pc(46000, 1, 11);
-         int var17 = DE();
-         int var18 = HL();
-         HL(alu("add16", var18, var17));
-         pc(46001, 1, 7);
-         A(mem(HL(), 46001));
-         pc(46002, 1, 13);
-         int var19 = A();
-         wMem(DIRECTION_TO_TARGET, var19, 46002);
-         pc(46005, 1, 10);
-         DE(pop());
-         pc(46006, 1, 10);
-         HL(pop());
-         pc(46007, 1, 10);
-      }
+      A(geometry.computeDirection());
    }
 
    // $B3C7: tarea 6: IY = entidad en turno (ROUND_ROBIN_ENTITY); con ENTITY_Y menor que 22 ya salio por arriba.
@@ -15779,145 +14608,7 @@ public class Emlyn extends MiniZX {
    // Evidencia: 8697 corridas.
    // @abstraccion Plantel
    public void loadFormationPosition() {
-      pc(46657, 1, 11);
-      push(HL());
-      pc(46658, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 46658));
-      pc(46661, 1, 11);
-      push(AF());
-      pc(46662, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 127));
-      pc(46664, 1, 4);
-      E(A());
-      pc(46665, 1, 7);
-      D(0);
-      pc(46667, 1, 10);
-      HL(FORMATION_Y);
-      pc(46670, 1, 11);
-      int var2 = DE();
-      int var3 = HL();
-      HL(alu("add16", var3, var2));
-      pc(46671, 1, 7);
-      A(mem(HL(), 46671));
-      pc(46672, 1, 13);
-      int var4 = A();
-      wMem(POSITION_B + 2, var4, 46672);
-      pc(46675, 1, 10);
-      AF(pop());
-      pc(46676, 2, 8);
-      int var5 = E();
-      E(alu("sla", var5));
-      pc(46678, 1, 10);
-      HL(FORMATION_X);
-      pc(46681, 1, 11);
-      int var6 = DE();
-      int var7 = HL();
-      HL(alu("add16", var7, var6));
-      pc(46682, 1, 4);
-      int var8 = A();
-      A(alu("rlca", var8));
-      pc(46683, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(46685, 1, 7);
-         E(22);
-         pc(46687, 1, 11);
-         int var9 = DE();
-         int var10 = HL();
-         HL(alu("add16", var10, var9));
-      }
-
-      pc(46688, 1, 7);
-      A(mem(HL(), 46688));
-      pc(46689, 1, 13);
-      int var11 = A();
-      wMem(POSITION_B, var11, 46689);
-      pc(46692, 1, 6);
-      HL(inc16(HL()));
-      pc(46693, 1, 7);
-      A(mem(HL(), 46693));
-      pc(46694, 1, 13);
-      int var12 = A();
-      wMem(POSITION_B + 1, var12, 46694);
-      pc(46697, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46700, 1, 4);
-      int var13 = A();
-      A(alu("rlca", var13));
-      pc(46701, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         label29: {
-            pc(46703, 1, 13);
-            A(cells.get(KICKOFF_SIDE));
-            pc(46706, 2, 19);
-            int var14 = mem(IY() + ENTITY_IDENTITY, 46706);
-            int var15 = A();
-            A(alu("xor", var15, var14));
-            pc(46709, 1, 7);
-            int var16 = A();
-            alu("cp", var16, 7);
-            pc(46711, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               pc(46731, 1, 7);
-               int var20 = A();
-               alu("cp", var20, 137);
-               pc(46733, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-                  break label29;
-               }
-
-               pc(46735, 1, 10);
-               HL(269);
-               pc(46738, 1, 13);
-               A(cells.get(KICKOFF_SIDE));
-               pc(46741, 1, 4);
-               int var21 = A();
-               A(alu("rlca", var21));
-               pc(46742, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-               } else {
-                  pc(46744, 1, 7);
-                  L(86);
-               }
-            } else {
-               pc(46713, 1, 7);
-               A(108);
-               pc(46715, 1, 13);
-               int var17 = A();
-               wMem(POSITION_B + 2, var17, 46715);
-               pc(46718, 1, 10);
-               HL(302);
-               pc(46721, 1, 13);
-               A(cells.get(KICKOFF_SIDE));
-               pc(46724, 1, 4);
-               int var18 = A();
-               A(alu("rlca", var18));
-               pc(46725, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(46727, 1, 7);
-                  L(54);
-                  pc(46729, 1, 12);
-               }
-            }
-
-            pc(46746, 1, 16);
-            int var19 = HL();
-            wMem16(POSITION_B, var19, 46746);
-         }
-      }
-
-      pc(46749, 1, 10);
-      HL(pop());
-      pc(46750, 1, 10);
+      ai.formationPlace(iy());
    }
 
    // $B69F: carry = la entidad IY esta fuera de la ventana de la camara (X menor que CAMERA_X o a 112 o mas).
@@ -15925,69 +14616,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    // @abstraccion Camara
    public void testEntityOutsideCamera() {
-      while(true) {
-         pc(46751, 1, 17);
-         push(46754);
-         int var1 = SP();
-         copyEntityIYPosition();
-         if(returned(var1)) {
-            return;
-         }
-
-         pc(46754, 1, 4);
-         L(A());
-         pc(46755, 2, 20);
-         DE(mem16(CAMERA_X, 46755));
-         pc(46759, 1, 13);
-         A(cells.get(TICKS));
-         pc(46762, 1, 4);
-         int var2 = L();
-         int var3 = A();
-         alu("cp", var3, var2);
-         pc(46763, 1, 7);
-         if(!flag(64, true)) {
-            pc(46765, 1, 16);
-            HL(mem16(POSITION_A, 46765));
-            pc(46768, 1, 4);
-            int var4 = A();
-            int var5 = A();
-            A(alu("and", var5, var4));
-            pc(46769, 2, 15);
-            int var6 = DE();
-            int var7 = HL();
-            HL(alu("sbc16", var7, var6));
-            pc(46771, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               pc(46773, 1, 10);
-               DE(112);
-               pc(46776, 2, 15);
-               int var8 = DE();
-               int var9 = HL();
-               HL(alu("sbc16", var9, var8));
-               pc(46778, 1, 7);
-               if(!flag(1, true)) {
-                  pc(46780, 1, 4);
-                  int var10 = A();
-                  int var11 = A();
-                  A(alu("and", var11, var10));
-                  pc(46781, 1, 10);
-                  return;
-               }
-
-               tstates(5);
-            }
-
-            pc(46782, 1, 4);
-            int var12 = A();
-            alu("scf", var12);
-            pc(46783, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      alu("cp", camera.hides(iy()) ? 0 : 1, 1);
    }
 
    // $B6C0: DISTANCE = max(2 * DELTA_X, 3 * DELTA_Y); ademas guarda el minimo en MIN_DISTANCE y deja carry si esta distancia NO mejora el minimo.
@@ -15995,71 +14624,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    // @abstraccion IA
    public void approximateDistance() {
-      pc(46784, 1, 16);
-      HL(mem16(DELTA_Y, 46784));
-      pc(46787, 2, 20);
-      DE(mem16(DELTA_Y, 46787));
-      pc(46791, 1, 11);
-      int var1 = HL();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(46792, 1, 11);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(46793, 1, 4);
-      exHLDE();
-      pc(46794, 1, 16);
-      HL(mem16(DELTA_X, 46794));
-      pc(46797, 1, 11);
-      int var5 = HL();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(46798, 1, 11);
-      push(HL());
-      pc(46799, 2, 15);
-      int var7 = DE();
-      int var8 = HL();
-      HL(alu("sbc16", var8, var7));
-      pc(46801, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         pc(46809, 2, 20);
-         int var15 = DE();
-         wMem16(DISTANCE, var15, 46809);
-         pc(46813, 1, 10);
-         HL(pop());
-      } else {
-         pc(46803, 1, 10);
-         HL(pop());
-         pc(46804, 1, 16);
-         int var9 = HL();
-         wMem16(DISTANCE, var9, 46804);
-         pc(46807, 1, 12);
-      }
-
-      pc(46814, 1, 16);
-      HL(mem16(MIN_DISTANCE, 46814));
-      pc(46817, 1, 4);
-      int var10 = A();
-      int var11 = A();
-      A(alu("and", var11, var10));
-      pc(46818, 2, 20);
-      DE(mem16(DISTANCE, 46818));
-      pc(46822, 2, 15);
-      int var12 = DE();
-      int var13 = HL();
-      HL(alu("sbc16", var13, var12));
-      pc(46824, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(46826, 2, 20);
-         int var14 = DE();
-         wMem16(MIN_DISTANCE, var14, 46826);
-      }
-
-      pc(46830, 1, 10);
+      alu("cp", geometry.computeDistance() ? 1 : 0, 1);
    }
 
    // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
@@ -17518,123 +16083,7 @@ public class Emlyn extends MiniZX {
    // Evidencia: 248 corridas; lo llaman la disputa (Player.challenge) y drainAllPlayersEveryHalfMinute.
    // @abstraccion Plantel
    public void drainPlayerEnergy() {
-      pc(47993, 1, 11);
-      push(AF());
-      pc(47994, 1, 4);
-      E(A());
-      pc(47995, 1, 13);
-      A(cells.get(FIRST_TEAM_SIDE));
-      pc(47998, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(47999, 1, 10);
-      if(!flag(128, true)) {
-         pc(48002, 1, 7);
-         int var13 = A();
-         A(alu("add", var13, 139));
-      }
-
-      pc(48004, 1, 4);
-      E(A());
-      pc(48005, 1, 7);
-      D(0);
-      pc(48007, 1, 10);
-      HL(PLAYER_ENERGY_LOW);
-      pc(48010, 1, 11);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(48011, 1, 7);
-      A(mem(HL(), 48011));
-      pc(48012, 1, 11);
-      push(HL());
-      pc(48013, 1, 10);
-      HL(PLAYER_ENERGY_HIGH);
-      pc(48016, 1, 11);
-      int var5 = DE();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(48017, 1, 7);
-      D(mem(HL(), 48017));
-      pc(48018, 1, 4);
-      E(A());
-      pc(48019, 1, 11);
-      push(HL());
-      pc(48020, 1, 4);
-      exHLDE();
-      pc(48021, 1, 4);
-      int var7 = A();
-      int var8 = A();
-      A(alu("and", var8, var7));
-      pc(48022, 2, 20);
-      DE(cells.get16(ENERGY_DRAIN));
-      pc(48026, 2, 15);
-      int var9 = DE();
-      int var10 = HL();
-      HL(alu("sbc16", var10, var9));
-      pc(48028, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(48030, 1, 10);
-         HL(0);
-      }
-
-      pc(48033, 1, 4);
-      exHLDE();
-      pc(48034, 1, 10);
-      HL(pop());
-      pc(48035, 1, 7);
-      int var11 = D();
-      wMem(HL(), var11, 48035);
-      pc(48036, 1, 10);
-      HL(pop());
-      pc(48037, 1, 7);
-      int var12 = E();
-      wMem(HL(), var12, 48037);
-      pc(48038, 1, 10);
-      AF(pop());
-      pc(48039, 1, 10);
-   }
-
-   // $BBA8: A = direccion de rebote al azar: la opuesta a BALL_DIRECTION mas un desvio de -16 a +24 sacado del registro R.
-   // @abstraccion Pelota
-   public void randomReboundDirection() {
-      while(true) {
-         pc(48040, 2, 9);
-         A(ldAR());
-         pc(48042, 1, 7);
-         int var1 = A();
-         A(alu("and", var1, 56));
-         pc(48044, 1, 7);
-         int var2 = A();
-         alu("cp", var2, 48);
-         pc(48046, 1, 7);
-         if(!flag(1, true)) {
-            pc(48048, 1, 7);
-            int var3 = A();
-            A(alu("sub", var3, 16));
-            pc(48050, 1, 4);
-            E(A());
-            pc(48051, 1, 13);
-            A(mem(BALL_DIRECTION, 48051));
-            pc(48054, 1, 7);
-            int var4 = A();
-            A(alu("xor", var4, 64));
-            pc(48056, 1, 4);
-            int var5 = E();
-            int var6 = A();
-            A(alu("add", var6, var5));
-            pc(48057, 1, 7);
-            int var7 = A();
-            A(alu("and", var7, 120));
-            pc(48059, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      squad.drain(A());
    }
 
    // $BBBC: busca al arquero en pantalla (numero 0) y prueba si la pelota le llega a las manos o al cuerpo. Corre en cada turno con MATCH_STATE 0xC0 y sin BALL_TOUCH_COOLDOWN.
@@ -17654,523 +16103,6 @@ public class Emlyn extends MiniZX {
       code.enter(0xBD9E);
       int height = ball.heightClass();
       A(alu("and", height, height));
-   }
-
-   // $BDC6: escalon de fineDirectionToTarget: compara DELTA_X con HL.
-   // @abstraccion Geometria
-   public void compareDeltaXWith() {
-      pc(48582, 1, 4);
-      exHLDE();
-      pc(48583, 1, 16);
-      HL(mem16(DELTA_X, 48583));
-      stepSlopeClass();
-      if(!unwinding()) {
-         ;
-      }
-   }
-
-   // $BDCA: A = clase siguiente; si DELTA_X (o 3 x DELTA_X) es menor que DE corta la escalera y busca en la tabla.
-   // @abstraccion Geometria
-   public void stepSlopeClass() {
-      pc(48586, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(48587, 1, 4);
-      int var3 = A();
-      A(alu("inc", var3));
-      pc(48588, 2, 15);
-      int var4 = DE();
-      int var5 = HL();
-      HL(alu("sbc16", var5, var4));
-      pc(48590, 1, 5);
-      if(flag(1, true)) {
-         tstates(6);
-         unwind(pop());
-      } else {
-         pc(48591, 1, 10);
-         unwind(48592, "HL");
-      }
-   }
-
-   // $BDD0: salida de la escalera hacia lookupFineDirection.
-   // @abstraccion Geometria
-   public void leaveSlopeLadder() {
-      pc(48592, 1, 10);
-      lookupFineDirection();
-   }
-
-   // $BDD3: direccion de POSITION_A a POSITION_B en 16 rumbos (multiplos de 8): compara dy con 3 dx y dx con dy, 2,5 dy y 8 dy, y busca en FINE_DIRECTION_TABLE por clase y cuadrante.
-   // La usan las patadas de la computadora y el arquero. directionToTarget da solo 8 rumbos.
-   // @abstraccion Geometria
-   public void fineDirectionToTarget() {
-      int var1 = SP();
-      pc(48595, 1, 11);
-      push(HL());
-      pc(48596, 1, 11);
-      push(DE());
-      pc(48597, 1, 17);
-      push(48600);
-      int var3 = SP();
-      positionDeltaAndQuadrant();
-      if(!returned(var3)) {
-         pc(48600, 1, 16);
-         HL(mem16(DELTA_X, 48600));
-         pc(48603, 2, 20);
-         DE(mem16(DELTA_X, 48603));
-         pc(48607, 1, 11);
-         int var4 = HL();
-         int var5 = HL();
-         HL(alu("add16", var5, var4));
-         pc(48608, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         pc(48609, 2, 20);
-         DE(mem16(DELTA_Y, 48609));
-         pc(48613, 1, 7);
-         A(255);
-         pc(48615, 1, 17);
-         push(48618);
-         int var8 = SP();
-         stepSlopeClass();
-         int var2;
-         if(unwinding()) {
-            var2 = var8 + 2;
-            int[] var12 = new int[]{48592};
-            if(ownAddress(var1, var2, var12) == 48592) {
-               leaveSlopeLadder();
-               return;
-            }
-
-            int[] var13 = new int[]{48618};
-            if(ownAddress(var1, var2, var13) == -1) {
-               return;
-            }
-         } else if(returned(var8)) {
-            return;
-         }
-
-         testDeltaXBelowDeltaY();
-         if(unwinding()) {
-            var2 = var1;
-            int[] var9 = new int[]{48592};
-            if(ownAddress(var1, var1, var9) == 48592) {
-               leaveSlopeLadder();
-            } else {
-               while(true) {
-                  int[] var10 = new int[]{48618};
-                  if(ownAddress(var1, var2, var10) != 48618) {
-                     break;
-                  }
-
-                  testDeltaXBelowDeltaY();
-                  if(!unwinding()) {
-                     break;
-                  }
-
-                  var2 = var1;
-                  int[] var11 = new int[]{48592};
-                  if(ownAddress(var1, var1, var11) == 48592) {
-                     leaveSlopeLadder();
-                     return;
-                  }
-               }
-
-            }
-         }
-      }
-   }
-
-   // $BDEA: segundo escalon: dx contra dy.
-   // @abstraccion Geometria
-   public void testDeltaXBelowDeltaY() {
-      int var1 = SP();
-      pc(48618, 1, 16);
-      HL(mem16(DELTA_Y, 48618));
-      pc(48621, 1, 17);
-      push(48624);
-      int var3 = SP();
-      compareDeltaXWith();
-      int var2;
-      if(unwinding()) {
-         var2 = var3 + 2;
-         int[] var7 = new int[]{48592};
-         if(ownAddress(var1, var2, var7) == 48592) {
-            leaveSlopeLadder();
-            return;
-         }
-
-         int[] var8 = new int[]{48624};
-         if(ownAddress(var1, var2, var8) == -1) {
-            return;
-         }
-      } else if(returned(var3)) {
-         return;
-      }
-
-      testDeltaXBelowSteepSlope();
-      if(unwinding()) {
-         var2 = var1;
-         int[] var4 = new int[]{48592};
-         if(ownAddress(var1, var1, var4) == 48592) {
-            leaveSlopeLadder();
-         } else {
-            while(true) {
-               int[] var5 = new int[]{48624};
-               if(ownAddress(var1, var2, var5) != 48624) {
-                  break;
-               }
-
-               testDeltaXBelowSteepSlope();
-               if(!unwinding()) {
-                  break;
-               }
-
-               var2 = var1;
-               int[] var6 = new int[]{48592};
-               if(ownAddress(var1, var1, var6) == 48592) {
-                  leaveSlopeLadder();
-                  return;
-               }
-            }
-
-         }
-      }
-   }
-
-   // $BDF0: tercer escalon: dx contra 2,5 dy.
-   // @abstraccion Geometria
-   public void testDeltaXBelowSteepSlope() {
-      int var1 = SP();
-      pc(48624, 1, 4);
-      H(D());
-      pc(48625, 1, 4);
-      L(E());
-      pc(48626, 1, 11);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(48627, 2, 8);
-      int var5 = E();
-      E(alu("srl", var5));
-      pc(48629, 1, 11);
-      int var6 = DE();
-      int var7 = HL();
-      HL(alu("add16", var7, var6));
-      pc(48630, 1, 17);
-      push(48633);
-      int var8 = SP();
-      compareDeltaXWith();
-      int var2;
-      if(unwinding()) {
-         var2 = var8 + 2;
-         int[] var12 = new int[]{48592};
-         if(ownAddress(var1, var2, var12) == 48592) {
-            leaveSlopeLadder();
-            return;
-         }
-
-         int[] var13 = new int[]{48633};
-         if(ownAddress(var1, var2, var13) == -1) {
-            return;
-         }
-      } else if(returned(var8)) {
-         return;
-      }
-
-      testDeltaXBelowFlatSlope();
-      if(unwinding()) {
-         var2 = var1;
-         int[] var9 = new int[]{48592};
-         if(ownAddress(var1, var1, var9) == 48592) {
-            leaveSlopeLadder();
-         } else {
-            while(true) {
-               int[] var10 = new int[]{48633};
-               if(ownAddress(var1, var2, var10) != 48633) {
-                  break;
-               }
-
-               testDeltaXBelowFlatSlope();
-               if(!unwinding()) {
-                  break;
-               }
-
-               var2 = var1;
-               int[] var11 = new int[]{48592};
-               if(ownAddress(var1, var1, var11) == 48592) {
-                  leaveSlopeLadder();
-                  return;
-               }
-            }
-
-         }
-      }
-   }
-
-   // $BDF9: cuarto escalon: dx contra 8 dy.
-   // @abstraccion Geometria
-   public void testDeltaXBelowFlatSlope() {
-      int var1 = SP();
-      pc(48633, 1, 16);
-      HL(mem16(DELTA_Y, 48633));
-      pc(48636, 1, 11);
-      int var3 = HL();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(48637, 1, 11);
-      int var5 = HL();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(48638, 1, 11);
-      int var7 = HL();
-      int var8 = HL();
-      HL(alu("add16", var8, var7));
-      pc(48639, 1, 17);
-      push(48642);
-      int var9 = SP();
-      compareDeltaXWith();
-      if(unwinding()) {
-         int var2 = var9 + 2;
-         int[] var10 = new int[]{48592};
-         if(ownAddress(var1, var2, var10) == 48592) {
-            leaveSlopeLadder();
-            return;
-         }
-
-         int[] var11 = new int[]{48642};
-         if(ownAddress(var1, var2, var11) == -1) {
-            return;
-         }
-      } else if(returned(var9)) {
-         return;
-      }
-
-      slopeClassHorizontal();
-   }
-
-   // $BE02: clase 4: horizontal.
-   // @abstraccion Geometria
-   public void slopeClassHorizontal() {
-      pc(48642, 1, 4);
-      int var1 = A();
-      A(alu("inc", var1));
-      lookupFineDirection();
-   }
-
-   // $BE03: FINE_DIRECTION_TABLE[clase x 4 + cuadrante].
-   // @abstraccion Geometria
-   public void lookupFineDirection() {
-      pc(48643, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(48644, 1, 4);
-      int var2 = A();
-      A(alu("rlca", var2));
-      pc(48645, 1, 4);
-      E(A());
-      pc(48646, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 48646));
-      pc(48649, 1, 4);
-      int var3 = E();
-      int var4 = A();
-      A(alu("add", var4, var3));
-      pc(48650, 1, 4);
-      E(A());
-      pc(48651, 1, 7);
-      D(0);
-      pc(48653, 1, 10);
-      HL(FINE_DIRECTION_TABLE);
-      pc(48656, 1, 11);
-      int var5 = DE();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(48657, 1, 7);
-      A(mem(HL(), 48657));
-      pc(48658, 1, 10);
-      DE(pop());
-      pc(48659, 1, 10);
-      HL(pop());
-      pc(48660, 1, 10);
-   }
-
-   // $BE29: POSITION_B = POSITION_A corrida E pasos en la direccion DIRECTION_TO_TARGET.
-   // @abstraccion Geometria
-   public void projectFromPositionA() {
-      pc(48681, 1, 4);
-      E(A());
-      pc(48682, 1, 13);
-      A(mem(POSITION_A + 2, 48682));
-      pc(48685, 1, 16);
-      HL(mem16(POSITION_A, 48685));
-      pc(48688, 1, 13);
-      int var1 = A();
-      wMem(POSITION_B + 2, var1, 48688);
-      pc(48691, 1, 16);
-      int var2 = HL();
-      wMem16(POSITION_B, var2, 48691);
-      pc(48694, 1, 13);
-      A(mem(DIRECTION_TO_TARGET, 48694));
-      pc(48697, 1, 12);
-      projectPositionB();
-   }
-
-   // $BE3B: adelanta POSITION_B E pasos (0 a 15) en la direccion en que se mueve la entidad IX: donde va a estar. Tabla LEAD_TABLE (4 filas de Y y 4 de X, por direccion).
-   // Es la prediccion que usan el perseguidor (donde va a estar la pelota) y el pase (donde va a estar el companero).
-   // @abstraccion Geometria
-   public void projectPositionBAlongHeading() {
-      pc(48699, 1, 4);
-      E(A());
-      pc(48700, 2, 19);
-      A(mem(IX() + ENTITY_DIRECTION, 48700));
-      projectPositionB();
-   }
-
-   // $BE3F: lo mismo con la direccion en A.
-   // @abstraccion Geometria
-   public void projectPositionB() {
-      pc(48703, 1, 4);
-      C(A());
-      pc(48704, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 40));
-      pc(48706, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 40);
-      pc(48708, 1, 4);
-      A(C());
-      pc(48709, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         pc(48711, 1, 7);
-         int var3 = A();
-         A(alu("xor", var3, 16));
-      }
-
-      pc(48713, 1, 7);
-      int var4 = A();
-      A(alu("and", var4, 24));
-      pc(48715, 1, 4);
-      int var5 = A();
-      A(alu("rlca", var5));
-      pc(48716, 1, 4);
-      int var6 = E();
-      int var7 = A();
-      A(alu("or", var7, var6));
-      pc(48717, 1, 4);
-      E(A());
-      pc(48718, 1, 7);
-      D(0);
-      pc(48720, 1, 10);
-      HL(LEAD_TABLE);
-      pc(48723, 1, 11);
-      int var8 = DE();
-      int var9 = HL();
-      HL(alu("add16", var9, var8));
-      pc(48724, 1, 4);
-      A(C());
-      pc(48725, 1, 7);
-      int var10 = A();
-      A(alu("sub", var10, 32));
-      pc(48727, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         pc(48729, 1, 7);
-         int var11 = A();
-         alu("cp", var11, 64);
-         pc(48731, 1, 13);
-         A(mem(POSITION_B + 2, 48731));
-         pc(48734, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-            pc(48746, 1, 7);
-            int var26 = mem(HL(), 48746);
-            int var27 = A();
-            A(alu("sub", var27, var26));
-            pc(48747, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(48749, 1, 7);
-               A(0);
-            }
-
-            pc(48751, 1, 13);
-            int var28 = A();
-            wMem(POSITION_B + 2, var28, 48751);
-         } else {
-            pc(48736, 1, 7);
-            int var12 = mem(HL(), 48736);
-            int var13 = A();
-            A(alu("add", var13, var12));
-            pc(48737, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               pc(48739, 1, 7);
-               A(255);
-            }
-
-            pc(48741, 1, 13);
-            int var14 = A();
-            wMem(POSITION_B + 2, var14, 48741);
-            pc(48744, 1, 12);
-         }
-      }
-
-      pc(48754, 1, 4);
-      A(C());
-      pc(48755, 1, 4);
-      int var15 = A();
-      int var16 = A();
-      A(alu("and", var16, var15));
-      pc(48756, 1, 5);
-      if(flag(64, false)) {
-         tstates(6);
-      } else {
-         pc(48757, 1, 10);
-         DE(64);
-         pc(48760, 1, 11);
-         int var17 = DE();
-         int var18 = HL();
-         HL(alu("add16", var18, var17));
-         pc(48761, 1, 7);
-         int var19 = A();
-         alu("cp", var19, 64);
-         pc(48763, 1, 7);
-         E(mem(HL(), 48763));
-         pc(48764, 1, 16);
-         HL(mem16(POSITION_B, 48764));
-         pc(48767, 1, 5);
-         if(flag(64, false)) {
-            tstates(6);
-         } else {
-            pc(48768, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               pc(48775, 2, 15);
-               int var23 = DE();
-               int var24 = HL();
-               HL(alu("sbc16", var24, var23));
-               pc(48777, 1, 16);
-               int var25 = HL();
-               wMem16(POSITION_B, var25, 48777);
-               pc(48780, 1, 10);
-            } else {
-               pc(48770, 1, 11);
-               int var20 = DE();
-               int var21 = HL();
-               HL(alu("add16", var21, var20));
-               pc(48771, 1, 16);
-               int var22 = HL();
-               wMem16(POSITION_B, var22, 48771);
-               pc(48774, 1, 10);
-            }
-         }
-      }
    }
 
    // $BF0D: lee la semifila A del teclado (puerto 0xFE) y la enmascara con E. Z = tecla apretada.
@@ -19978,282 +17910,19 @@ public class Emlyn extends MiniZX {
       pc(50879, 1, 12);
    }
 
-   // $CAF0: COMPUTER_KICK_DIRECTION y COMPUTER_KICK_POWER para el pase de la reanudacion.
-   // INCIERTO: como elige (fase 4h).
-   // @abstraccion Reanudacion
-   // @abstraccion IA
-   public void chooseRestartKick() {
-      pc(51952, 2, 19);
-      A(mem(IX() + ENTITY_SPEED, 51952));
-      pc(51955, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(51957, 2, 8);
-      int var2 = A();
-      A(alu("srl", var2));
-      pc(51959, 2, 8);
-      int var3 = A();
-      A(alu("srl", var3));
-      pc(51961, 2, 8);
-      int var4 = A();
-      A(alu("srl", var4));
-      pc(51963, 1, 17);
-      push(51966);
-      int var5 = SP();
-      aimKickAtLedTarget();
-      if(!unwinding()) {
-         if(!returned(var5)) {
-            pc(51966, 1, 17);
-            push(51969);
-            int var6 = SP();
-            addTenToKickPower();
-            if(!returned(var6)) {
-               pc(51969, 1, 13);
-               int var7 = A();
-               wMem(COMPUTER_KICK_POWER, var7, 51969);
-               pc(51972, 1, 10);
-            }
-         }
-      }
-   }
-
-   // $CB05: adelanta POSITION_B segun hacia donde corre el destinatario (projectPositionBAlongHeading) y apunta.
-   // @abstraccion IA.Poseedor
-   public void aimKickAtLedTarget() {
-      pc(51973, 1, 17);
-      push(51976);
-      int var1 = SP();
-      projectPositionBAlongHeading();
-      if(!returned(var1)) {
-         aimKickAtPositionB();
-         if(!unwinding()) {
-            ;
-         }
-      }
-   }
-
-   // $CB08: COMPUTER_KICK_DIRECTION = direccion fina hacia POSITION_B; COMPUTER_KICK_POWER por distancia: 0x70 a menos de 51, KICK_POWER_BY_DISTANCE hasta 171, 0xC0 mas lejos; se le resta la velocidad del jugador y 48, se divide por 4, entre 1 y 28.
-   // Es la inversa de kickSpeedFromPower: la potencia justa para que la pelota llegue. Evidencia: 94 corridas en r4.
-   // @abstraccion IA.Poseedor
-   public void aimKickAtPositionB() {
-      pc(51976, 1, 17);
-      push(51979);
-      int var1 = SP();
-      fineDirectionToTarget();
-      if(!unwinding()) {
-         if(!returned(var1)) {
-            pc(51979, 1, 13);
-            cells.set(COMPUTER_KICK_DIRECTION, A());
-            pc(51982, 1, 17);
-            push(51985);
-            int var3 = SP();
-            approximateDistance();
-            if(!returned(var3)) {
-               label50: {
-                  pc(51985, 1, 13);
-                  A(mem(37474, 51985));
-                  pc(51988, 1, 4);
-                  int var4 = A();
-                  int var5 = A();
-                  A(alu("and", var5, var4));
-                  pc(51989, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                  } else {
-                     pc(51991, 1, 13);
-                     A(mem(DISTANCE, 51991));
-                     pc(51994, 1, 7);
-                     int var6 = A();
-                     alu("cp", var6, 171);
-                     pc(51996, 1, 7);
-                     if(!flag(1, true)) {
-                        pc(51998, 1, 7);
-                        int var7 = A();
-                        alu("cp", var7, 51);
-                        pc(52000, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                           pc(52021, 1, 7);
-                           A(112);
-                        } else {
-                           pc(52002, 1, 10);
-                           HL(KICK_POWER_BY_DISTANCE + 8);
-                           pc(52005, 1, 7);
-                           B(4);
-
-                           while(true) {
-                              pc(52007, 1, 6);
-                              HL(dec16(HL()));
-                              pc(52008, 1, 7);
-                              int var8 = mem(HL(), 52008);
-                              int var9 = A();
-                              alu("cp", var9, var8);
-                              pc(52009, 1, 6);
-                              HL(dec16(HL()));
-                              pc(52010, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                                 break;
-                              }
-
-                              pc(52012, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-
-                           pc(52014, 1, 7);
-                           A(mem(HL(), 52014));
-                           pc(52015, 1, 12);
-                        }
-                        break label50;
-                     }
-
-                     tstates(5);
-                  }
-
-                  pc(52017, 1, 7);
-                  A(192);
-                  pc(52019, 1, 12);
-               }
-
-               pc(52023, 2, 19);
-               int var10 = mem(IY() + ENTITY_SPEED, 52023);
-               int var11 = A();
-               A(alu("sub", var11, var10));
-               pc(52026, 1, 7);
-               int var12 = A();
-               A(alu("sub", var12, 48));
-               pc(52028, 1, 7);
-               if(flag(1, false)) {
-                  tstates(5);
-                  pc(52042, 1, 7);
-                  A(1);
-               } else {
-                  pc(52030, 2, 8);
-                  int var13 = A();
-                  A(alu("srl", var13));
-                  pc(52032, 2, 8);
-                  int var14 = A();
-                  A(alu("srl", var14));
-                  pc(52034, 1, 7);
-                  int var15 = A();
-                  alu("cp", var15, 29);
-                  pc(52036, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                  } else {
-                     pc(52038, 1, 7);
-                     A(28);
-                     pc(52040, 1, 12);
-                  }
-               }
-
-               pc(52044, 1, 13);
-               int var16 = A();
-               wMem(COMPUTER_KICK_POWER, var16, 52044);
-               pc(52047, 1, 10);
-            }
-         }
-      }
-   }
-
    // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
    // INCIERTO: el sentido exacto del carry en cada fondo.
    // @abstraccion Cancha
    public void testBeyondSlantedLine() {
-      pc(52366, 1, 4);
-      E(A());
-      pc(52367, 1, 7);
-      D(0);
-      pc(52369, 1, 13);
-      A(mem(POSITION_B + 1, 52369));
-      pc(52372, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(52373, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-         pc(52397, 1, 13);
-         A(mem(POSITION_B + 2, 52397));
-         pc(52400, 2, 8);
-         int var8 = A();
-         A(alu("srl", var8));
-         pc(52402, 1, 7);
-         int var9 = A();
-         A(alu("add", var9, 6));
-         pc(52404, 1, 4);
-         L(A());
-         pc(52405, 1, 7);
-         A(2);
-         pc(52407, 1, 7);
-         int var10 = A();
-         A(alu("adc", var10, 0));
-         pc(52409, 1, 4);
-         H(A());
-         pc(52410, 2, 15);
-         int var11 = DE();
-         int var12 = HL();
-         HL(alu("sbc16", var12, var11));
-         pc(52412, 1, 17);
-         push(52415);
-         int var13 = SP();
-         compareWithPositionBX();
-         if(!returned(var13)) {
-            pc(52415, 1, 4);
-            int var14 = A();
-            alu("ccf", var14);
-            pc(52416, 1, 10);
-         }
-      } else {
-         pc(52375, 1, 13);
-         A(mem(POSITION_B + 2, 52375));
-         pc(52378, 1, 4);
-         int var3 = A();
-         A(alu("cpl", var3));
-         pc(52379, 1, 7);
-         int var4 = A();
-         A(alu("add", var4, 190));
-         pc(52381, 2, 8);
-         int var5 = A();
-         A(alu("srl", var5));
-         pc(52383, 1, 4);
-         L(A());
-         pc(52384, 1, 4);
-         H(D());
-         pc(52385, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         compareWithPositionBX();
-      }
+      OptionalInt line = geometry.goalLine(A());
+      line.ifPresent(this::HL);
+      alu("cp", line.isPresent() ? 0 : 1, 1);
    }
 
    // $CCA2: CCF de HL - X de POSITION_B.
    // @abstraccion Cancha
    public void compareWithPositionBX() {
-      pc(52386, 1, 11);
-      push(HL());
-      pc(52387, 2, 20);
-      DE(mem16(POSITION_B, 52387));
-      pc(52391, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(52392, 2, 15);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("sbc16", var4, var3));
-      pc(52394, 1, 10);
-      HL(pop());
-      pc(52395, 1, 4);
-      int var5 = A();
-      alu("ccf", var5);
-      pc(52396, 1, 10);
+      alu("cp", geometry.reachesB(HL()) ? 0 : 1, 1);
    }
 
    // $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior.
@@ -20261,61 +17930,6 @@ public class Emlyn extends MiniZX {
    // @abstraccion IA.Perseguidor
    public void pickRandomReceiverSlot() {
       restart.nextSlot();
-   }
-
-   // $CDF9: POSITION_B = un companero manejado por un humano si hay; si no, el lider (POSSESSION_LEADER). Es a quien apuntan los saques.
-   // @abstraccion Reanudacion
-   public void aimAtHumanTeammateOrLeader() {
-      pc(52729, 1, 7);
-      B(7);
-      pc(52731, 2, 14);
-      IX(37729);
-
-      while(true) {
-         pc(52735, 2, 19);
-         A(mem(IX() + ENTITY_IDENTITY, 52735));
-         pc(52738, 2, 19);
-         int var1 = mem(IY() + ENTITY_IDENTITY, 52738);
-         int var2 = A();
-         A(alu("xor", var2, var1));
-         pc(52741, 1, 10);
-         if(!flag(128, false)) {
-            pc(52744, 2, 19);
-            A(mem(IX() + ENTITY_CONTROL, 52744));
-            pc(52747, 1, 4);
-            int var3 = A();
-            A(alu("rlca", var3));
-            pc(52748, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-               break;
-            }
-         }
-
-         pc(52750, 2, 10);
-         IX(dec16(IX()));
-         pc(52752, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(52754, 1, 13);
-            A(cells.get(POSSESSION_LEADER));
-            pc(52757, 1, 17);
-            entityIndexToIX();
-            break;
-         }
-
-         tstates(5);
-      }
-
-      pc(52760, 1, 10);
-      copyEntityIXPosition();
-   }
-
-   // $CFB3: A + 10, tope 28.
-   // @abstraccion IA.Poseedor
-   public void addTenToKickPower() {
-      code.enter(0xCFB3);
-      A(iy().harder(A()));
    }
 
    // $D188: fase 0xFF: espera el fin del salto.
@@ -20546,324 +18160,16 @@ public class Emlyn extends MiniZX {
       DE(restart.quadrant());
    }
 
-   // $D3E0: POSITION_B = punto de la reanudacion; Z = la entidad IY esta casi quieta y justo ahi.
-   // @abstraccion Reanudacion
-   public void testAtRestartSpot() {
-      pc(54240, 1, 16);
-      HL(cells.get16(BALL_OUT_X));
-      pc(54243, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 54243);
-      pc(54246, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(54249, 1, 13);
-      int var2 = A();
-      wMem(POSITION_B + 2, var2, 54249);
-      testStoppedAtPositionB();
-   }
-
-   // $D3EC: Z = el jugador esta casi parado (velocidad menor que 16) y exactamente en POSITION_B.
-   // @abstraccion IA.Conduccion
-   public void testStoppedAtPositionB() {
-      pc(54252, 1, 17);
-      push(54255);
-      int var1 = SP();
-      copyEntityIYPosition();
-      if(!returned(var1)) {
-         pc(54255, 2, 19);
-         A(mem(IY() + ENTITY_SPEED, 54255));
-         pc(54258, 1, 7);
-         int var2 = A();
-         A(alu("and", var2, 240));
-         pc(54260, 1, 5);
-         if(flag(64, true)) {
-            tstates(6);
-         } else {
-            pc(54261, 1, 17);
-            push(54264);
-            int var3 = SP();
-            positionDeltaAndQuadrant();
-            if(!returned(var3)) {
-               pc(54264, 1, 16);
-               HL(mem16(DELTA_X, 54264));
-               pc(54267, 1, 4);
-               A(H());
-               pc(54268, 1, 4);
-               int var4 = L();
-               int var5 = A();
-               A(alu("or", var5, var4));
-               pc(54269, 1, 5);
-               if(flag(64, true)) {
-                  tstates(6);
-               } else {
-                  pc(54270, 1, 13);
-                  A(mem(DELTA_Y, 54270));
-                  pc(54273, 1, 4);
-                  int var6 = A();
-                  int var7 = A();
-                  A(alu("and", var7, var6));
-                  pc(54274, 1, 10);
-               }
-            }
-         }
-      }
-   }
-
    // $D40B: POSITION_B = centro del arco rival.
    // @abstraccion Geometria
    public void loadAttackedGoalPosition() {
       geometry.goalAsB(0xD40B, iy());
    }
 
-   // $D635: hay un rival mas cerca de la pelota que el, en la misma direccion (una de 8). Z = puesto libre.
-   // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
-   // @abstraccion IA.Perseguidor
-   public void testReceiverSpotMarked() {
-      pc(54837, 2, 14);
-      IX(37730);
-      testPassLaneBlocked();
-      if(!unwinding()) {
-         ;
-      }
-   }
-
-   // $D639: hay un rival en la misma direccion (una de 8) que el destinatario (POSITION_B) y mas cerca. Z = linea libre.
-   // Evidencia: 48 pruebas en el pase adelante en r4.
-   // @abstraccion IA.Poseedor
-   public void testPassLaneBlocked() {
-      pc(54841, 1, 17);
-      push(54844);
-      int var1 = SP();
-      copyEntityIXPosition();
-      if(!returned(var1)) {
-         pc(54844, 1, 17);
-         push(54847);
-         int var2 = SP();
-         directionToTarget();
-         if(!returned(var2)) {
-            pc(54847, 1, 13);
-            int var3 = A();
-            wMem(LANE_DIRECTION_OPERAND, var3, 54847);
-            pc(54850, 1, 17);
-            push(54853);
-            int var4 = SP();
-            approximateDistance();
-            if(!returned(var4)) {
-               pc(54853, 1, 16);
-               HL(mem16(DISTANCE, 54853));
-               pc(54856, 1, 16);
-               int var5 = HL();
-               wMem16(MIN_DISTANCE, var5, 54856);
-               pc(54859, 2, 15);
-               push(IX());
-               pc(54861, 1, 7);
-               B(7);
-               pc(54863, 2, 14);
-               IX(37729);
-
-               while(true) {
-                  pc(54867, 1, 13);
-                  A(cells.get(LAST_TOUCH_IDENTITY));
-                  pc(54870, 2, 19);
-                  int var6 = mem(IX() + ENTITY_IDENTITY, 54870);
-                  int var7 = A();
-                  A(alu("xor", var7, var6));
-                  pc(54873, 1, 10);
-                  if(!flag(128, true)) {
-                     pc(54876, 1, 17);
-                     push(54879);
-                     int var9 = SP();
-                     copyEntityIXPosition();
-                     if(returned(var9)) {
-                        return;
-                     }
-
-                     pc(54879, 1, 17);
-                     push(54882);
-                     int var10 = SP();
-                     directionToTarget();
-                     if(returned(var10)) {
-                        return;
-                     }
-
-                     pc(54882, 1, 7);
-                     int var11 = mem(LANE_DIRECTION_OPERAND, 54882);
-                     int var12 = A();
-                     alu("cp", var12, var11);
-                     pc(54884, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                     } else {
-                        pc(54886, 1, 17);
-                        push(54889);
-                        int var13 = SP();
-                        approximateDistance();
-                        if(returned(var13)) {
-                           return;
-                        }
-
-                        pc(54889, 1, 7);
-                        if(!flag(1, false)) {
-                           pc(54891, 1, 7);
-                           A(1);
-                           pc(54893, 1, 12);
-                           break;
-                        }
-
-                        tstates(5);
-                     }
-                  }
-
-                  pc(54895, 2, 10);
-                  IX(dec16(IX()));
-                  pc(54897, 1, 8);
-                  B(B() - 1 & 255);
-                  if(B() == 0) {
-                     pc(54899, 1, 7);
-                     A(0);
-                     break;
-                  }
-
-                  tstates(5);
-               }
-
-               pc(54901, 2, 14);
-               IX(pop());
-               pc(54903, 1, 7);
-               int var8 = A();
-               alu("cp", var8, 0);
-               pc(54905, 1, 10);
-            }
-         }
-      }
-   }
-
-   // $D67A: como testInsidePenaltyArea pero ademas prueba un area mas chica (Y 86 a 139, margen 89).
-   // Fase 4h: la segunda zona esta mas lejos de la linea (89 contra 76) y es mas angosta: es la medialuna. La IA usa esta prueba en el penal para sacar a los jugadores. INCIERTO: no corrio en r4.
-   // @abstraccion Arbitro
-   public void testInsideAreaOrArc() {
-      pc(54906, 1, 7);
-      A(255);
-      pc(54908, 1, 12);
-      testInsideBox();
-   }
-
    // $D67E: carry = la entidad IY esta dentro del area: Y entre 76 y 153 y X mas alla de la linea del area (testBeyondSlantedLine con margen 76).
    // @abstraccion Arbitro
    public void testInsidePenaltyArea() {
-      pc(54910, 1, 7);
-      A(0);
-      testInsideBox();
-   }
-
-   // $D680: cuerpo comun de las dos pruebas de area; $9276 = cual.
-   // @abstraccion Arbitro
-   public void testInsideBox() {
-      pc(54912, 1, 13);
-      int var1 = A();
-      wMem(SCRATCH_VALUE, var1, 54912);
-      pc(54915, 2, 15);
-      push(IY());
-      pc(54917, 2, 14);
-      IX(pop());
-      pc(54919, 1, 17);
-      push(54922);
-      int var2 = SP();
-      copyEntityIXPosition();
-      if(!returned(var2)) {
-         label43: {
-            pc(54922, 1, 13);
-            A(mem(37480, 54922));
-            pc(54925, 1, 7);
-            int var3 = A();
-            alu("cp", var3, 76);
-            pc(54927, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-            } else {
-               pc(54929, 1, 7);
-               int var4 = A();
-               alu("cp", var4, 154);
-               pc(54931, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(54933, 1, 7);
-                  A(76);
-                  pc(54935, 1, 17);
-                  push(54938);
-                  int var5 = SP();
-                  testBeyondSlantedLine();
-                  if(returned(var5)) {
-                     return;
-                  }
-
-                  pc(54938, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                     break label43;
-                  }
-
-                  pc(54940, 1, 13);
-                  A(mem(SCRATCH_VALUE, 54940));
-                  pc(54943, 1, 4);
-                  int var6 = A();
-                  A(alu("rlca", var6));
-                  pc(54944, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(54946, 1, 13);
-                     A(mem(37480, 54946));
-                     pc(54949, 1, 7);
-                     int var7 = A();
-                     alu("cp", var7, 86);
-                     pc(54951, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        pc(54953, 1, 7);
-                        int var8 = A();
-                        alu("cp", var8, 140);
-                        pc(54955, 1, 7);
-                        if(flag(1, true)) {
-                           tstates(5);
-                        } else {
-                           pc(54957, 1, 7);
-                           A(89);
-                           pc(54959, 1, 17);
-                           push(54962);
-                           int var9 = SP();
-                           testBeyondSlantedLine();
-                           if(returned(var9)) {
-                              return;
-                           }
-
-                           pc(54962, 1, 7);
-                           if(!flag(1, true)) {
-                              break label43;
-                           }
-
-                           tstates(5);
-                        }
-                     }
-                  }
-               }
-            }
-
-            pc(54966, 1, 4);
-            int var11 = A();
-            int var12 = A();
-            A(alu("and", var12, var11));
-            pc(54967, 1, 10);
-            return;
-         }
-
-         pc(54964, 1, 4);
-         int var10 = A();
-         alu("scf", var10);
-         pc(54965, 1, 10);
-      }
+      alu("cp", restart.insideArea(iy(), false).isPresent() ? 0 : 1, 1);
    }
 
    // $DD52: pinta rectangulos de atributos desde una lista en HL: (atributo, direccion de 16 bits, ancho, alto), termina con 0xFF.
@@ -22012,9 +19318,6 @@ public class Emlyn extends MiniZX {
    public void interruptVectorJump() {
       pc(64764, 1, 10);
       matchInterruptHandler();
-      if(!unwinding()) {
-         ;
-      }
    }
 
    // $FD37: menu de control de un jugador: pregunta "Keyboard or joystick? (K/J)"; con K llama 5 veces a redefineOneKey (Fire, Right, Left, Down, Up).
@@ -23359,7 +20662,7 @@ public class Emlyn extends MiniZX {
       if(flag(1, false)) {
          tstates(5);
          returnFinalScore();
-         return unwinding()?1:5;
+         return 5;
       } else {
          restartMatchWithoutMenu();
          return 6;
@@ -24055,9 +21358,6 @@ public class Emlyn extends MiniZX {
             }
 
             assignSupportRoles();
-            if(unwinding()) {
-               return 2;
-            }
 
             return 3;
          }
@@ -24066,7 +21366,7 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_8() {
+   void bannerTask() {
       // tarea 3 (periodo 12): cartel de abajo
       pc(49758, 1, 13);
       A(cells.get(PAUSE_STATE));
@@ -24448,7 +21748,7 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-   private boolean $93CB_14() {
+   void drawOrderTask() {
       // tarea 0 (periodo 12): orden de dibujo por profundidad
       pc(43866, 1, 13);
       A(mem(DRAW_ORDER_READY, 43866));
@@ -24476,21 +21776,12 @@ public class Emlyn extends MiniZX {
                   pc(43907, 1, 7);
                   if(!flag(64, true)) {
                      beginDrawSort();
-                     if(unwinding()) {
-                        return false;
-                     }
 
                      while(true) {
                         beginMinimumScan();
-                        if(unwinding()) {
-                           return false;
-                        }
 
                         while(true) {
                            compareWithMinimum();
-                           if(unwinding()) {
-                              return false;
-                           }
 
                            pc(43925, 1, 7);
                            if(flag(1, true)) {
@@ -24508,7 +21799,7 @@ public class Emlyn extends MiniZX {
                               pc(43955, 1, 10);
                               if(!flag(128, true)) {
                                  markDrawOrderReady();
-                                 return true;
+                                 return;
                               }
                               break;
                            }
@@ -24524,8 +21815,6 @@ public class Emlyn extends MiniZX {
 
             tstates(5);
          }
-      } else {
-         return true;
       }
    }
 
@@ -24885,54 +22174,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private void $93CB_33() {
-      pc(37835, 1, 4);
-      di();
-      enterMatch();
-      pc(37957, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         selectEnergyDrain();
-
-         while(true) {
-            scanHalfLengthTable();
-            pc(37969, 1, 7);
-            if(!flag(1, false)) {
-               break;
-            }
-
-            tstates(5);
-         }
-      }
-
-      storeEnergyDrain();
-      pc(37981, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         resetMatchVariables();
-
-         while(true) {
-            pc(38034, 1, 7);
-            int var3 = A();
-            wMem(HL(), var3, 38034);
-            pc(38035, 1, 6);
-            HL(inc16(HL()));
-            pc(38036, 1, 8);
-            B(B() - 1 & 255);
-            if(B() == 0) {
-               clearScore();
-               break;
-            }
-
-            tstates(5);
-         }
-      }
-
-      startMatchInterrupts();
-   }
-
    private int $93CB_35() {
       // tarea 4 (periodo 9): marcador, reloj y teclas de pausa
       pc(56880, 1, 13);
@@ -24972,60 +22213,6 @@ public class Emlyn extends MiniZX {
       return 2;
    }
 
-
-   private int $93CB_37() {
-      selectNextTask();
-      pc(38084, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         testTaskPeriodElapsed();
-         pc(38096, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-            return 2;
-         }
-
-         stampTaskRun();
-      }
-
-      loadTaskAddress();
-      pc(38110, 1, 4);
-      if(HL() != 56880) {
-         if(HL() != 44643) {
-            if(HL() != 46020) {
-               if(HL() != 45288) {
-                  if(HL() != 43866) {
-                     if(HL() != 48939) {
-                        if(HL() != 43964) {
-                           if(HL() != 49758) {
-                              jump(HL());
-                              return 1;
-                           } else {
-                              return 10;
-                           }
-                        } else {
-                           return 9;
-                        }
-                     } else {
-                        return 8;
-                     }
-                  } else {
-                     return 7;
-                  }
-               } else {
-                  return 6;
-               }
-            } else {
-               return 5;
-            }
-         } else {
-            return 4;
-         }
-      } else {
-         return 3;
-      }
-   }
 
    private int $93CB_42() {
       pc(50848, 1, 7);

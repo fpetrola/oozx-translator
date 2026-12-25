@@ -7,7 +7,7 @@ class Ball extends Entity {
          Emlyn.BALL_TOUCH_COOLDOWN, Emlyn.POST_REBOUND_COOLDOWN, Emlyn.LAST_TOUCH_IDENTITY, Emlyn.LAST_KICKER_IDENTITY, Emlyn.KICKER_LOCKOUT, Emlyn.BALL_ROLL_FRAME};
    private static final int BACK_HEEL_OPTION = 0x7FE8;
    private static final int KICK_DIRECTIONS_OPTION = 0x7FE0;
-   private static final int TOP = 0x14;
+   private static final int TOP = 0x14, POSE_BY_DIRECTION = 0xA8BB;
 
    Ball(Emlyn game) {
       super(game, Emlyn.ENTITIES + 7);
@@ -110,9 +110,19 @@ class Ball extends Entity {
       game.cells.set(Emlyn.POST_REBOUND_COOLDOWN, cycles);
    }
 
-   int randomReboundDirection() {
-      game.code.call(game::randomReboundDirection);
-      return game.A();
+   /** CALL $BBA8 en call: la direccion opuesta a la que trae con un desvio al azar de -16 a 24. */
+   int reboundDirection(int call) {
+      code.at(call);
+      return code.call(0xBBA8, () -> {
+         int swing;
+         do {
+            code.at(0xBBA8);
+            swing = game.R() & 0x38;
+         } while (code.branch(0xBBAE, swing >= 0x30));
+         int back = (direction() ^ HALF_TURN) + swing - 0x10 & 0x78;
+         code.exit(0xBBBB);
+         return back;
+      });
    }
 
    private int kickPower() {
@@ -248,7 +258,7 @@ class Ball extends Entity {
       }
       code.at(0xA251);
       game.push(above << 8);
-      code.call(game::carryBall);
+      code.call(() -> follow(holder));
       code.at(0xA254);
       game.pop();
       if (above >= 0x0C) {
@@ -663,21 +673,97 @@ class Ball extends Entity {
       int turn = (speed << 1 | speed >> 7) & 0xFF;
       code.at(0xA582);
       if (speed >= 0x80)
-         rollFrame(turn);
+         rollFrame();
       code.at(0xA585);
       int sum = turn + speed;
       code.at(0xA586);
       if (sum > 0xFF)
-         rollFrame(sum & 0xFF);
+         rollFrame();
       int accumulated = game.cells.get(Emlyn.BALL_SPIN_ACCUMULATOR) + (sum & 0xFF);
       set(Emlyn.ENTITY_ANIMATION, accumulated & 0xFF);
       code.at(0xA591);
       if (accumulated > 0xFF)
-         rollFrame(accumulated & 0xFF);
+         rollFrame();
    }
 
-   private void rollFrame(int a) {
-      game.A(a);
-      code.callTaken(game::advanceBallRollFrame);
+   /** CALL cc $A962, ya cobrado: el cuadro siguiente de los 3 que dibujan el giro. */
+   private void rollFrame() {
+      code.callTaken(() -> {
+         code.enter(0xA962);
+         int frame = game.cells.get(Emlyn.BALL_ROLL_FRAME) + 1 & 0xFF;
+         game.cells.set(Emlyn.BALL_ROLL_FRAME, code.branch(0xA969, frame < 3) ? frame : 0);
+         code.exit(0xA971);
+      });
+   }
+
+   /** $A802: se ubica junto al que la lleva, que esta en IX, segun su postura; y a su altura si la tiene en las manos o en la cabeza. */
+   private void follow(Entity holder) {
+      code.enter(0xA802);
+      int heading = holder.direction(), step = heading >> 4 | heading << 4 & 0xF0;
+      Action action = holder.action();
+      int pose = switch (action) {
+         case RUN -> from(0xA810, 0xA84A, step);
+         case CROUCH -> from(0xA814, 0xA84A, step);
+         case JUMP -> from(0xA818, 0xA826, 8);
+         case HEADER -> from(0xA81C, 0xA84A, step);
+         case READY -> from(0xA820, 0xA84A, step);
+         case BALL_OVERHEAD -> {
+            code.at(0xA824);
+            yield 8;
+         }
+         case PUNT -> from(0xA82C, 0xA84A, step);
+         case VOLLEY -> from(0xA830, 0xA84A, step);
+         case SLIDE -> from(0xA83A, 0xA84A, step + 0x1D & 0xFF);
+         default -> {
+            code.at(0xA848);
+            yield (action.ordinal() - 4) * 5 + 9 + game.mem(POSE_BY_DIRECTION + step) & 0xFF;
+         }
+      };
+      code.push(0xA84E);
+      code.at(0xA84F);
+      int ahead = (byte) game.mem(Emlyn.BALL_CARRY_X_OFFSETS + pose);
+      code.branch(0xA852, ahead >= 0);
+      int x = holder.x(0xA855, 0xA858) + ahead;
+      xLow(x & 0xFF);
+      xHigh(x >> 8 & 0xFF);
+      code.pop(0xA864);
+      int y = holder.y();
+      code.at(0xA86C);
+      y(y + game.mem(Emlyn.BALL_CARRY_Y_OFFSETS + pose) & 0xFF);
+      action = holder.action();
+      if (action == Action.RUN && !holder.role(0xA876).equals(Role.KEEPER_WITH_BALL)) {
+         code.exit(0xA87D);
+         return;
+      }
+      if (action == Action.HEADER) {
+         code.exit(0xA880);
+         return;
+      }
+      if (action == Action.PUNT && holder.actionTimer() < 10) {
+         code.exit(0xA8A2);
+         return;
+      }
+      int above = switch (action) {
+         case RUN -> from(0xA87B, 0xA8A3, 11);
+         case READY -> from(0xA883, 0xA8A3, 11);
+         case PUNT -> from(0xA8A5, 0xA8AF, 11);
+         case JUMP -> from(0xA887, 0xA895, 22);
+         case BALL_OVERHEAD -> from(0xA88B, 0xA895, 22);
+         case CROUCH -> from(0xA893, 0xA8AF, 4);
+         case DIVE, DIVE_OTHER_SIDE -> {
+            code.at(0xA8AD);
+            yield 17;
+         }
+         default -> from(0xA8AB, 0xA8AF, 0);
+      };
+      int height = holder.height();
+      height(height + above & 0xFF);
+      jumpPhase(TOP);
+      code.exit(0xA8BA);
+   }
+
+   private int from(int jump, int target, int value) {
+      code.jump(jump, target);
+      return value;
    }
 }
