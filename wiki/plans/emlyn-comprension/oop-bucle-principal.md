@@ -14,7 +14,7 @@ están cambiando. **(C)** = comprobado leyendo el código, el desensamblado o lo
   (`contestBall`, `collisions`) se usan como están; las otras seis se sacan del cuerpo de `matchMainLoop`
   a un método de `Emlyn` cada una, sin reescribirlas.
 - Parte 1 (este paso, 5 commits): neto estimado **-390 líneas**. Parte 2 (los cuerpos de las tareas que
-  son lógica del juego): unas 5.900 líneas de registros, después de las tandas de rutinas.
+  son lógica del juego): unas 5.300 líneas de registros, después de las tandas de rutinas.
 - No hay clase nueva en la parte 1. La parte 2 trae una pregunta: dónde va el plantel del partido.
 
 ## 1. Qué hacen
@@ -376,7 +376,7 @@ correrlo una vez antes, sobre el archivo que dejen las tandas.
 ## 7. Preguntas para Fernando
 
 1. **Alcance.** ¿El paso 11 es el esqueleto (parte 1, -390) o incluye los cuerpos de las tareas (parte 2,
-   unas 5.900 líneas de registros)? Recomiendo la parte 1 ahora y la parte 2 después de las tandas 4 y 5,
+   unas 5.300 líneas de registros)? Recomiendo la parte 1 ahora y la parte 2 después de las tandas 4 y 5,
    renglón por renglón.
 2. **El plantel del partido** (qué jugador de los 22 ocupa cada lugar; `PLAYERS_ENTERED`, zonas, cuentas por
    equipo). Iría en `Match`, que hoy tiene `ROSTER_FROZEN` y `ENTRY_LAST_TICK`; no va ahí porque es otro
