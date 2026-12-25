@@ -2,8 +2,8 @@
 
 - **Current Phase**: Implementación, retomado el 2026-12-23
 - **Plan Phases**: 8 de 9
-- **Last Action**: la versión anotada (cf1413d) y la de objetos (bba16ae) juegan las cinco grabaciones hasta el final, iguales al Z80; `emlyn-oop-keeper` actualizado
-- **Next Action**: commitear la pantalla de resultados en objetos y hacer 8b (Fable, en curso); en paralelo, comprobar 83 comentarios INCIERTO de la anotada con las grabaciones reales (Fable); decidir `Ball` (+46)
+- **Last Action**: dueño de la pelota y conversión de número a entidad por referencia (02911ce, 28ebbc6); las cinco grabaciones pasan; catálogo actualizado (319d4ac)
+- **Next Action**: fase 9: rutinas llamadas, tandas 1 a 3 (Opus) y diseño del bucle principal en `oop-bucle-principal.md` (Fable), en curso; repetir la aleatoria corregida; decidir `Ball` (+46)
 - Plan: `emlyn-oop-plan.md`. Detalle de cada conversión en `emlyn-comprension/oop-*.md`.
 
 ## Tabla de estado
@@ -20,8 +20,8 @@
 | 6 | Objetos de verdad: salidas por llamada directa, jugadores persistentes, una clase por entidad, tabla de roles, tipos que faltan (pasos 1 a 5 del modelo destino) | ✅ Commiteado (41b8b2c a 714882c); `Position` queda para la fase 8 o 9 |
 | 7 | Reloj: medir si el acceso lo mueve solo, y lockstep de escrituras (pasos 6 y 7) | ✅ Medido: 801 de 1.828 marcas se pueden sacar; el lockstep de escrituras funciona |
 | 8 | Cerrar las celdas detrás de sus dueños y sacar marcas del reloj (pasos 8 y 9) | 🔄 Pasa las cinco grabaciones. La pantalla de resultados ya está en `Competition`. Falta decidir `Ball` (+46) |
-| 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ✅ El dueño de la pelota y la conversión de número a entidad; las otras celdas quedan como números (detalle en el plan) |
-| 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | ⬜ Pendiente; Fable reparte las rutinas |
+| 8b | Entidades por referencia y no por índice: el dueño de la pelota, el elegido, el líder, el destinatario del pase | ✅ Hecho: `Ball.holder()` y una sola conversión de número a entidad; las celdas de elegido, líder y pase quedan como números |
+| 9 | Convertir las rutinas que las clases llaman y el bucle principal (pasos 10 y 11) | 🔄 En curso: rutinas en 8 tandas (van las 3 primeras) y diseño del bucle principal |
 
 ## Para retomar (2026-12-21)
 - Último código: c11946e; catálogo emlyn-oop-keeper: 7eeaf70. Detalle del paso 5 en `wiki/plans/emlyn-comprension/oop-estado.md` (secciones 1 a 6).
