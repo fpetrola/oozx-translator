@@ -827,3 +827,31 @@ Neto: +114.
 - C8: el nivel con el técnico (`Chaser.luck` y `Player.gradualChaser` a `Ai`).
 - Sacar la excepción de `takePosition` y `freeKick`.
 - Averiguar si los cinco sitios de `Emlyn.java` son alcanzables: si no, se borran; si lo son, falta un modo del fuzz.
+
+---
+
+# Hecho: tandas 1 a 3 de las rutinas
+
+Fecha: 2026-12-24. Las 19 rutinas de las tandas 1, 2 y 3 son métodos; quedan 11 adaptadores en `Emlyn.java`.
+
+| tanda | commit | neto | qué quedó |
+|---|---|---|---|
+| 1 | `987411f` | -242 | `Player.inFirstTeam`, `Player.harder`, `Ai.levelApplies`, `Joystick.toward`, `Ball.heightClass`, `Restart.nextSlot`, `Restart.quadrant`, `Restart.keepKickInside` |
+| 2 | `347331d` | -158 | `Match.startTimer`, `Match.timerLeft`, `Match.takeFireOrder`, `Restart.checkKickReady`, `Restart.delayElapsed` |
+| 3 | `eab9690` | -195 | `Geometry.copyA(call, entidad)`, `copyB`, `ownGoalAsB`, `attackedGoalAsB`; `Emlyn.asIX` y `asIY` con el cuerpo de `$BADC` y `$BACE` |
+
+**Diferencias con la especificación**
+
+- `nextSlot` va en `Restart` y no en `Chaser`: `RECEIVER_SLOT` es una celda de `Restart`.
+- `copyA` y `copyB` conservan el nombre. Reciben también la dirección del `CALL`, y así cada llamada es una línea.
+- `checkKickReady` no devuelve nada: los tres llamadores releen `RESTART_KICK_READY` más tarde, como el Z80.
+- La tanda 1 deja de escribir el `HL` + 1 de `$D61F`: solo lo usaba `chaserDecides`.
+
+**Dos salidas ocultas que B.2 no marca como necesarias**
+
+- Los `PUSH` cuentan: la interrupción guarda `SP` en `$9251`. Sin el `PUSH DE` de `$B6FA`, `penal2` se cortaba en el cuadro 6099; r1 a r4 y la prueba aleatoria no lo veían. Por eso `Z80Code.push` y `pop`.
+- `$B69F` compara el `A` que dejan `$B2E0` y `$B2FE` (el tick leído): el adaptador lo repone.
+
+**Verificación.** Por tanda: r1, r2, r3 y penal2 PASS; `oop-vtanda` PASS (71451, 0 escrituras distintas); los 13 modos cortos iguales a `short.base`. Código final: los 13 modos completos con semillas 13 y 31, 0 diferencias.
+Con una copia instrumentada, la prueba aleatoria pasa por todas las instrucciones convertidas menos los dos `INC H` de `$BAD7` y `$BAE5`, inalcanzables: la tabla de `$935B` no cruza de página.
+Sin correr: la llamada de `$DE01` (`markFoulAtBall`) al adaptador de `entityIndexToIY`.
