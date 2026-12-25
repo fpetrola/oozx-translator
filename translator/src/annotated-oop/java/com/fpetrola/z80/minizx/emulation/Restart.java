@@ -131,12 +131,11 @@ class Restart {
          if (!atSpot(taker, game::testAtRestartSpot, 0xCA16))
             return;
       }
-      code.at(0xCA19);
-      geometry.copyA();
+      geometry.copyA(0xCA19, taker);
       int heading = taker.direction();
       geometry.workDirection(heading);
       code.at(0xCA22);
-      aim(false, 0xCA25);
+      aim(taker, false, 0xCA25);
       code.at(0xCA34);
       code.call(this::checkKickReady);
       boolean fromBelow = game.cells.get(Emlyn.BALL_OUT_Y) >= 0x80;
@@ -190,13 +189,14 @@ class Restart {
    }
 
    /** CALL $CDF9 (ya cobrado): a quien tirarle; despues, desde at, su direccion ($B35B, el lateral) o POSITION_A ($B2E0, el corner), el pase de la computadora ($CAF0) y su direccion recortada al cuadrante de la reanudacion ($D3CD, $D422: el lateral 0 o 2 segun el lado, el corner 4 a 7). */
-   private void aim(boolean corner, int at) {
+   private void aim(Player taker, boolean corner, int at) {
       code.call(game::aimAtHumanTeammateOrLeader);
-      code.at(at);
       if (corner)
-         game.geometry.copyA();
-      else
+         game.geometry.copyA(at, taker);
+      else {
+         code.at(at);
          game.geometry.measureDirection();
+      }
       code.at(at + 3);
       code.call(game::chooseRestartKick);
       code.at(at + 6);
@@ -258,7 +258,7 @@ class Restart {
          return;
       }
       code.at(0xCABE);
-      aim(true, 0xCAC1);
+      aim(taker, true, 0xCAC1);
       code.jump(0xCAD2, 0xCA57);
       kick(taker, 2);
    }
@@ -316,9 +316,7 @@ class Restart {
 
    /** $CC6C: el saque de arco (estado 9): va hacia la pelota; cuando se mueve, vuelve el juego ($CA60). */
    void goalKick(Player taker) {
-      game.asIX(0xCC6E, 7);
-      code.at(0xCC71);
-      game.geometry.copyB();
+      game.geometry.copyB(0xCC71, game.asIX(0xCC6E, 7));
       if (game.ball.speed() == 0)
          taker.steer(0xCC78);
       else
@@ -340,9 +338,7 @@ class Restart {
       Entity.Identity identity = taker.identity(0xCB62);
       code.at(0xCB65);
       game.camera.lead(identity.code());
-      game.asIY(0xCB6A, 7);
-      code.at(0xCB6D);
-      geometry.copyA();
+      geometry.copyA(0xCB6D, game.asIY(0xCB6A, 7));
       int heading = game.ix().direction();
       geometry.workDirection(heading);
       int turn = game.match.entityInTurn();
@@ -351,8 +347,7 @@ class Restart {
       geometry.measureDirection();
       code.at(0xCB7F);
       game.ball.asIX();
-      code.at(0xCB83);
-      geometry.copyB();
+      geometry.copyB(0xCB83, game.ball);
       int aim = geometry.direction();
       game.cells.set(FREE_KICK_AIM_OPERAND, aim);
       game.ball.direction(aim ^ Entity.HALF_TURN);
@@ -387,8 +382,7 @@ class Restart {
          code.at(0xCBB7);
          code.call(game::classifyCameraZone);
          if (!code.branch(0xCBBF, game.cells.get(Emlyn.CAMERA_ZONE) != 4)) {
-            code.at(0xCBC1);
-            game.geometry.attackedGoalAsB();
+            game.geometry.attackedGoalAsB(0xCBC1, taker);
             code.at(0xCBC4);
             code.call(game::aimKickAtPositionB);
             code.at(0xCBC7);
@@ -478,8 +472,7 @@ class Restart {
    /** $D34F: sin la pelota va hacia el arco que ataca ($CF8E); con ella anota LAST_KICKER_IDENTITY y, si KICK_POWER es 0, sortea una fila de PENALTY_KICKS: direccion (sumada a su rumbo), tipo y potencia. Suelta el joystick y pasa a patear. */
    private void chooseShot(Player taker) {
       if (!game.ball.isHeldBy(0xD355, game.match.inTurn(0xD352))) {
-         code.at(0xCF8E);
-         game.geometry.attackedGoalAsB();
+         game.geometry.attackedGoalAsB(0xCF8E, taker);
          taker.steer(0xCF91);
          return;
       }

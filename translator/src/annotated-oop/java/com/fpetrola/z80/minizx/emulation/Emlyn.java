@@ -61,20 +61,30 @@ public class Emlyn extends MiniZX {
       return index >= 0 && index < players.length ? players[index] : new Player(this, base);
    }
 
-   /** CALL $BADC en call con A = index: IX en la entidad del lugar index & 7 (el 7 es la pelota), que devuelve. */
+   /** CALL $BADC en call: IX en la entidad del lugar index & 7 (el 7 es la pelota), que devuelve. */
    Entity asIX(int call, int index) {
       code.at(call);
-      A(index);
-      code.call(this::entityIndexToIX);
-      return entity(IX());
+      return code.call(0xBADC, () -> pointAt(0xBADC, index));
    }
 
    /** CALL $BACE en call: como asIX, con IY. */
    Entity asIY(int call, int index) {
       code.at(call);
-      A(index);
-      code.call(this::entityIndexToIY);
-      return entity(IY());
+      return code.call(0xBACE, () -> pointAt(0xBACE, index));
+   }
+
+   private Entity pointAt(int routine, int index) {
+      code.enter(routine);
+      code.branch(routine + 7, true);
+      code.push(routine + 10);
+      code.pop(routine + 11);
+      HL(ENTITIES + (index & 7));
+      if (routine == 0xBADC)
+         IX(HL());
+      else
+         IY(HL());
+      code.exit(routine + 13);
+      return entity(HL());
    }
 
    private Entity entity(int base) {
@@ -15170,96 +15180,14 @@ public class Emlyn extends MiniZX {
    // Evidencia: 99184 corridas.
    // @abstraccion Geometria
    public void copyEntityIYPosition() {
-      pc(45792, 1, 11);
-      push(HL());
-      pc(45793, 1, 11);
-      push(DE());
-      pc(45794, 1, 10);
-      HL(TICKS);
-
-      while(true) {
-         pc(45797, 1, 7);
-         A(cells.get(HL()));
-         pc(45798, 1, 11);
-         push(AF());
-         pc(45799, 2, 19);
-         E(mem(IY() + ENTITY_X_LOW, 45799));
-         pc(45802, 2, 19);
-         D(mem(IY() + ENTITY_X_HIGH, 45802));
-         pc(45805, 2, 20);
-         int var1 = DE();
-         wMem16(POSITION_A, var1, 45805);
-         pc(45809, 2, 19);
-         A(mem(IY() + ENTITY_Y, 45809));
-         pc(45812, 1, 13);
-         int var2 = A();
-         wMem(POSITION_A + 2, var2, 45812);
-         pc(45815, 1, 10);
-         AF(pop());
-         pc(45816, 1, 7);
-         int var3 = cells.get(HL());
-         int var4 = A();
-         alu("cp", var4, var3);
-         pc(45817, 1, 7);
-         if(!flag(64, true)) {
-            pc(45819, 1, 10);
-            DE(pop());
-            pc(45820, 1, 10);
-            HL(pop());
-            pc(45821, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      A(geometry.copy(0xB2E0, POSITION_A, iy()));
    }
 
    // $B2FE: POSITION_B = posicion de la entidad IX, con la misma relectura de TICKS.
    // Evidencia: 78288 corridas.
    // @abstraccion Geometria
    public void copyEntityIXPosition() {
-      pc(45822, 1, 11);
-      push(HL());
-      pc(45823, 1, 11);
-      push(DE());
-      pc(45824, 1, 10);
-      HL(TICKS);
-
-      while(true) {
-         pc(45827, 1, 7);
-         A(cells.get(HL()));
-         pc(45828, 1, 11);
-         push(AF());
-         pc(45829, 2, 19);
-         E(mem(IX() + ENTITY_X_LOW, 45829));
-         pc(45832, 2, 19);
-         D(mem(IX() + ENTITY_X_HIGH, 45832));
-         pc(45835, 2, 20);
-         int var1 = DE();
-         wMem16(POSITION_B, var1, 45835);
-         pc(45839, 2, 19);
-         A(mem(IX() + ENTITY_Y, 45839));
-         pc(45842, 1, 13);
-         int var2 = A();
-         wMem(POSITION_B + 2, var2, 45842);
-         pc(45845, 1, 10);
-         AF(pop());
-         pc(45846, 1, 7);
-         int var3 = cells.get(HL());
-         int var4 = A();
-         alu("cp", var4, var3);
-         pc(45847, 1, 7);
-         if(!flag(64, true)) {
-            pc(45849, 1, 10);
-            DE(pop());
-            pc(45850, 1, 10);
-            HL(pop());
-            pc(45851, 1, 10);
-            return;
-         }
-
-         tstates(5);
-      }
+      A(geometry.copy(0xB2FE, POSITION_B, ix()));
    }
 
    // $B31C: de POSITION_A a POSITION_B: DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha, 1 abajo-derecha, 2 abajo-izquierda, 3 arriba-izquierda).
@@ -17335,62 +17263,14 @@ public class Emlyn extends MiniZX {
    // Evidencia: 81371 corridas.
    // @abstraccion Jugador
    public void entityIndexToIY() {
-      pc(47822, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-      pc(47824, 1, 10);
-      HL(ENTITIES);
-      pc(47827, 1, 4);
-      int var2 = L();
-      int var3 = A();
-      A(alu("add", var3, var2));
-      pc(47828, 1, 4);
-      L(A());
-      pc(47829, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(47831, 1, 4);
-         int var4 = H();
-         H(alu("inc", var4));
-      }
-
-      pc(47832, 1, 11);
-      push(HL());
-      pc(47833, 2, 14);
-      IY(pop());
-      pc(47835, 1, 10);
+      pointAt(0xBACE, A());
    }
 
    // $BADC: IX = ENTITIES + (A & 7).
    // Evidencia: 30755 corridas.
    // @abstraccion Jugador
    public void entityIndexToIX() {
-      pc(47836, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-      pc(47838, 1, 10);
-      HL(ENTITIES);
-      pc(47841, 1, 4);
-      int var2 = L();
-      int var3 = A();
-      A(alu("add", var3, var2));
-      pc(47842, 1, 4);
-      L(A());
-      pc(47843, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(47845, 1, 4);
-         int var4 = H();
-         H(alu("inc", var4));
-      }
-
-      pc(47846, 1, 11);
-      push(HL());
-      pc(47847, 2, 14);
-      IX(pop());
-      pc(47849, 1, 10);
+      pointAt(0xBADC, A());
    }
 
    // $BAEA: calcula las tres cualidades de la entidad IY a partir de la energia de su jugador y de su byte de habilidad: ENTITY_ACCELERATION, ENTITY_TACKLE y ENTITY_SPEED_BANK.
@@ -20729,70 +20609,10 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $D403: POSITION_B = centro del arco propio: X 39 para el equipo sin el bit 7 (ataca a la derecha), 573 para el otro; Y 111.
-   // @abstraccion Geometria
-   public void loadOwnGoalPosition() {
-      pc(54275, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 54275));
-      pc(54278, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(54279, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         loadRightGoalPosition();
-      } else {
-         pc(54281, 1, 12);
-         loadLeftGoalPosition();
-      }
-   }
-
    // $D40B: POSITION_B = centro del arco rival.
    // @abstraccion Geometria
    public void loadAttackedGoalPosition() {
-      pc(54283, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 54283));
-      pc(54286, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-      pc(54287, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         loadLeftGoalPosition();
-      } else {
-         loadRightGoalPosition();
-      }
-   }
-
-   // $D411: X = 573.
-   // @abstraccion Geometria
-   public void loadRightGoalPosition() {
-      pc(54289, 1, 10);
-      HL(573);
-      storeGoalPosition();
-   }
-
-   // $D414: guarda X y Y = 111.
-   // @abstraccion Geometria
-   public void storeGoalPosition() {
-      pc(54292, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 54292);
-      pc(54295, 1, 7);
-      A(111);
-      pc(54297, 1, 13);
-      int var2 = A();
-      wMem(POSITION_B + 2, var2, 54297);
-      pc(54300, 1, 10);
-   }
-
-   // $D41D: X = 39.
-   // @abstraccion Geometria
-   public void loadLeftGoalPosition() {
-      pc(54301, 1, 10);
-      HL(39);
-      pc(54304, 1, 12);
-      storeGoalPosition();
+      geometry.goalAsB(0xD40B, iy());
    }
 
    // $D635: hay un rival mas cerca de la pelota que el, en la misma direccion (una de 8). Z = puesto libre.

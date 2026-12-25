@@ -655,10 +655,8 @@ class Player extends Entity {
          game.cells.set(Emlyn.REACH_VARIANT_OPERAND, variant);
          code.at(0xB054);
          ball.asIY();
-         code.at(0xB058);
-         geometry.copyA();
-         code.at(0xB05B);
-         geometry.copyB();
+         geometry.copyA(0xB058, ball);
+         geometry.copyB(0xB05B, this);
          int heading = direction();
          int row = ((heading >> 4 | heading << 4) & 0xFF) + game.cells.get(Emlyn.REACH_VARIANT_OPERAND) & 0xFF;
          int ballY = geometry.aY();
@@ -796,10 +794,8 @@ class Player extends Entity {
 
    /** $BFB4: este (IY) se barre contra victim (IX). Es falta si victim es el dueno rival, no se barre, la pelota esta adentro y en juego; si no, empujon. */
    private boolean tackle(Player victim) {
-      code.at(0xBFB4);
-      geometry.copyA();
-      code.at(0xBFB7);
-      geometry.copyB();
+      geometry.copyA(0xBFB4, this);
+      geometry.copyB(0xBFB7, victim);
       code.at(0xBFBA);
       geometry.measureDirection();
       code.at(0xBFBD);
@@ -834,8 +830,7 @@ class Player extends Entity {
       ball.touchCooldown(20);
       code.at(0xBFF3);
       ball.asIX();
-      code.at(0xBFF7);
-      geometry.copyB();
+      geometry.copyB(0xBFF7, ball);
       int x = geometry.bX();
       int y = geometry.bY();
       game.cells.set16(Emlyn.BALL_OUT_X, x);
@@ -861,12 +856,10 @@ class Player extends Entity {
    private boolean bump(Player other) {
       int toward;
       game.match.betweenTicks(() -> {
-         code.at(0xC029);
-         geometry.copyB();
+         geometry.copyB(0xC029, other);
          int heading = other.direction();
          game.cells.set(Emlyn.BEST_ANGLE, heading);
-         code.at(0xC032);
-         geometry.copyA();
+         geometry.copyA(0xC032, this);
          heading = direction();
          geometry.workDirection(heading);
       });
@@ -1006,8 +999,7 @@ class Player extends Entity {
    /** $B4AF: conduce hacia POSITION_B desde su posicion, poniendo su joystick. Es el ultimo paso de casi todos los roles (perseguidor, apoyos, marca, formacion, reanudaciones); termina el turno ($B42A). Con from, saltando desde ahi. */
    void steer() {
       code.enter(0xB4AF);
-      code.at(0xB4AF);
-      geometry.copyA();
+      geometry.copyA(0xB4AF, this);
       steerFromA();
    }
 
@@ -1163,8 +1155,7 @@ class Player extends Entity {
       if (!aiming && role.before(Role.KEEPER_WITH_BALL) && !throwIn) {
          code.at(0xB575);
          game.ball.asIX();
-         code.at(0xB579);
-         geometry.copyB();
+         geometry.copyB(0xB579, game.ball);
          code.at(0xB57C);
          int facing = geometry.measureDirection();
          code.jump(0xB57F, 0xB58B);
@@ -1282,8 +1273,7 @@ class Player extends Entity {
       game.push(game.IY());
       code.at(at + 2);
       game.IX(game.pop());
-      code.at(at + 4);
-      geometry.copyB();
+      geometry.copyB(at + 4, this);
    }
 
    /** $C90A: ENTITY_FROZEN = 0 (el humano recupera el mando que la IA le saco para apartarlo) y conduce. */
