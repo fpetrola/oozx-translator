@@ -1,5 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import java.util.OptionalInt;
 import com.fpetrola.z80.cpu.State;
 import com.fpetrola.z80.minizx.MiniZX;
 /**
@@ -15158,98 +15159,7 @@ public class Emlyn extends MiniZX {
    // $B31C: de POSITION_A a POSITION_B: DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha, 1 abajo-derecha, 2 abajo-izquierda, 3 arriba-izquierda).
    // @abstraccion Geometria
    public void positionDeltaAndQuadrant() {
-      pc(45852, 1, 7);
-      A(1);
-      pc(45854, 1, 13);
-      int var1 = A();
-      wMem(DIRECTION_TO_TARGET, var1, 45854);
-      pc(45857, 1, 11);
-      push(HL());
-      pc(45858, 1, 11);
-      push(DE());
-      pc(45859, 1, 13);
-      A(mem(POSITION_B + 2, 45859));
-      pc(45862, 1, 10);
-      HL(POSITION_A + 2);
-      pc(45865, 1, 7);
-      int var2 = mem(HL(), 45865);
-      int var3 = A();
-      A(alu("sub", var3, var2));
-      pc(45866, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         pc(45868, 1, 4);
-         int var4 = A();
-         A(alu("cpl", var4));
-         pc(45869, 1, 4);
-         int var5 = A();
-         A(alu("inc", var5));
-         pc(45870, 1, 10);
-         HL(DIRECTION_TO_TARGET);
-         pc(45873, 1, 11);
-         int var6 = mem(HL(), 45873);
-         int var7 = alu("dec", var6);
-         wMem(HL(), var7, 45873);
-      }
-
-      pc(45874, 1, 13);
-      int var8 = A();
-      wMem(DELTA_Y, var8, 45874);
-      pc(45877, 1, 16);
-      HL(mem16(POSITION_B, 45877));
-      pc(45880, 2, 20);
-      DE(mem16(POSITION_A, 45880));
-      pc(45884, 1, 4);
-      int var9 = A();
-      int var10 = A();
-      A(alu("and", var10, var9));
-      pc(45885, 1, 11);
-      push(HL());
-      pc(45886, 2, 15);
-      int var11 = DE();
-      int var12 = HL();
-      HL(alu("sbc16", var12, var11));
-      pc(45888, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-         pc(45908, 1, 16);
-         int var20 = HL();
-         wMem16(DELTA_X, var20, 45908);
-         pc(45911, 1, 10);
-         HL(pop());
-      } else {
-         pc(45890, 1, 10);
-         HL(pop());
-         pc(45891, 1, 4);
-         exHLDE();
-         pc(45892, 1, 4);
-         int var13 = A();
-         int var14 = A();
-         A(alu("and", var14, var13));
-         pc(45893, 2, 15);
-         int var15 = DE();
-         int var16 = HL();
-         HL(alu("sbc16", var16, var15));
-         pc(45895, 1, 16);
-         int var17 = HL();
-         wMem16(DELTA_X, var17, 45895);
-         pc(45898, 1, 13);
-         A(mem(DIRECTION_TO_TARGET, 45898));
-         pc(45901, 1, 7);
-         int var18 = A();
-         A(alu("xor", var18, 3));
-         pc(45903, 1, 13);
-         int var19 = A();
-         wMem(DIRECTION_TO_TARGET, var19, 45903);
-         pc(45906, 1, 12);
-      }
-
-      pc(45912, 1, 10);
-      DE(pop());
-      pc(45913, 1, 10);
-      HL(pop());
-      pc(45914, 1, 10);
+      geometry.computeDeltas();
    }
 
    // $B35B: DIRECTION_TO_TARGET = una de las 8 direcciones (0x00 a 0x70) de POSITION_A a POSITION_B: refina el cuadrante comparando 3 * dx con dy y 3 * dy con dx (o 4 veces, segun el bit 4 de $9275), tabla $B3B8.
@@ -15257,162 +15167,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    // @abstraccion IA
    public void directionToTarget() {
-      pc(45915, 1, 17);
-      push(45918);
-      int var1 = SP();
-      positionDeltaAndQuadrant();
-      if(!returned(var1)) {
-         label36: {
-            label35: {
-               label34: {
-                  pc(45918, 1, 11);
-                  push(HL());
-                  pc(45919, 1, 11);
-                  push(DE());
-                  pc(45920, 1, 16);
-                  HL(mem16(DELTA_X, 45920));
-                  pc(45923, 2, 20);
-                  DE(mem16(DELTA_Y, 45923));
-                  pc(45927, 1, 13);
-                  A(mem(WORK_DIRECTION, 45927));
-                  pc(45930, 1, 7);
-                  int var2 = A();
-                  A(alu("and", var2, 16));
-                  pc(45932, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     pc(45952, 2, 20);
-                     DE(mem16(DELTA_X, 45952));
-                     pc(45956, 1, 11);
-                     int var20 = HL();
-                     int var21 = HL();
-                     HL(alu("add16", var21, var20));
-                     pc(45957, 1, 11);
-                     int var22 = DE();
-                     int var23 = HL();
-                     HL(alu("add16", var23, var22));
-                     pc(45958, 2, 20);
-                     DE(mem16(DELTA_Y, 45958));
-                     pc(45962, 2, 15);
-                     int var24 = DE();
-                     int var25 = HL();
-                     HL(alu("sbc16", var25, var24));
-                     pc(45964, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break label35;
-                     }
-
-                     pc(45966, 1, 16);
-                     HL(mem16(DELTA_Y, 45966));
-                     pc(45969, 1, 4);
-                     exHLDE();
-                     pc(45970, 1, 11);
-                     int var26 = HL();
-                     int var27 = HL();
-                     HL(alu("add16", var27, var26));
-                     pc(45971, 1, 11);
-                     int var28 = DE();
-                     int var29 = HL();
-                     HL(alu("add16", var29, var28));
-                     pc(45972, 2, 20);
-                     DE(mem16(DELTA_X, 45972));
-                     pc(45976, 2, 15);
-                     int var30 = DE();
-                     int var31 = HL();
-                     HL(alu("sbc16", var31, var30));
-                     pc(45978, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                        break label34;
-                     }
-                  } else {
-                     pc(45934, 1, 11);
-                     int var3 = HL();
-                     int var4 = HL();
-                     HL(alu("add16", var4, var3));
-                     pc(45935, 1, 11);
-                     int var5 = HL();
-                     int var6 = HL();
-                     HL(alu("add16", var6, var5));
-                     pc(45936, 2, 15);
-                     int var7 = DE();
-                     int var8 = HL();
-                     HL(alu("sbc16", var8, var7));
-                     pc(45938, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                        break label35;
-                     }
-
-                     pc(45940, 1, 16);
-                     HL(mem16(DELTA_X, 45940));
-                     pc(45943, 1, 4);
-                     exHLDE();
-                     pc(45944, 1, 11);
-                     int var9 = HL();
-                     int var10 = HL();
-                     HL(alu("add16", var10, var9));
-                     pc(45945, 1, 11);
-                     int var11 = HL();
-                     int var12 = HL();
-                     HL(alu("add16", var12, var11));
-                     pc(45946, 2, 15);
-                     int var13 = DE();
-                     int var14 = HL();
-                     HL(alu("sbc16", var14, var13));
-                     pc(45948, 1, 7);
-                     if(!flag(1, false)) {
-                        pc(45950, 1, 12);
-                        break label34;
-                     }
-
-                     tstates(5);
-                  }
-
-                  pc(45980, 1, 7);
-                  E(4);
-                  pc(45982, 1, 12);
-                  break label36;
-               }
-
-               pc(45988, 1, 7);
-               E(0);
-               break label36;
-            }
-
-            pc(45984, 1, 7);
-            E(8);
-            pc(45986, 1, 12);
-         }
-
-         pc(45990, 1, 7);
-         D(0);
-         pc(45992, 1, 13);
-         A(mem(DIRECTION_TO_TARGET, 45992));
-         pc(45995, 1, 4);
-         int var15 = E();
-         int var16 = A();
-         A(alu("add", var16, var15));
-         pc(45996, 1, 4);
-         E(A());
-         pc(45997, 1, 10);
-         HL(46008);
-         pc(46000, 1, 11);
-         int var17 = DE();
-         int var18 = HL();
-         HL(alu("add16", var18, var17));
-         pc(46001, 1, 7);
-         A(mem(HL(), 46001));
-         pc(46002, 1, 13);
-         int var19 = A();
-         wMem(DIRECTION_TO_TARGET, var19, 46002);
-         pc(46005, 1, 10);
-         DE(pop());
-         pc(46006, 1, 10);
-         HL(pop());
-         pc(46007, 1, 10);
-      }
+      A(geometry.computeDirection());
    }
 
    // $B3C7: tarea 6: IY = entidad en turno (ROUND_ROBIN_ENTITY); con ENTITY_Y menor que 22 ya salio por arriba.
@@ -15960,71 +15715,7 @@ public class Emlyn extends MiniZX {
    // @abstraccion Geometria
    // @abstraccion IA
    public void approximateDistance() {
-      pc(46784, 1, 16);
-      HL(mem16(DELTA_Y, 46784));
-      pc(46787, 2, 20);
-      DE(mem16(DELTA_Y, 46787));
-      pc(46791, 1, 11);
-      int var1 = HL();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(46792, 1, 11);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("add16", var4, var3));
-      pc(46793, 1, 4);
-      exHLDE();
-      pc(46794, 1, 16);
-      HL(mem16(DELTA_X, 46794));
-      pc(46797, 1, 11);
-      int var5 = HL();
-      int var6 = HL();
-      HL(alu("add16", var6, var5));
-      pc(46798, 1, 11);
-      push(HL());
-      pc(46799, 2, 15);
-      int var7 = DE();
-      int var8 = HL();
-      HL(alu("sbc16", var8, var7));
-      pc(46801, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         pc(46809, 2, 20);
-         int var15 = DE();
-         wMem16(DISTANCE, var15, 46809);
-         pc(46813, 1, 10);
-         HL(pop());
-      } else {
-         pc(46803, 1, 10);
-         HL(pop());
-         pc(46804, 1, 16);
-         int var9 = HL();
-         wMem16(DISTANCE, var9, 46804);
-         pc(46807, 1, 12);
-      }
-
-      pc(46814, 1, 16);
-      HL(mem16(MIN_DISTANCE, 46814));
-      pc(46817, 1, 4);
-      int var10 = A();
-      int var11 = A();
-      A(alu("and", var11, var10));
-      pc(46818, 2, 20);
-      DE(mem16(DISTANCE, 46818));
-      pc(46822, 2, 15);
-      int var12 = DE();
-      int var13 = HL();
-      HL(alu("sbc16", var13, var12));
-      pc(46824, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-      } else {
-         pc(46826, 2, 20);
-         int var14 = DE();
-         wMem16(MIN_DISTANCE, var14, 46826);
-      }
-
-      pc(46830, 1, 10);
+      alu("cp", geometry.computeDistance() ? 1 : 0, 1);
    }
 
    // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
@@ -20130,95 +19821,15 @@ public class Emlyn extends MiniZX {
    // INCIERTO: el sentido exacto del carry en cada fondo.
    // @abstraccion Cancha
    public void testBeyondSlantedLine() {
-      pc(52366, 1, 4);
-      E(A());
-      pc(52367, 1, 7);
-      D(0);
-      pc(52369, 1, 13);
-      A(mem(POSITION_B + 1, 52369));
-      pc(52372, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(52373, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-         pc(52397, 1, 13);
-         A(mem(POSITION_B + 2, 52397));
-         pc(52400, 2, 8);
-         int var8 = A();
-         A(alu("srl", var8));
-         pc(52402, 1, 7);
-         int var9 = A();
-         A(alu("add", var9, 6));
-         pc(52404, 1, 4);
-         L(A());
-         pc(52405, 1, 7);
-         A(2);
-         pc(52407, 1, 7);
-         int var10 = A();
-         A(alu("adc", var10, 0));
-         pc(52409, 1, 4);
-         H(A());
-         pc(52410, 2, 15);
-         int var11 = DE();
-         int var12 = HL();
-         HL(alu("sbc16", var12, var11));
-         pc(52412, 1, 17);
-         push(52415);
-         int var13 = SP();
-         compareWithPositionBX();
-         if(!returned(var13)) {
-            pc(52415, 1, 4);
-            int var14 = A();
-            alu("ccf", var14);
-            pc(52416, 1, 10);
-         }
-      } else {
-         pc(52375, 1, 13);
-         A(mem(POSITION_B + 2, 52375));
-         pc(52378, 1, 4);
-         int var3 = A();
-         A(alu("cpl", var3));
-         pc(52379, 1, 7);
-         int var4 = A();
-         A(alu("add", var4, 190));
-         pc(52381, 2, 8);
-         int var5 = A();
-         A(alu("srl", var5));
-         pc(52383, 1, 4);
-         L(A());
-         pc(52384, 1, 4);
-         H(D());
-         pc(52385, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         compareWithPositionBX();
-      }
+      OptionalInt line = geometry.goalLine(A());
+      line.ifPresent(this::HL);
+      alu("cp", line.isPresent() ? 0 : 1, 1);
    }
 
    // $CCA2: CCF de HL - X de POSITION_B.
    // @abstraccion Cancha
    public void compareWithPositionBX() {
-      pc(52386, 1, 11);
-      push(HL());
-      pc(52387, 2, 20);
-      DE(mem16(POSITION_B, 52387));
-      pc(52391, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(52392, 2, 15);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("sbc16", var4, var3));
-      pc(52394, 1, 10);
-      HL(pop());
-      pc(52395, 1, 4);
-      int var5 = A();
-      alu("ccf", var5);
-      pc(52396, 1, 10);
+      alu("cp", geometry.reachesB(HL()) ? 0 : 1, 1);
    }
 
    // $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior.

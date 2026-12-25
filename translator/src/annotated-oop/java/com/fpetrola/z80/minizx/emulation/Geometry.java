@@ -1,7 +1,10 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import java.util.OptionalInt;
+
 /** Vista de las celdas de trabajo de la geometria: posiciones A y B, sus diferencias, distancia y direccion. Las rutinas que miden siguen siendo las del juego. Sus accesos mueven el reloj (Cells): quien las lee con un puntero usa game.mem. */
 class Geometry {
+   private static final int DIRECTION_BY_OCTANT = 0xB3B8;
    private final Emlyn game;
 
    Geometry(Emlyn game) {
@@ -64,17 +67,152 @@ class Geometry {
       game.code.exit(0xD41C);
    }
 
-   void measureDeltas() {
-      game.code.call(game::positionDeltaAndQuadrant);
+   void measureDeltas(int call) {
+      game.code.at(call);
+      game.code.call(this::computeDeltas);
    }
 
-   void measureDistance() {
-      game.code.call(game::approximateDistance);
+   /** $B31C: de A a B, DELTA_Y y DELTA_X en valor absoluto y el cuadrante en DIRECTION_TO_TARGET (0 arriba-derecha y sigue en el sentido del reloj). */
+   void computeDeltas() {
+      Z80Code code = game.code;
+      code.enter(0xB31C);
+      direction(1);
+      code.push(0xB321);
+      code.push(0xB322);
+      int bY = bY();
+      code.at(0xB329);
+      int down = bY - game.cells.value(Emlyn.POSITION_A + 2);
+      if (!code.branch(0xB32A, down >= 0)) {
+         code.at(0xB331);
+         game.cells.store(Emlyn.DIRECTION_TO_TARGET, game.cells.value(Emlyn.DIRECTION_TO_TARGET) - 1 & 0xFF);
+      }
+      deltaY(Math.abs(down));
+      int bX = bX(), right = bX - aX();
+      code.push(0xB33D);
+      boolean mirrored = !code.branch(0xB340, right >= 0);
+      if (mirrored)
+         code.pop(0xB342);
+      game.cells.set16(Emlyn.DELTA_X, Math.abs(right));
+      if (mirrored) {
+         int quadrant = direction();
+         direction(quadrant ^ 3);
+      } else
+         code.pop(0xB357);
+      code.pop(0xB358);
+      code.pop(0xB359);
+      code.exit(0xB35A);
    }
 
-   int measureDirection() {
-      game.code.call(game::directionToTarget);
-      return game.A();
+   boolean measureDistance(int call) {
+      game.code.at(call);
+      return game.code.call(0xB6C0, this::computeDistance);
+   }
+
+   /** $B6C0: DISTANCE = max(2 * DELTA_X, 3 * DELTA_Y). Si no supera MIN_DISTANCE, lo reemplaza y devuelve true. */
+   boolean computeDistance() {
+      Z80Code code = game.code;
+      code.enter(0xB6C0);
+      int tall = multiple(tall(), tall()) & 0xFFFF, wide = deltaX() * 2;
+      code.push(0xB6CE);
+      if (code.branch(0xB6D1, under(wide, tall))) {
+         game.cells.set16(Emlyn.DISTANCE, tall);
+         code.pop(0xB6DD);
+      } else {
+         code.pop(0xB6D3);
+         game.cells.set16(Emlyn.DISTANCE, wide);
+      }
+      int best = game.cells.get16(Emlyn.MIN_DISTANCE), distance = game.cells.get16(Emlyn.DISTANCE);
+      boolean nearer = !code.branch(0xB6E8, best < distance);
+      if (nearer)
+         game.cells.set16(Emlyn.MIN_DISTANCE, distance);
+      code.exit(0xB6EE);
+      return nearer;
+   }
+
+   int measureDirection(int call) {
+      game.code.at(call);
+      return game.code.call(0xB35B, this::computeDirection);
+   }
+
+   /** $B35B: DIRECTION_TO_TARGET = la mas cercana de las 8 direcciones de A a B. Quien ya mira en diagonal (WORK_DIRECTION) la conserva con mas margen: 4 a 1 en vez de 3 a 1. */
+   int computeDirection() {
+      Z80Code code = game.code;
+      code.enter(0xB35B);
+      measureDeltas(0xB35B);
+      code.push(0xB35E);
+      code.push(0xB35F);
+      int wide = deltaX(), tall = tall();
+      boolean vertical, horizontal = false;
+      if (code.branch(0xB36C, (game.cells.get(Emlyn.WORK_DIRECTION) & 0x10) == 0)) {
+         wide = multiple(wide, deltaX());
+         tall = tall();
+         vertical = code.branch(0xB38C, under(wide, tall));
+         if (!vertical)
+            horizontal = !code.branch(0xB39A, !under(multiple(tall, tall()), deltaX()));
+      } else {
+         vertical = code.branch(0xB372, under(multiple(wide, wide * 2 & 0xFFFF), tall));
+         if (!vertical)
+            horizontal = code.branch(0xB37C, under(multiple(tall, tall * 2 & 0xFFFF), deltaX()));
+      }
+      int octant = direction() + (vertical ? 8 : horizontal ? 4 : 0) & 0xFF;
+      code.at(0xB3B1);
+      int direction = game.mem(DIRECTION_BY_OCTANT + octant);
+      direction(direction);
+      code.pop(0xB3B5);
+      code.pop(0xB3B6);
+      code.exit(0xB3B7);
+      return direction;
+   }
+
+   /** DELTA_Y como palabra, que es como la leen las cuentas. */
+   private int tall() {
+      return game.cells.get16(Emlyn.DELTA_Y);
+   }
+
+   private static int multiple(int side, int more) {
+      return (side * 2 & 0xFFFF) + more;
+   }
+
+   /** Compara como el Z80 una suma de 17 bits: el acarreo entra en el SBC. */
+   private static boolean under(int sum, int other) {
+      return (sum & 0xFFFF) - (sum >> 16) < other;
+   }
+
+   /** CALL $CCA2 en call: x es la de B o esta mas a la derecha. */
+   boolean reachesB(int call, int x) {
+      game.code.at(call);
+      return game.code.call(0xCCA2, () -> reachesB(x));
+   }
+
+   boolean reachesB(int x) {
+      game.code.enter(0xCCA2);
+      game.code.push(0xCCA2);
+      int bX = bX();
+      game.code.pop(0xCCAA);
+      game.code.exit(0xCCAC);
+      return x >= bX;
+   }
+
+   OptionalInt goalLineBeforeB(int call, int margin) {
+      game.code.at(call);
+      return game.code.call(0xCC8E, () -> goalLine(margin));
+   }
+
+   /** $CC8E: la X, a la altura de B, de la paralela a margin de la linea de fondo de su lado (que es inclinada), si B esta entre las dos. */
+   OptionalInt goalLine(int margin) {
+      Z80Code code = game.code;
+      code.enter(0xCC8E);
+      boolean right = game.cells.get(Emlyn.POSITION_B + 1) != 0, beyond;
+      code.branch(0xCC95, right);
+      int y = bY(), line = right ? 0x206 + (y >> 1) - margin : (0xBD - y & 0xFF) / 2 + margin;
+      if (right) {
+         beyond = !reachesB(0xCCBC, line);
+         code.exit(0xCCC0);
+      } else {
+         code.at(0xCCA1);
+         beyond = reachesB(line);
+      }
+      return beyond ? OptionalInt.of(line) : OptionalInt.empty();
    }
 
    int fineDirection() {

@@ -303,10 +303,8 @@ class Keeper {
       code.at(0xD7BA);
       ball.asIX();
       geometry.copyB(0xD7BE, ball);
-      code.at(0xD7C1);
-      geometry.measureDeltas();
-      code.at(0xD7C4);
-      geometry.measureDistance();
+      geometry.measureDeltas(0xD7C1);
+      geometry.measureDistance(0xD7C4);
       if (geometry.distanceHigh() != 0)
          return code.no(0xD7CB, 0xD7B4);
       if (geometry.distanceLow() >= 24)
@@ -455,8 +453,7 @@ class Keeper {
       geometry.ownGoalAsB(0xD8BA, keeper);
       geometry.copyA(0xD8C2, game.asIY(0xD8BF, 7));
       game.asIY(0xD8C8, match.entityInTurn());
-      code.at(0xD8CB);
-      geometry.measureDeltas();
+      geometry.measureDeltas(0xD8CB);
       boolean loose = ball.isLoose(0xD8CE);
       code.branch(0xD8D2, !loose);
       if (!(loose && ballCrosses()))
@@ -481,8 +478,7 @@ class Keeper {
       int facing = keeper.direction();
       geometry.workDirection(facing);
       geometry.copyA(0xD933, keeper);
-      code.at(0xD936);
-      geometry.measureDirection();
+      geometry.measureDirection(0xD936);
       if (!atTarget()) {
          keeper.action(Entity.Action.RUN);
          keeper.steerMeasured(0xD95A);

@@ -194,8 +194,7 @@ class Restart {
       if (corner)
          game.geometry.copyA(at, taker);
       else {
-         code.at(at);
-         game.geometry.measureDirection();
+         game.geometry.measureDirection(at);
       }
       code.at(at + 3);
       code.call(game::chooseRestartKick);
@@ -343,8 +342,7 @@ class Restart {
       geometry.workDirection(heading);
       int turn = game.match.entityInTurn();
       game.asIY(0xCB79, turn);
-      code.at(0xCB7C);
-      geometry.measureDirection();
+      geometry.measureDirection(0xCB7C);
       code.at(0xCB7F);
       game.ball.asIX();
       geometry.copyB(0xCB83, game.ball);
@@ -543,10 +541,8 @@ class Restart {
       Entity.Identity touch = game.ball.lastTouch(0xC94C);
       if (touch.sameTeam(player.identity(0xC94F)))
          return giveBack(player, back, 0xC953);
-      code.at(0xC955);
-      geometry.measureDirection();
-      code.at(0xC958);
-      geometry.measureDistance();
+      geometry.measureDirection(0xC955);
+      geometry.measureDistance(0xC958);
       if (geometry.distanceHigh() != 0)
          return giveBack(player, back, 0xC95F);
       if (geometry.distanceLow() >= 0x41)
@@ -562,17 +558,11 @@ class Restart {
          margin = 0xA6 - ballY & 0xFF;
       if (margin < 0x17) {
          geometry.direction(0x20);
-         game.HL(geometry.aX());
-         code.at(0xC98D);
-         code.call(game::compareWithPositionBX);
-         if (!code.branch(0xC990, game.flag(1, false))) {
+         if (!code.branch(0xC990, geometry.reachesB(0xC98D, geometry.aX()))) {
             geometry.direction(0x60);
          }
       }
-      code.at(0xC999);
-      game.A(0x21);
-      code.call(game::testBeyondSlantedLine);
-      if (game.flag(1, false)) {
+      if (geometry.goalLineBeforeB(0xC999, 0x21).isPresent()) {
          boolean left = game.cells.get(Emlyn.POSITION_B + 1) == 0;
          code.branch(0xC9A4, left);
          geometry.direction(left ? Entity.RIGHT : Entity.LEFT);

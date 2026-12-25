@@ -174,8 +174,7 @@ class Ai {
       Geometry geometry = game.geometry;
       geometry.copyA(0xC9C5, supporter);
       geometry.copyB(0xC9CE, game.asIX(0xC9CB, leader()));
-      code.at(0xC9D1);
-      geometry.measureDeltas();
+      geometry.measureDeltas(0xC9D1);
       int dy = geometry.deltaY();
       int y = geometry.aY();
       if (!code.branch(0xC9DC, dy >= 0x21)) {
@@ -329,10 +328,7 @@ class Ai {
       Geometry geometry = game.geometry;
       code.enter(0xC885);
       supporter.targetSelf(0xC885);
-      code.at(0xC88E);
-      game.A(0x13);
-      code.call(game::testBeyondSlantedLine);
-      if (game.flag(1, false)) {
+      if (geometry.goalLineBeforeB(0xC88E, 0x13).isPresent()) {
          escape(supporter);
          return;
       }
@@ -391,8 +387,7 @@ class Ai {
       if (!code.branch(0xC7FE, game.cells.get(Emlyn.CAMERA_ZONE) != 0)) {
          geometry.ownGoalAsB(0xC800, marker);
       }
-      code.at(0xC803);
-      geometry.measureDirection();
+      geometry.measureDirection(0xC803);
       int direction = geometry.direction();
       int offset = Emlyn.MARK_OFFSETS + ((direction >> 3 | direction << 5) & 0xFF);
       int y = geometry.aY();
@@ -598,11 +593,8 @@ class Ai {
       if (code.branch(0xD51B, entity.isKeeper()))
          return;
       game.geometry.copyA(0xD51D, entity);
-      code.at(0xD520);
-      game.geometry.measureDeltas();
-      code.at(0xD523);
-      game.geometry.measureDistance();
-      if (code.branch(0xD526, game.flag(1, false)))
+      game.geometry.measureDeltas(0xD520);
+      if (code.branch(0xD526, !game.geometry.measureDistance(0xD523)))
          return;
       game.cells.set(Emlyn.CHOSEN_ENTITY, index);
    }

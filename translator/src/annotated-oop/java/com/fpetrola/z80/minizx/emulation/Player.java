@@ -796,8 +796,7 @@ class Player extends Entity {
    private boolean tackle(Player victim) {
       geometry.copyA(0xBFB4, this);
       geometry.copyB(0xBFB7, victim);
-      code.at(0xBFBA);
-      geometry.measureDirection();
+      geometry.measureDirection(0xBFBA);
       code.at(0xBFBD);
       if (!code.branch(0xBFC0, !ownsBall(0xC124)))
          return pushFrom(0xBFC2, victim);
@@ -863,8 +862,7 @@ class Player extends Entity {
          heading = direction();
          geometry.workDirection(heading);
       });
-      code.at(0xC041);
-      toward = geometry.measureDirection();
+      toward = geometry.measureDirection(0xC041);
       code.at(0xC047);
       if (!code.branch(0xC048, toward != game.mem(Emlyn.WORK_DIRECTION))) {
          code.at(0xC04D);
@@ -1013,8 +1011,7 @@ class Player extends Entity {
       code.enter(0xB4B2);
       int heading = direction();
       geometry.workDirection(heading);
-      code.at(0xB4B8);
-      geometry.measureDirection();
+      geometry.measureDirection(0xB4B8);
       steerMeasured();
    }
 
@@ -1030,8 +1027,7 @@ class Player extends Entity {
          onArrival();
          return;
       }
-      code.at(0xB4C2);
-      geometry.measureDistance();
+      geometry.measureDistance(0xB4C2);
       if (code.branch(0xB4C9, geometry.distanceHigh() != 0)) {
          turnToTarget(0xB4E1);
          return;
@@ -1156,8 +1152,7 @@ class Player extends Entity {
          code.at(0xB575);
          game.ball.asIX();
          geometry.copyB(0xB579, game.ball);
-         code.at(0xB57C);
-         int facing = geometry.measureDirection();
+         int facing = geometry.measureDirection(0xB57C);
          code.jump(0xB57F, 0xB58B);
          return facing;
       }

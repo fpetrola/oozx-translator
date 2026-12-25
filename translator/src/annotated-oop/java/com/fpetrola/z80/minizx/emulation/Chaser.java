@@ -202,11 +202,9 @@ class Chaser {
       int heading = chaser.direction();
       geometry.workDirection(heading);
       geometry.copyA(0xCE3A, chaser);
-      code.at(0xCE3D);
-      int toBall = geometry.measureDirection();
+      int toBall = geometry.measureDirection(0xCE3D);
       game.cells.set(Emlyn.DIRECTION_TO_BALL_OPERAND, toBall);
-      code.at(0xCE43);
-      geometry.measureDistance();
+      geometry.measureDistance(0xCE43);
       int lead = geometry.distanceHigh();
       if (!code.branch(0xCE4C, lead != 0)) {
          int distance = geometry.distanceLow();
@@ -233,14 +231,12 @@ class Chaser {
       if (before >= 0x14)
          return remeasure(0xCE8F);
       game.cells.set(Emlyn.SCRATCH_VALUE, before);
-      code.at(0xCE94);
-      int toTarget = geometry.measureDirection();
+      int toTarget = geometry.measureDirection(0xCE94);
       if (game.cells.get(Emlyn.WORK_DIRECTION) != toTarget) {
          chaser.steerMeasured(0xCE9C);
          return true;
       }
-      code.at(0xCE9F);
-      geometry.measureDistance();
+      geometry.measureDistance(0xCE9F);
       before = game.cells.get(Emlyn.SCRATCH_VALUE);
       int closer = geometry.distanceLow() - before;
       if (closer < 0)
@@ -332,8 +328,7 @@ class Chaser {
    /** $CEE1: mide la direccion a POSITION_B, que falta para conducir. */
    private boolean remeasure(int jumpAt) {
       code.jump(jumpAt, 0xCEE1);
-      code.at(0xCEE1);
-      geometry.measureDirection();
+      geometry.measureDirection(0xCEE1);
       return false;
    }
 
@@ -421,10 +416,8 @@ class Chaser {
    /** $CFC2: apunta el pase a la entidad target & 7, adelantado segun la distancia (tope 15). */
    private void passTo(Player chaser, int target) {
       geometry.copyB(0xCFC7, game.asIX(0xCFC4, target));
-      code.at(0xCFCA);
-      geometry.measureDeltas();
-      code.at(0xCFCD);
-      geometry.measureDistance();
+      geometry.measureDeltas(0xCFCA);
+      geometry.measureDistance(0xCFCD);
       code.at(0xCFD0);
       int lead = 0x0F;
       if (!code.branch(0xCFD4, geometry.distanceHigh() != 0)) {
@@ -540,16 +533,13 @@ class Chaser {
    /** $D075: el rival en IX viene de frente (su rumbo es el opuesto a la direccion hacia el) y esta cerca; si es el mas cercano hasta ahora, queda en CHOSEN_ENTITY. Devuelve si vino de frente. */
    private boolean headOn(int b) {
       geometry.copyB(0xD075, game.ix());
-      code.at(0xD078);
-      int toRival = geometry.measureDirection();
+      int toRival = geometry.measureDirection(0xD078);
       if ((toRival ^ Entity.HALF_TURN) != game.ix().direction())
          return false;
       if (!code.branch(0xD087, geometry.deltaY() >= 0x0E)) {
          if (!code.branch(0xD08D, geometry.deltaXHigh() != 0)) {
             if (!code.branch(0xD094, geometry.deltaXLow() >= 0x16)) {
-               code.at(0xD096);
-               geometry.measureDistance();
-               if (!code.branch(0xD099, game.flag(1, false))) {
+               if (!code.branch(0xD099, !geometry.measureDistance(0xD096))) {
                   game.cells.set(Emlyn.CHOSEN_ENTITY, b - 1);
                }
             }
@@ -587,8 +577,7 @@ class Chaser {
          return code.no(0xD0DB, 0xD132);
       if (chaser.speed() < 0x40)
          return code.no(0xD0E2, 0xD132);
-      code.at(0xD0E4);
-      geometry.measureDeltas();
+      geometry.measureDeltas(0xD0E4);
       int range = Emlyn.SIDESTEP_RANGE + (chaser.direction() >> 3 & 6);
       int dx = geometry.deltaXLow();
       code.at(0xD0F9);
