@@ -605,3 +605,31 @@ Este documento no cambia código. Lo propuesto: unas -4.530 líneas, una clase n
 `Ball.Out` y `Match.Mode`), el de `Player.QuickTurn` (para `Order`), `Match.contestBall` como forma de las tareas
 que recorren, `Match.betweenTicks`, `Match.startTimer`/`timerLeft`, `Camera.hides`, `Squad.drain` y los
 adaptadores de `Emlyn`.
+
+---
+
+# Hecho: la preparación (A a D)
+
+Fecha: 2026-12-25.
+
+| commit | qué | neto | mutantes detectados |
+|---|---|---|---|
+| `00a095e` | A: armar el partido y anotar el resultado, en `Competition`; las formaciones, en `Squad` | -2 | qué lado es humano: r4, cuadro 7.793 |
+| `35bbd4f` | B: `Ball.Out`, `dieAt`, `attendOut`, `placeWhereOut`, `kickerLocked`, `touchCooldown`; nadie de afuera lee sus celdas | +40 | atender la salida, falta, bloqueo del que pateó: r4, cuadros 12.105, 24.945 y 12.125 |
+| `fcccd8c` | C: `Roster.first` y los nueve recorridos con `DJNZ` | -49 | un lugar de menos, registro sin mover: r4, cuadro 8.825 |
+| `2a2b2b2` | D: `Match.Mode`, `Match.skillLevel`, `Role.takesRestart`, `Keeper.tryToSave()`, `takeFireOrder` en `Restart` y `Player` | +17 | demostración: r1, cuadro 1.859 y r4, 35.862; enfrentados, 8.839; quién reanuda, 11.314; orden sin gastar, 50.803 (r4); máscara de la orden de disparo: solo el modo del arquero, 4 de 4.000 |
+
+Neto **+6** (estimado: -28): lo que ahorran los recorridos lo gastan los accesos con nombre de la pelota (B: +40, estimado -10).
+
+**Diferencias con el diseño**
+
+- `Roster.first` recibe `game::IX` o `game::IY`: no hizo falta el enum `Register`. Eran nueve recorridos con `DJNZ` y no siete
+  (faltaban `Chaser.laneBlocked` y `Restart.receiver`).
+- La cabecera del recorrido la cobra quien llama, como decía 2.2, y el registro se carga justo después de su marca. Cargarlo antes hace
+  fallar r4 en el cuadro 9.802: la interrupción cae en `$D5BC` y ve `IY` adelantado.
+- `Ball.Out` tiene solo lo que hoy se usa (`isPending` y los valores con nombre); `isFoul` y los demás entran con la tarea que los pregunte.
+- `Match.skillLevel` no estaba en el diseño: junta el "10 en demostración, si no la opción" que `Ai` y `Chaser` tenían repetido.
+
+**Comprobado:** cada commit con r1, r2, r3, penal2, r4 (71.451 cuadros, 0 emulados) y la aleatoria corta igual a la base; D, además, con los
+modos 14 a 20. Al final, los 20 modos con las semillas 13 y 31 sobre `2a2b2b2`: 40 corridas de 20.000, 0 difieren. Las lambdas de
+`Roster.first` no cambian el tiempo: r4 tarda 82 a 83 s en los cuatro pasos.
