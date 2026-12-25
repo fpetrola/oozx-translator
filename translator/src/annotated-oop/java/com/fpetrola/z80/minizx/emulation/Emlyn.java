@@ -22,7 +22,7 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
-   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Keeper.CELLS);
+   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Command.CELLS, Keeper.CELLS);
    final Match match = new Match(this);
    final Roster roster = new Roster(this);
    final Restart restart = new Restart(this);
@@ -36,6 +36,7 @@ public class Emlyn extends MiniZX {
    final Chaser chaser = new Chaser(this);
    final Keeper keeper = new Keeper(this);
    final Ai ai = new Ai(this);
+   final Command command = new Command(this);
    private final Player[] players = java.util.stream.IntStream.range(0, 7).mapToObj(index -> new Player(this, ENTITIES + index)).toArray(Player[]::new);
 
    @Override
@@ -13897,95 +13898,8 @@ public class Emlyn extends MiniZX {
       pc(45639, 1, 10);
    }
 
-   // $B24A: la entidad IX puede recibir el mando o un rol: ENTITY_STATE menor que 5 (o marcando), sin mando, no es el que acaba de patear (KICKER_LOCKOUT), tiene numero (no es el arquero) y es del equipo de IY. Carry = no sirve.
-   // @abstraccion Control.Seleccion
    public void testSwitchCandidate() {
-      label29: {
-         pc(45642, 2, 19);
-         A(mem(IX() + ENTITY_STATE, 45642));
-         pc(45645, 1, 4);
-         int var1 = A();
-         int var2 = A();
-         A(alu("and", var2, var1));
-         pc(45646, 1, 10);
-         if(!flag(128, false)) {
-            pc(45649, 1, 7);
-            int var13 = A();
-            alu("cp", var13, 5);
-            pc(45651, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               break label29;
-            }
-         }
-
-         pc(45653, 2, 19);
-         A(mem(IX() + ENTITY_CONTROL, 45653));
-         pc(45656, 1, 7);
-         int var3 = A();
-         A(alu("and", var3, 192));
-         pc(45658, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            label24: {
-               pc(45660, 1, 13);
-               A(cells.get(LAST_TOUCH_IDENTITY));
-               pc(45663, 2, 19);
-               int var4 = mem(IX() + ENTITY_IDENTITY, 45663);
-               int var5 = A();
-               alu("cp", var5, var4);
-               pc(45666, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  pc(45668, 1, 13);
-                  A(cells.get(KICKER_LOCKOUT));
-                  pc(45671, 1, 4);
-                  int var6 = A();
-                  A(alu("rlca", var6));
-                  pc(45672, 1, 7);
-                  if(flag(1, false)) {
-                     tstates(5);
-                     break label24;
-                  }
-               }
-
-               pc(45674, 2, 19);
-               A(mem(IX() + ENTITY_IDENTITY, 45674));
-               pc(45677, 1, 4);
-               E(A());
-               pc(45678, 1, 7);
-               int var7 = A();
-               A(alu("and", var7, 127));
-               pc(45680, 1, 7);
-               if(flag(64, false)) {
-                  tstates(5);
-               } else {
-                  pc(45682, 1, 4);
-                  A(E());
-                  pc(45683, 2, 19);
-                  int var8 = mem(IY() + ENTITY_IDENTITY, 45683);
-                  int var9 = A();
-                  A(alu("xor", var9, var8));
-                  pc(45686, 1, 10);
-                  if(!flag(128, false)) {
-                     pc(45689, 1, 4);
-                     int var11 = A();
-                     int var12 = A();
-                     A(alu("and", var12, var11));
-                     pc(45690, 1, 10);
-                     return;
-                  }
-               }
-            }
-         }
-      }
-
-      pc(45691, 1, 4);
-      int var10 = A();
-      alu("scf", var10);
-      pc(45692, 1, 10);
+      alu("cp", command.canTake(ix(), iy()) ? 1 : 0, 1);
    }
 
    // $B27D: si el recorrido eligio a alguien le pasa el mando.
@@ -14011,25 +13925,8 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B287: pasa el control humano de la entidad IY a la entidad IX: copia ENTITY_CONTROL, lo borra en la vieja y pone en 0 los dos joysticks y la orden de la nueva.
-   // Evidencia: las cinco escrituras del cuerpo; 109 corridas.
-   // @abstraccion Control
-   // @abstraccion Jugador
    public void transferHumanControl() {
-      pc(45703, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 45703));
-      pc(45706, 2, 19);
-      ix().set(ENTITY_CONTROL, A());
-      pc(45709, 1, 7);
-      A(0);
-      pc(45711, 2, 19);
-      iy().set(ENTITY_CONTROL, A());
-      pc(45714, 2, 19);
-      iy().set(ENTITY_JOYSTICK, A());
-      pc(45717, 2, 19);
-      ix().set(ENTITY_JOYSTICK, A());
-      pc(45720, 2, 19);
-      ix().set(ENTITY_ORDER, A());
+      command.transfer(iy(), ix());
    }
 
    // $B2A4: la entidad con mando humano salio de la camara: hay que darle otra.

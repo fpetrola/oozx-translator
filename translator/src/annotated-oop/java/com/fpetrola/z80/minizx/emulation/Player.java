@@ -386,8 +386,7 @@ class Player extends Entity {
 
    /** $A0FB: los fondos inclinados X = (187 - Y) / 2 y X = 518 + Y / 2 lo frenan, salvo del estado 5 en adelante (sin la marca del bit 7). */
    private void stayOnPitch() {
-      Role role = role(0xA0FB);
-      if (!code.branch(0xA0FF, role.isMarker()) && code.branch(0xA104, role.takesRestart()))
+      if (takesRestart(0xA0FB))
          return;
       if (xHigh() == 0) {
          code.at(0xA12D);
@@ -779,6 +778,12 @@ class Player extends Entity {
       set(Emlyn.ENTITY_ACCELERATION, 0);
       if (!code.branch(0xBAB6, actionCode() != Action.BALL_OVERHEAD.ordinal()))
          action(Action.RUN);
+   }
+
+   /** Tiene un rol de reanudacion: lee ENTITY_STATE en at, descarta al que marca (JP M en at + 4) y compara con 5 (salto en at + 9). */
+   boolean takesRestart(int at) {
+      Role role = role(at);
+      return !code.branch(at + 4, role.isMarker()) && code.branch(at + 9, role.takesRestart());
    }
 
    private int actionCode() {

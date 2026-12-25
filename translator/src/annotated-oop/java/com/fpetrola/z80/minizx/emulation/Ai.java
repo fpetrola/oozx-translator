@@ -4,9 +4,8 @@ import java.util.OptionalInt;
 
 /** La IA de la computadora: reparto de roles ($C614), el turno ($C6F2), el despacho por rol ($C760), la marca ($C794) y el apoyo ($C843). Lee el partido por Match, pero es otro concepto y Match ya era mitad IA. */
 class Ai {
-   /** Sus celdas en campos (Emlyn.cells): las vueltas del turno, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos y las esperas del cambio de jugador. */
-   static final int[] CELLS = {Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION, Emlyn.SWITCH_COOLDOWNS,
-         Emlyn.SWITCH_COOLDOWNS + 1};
+   /** Sus celdas en campos (Emlyn.cells): las vueltas del turno, el que lleva el juego, el reparto pendiente, el pase y la direccion del tiro decididos. */
+   static final int[] CELLS = {Emlyn.ROUND_ROBIN_LAPS, Emlyn.POSSESSION_LEADER, Emlyn.ROLES_STALE, Emlyn.PASS_TARGET, Emlyn.COMPUTER_KICK_DIRECTION};
    private static final int STATE_ROUTINES = 0xC778;
    private final Emlyn game;
    private final Z80Code code;
@@ -498,7 +497,7 @@ class Ai {
       }
    }
 
-   private boolean rival(int sideAt, int identityAt, Entity entity) {
+   boolean rival(int sideAt, int identityAt, Entity entity) {
       Entity.Identity side = game.match.team(sideAt, Emlyn.ATTACKING_SIDE);
       return !side.sameTeam(entity.identity(identityAt));
    }
@@ -583,7 +582,7 @@ class Ai {
          code.exit(0xD54B);
          return null;
       }
-      return handOverControl();
+      return game.command.handOver();
    }
 
    /** $D4DE: CHOSEN_ENTITY pasa a ser este si esta mas cerca; con una reanudacion en curso, el perseguidor que ya estaba (true: no se busca mas). */
@@ -615,75 +614,13 @@ class Ai {
 
    /** $D508: si no acaba de patear, no es el arquero y esta mas cerca de POSITION_B que la mejor hasta ahora, pasa a ser la elegida. */
    private void tryNearest(Player entity) {
-      Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
-      if (!code.branch(0xD50E, !lastTouch.equals(entity.identity(0xD50B)))) {
-         if (code.branch(0xD514, game.ball.kickerLocked()))
-            return;
-      }
-      if (code.branch(0xD51B, entity.isKeeper()))
+      if (game.ball.lockedFor(0xD508, entity) || code.branch(0xD51B, entity.isKeeper()))
          return;
       game.geometry.copyA(0xD51D, entity);
       game.geometry.measureDeltas(0xD520);
       if (code.branch(0xD526, !game.geometry.measureDistance(0xD523)))
          return;
       game.cells.set(Emlyn.CHOSEN_ENTITY, entity.index());
-   }
-
-   /** $A160: en la interrupcion, baja la espera del cambio de jugador de cada equipo. */
-   void coolSwitches() {
-      for (int team = 0; team < 2; team++) {
-         int start = 0xA160 + team * 10;
-         code.at(start);
-         int cooldown = game.cells.get(Emlyn.SWITCH_COOLDOWNS + team);
-         if (cooldown == 0)
-            code.jump(start + 4, start + 10);
-         else {
-            code.at(start + 7);
-            game.cells.set(Emlyn.SWITCH_COOLDOWNS + team, cooldown - 1);
-         }
-      }
-   }
-
-   /** $D54C: el elegido (IX) toma el mando de su equipo si el mando esta en otro jugador y la espera del cambio termino: siempre en demostracion y para el rival del primer equipo, con OPTION_AUTO_RESELECT para el resto. */
-   private Void handOverControl() {
-      int team = game.cells.get(Emlyn.SCRATCH_VALUE);
-      code.branch(0xD553, team == 0);
-      int cooldown = Emlyn.SWITCH_COOLDOWNS + (team == 0 ? 0 : 1);
-      code.at(0xD556);
-      if (game.cells.value(cooldown) != 0) {
-         code.exit(0xD558);
-         return null;
-      }
-      code.at(0xD559);
-      game.cells.store(cooldown, 0x28);
-      Match.Mode mode = game.match.mode();
-      boolean always = mode.isDemo();
-      if (always)
-         code.jump(0xD560, 0xD571);
-      else if (!code.branch(0xD564, mode.isHeadToHead())) {
-         int side = game.cells.get(Emlyn.ATTACKING_SIDE);
-         always = !game.match.firstTeam().sameTeam(new Entity.Identity(side));
-         code.branch(0xD56E, !always);
-      }
-      if (always) {
-         code.at(0xD571);
-         game.cells.store(cooldown, 8);
-      } else {
-         if (game.cells.get(Emlyn.OPTION_AUTO_RESELECT) == 0) {
-            code.exit(0xD5AC);
-            return null;
-         }
-      }
-      code.at(0xD573);
-      Player holder = game.roster.first(game::IY, 0xD579, 0xD5A1, mate -> !code.branch(0xD57E, game.cells.get(Emlyn.CHOSEN_ENTITY) == mate.index())
-            && !code.branch(0xD586, rival(0xD580, 0xD583, mate)) && !code.branch(0xD58E, mate.control(0xD589).isUncontrolled()));
-      if (holder != null) {
-         game.asIX(0xD593, game.cells.get(Emlyn.CHOSEN_ENTITY));
-         game.ix().control(0xD599, holder.control(0xD596));
-         holder.control(0xD59C, Entity.Control.NONE);
-      }
-      code.exit(holder != null ? 0xD5A0 : 0xD5A5);
-      return null;
    }
 
    /** $D5AD: del equipo ATTACKING_SIDE, el libre (estado 0, no el arquero) mas adelantado hacia el arco del equipo LAST_TOUCH_IDENTITY; 7 si no hay. Deja IX en esa entidad. */

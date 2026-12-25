@@ -180,6 +180,11 @@ class Ball extends Entity {
       return game.cells.get(Emlyn.KICKER_LOCKOUT) >= 0x80;
    }
 
+   /** Ese jugador es el ultimo que la toco y no la puede volver a tomar. */
+   boolean lockedFor(int at, Entity player) {
+      return !code.branch(at + 6, !lastTouch(at).equals(player.identity(at + 3))) && code.branch(at + 12, kickerLocked());
+   }
+
    void kickerLockout(int value) {
       game.cells.set(Emlyn.KICKER_LOCKOUT, value);
    }

@@ -379,7 +379,7 @@ class Match {
          if (!code.branch(0xA15D, index > 0))
             code.at(0xA15D);
       }
-      game.ai.coolSwitches();
+      game.command.cool();
    }
 
    /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */
