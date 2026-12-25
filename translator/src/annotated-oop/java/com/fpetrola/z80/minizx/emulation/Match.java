@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** Vista del partido: estado, turno, temporizador general y opciones, sobre sus celdas. */
 class Match {
-   private static final int RIGHT_END_IN_VIEW = 0x924E;
+   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510;
    private final Emlyn game;
    private final Z80Code code;
 
@@ -184,6 +184,71 @@ class Match {
          code.branch(0xBBCB, index > 0);
       }
       code.at(0xBBCD);
+   }
+
+   /** $93CB: entra al partido. Con A = 0 es nuevo y todo vuelve a cero; si no, sigue el que se dejo en pausa. Desde el EI corre la interrupcion. */
+   void begin() {
+      game.enterMatch();
+      code.enter(0x9429);
+      game.cells.set(Emlyn.QUIT_REQUESTED, 0);
+      for (int shown = Emlyn.SCORE_SHOWN; shown <= Emlyn.SHOWN_PLAYER_IDENTITIES + 1; shown++)
+         game.cells.set(shown, 0xFF);
+      game.cells.set16(Emlyn.ENERGY_DRAIN, energyDrain());
+      code.at(0x945B);
+      if (!code.branch(0x945D, game.pop() >> 8 != 0))
+         reset();
+      code.at(0x949C);
+      code.call(game::drawTeamNames);
+      game.cells.set(Emlyn.ISR_PHASE, 0);
+      game.cells.set(Emlyn.OUT_RECHECK_COUNTDOWN, 10);
+      code.at(0x94A9);
+      game.ei();
+   }
+
+   /** $943E: lo que baja la energia: con las habilidades de cada uno, la palabra de ENERGY_DRAIN_TABLE (640 a 14) que toca a la duracion del tiempo (tabla $94FF, justo antes); si no, el 0 del final. */
+   private int energyDrain() {
+      int entry = ENERGY_DRAIN_TABLE + 34;
+      if (!code.branch(0x9445, game.cells.get(Emlyn.OPTION_INDIVIDUAL_SKILLS) == 0)) {
+         int length = game.cells.get(Emlyn.OPTION_HALF_LENGTH), duration = ENERGY_DRAIN_TABLE;
+         do
+            entry -= 2;
+         while (code.branch(0x9451, length < game.mem(--duration)));
+      }
+      return game.mem(entry) | game.mem(entry + 1) << 8;
+   }
+
+   /** $945F: partido nuevo: las variables ($925C-$93AB) en 0, los 7 en el suelo, la camara y la pelota al medio, sin goles. */
+   private void reset() {
+      int phases = Emlyn.ENTITIES + Emlyn.ENTITY_JUMP_PHASE;
+      code.at(0x9465);
+      game.wMem(Emlyn.QUIT_REQUESTED, 0);
+      spread(Emlyn.QUIT_REQUESTED, 0x14F, 0x9469);
+      code.at(0x946E);
+      game.wMem(phases, 20);
+      spread(phases, 6, 0x9475);
+      game.memoryLoaded();
+      code.at(0x947A);
+      game.camera.x(246);
+      game.ball.setLoose(0x947F);
+      code.at(0x9482);
+      code.call(game::resetBallToCentre);
+      game.cells.set(Emlyn.HALF_MINUTES, game.cells.get(Emlyn.OPTION_HALF_LENGTH));
+      for (int player = 0; player < 22; player++) {
+         code.at(0x9492);
+         game.wMem(Emlyn.PLAYER_GOALS + player, 0);
+         code.djnz(22 - player, 0x9494, 0x9492);
+      }
+      game.cells.set(Emlyn.SCORE, 0);
+      game.cells.set(Emlyn.SCORE + 1, 0);
+   }
+
+   /** El LDIR de ldir: copia el byte de from en los length siguientes. */
+   private void spread(int from, int length, int ldir) {
+      game.HL(from);
+      game.DE(from + 1);
+      game.BC(length);
+      code.at(ldir);
+      game.ldir(ldir);
    }
 
    /** $9E36: la mitad de fisica de la interrupcion: frena y mueve la pelota si esta suelta, despues cada jugador del 6 al 0, y baja las esperas del cambio de jugador. IX y B recorren las entidades como en el original: la rutina del cuadro ($A682) lee IX. */

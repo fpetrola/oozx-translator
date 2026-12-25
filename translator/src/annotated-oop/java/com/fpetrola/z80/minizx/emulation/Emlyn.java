@@ -390,8 +390,6 @@ public class Emlyn extends MiniZX {
    static final int TASK_TIMING = 38111;
    // $94EF: 8 direcciones de tarea: $AB5A, $AE63, $B0E8, $C25E, $DE30, $ABBC, $B3C4, $BF2B. @abstraccion Planificador (1 accesos)
    static final int TASK_ADDRESSES = 38127;
-   // $9510: 16 palabras de descuento de energia, una por duracion de la tabla $94FF, mas un 0 final en $9532 para "sin cansancio". @abstraccion Plantel (2 accesos)
-   static final int ENERGY_DRAIN_TABLE = 38160;
    // $929D: direccion hacia la que tiene que mirar el que saca el corner. @abstraccion Reanudacion (2 accesos)
    static final int CORNER_AIM_DIRECTION = 37533;
    // $92A6: bit 7 = lado del equipo que saca del medio (0 al empezar cada tiempo; despues de un gol, el que lo recibio). @abstraccion Partido (9 accesos)
@@ -6161,7 +6159,7 @@ public class Emlyn extends MiniZX {
    // Evidencia: 3 corridas en r4 (3 partidos, los tres abandonados con T: QUIT_REQUESTED pasa a 0x10 en los cuadros 19684, 37102 y 55110).
    // @abstraccion Planificador
    public void matchMainLoop() {
-      $93CB_33();
+      match.begin();
 
       planner:
       while(true) {
@@ -6505,7 +6503,7 @@ public class Emlyn extends MiniZX {
                leaveMatch();
                return;
             case 6:
-               $93CB_33();
+               match.begin();
                continue;
             default:
                return;
@@ -6571,12 +6569,13 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $93CC: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
-   // Marcador: fillAttributeRects con MATCH_ATTRIBUTE_RECTS (el color de la cancha sale de las opciones $7FE5/$7FE6 y se escribe en la lista, $DDD8), drawScoreboardBars, los textos "TIME" ($4062) y "HALF" ($409A), swapTeamBadges; invalida la copia del marcador ($9255-$9259 = 0xFF).
-   // INCIERTO: lo que sigue al marcador (inicializacion de variables del partido), que no es de pantalla.
+   // $93CB: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
+   // Marcador: fillAttributeRects con MATCH_ATTRIBUTE_RECTS (el color de la cancha sale de las opciones $7FE5/$7FE6 y se escribe en la lista, $DDD8), drawScoreboardBars, los textos "TIME" ($4062) y "HALF" ($409A), swapTeamBadges. Sigue en Match.begin.
    // Evidencia: 3 corridas (3 partidos en r4), 6144 escrituras de pixel (el LDIR de borrado).
    // @abstraccion Partido
    public void enterMatch() {
+      pc(37835, 1, 4);
+      di();
       pc(37836, 1, 10);
       SP(0);
       pc(37839, 1, 11);
@@ -6675,171 +6674,10 @@ public class Emlyn extends MiniZX {
                   push(37929);
                   int var13 = SP();
                   swapTeamBadges();
-                  if(!returned(var13)) {
-                     pc(37929, 1, 7);
-                     A(0);
-                     pc(37931, 1, 13);
-                     cells.set(QUIT_REQUESTED, A());
-                     pc(37934, 1, 4);
-                     int var15 = A();
-                     A(alu("dec", var15));
-                     pc(37935, 1, 13);
-                     int var16 = A();
-                     cells.set(SCORE_SHOWN, var16);
-                     pc(37938, 1, 13);
-                     int var17 = A();
-                     cells.set(SCORE_SHOWN + 1, var17);
-                     pc(37941, 1, 13);
-                     int var18 = A();
-                     cells.set(CLOCK_LAST_SECOND_TICK, var18);
-                     pc(37944, 1, 13);
-                     cells.set(SHOWN_PLAYER_IDENTITIES, A());
-                     pc(37947, 1, 13);
-                     cells.set(SHOWN_PLAYER_IDENTITIES + 1, A());
-                     pc(37950, 1, 10);
-                     DE(ENERGY_DRAIN_TABLE + 34);
-                     pc(37953, 1, 13);
-                     A(mem(OPTION_INDIVIDUAL_SKILLS, 37953));
-                     pc(37956, 1, 4);
-                     int var21 = A();
-                     int var22 = A();
-                     A(alu("and", var22, var21));
-                  }
+                  returned(var13);
                }
             }
          }
-      }
-   }
-
-   // $9447: con cansancio activado (OPTION_INDIVIDUAL_SKILLS distinto de 0): busca OPTION_HALF_LENGTH en la tabla $94FF-$950F para elegir el descuento de energia.
-   // Tabla de duraciones $94FF: 0, 2 a 10, 15, 20, 25, 30, 35, 40 minutos; a cada una le toca una palabra de ENERGY_DRAIN_TABLE (640 para la mas corta, 14 para la mas larga). Sin cansancio el descuento es 0.
-   // @abstraccion Plantel
-   public void selectEnergyDrain() {
-      pc(37959, 1, 13);
-      A(mem(OPTION_HALF_LENGTH, 37959));
-      pc(37962, 1, 10);
-      HL(ENERGY_DRAIN_TABLE);
-   }
-
-   // $944D: bucle: retrocede en la tabla de duraciones (HL) y en la de descuentos (DE, de a 2) hasta la primera duracion que no supera la elegida.
-   // @abstraccion Plantel
-   public void scanHalfLengthTable() {
-      pc(37965, 1, 6);
-      HL(dec16(HL()));
-      pc(37966, 1, 6);
-      DE(dec16(DE()));
-      pc(37967, 1, 6);
-      DE(dec16(DE()));
-      pc(37968, 1, 7);
-      int var1 = mem(HL(), 37968);
-      int var2 = A();
-      alu("cp", var2, var1);
-   }
-
-   // $9453: ENERGY_DRAIN = la palabra elegida; despues, con A distinto de 0 (reanudar) saltea el reinicio de variables.
-   // @abstraccion Plantel
-   public void storeEnergyDrain() {
-      pc(37971, 1, 4);
-      exHLDE();
-      pc(37972, 1, 7);
-      E(mem(HL(), 37972));
-      pc(37973, 1, 6);
-      HL(inc16(HL()));
-      pc(37974, 1, 7);
-      D(mem(HL(), 37974));
-      pc(37975, 2, 20);
-      cells.set16(ENERGY_DRAIN, DE());
-      pc(37979, 1, 10);
-      AF(pop());
-      pc(37980, 1, 4);
-      int var2 = A();
-      int var3 = A();
-      A(alu("and", var3, var2));
-   }
-
-   // $945F: partido nuevo: pone en 0 los 0x150 bytes de variables desde QUIT_REQUESTED ($925C-$93AB), fase de salto 20 (en el suelo) para las 7 entidades, CAMERA_X = 246, BALL_OWNER = 0xFF, pelota al centro, HALF_MINUTES = OPTION_HALF_LENGTH y PLAYER_GOALS en 0.
-   // Evidencia: 3 corridas; MATCH_STATE pasa a 0 en $9469 (cuadro 45024, el LDIR).
-   // @abstraccion Partido
-   public void resetMatchVariables() {
-      pc(37983, 1, 10);
-      HL(37468);
-      pc(37986, 1, 10);
-      DE(BALL_ROLL_FRAME);
-      pc(37989, 1, 7);
-      cells.set(HL(), A());
-      pc(37990, 1, 10);
-      BC(335);
-      pc(37993, 2, 21);
-      ldir(37993);
-      pc(37995, 1, 10);
-      HL(37759);
-      pc(37998, 1, 10);
-      wMem(HL(), 20, 37998);
-      pc(38000, 1, 10);
-      DE(37760);
-      pc(38003, 1, 7);
-      C(6);
-      pc(38005, 2, 21);
-      ldir(38005);
-      memoryLoaded();
-      pc(38007, 1, 10);
-      HL(246);
-      pc(38010, 1, 16);
-      int var2 = HL();
-      camera.x(var2);
-      pc(38013, 1, 7);
-      A(255);
-      pc(38015, 1, 13);
-      int var3 = A();
-      cells.set(BALL_OWNER, var3);
-      pc(38018, 1, 17);
-      push(38021);
-      int var4 = SP();
-      resetBallToCentre();
-      if(!returned(var4)) {
-         pc(38021, 1, 13);
-         A(mem(OPTION_HALF_LENGTH, 38021));
-         pc(38024, 1, 13);
-         int var5 = A();
-         cells.set(HALF_MINUTES, var5);
-         pc(38027, 1, 7);
-         A(0);
-         pc(38029, 1, 10);
-         HL(PLAYER_GOALS);
-         pc(38032, 1, 7);
-         B(22);
-      }
-   }
-
-   // $9496: SCORE = 0 a 0.
-   // @abstraccion Marcador
-   public void clearScore() {
-      pc(38038, 1, 13);
-      int var1 = A();
-      cells.set(SCORE, var1);
-      pc(38041, 1, 13);
-      int var2 = A();
-      cells.set(SCORE + 1, var2);
-   }
-
-   // $949C: dibuja los nombres de los equipos, ISR_PHASE = 0, OUT_RECHECK_COUNTDOWN = 10 y EI: desde aca corre la ISR del partido. Sigue el planificador.
-   // @abstraccion Partido
-   public void startMatchInterrupts() {
-      pc(38044, 1, 17);
-      push(38047);
-      int var1 = SP();
-      drawTeamNames();
-      if(!returned(var1)) {
-         pc(38047, 1, 7);
-         A(0);
-         pc(38049, 1, 13);
-         cells.set(ISR_PHASE, A());
-         pc(38052, 1, 7);
-         A(10);
-         pc(38054, 1, 13);
-         cells.set(OUT_RECHECK_COUNTDOWN, A());
-         pc(38057, 1, 4);
-         ei();
       }
    }
 
@@ -24447,54 +24285,6 @@ public class Emlyn extends MiniZX {
          pc(45397, 1, 10);
          return 4;
       }
-   }
-
-   private void $93CB_33() {
-      pc(37835, 1, 4);
-      di();
-      enterMatch();
-      pc(37957, 1, 7);
-      if(flag(64, false)) {
-         tstates(5);
-      } else {
-         selectEnergyDrain();
-
-         while(true) {
-            scanHalfLengthTable();
-            pc(37969, 1, 7);
-            if(!flag(1, false)) {
-               break;
-            }
-
-            tstates(5);
-         }
-      }
-
-      storeEnergyDrain();
-      pc(37981, 1, 7);
-      if(flag(64, true)) {
-         tstates(5);
-      } else {
-         resetMatchVariables();
-
-         while(true) {
-            pc(38034, 1, 7);
-            int var3 = A();
-            wMem(HL(), var3, 38034);
-            pc(38035, 1, 6);
-            HL(inc16(HL()));
-            pc(38036, 1, 8);
-            B(B() - 1 & 255);
-            if(B() == 0) {
-               clearScore();
-               break;
-            }
-
-            tstates(5);
-         }
-      }
-
-      startMatchInterrupts();
    }
 
    private int $93CB_35() {
