@@ -399,7 +399,7 @@ class Player extends Entity {
       Player holder = ball.holder();
       if (!code.branch(0xAE83, game.player(Emlyn.ENTITIES + game.cells.get(Emlyn.SCRATCH_ENTITY)) != holder))
          return skip();
-      if (!code.branch(0xAE8C, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) == 0)) {
+      if (!code.branch(0xAE8C, !ball.kickerLocked())) {
          if (ball.lastTouch(0xAE8E).equals(identity(0xAE91)))
             return skip(0xAE94);
       }
@@ -569,7 +569,7 @@ class Player extends Entity {
 
    /** $AF7D (enfriamiento 5) y $AF81 (3, disputa sin poseedor): si nadie la toco recien, la pelota es suya; un dueno nuevo empieza sin patada, pase ni bloqueo. */
    private boolean possess(int cooldown) {
-      if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) != 0)
+      if (ball.touchCooldown() != 0)
          return end(0xAF87);
       ball.touchCooldown(cooldown);
       indexAsL(0xAF8D);
@@ -577,11 +577,11 @@ class Player extends Entity {
       ball.heldBy(0xAF9B, this);
       if (!code.branch(0xAF9E, had)) {
          if (!code.branch(0xAFA7, game.match.state(0xAFA0).equals(Match.State.PENALTY))) {
-            ball.clearKickPower();
+            ball.kickPower(0);
          }
          game.ai.passTarget(0);
          releaseJoystick();
-         game.cells.set(Emlyn.KICKER_LOCKOUT, 0);
+         ball.kickerLockout(0);
       }
       return recordTouch();
    }
@@ -598,7 +598,7 @@ class Player extends Entity {
    private boolean recordTouch() {
       Identity toucher = identity(0xAFB5);
       ball.lastTouch(0xAFB8, toucher);
-      if ((game.cells.get(Emlyn.BALL_OUT) & 0x80) != 0)
+      if (ball.outOfPlay())
          return end(0xAFC0);
       boolean rightEnd = game.match.rightEndInView();
       if (!code.branch(0xAFCB, rightEnd != attacksLeft())) {
@@ -608,7 +608,7 @@ class Player extends Entity {
                return end(0xAFE1);
          }
       }
-      toucher.store(game, Emlyn.LAST_KICKER_IDENTITY);
+      ball.lastKicker(toucher);
       code.exit(0xAFE7);
       return false;
    }
@@ -824,12 +824,7 @@ class Player extends Entity {
       code.at(0xBFF3);
       ball.asIX();
       geometry.copyB(0xBFF7, ball);
-      int x = geometry.bX();
-      int y = geometry.bY();
-      game.cells.set16(Emlyn.BALL_OUT_X, x);
-      game.cells.set(Emlyn.BALL_OUT_Y, y);
-      game.cells.set(Emlyn.BALL_OUT, 0x81);
-      ball.owner(0xC00B, 0x81);
+      ball.dieAt(geometry.bX(), geometry.bY(), 0xC00B);
       code.at(0xC00E);
       ball.kickSound(0x81);
       ball.lastTouch(0xC014, identity(0xC011));

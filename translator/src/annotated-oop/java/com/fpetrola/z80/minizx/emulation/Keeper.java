@@ -86,7 +86,7 @@ class Keeper {
          }
       }
       keeper.releaseJoystick();
-      ball.clearKickPower();
+      ball.kickPower(0);
       keeper.role(0xBC2E, Entity.Role.KEEPER_WITH_BALL);
       int me = game.cells.get(Emlyn.SCRATCH_ENTITY);
       ball.heldBy(0xBC35, game.player(Emlyn.ENTITIES + me));

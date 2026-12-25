@@ -96,7 +96,7 @@ class Chaser {
          if (throwIn)
             slotForThrowIn(chaser);
          int offset = game.restart.receiverSlotOffset(Emlyn.RECEIVER_SLOT_OFFSETS);
-         int ballY = game.cells.get(Emlyn.BALL_OUT_Y);
+         int ballY = game.ball.outY();
          code.at(0xCD77);
          int dy = game.mem(offset);
          if (!code.branch(0xCD78, ballY < 0x80))
@@ -105,7 +105,7 @@ class Chaser {
          code.at(0xCD82);
          int dx = (byte) game.mem(offset + 1);
          code.branch(0xCD85, dx >= 0);
-         int x = game.cells.get16(Emlyn.BALL_OUT_X);
+         int x = game.ball.outX();
          geometry.bX(x + dx & 0xFFFF);
          if (!chaser.stoppedAtTarget(0xCD8F)) {
             chaser.steerFromA(0xCD92);
@@ -242,9 +242,9 @@ class Chaser {
          if (owner.sameTeam(chaser.identity(0xCEB9)))
             return code.no(0xCEBC, 0xCEE4);
       }
-      if (game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) >= 2)
+      if (game.ball.touchCooldown() >= 2)
          return code.no(0xCEC4, 0xCEE4);
-      int ballHeading = game.cells.get(Emlyn.BALL_DIRECTION);
+      int ballHeading = game.ball.direction();
       if (game.cells.get(Emlyn.WORK_DIRECTION) == ballHeading)
          return code.no(0xCECE, 0xCEE4);
       if (code.branch(0xCED4, game.cells.get(BALL_HEIGHT_CLASS) < 0x80))
@@ -257,7 +257,7 @@ class Chaser {
 
    /** $CE57: el adelanto se achica a la mitad con la pelota lenta y a un cuarto con la muy lenta; tope 15. */
    private int leadBySpeed(int lead) {
-      int speed = game.cells.get(Emlyn.BALL_SPEED);
+      int speed = game.ball.speed();
       if (!code.branch(0xCE63, speed >= 0xC0)) {
          lead >>= 1;
          if (!code.branch(0xCE69, speed >= 0x40))
@@ -290,7 +290,7 @@ class Chaser {
    private boolean slide(Player chaser) {
       if (chaser.speed() < 0x40)
          return code.no(0xCF08, 0xCEE4);
-      if (game.cells.get(Emlyn.BALL_SPEED) < 0x50)
+      if (game.ball.speed() < 0x50)
          return code.no(0xCF0F, 0xCEE4);
       return pressFire(chaser);
    }
@@ -304,7 +304,7 @@ class Chaser {
    /** $CF18: la pelota alta viene derecho hacia el (BALL_DIRECTION opuesta a la direccion hacia ella, releida del operando $CF19), casi de frente y cerca: salta. */
    private boolean jumpToHighBall(Player chaser) {
       int toBall = game.cells.get(Emlyn.DIRECTION_TO_BALL_OPERAND);
-      if (game.cells.get(Emlyn.BALL_DIRECTION) != (toBall ^ Entity.HALF_TURN))
+      if (game.ball.direction() != (toBall ^ Entity.HALF_TURN))
          return code.no(0xCF21, 0xCEE4);
       code.at(0xCF26);
       int heading = chaser.direction();
@@ -673,14 +673,14 @@ class Chaser {
    private void kickType(Player chaser) {
       code.at(0xD2A0);
       int type = 1;
-      if (!code.branch(0xD2A6, game.mem(Emlyn.BALL_HEIGHT) != 0)) {
+      if (!code.branch(0xD2A6, game.ball.height() != 0)) {
          code.at(0xD2A8);
          type = game.R();
       }
       type &= 3;
       if (!code.branch(0xD2AE, type != 3))
          type = 2;
-      game.cells.set(Emlyn.KICK_TYPE, type);
+      game.ball.kickType(type);
       code.at(0xD2B5);
       int level = 10;
       if (!code.branch(0xD2BC, game.mem(Emlyn.OPTION_GAME_MODE) == 3)) {
@@ -708,7 +708,7 @@ class Chaser {
    }
 
    private void storeKickPower(int power) {
-      game.cells.set(Emlyn.KICK_POWER, power);
+      game.ball.kickPower(power);
       game.match.endTurn(0xD2E8);
    }
 }

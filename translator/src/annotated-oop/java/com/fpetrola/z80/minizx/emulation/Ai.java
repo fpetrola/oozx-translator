@@ -474,7 +474,7 @@ class Ai {
       code.at(0xC614);
       game.IX(game.ball.base);
       game.geometry.copyB(0xC618, game.ball);
-      int lead = game.cells.get(Emlyn.BALL_SPEED) >> 4;
+      int lead = game.ball.speed() >> 4;
       game.geometry.lead(0xC626, game.ball, lead);
       code.at(0xC629);
       code.call(0xD46B, this::chooseChaser);
@@ -652,7 +652,7 @@ class Ai {
    private void tryNearest(Entity entity, int index) {
       Entity.Identity lastTouch = game.ball.lastTouch(0xD508);
       if (!code.branch(0xD50E, !lastTouch.equals(entity.identity(0xD50B)))) {
-         if (code.branch(0xD514, (game.cells.get(Emlyn.KICKER_LOCKOUT) & 0x80) != 0))
+         if (code.branch(0xD514, game.ball.kickerLocked()))
             return;
       }
       if (code.branch(0xD51B, entity.isKeeper()))

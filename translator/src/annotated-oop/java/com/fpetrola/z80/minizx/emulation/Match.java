@@ -365,7 +365,7 @@ class Match {
    /** $AE63: tarea 1 del bucle principal: con el contacto permitido, las entidades del 6 al 0 (menos el poseedor) prueban si les llega la pelota; la primera que la toca termina la tarea. IX recorre las entidades como en el original. */
    void contestBall() {
       code.enter(0xAE63);
-      if (!code.branch(0xAE67, game.cells.get(Emlyn.BALL_TOUCH_COOLDOWN) == 0)) {
+      if (!code.branch(0xAE67, game.ball.touchCooldown() == 0)) {
          code.exit(0xAE69);
          return;
       }
