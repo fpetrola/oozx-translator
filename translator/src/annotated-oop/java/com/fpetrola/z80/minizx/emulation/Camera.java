@@ -149,6 +149,7 @@ class Camera {
          left = x;
       } while (code.branch(0xB6AB, game.cells.get(Emlyn.TICKS) != ticks));
       int offset = game.geometry.aX() - left;
+      game.DE(offset < 0 ? left : 112); // la tarea del plantel lee E en $AD1D
       boolean hidden = code.branch(0xB6B3, offset < 0) || code.branch(0xB6BA, offset >= 112);
       code.exit(hidden ? 0xB6BF : 0xB6BD);
       return hidden;
