@@ -395,3 +395,41 @@ Parte 1: -390 líneas estimadas, sin clase nueva y sin cambios en `Z80Code` ni e
 `Match.moveEntities`, `contestBall`, `collisions`, `readQuitKey`; `Ball.physics` y `setLoose`;
 `Camera.follow` y `x`; `Screen.prepare`; la tabla por índice de `Ai.dispatch` como forma de `tasks`; el
 desenrollado de `returnFromMatch` para la vuelta al menú; y las entradas por nombre que usan las herramientas.
+
+## Hecho: el esqueleto
+
+Fecha: 2026-12-25. Los 5 commits de la parte 1, más un arreglo que hizo falta en el medio.
+
+| commit | qué | neto | mutante, y qué lo detecta |
+|---|---|---|---|
+| `4ca66ae` | los `unwinding()` muertos | -47 | no hay mutante posible |
+| `8221ea8` | `Match.begin`, `energyDrain`, `reset` | -144 | `entry -= 1`: r4 no lo ve; el fuzz del fin de tiempo sí (203 de 2.000) |
+| `0b0de95` | `Match.interrupt`; `drawHalf` y `saveRegisters` en `Emlyn` | -34 | `advanceTicks` sin `extra`: r4, cuadro 8.003 |
+| `c8cc432` | una tarea, un método; `Match.leave` y `over` | 0 | sin `placeEntityAtFormationPosition`: r4, cuadro 9.074 |
+| `e1fc283` | arreglo: `Camera.hides` deja DE como el original | +1 | sin el arreglo, el fuzz del plantel: 258 de 2.000 |
+| `4b0c436` | `Match.play`, `due` y la tabla de tareas | -149 | `<=` en `due`: r4, cuadro 7.998 |
+
+Neto -373 (estimado: -390). Cada commit pasó r1, r2, r3, penal2, r4 y el fuzz corto sobre su `HEAD`. Al final, el fuzz completo
+(`batch6.sh`, 13 modos con las semillas 13 y 31) sobre `d13731f`: 0 difieren. En una pasada anterior había encontrado
+que `Camera.zone` se salía de la memoria con una cámara imposible; lo arregló `d13731f`.
+
+**Diferencias con la especificación**
+
+- "Ninguna tarea lee un registro que deje el planificador" vale para el original, pero no valía para el código: la
+  tarea del plantel lee en `$AD1D` el E que deja `$B69F`, y al pasar esa rutina a `Camera` (`3aa68ea`) se había
+  perdido. El planificador de registros lo tapaba, porque dejaba siempre E = 0xFA. Con los registros en 0 al entrar a
+  cada tarea pasan r1, r2, r3, penal2 y r4: en las grabaciones no queda otra tarea que dependa de eso.
+- `ENERGY_DRAIN_TABLE` y `TASK_TIMING` pasaron de `Emlyn` a `Match`, que es quien las usa.
+- Los `unwinding()` del manejador eran 7, no 8.
+- Al dejar el partido en pausa el menú recibe otro BC (el original deja ahí un resto del planificador). `$6E11` solo
+  usa BC como marcador si E = 0, y ahí es igual.
+
+**El fuzz tiene dos modos nuevos**, los dos con `-Dkeys=true`: `-Dslot=4` (tarea 4 en pausa) y `-Dslot=7 -DhalfEnd=true`
+(fin de tiempo); además `-DtaskRange=desde-hasta`. Llegan a lo que nada corría: dejar el partido con pausa y B
+(`$DE4F`), la falta con pausa y B (`$DE01-$DE2D`), saltear el reloj con V (`$7DAD`), el alargue (`$B90D-$B924`), el fin
+del partido (`$B934`) y otro partido sin menú (`$B92D`). 5.000 corridas por modo con las semillas 13 y 31: 0 difieren.
+
+**Marcos de Java.** En los tres partidos de r4 `begin` corre a 24, 23 y 23 marcos: no se acumulan.
+
+**Tiempo.** r4 contra el Z80, dos corridas de cada uno sobre el mismo commit de partida: antes 95 y 81 s, después 107 y 97 s (CPU: 181 y 167 s contra
+199 y 183 s, +10%).
