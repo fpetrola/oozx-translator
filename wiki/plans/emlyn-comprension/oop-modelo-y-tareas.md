@@ -537,8 +537,18 @@ sin menú). De las 45, 35 corren ahí; las 20 de la falta también. **Quedan 10 
 | 9e | 0 de 77 | todo |
 | 10 | 9 de 44 | casi todo |
 
-En las tareas 2, 4 y 5 corre, pero el estado cambia antes de entrar y no en el medio. Para eso está ahora
-`-DtaskRange` (por ejemplo `-Dslot=2 -DtaskRange=B0E8-B2DD`): los commits 8, 9 y 10 se prueban con él.
+**`-DtaskRange` solo no alcanza (medido el 2026-12-25, 2.000 corridas, semilla 13).** Ninguna corrida difiere, pero el
+estado inicial casi no entra en lo que se va a convertir:
+
+| modo | corre | por qué falta el resto |
+|---|---|---|
+| `-Dslot=2 -DtaskRange=B0E8-B2DD` | 109 de 220 | nunca hay una orden pendiente (`$B158` en adelante) |
+| `-Dslot=5 -DtaskRange=ABBC-ADEF` | 227 de 252 | nadie espera para entrar (`$ACAE-$ACE5`) |
+| `-Dslot=6 -DtaskRange=B3C4-B4AE` | 37 de 109 | nunca es fin del tiempo: ni túnel ni `leave` |
+| `-Dslot=7 -Dkeys -DtaskRange=B710-BA48` | 122 de 339 | faltan el saque inicial y Space |
+| `-Dslot=4 -DtaskRange=7DD6-7E12` | sin resultado | la corrida no terminó en su límite de tiempo; falta ver por qué |
+
+**Antes del commit 1** hay que agregar a `OopFuzz` esos estados iniciales y medir otra vez con `-Dcoverage`.
 
 **Regla.** No se convierte una instrucción que ninguna prueba ejecuta: primero se la alcanza con la aleatoria. El
 corte de r1 era justo eso, una rama convertida que ninguna grabación había recorrido.
