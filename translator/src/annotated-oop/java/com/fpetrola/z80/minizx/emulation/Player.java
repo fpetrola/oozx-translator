@@ -1414,6 +1414,11 @@ class Player extends Entity {
       steerFromA(0xC90E);
    }
 
+   /** ENTITY_FROZEN = 0, con HL: el humano recupera el mando. */
+   void thaw() {
+      game.cells.store(base + Emlyn.ENTITY_FROZEN, 0);
+   }
+
    /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
    boolean firePressed(int at) {
       return joystick(at).or(fireHeld(at + 3)).isFire();

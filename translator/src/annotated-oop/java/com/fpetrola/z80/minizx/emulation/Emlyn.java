@@ -6204,10 +6204,69 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   /** $C446: el arbitro y los roles; false si corta la tarea porque falta el que saca. */
-   boolean referee() {
-      clearStaleRestartRoles();
-      return $93CB_5() != 4;
+   /** $C59A: la falta; true si es penal, con el que patea en IY. */
+   boolean chargePenalty() {
+      awardFoul();
+      pc(50596, 1, 7);
+      if(flag(1, true)) {
+         tstates(5);
+      } else {
+         testFoulByDefendingSide();
+         pc(50609, 1, 10);
+         if(!flag(128, true)) {
+            findPenaltyTaker();
+
+            while(true) {
+               testPenaltyTakerCandidate();
+               pc(50624, 1, 10);
+               if(!flag(128, true)) {
+                  testPenaltyTakerControlled();
+                  pc(50632, 1, 7);
+                  if(!flag(64, false)) {
+                     awardPenalty();
+                     pc(50651, 1, 7);
+                     if(flag(1, false)) {
+                        tstates(5);
+                     } else {
+                        selectLeftPenaltySpot();
+                     }
+
+                     storePenaltySpot();
+                     return true;
+                  }
+
+                  tstates(5);
+               }
+            }
+         }
+      }
+
+      awardFreeKick();
+      pc(50676, 1, 7);
+      if(flag(1, false)) {
+         tstates(5);
+      } else {
+         clampFreeKickTop();
+      }
+
+      testFreeKickBottom();
+      pc(50684, 1, 7);
+      if(flag(1, true)) {
+         tstates(5);
+      } else {
+         clampFreeKickBottom();
+      }
+
+      adjustFreeKickX();
+      pc(50700, 1, 7);
+      if(flag(1, true)) {
+         tstates(5);
+      } else {
+         storeFreeKickX();
+      }
+
+      pc(50705, 1, 10);
+      return false;
    }
 
    /** $B478: el festejo del goleador. */
@@ -16111,407 +16170,6 @@ public class Emlyn extends MiniZX {
       pc(50201, 1, 10);
    }
 
-   // $C446: deja ENTITY_STATE solo a quien tiene el rol de la reanudacion en curso (MATCH_STATE & 15) o el estado 1; el resto vuelve a 0.
-   // @abstraccion Arbitro
-   public void clearStaleRestartRoles() {
-      code.at(0xC446);
-      A(0);
-      pc(50248, 1, 13);
-      cells.set(ROLES_STALE, A());
-      pc(50251, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50254, 1, 7);
-      int var2 = A();
-      A(alu("and", var2, 15));
-      pc(50256, 1, 10);
-      HL(37692);
-      pc(50259, 1, 7);
-      B(7);
-      pc(50261, 1, 7);
-      D(0);
-   }
-
-   // $C466: en juego: borra $938E-$9394 (un byte por entidad).
-   // INCIERTO: ese arreglo (IY + 51): parece "ya llego a su destino".
-   // @abstraccion Arbitro
-   public void clearRunTargets() {
-      pc(50278, 1, 7);
-      B(7);
-      pc(50280, 1, 10);
-      HL(37780);
-   }
-
-   // $C46F: BALL_OUT: bit 7 = recien salio (decideRestart); 0x7F = salida atendida, se revisa otra vez despues de 10 pasadas (OUT_RECHECK_COUNTDOWN); 0 = adentro.
-   // @abstraccion Arbitro
-   public void testBallOutFlags() {
-      pc(50287, 1, 13);
-      A(cells.get(BALL_OUT));
-      pc(50290, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
-   // $C478: OUT_RECHECK_COUNTDOWN--; al llegar a 0 vuelve a examinar la salida.
-   // @abstraccion Arbitro
-   public void countOutRecheck() {
-      pc(50296, 1, 13);
-      A(cells.get(OUT_RECHECK_COUNTDOWN));
-      pc(50299, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(50300, 1, 13);
-      cells.set(OUT_RECHECK_COUNTDOWN, A());
-   }
-
-   // $C483: pelota adentro: OUT_RECHECK_COUNTDOWN = 10.
-   // @abstraccion Arbitro
-   public void resetOutRecheck() {
-      pc(50307, 1, 7);
-      A(10);
-      pc(50309, 1, 13);
-      cells.set(OUT_RECHECK_COUNTDOWN, A());
-   }
-
-   // $C48B: la pelota salio: elige la reanudacion por donde salio y quien la toco ultimo. BALL_OUT 0x81 = falta (awardFoul).
-   // BALL_OUT_Y fuera de 65 a 165 = lateral; entre los palos (94 a 128) y baja = gol, lo cobra refereeStep; por el fondo: corner si la toco ultimo el que defiende ese arco, saque de arco si fue el que ataca.
-   // @abstraccion Arbitro
-   public void decideRestart() {
-      pc(50315, 1, 13);
-      A(cells.get(BALL_OUT));
-      pc(50318, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 129);
-   }
-
-   // $C493: BALL_OUT_Y menor que 65 o desde 166: lateral.
-   // @abstraccion Arbitro
-   public void testOutOverTouchline() {
-      pc(50323, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(50326, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 65);
-   }
-
-   // $C4A8: entre los palos: con altura menor que 30 es gol.
-   // @abstraccion Arbitro
-   public void testOutThroughGoalMouth() {
-      pc(50344, 1, 13);
-      A(cells.get(BALL_OUT_HEIGHT));
-      pc(50347, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 30);
-   }
-
-   // $C4AF: si OUT_RECHECK_COUNTDOWN no es 0 el gol es de refereeStep; si no, se trata como salida por el fondo.
-   // @abstraccion Arbitro
-   public void testGoalAlreadyCounted() {
-      pc(50351, 1, 13);
-      A(cells.get(OUT_RECHECK_COUNTDOWN));
-      pc(50354, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C4B6: salida por el fondo: cruza el lado del ultimo toque con el fondo por donde salio (byte alto de BALL_OUT_X).
-   // @abstraccion Arbitro
-   public void testLastTouchSideAtGoalLine() {
-      pc(50358, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50361, 1, 4);
-      int var1 = A();
-      A(alu("rlca", var1));
-   }
-
-   // $C4BC: ultimo toque del lado 0x80.
-   // @abstraccion Arbitro
-   public void testRightEndForSideB() {
-      pc(50364, 1, 13);
-      A(cells.get(BALL_OUT_X + 1));
-      pc(50367, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C4C4: ultimo toque del lado 0.
-   // @abstraccion Arbitro
-   public void testRightEndForSideA() {
-      pc(50372, 1, 13);
-      A(cells.get(BALL_OUT_X + 1));
-      pc(50375, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C4CA: saque de arco: arranca el temporizador y busca al arquero (numero 0) entre las 7 entidades; si no esta en pantalla prueba otra vez en la pasada siguiente.
-   // Confirma que el arquero es el numero 0 de cada equipo (identidad & 0x7F = 0).
-   // INCIERTO: no corrio en r4.
-   // @abstraccion Arbitro
-   public void awardGoalKick() {
-      pc(50378, 1, 17);
-      push(50381);
-      int var1 = SP();
-      startTimer();
-      if(!returned(var1)) {
-         pc(50381, 2, 14);
-         IY(37729);
-         pc(50385, 1, 7);
-         B(7);
-      }
-   }
-
-   // $C4D3: bucle: identidad & 0x7F = 0.
-   // @abstraccion Arbitro
-   public void findKeeperEntity() {
-      pc(50387, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 50387));
-      pc(50390, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 127));
-   }
-
-   // $C4E1: ENTITY_STATE del arquero = 8, posicion de la pelota para el saque desde la tabla $CC7E (X y Y por lado y mitad) y MATCH_STATE = 0xC8.
-   // INCIERTO: no corrio en r4.
-   // @abstraccion Arbitro
-   public void placeGoalKick() {
-      pc(50401, 2, 19);
-      iy().set(ENTITY_STATE, 8);
-      pc(50405, 1, 17);
-      push(50408);
-      int var1 = SP();
-      restartQuadrant();
-      if(!returned(var1)) {
-         pc(50408, 1, 10);
-         HL(52350);
-         pc(50411, 1, 11);
-         int var2 = DE();
-         int var3 = HL();
-         HL(alu("add16", var3, var2));
-         pc(50412, 1, 7);
-         E(4);
-         pc(50414, 1, 7);
-         C(mem(HL(), 50414));
-         pc(50415, 1, 11);
-         int var4 = DE();
-         int var5 = HL();
-         HL(alu("add16", var5, var4));
-         pc(50416, 1, 7);
-         B(mem(HL(), 50416));
-         pc(50417, 1, 11);
-         int var6 = DE();
-         int var7 = HL();
-         HL(alu("add16", var7, var6));
-         pc(50418, 1, 7);
-         A(mem(HL(), 50418));
-         pc(50419, 2, 20);
-         int var8 = BC();
-         cells.set16(BALL_OUT_X, var8);
-         pc(50423, 1, 13);
-         int var9 = A();
-         cells.set(BALL_OUT_Y, var9);
-         pc(50426, 1, 7);
-         A(200);
-         pc(50428, 1, 13);
-         int var10 = A();
-         cells.set(MATCH_STATE, var10);
-         pc(50431, 1, 12);
-      }
-   }
-
-   // $C501: corner: elige la esquina por la mitad de arriba o de abajo (BALL_OUT_Y menor que 114) y por el fondo.
-   // Evidencia: 1 corrida (cuadro 52440).
-   // @abstraccion Arbitro
-   public void awardCorner() {
-      pc(50433, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(50436, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 114);
-   }
-
-   // $C508: esquina de arriba: X baja 0x3D o 0x27, direccion de apuntado 0x40.
-   // @abstraccion Arbitro
-   public void selectTopCorner() {
-      pc(50440, 1, 10);
-      BC(15680);
-      pc(50443, 1, 13);
-      A(cells.get(BALL_OUT_X + 1));
-      pc(50446, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C515: esquina de abajo: X baja 0x0B o 0x59, direccion de apuntado 0x10 o 0x70.
-   // @abstraccion Arbitro
-   public void selectBottomCorner() {
-      pc(50453, 1, 10);
-      BC(2832);
-      pc(50456, 1, 13);
-      A(cells.get(BALL_OUT_X + 1));
-      pc(50459, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C51E: esquina de abajo a la derecha.
-   // @abstraccion Arbitro
-   public void selectBottomRightCorner() {
-      pc(50462, 1, 10);
-      BC(22896);
-   }
-
-   // $C521: BALL_OUT_X (byte bajo) = la esquina, CORNER_AIM_DIRECTION = la direccion, temporizador y MATCH_STATE = 0xC6.
-   // @abstraccion Arbitro
-   public void storeCornerSpot() {
-      pc(50465, 1, 4);
-      A(B());
-      pc(50466, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OUT_X, var1);
-      pc(50469, 1, 4);
-      A(C());
-      pc(50470, 1, 13);
-      cells.set(CORNER_AIM_DIRECTION, A());
-      pc(50473, 1, 17);
-      push(50476);
-      int var3 = SP();
-      startTimer();
-      if(!returned(var3)) {
-         pc(50476, 1, 7);
-         A(198);
-         pc(50478, 1, 12);
-      }
-   }
-
-   // $C532: MATCH_STATE = 0xC5 (lateral) o 0xC6 (corner); BALL_OUT_Y pasa a la linea: 64 arriba o 167 abajo.
-   // Evidencia: $C532 escribe 0xC5 en el cuadro 50397 y 0xC6 en el 52440.
-   // @abstraccion Arbitro
-   public void storeRestartState() {
-      pc(50482, 1, 13);
-      int var1 = A();
-      cells.set(MATCH_STATE, var1);
-      pc(50485, 1, 13);
-      A(cells.get(BALL_OUT_Y));
-      pc(50488, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 114);
-      pc(50490, 1, 7);
-      A(64);
-   }
-
-   // $C540: guarda BALL_OUT_Y.
-   // @abstraccion Arbitro
-   public void storeRestartLineY() {
-      pc(50496, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OUT_Y, var1);
-      pc(50499, 1, 17);
-      push(50502);
-      int var2 = SP();
-      pickRandomReceiverSlot();
-      if(!returned(var2)) {
-         ;
-      }
-   }
-
-   // $C546: elige quien saca: la primera entidad del equipo contrario al ultimo toque, que no sea el arquero ni la maneje un humano.
-   // @abstraccion Arbitro
-   public void findRestartTaker() {
-      pc(50502, 2, 14);
-      IY(37729);
-      pc(50506, 1, 7);
-      B(7);
-   }
-
-   // $C54C: bucle de findRestartTaker.
-   // @abstraccion Arbitro
-   public void testRestartTakerCandidate() {
-      pc(50508, 1, 13);
-      A(mem(ATTACKING_SIDE, 50508));
-      pc(50511, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 50511);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-   }
-
-   // $C559: ENTITY_CONTROL = 0.
-   // @abstraccion Arbitro
-   public void testCandidateNotHuman() {
-      pc(50521, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 50521));
-      pc(50524, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $C566: ENTITY_STATE del elegido = MATCH_STATE & 15 (5 lateral, 6 corner, 11 tiro libre, 12 penal); BALL_PLACED = 0 y RESTART_KICK_READY = 0.
-   // @abstraccion Arbitro
-   public void assignRestartRole() {
-      pc(50534, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(50537, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 15));
-      pc(50539, 2, 19);
-      iy().set(ENTITY_STATE, A());
-      pc(50542, 1, 7);
-      A(0);
-      pc(50544, 1, 13);
-      cells.set(BALL_PLACED, A());
-      pc(50547, 1, 13);
-      cells.set(RESTART_KICK_READY, A());
-   }
-
-   // $C576: LAST_TOUCH_IDENTITY ^= 0x90: desde aca "el ultimo toque" es del equipo que saca; silbato y pelota suelta y quieta.
-   // @abstraccion Arbitro
-   public void handBallToOtherTeam() {
-      pc(50550, 1, 13);
-      A(cells.get(LAST_TOUCH_IDENTITY));
-      pc(50553, 1, 7);
-      int var1 = A();
-      A(alu("xor", var1, 144));
-      pc(50555, 1, 13);
-      cells.set(LAST_TOUCH_IDENTITY, A());
-      pc(50558, 1, 7);
-      int var3 = A();
-      A(alu("and", var3, 128));
-      pc(50560, 1, 13);
-      int var4 = A();
-      wMem(ATTACKING_SIDE, var4, 50560);
-      pc(50563, 1, 7);
-      A(1);
-      pc(50565, 1, 13);
-      int var5 = A();
-      wMem(SOUND_TRIGGERS, var5, 50565);
-      pc(50568, 1, 13);
-      A(cells.get(BALL_OWNER));
-      pc(50571, 1, 4);
-      int var6 = A();
-      A(alu("rlca", var6));
-   }
-
-   // $C58E: BALL_OWNER = 0xFF, BALL_SPEED = 0.
-   // @abstraccion Arbitro
-   public void freeBallForRestart() {
-      pc(50574, 1, 7);
-      A(255);
-      pc(50576, 1, 13);
-      int var1 = A();
-      cells.set(BALL_OWNER, var1);
-      pc(50579, 1, 4);
-      int var2 = A();
-      A(alu("inc", var2));
-      pc(50580, 1, 13);
-      int var3 = A();
-      ball.set(ENTITY_SPEED, var3);
-   }
-
    // $C59A: falta (BALL_OUT 0x81): dentro del area del que la cometio es penal; si no, tiro libre.
    // INCIERTO: no corrio en r4 (ver markFoulAtBall).
    // @abstraccion Arbitro
@@ -16702,14 +16360,6 @@ public class Emlyn extends MiniZX {
       cells.set16(BALL_OUT_X, var1);
    }
 
-   // $C614: despues del arbitro: reparte roles alrededor de la pelota (estados 2, 3 y 4 para los mas cercanos de cada equipo, $929B = el elegido).
-   // INCIERTO: es IA (fase 4h): solo se leyo que escribe ENTITY_STATE 2, 3, 4 y que el codigo modifica tres operandos ($C65F, $C667, $C66F).
-   // @abstraccion IA
-   public void assignSupportRoles() {
-      code.enter(0xC614);
-      ai.assignRoles();
-   }
-
    // $CC8E: carry segun POSITION_B este mas alla de una paralela a la linea de fondo, a distancia A: la linea de fondo es inclinada (la X depende de la Y), a la izquierda o a la derecha segun el byte alto de la X.
    // INCIERTO: el sentido exacto del carry en cada fondo.
    // @abstraccion Cancha
@@ -16723,13 +16373,6 @@ public class Emlyn extends MiniZX {
    // @abstraccion Cancha
    public void compareWithPositionBX() {
       alu("cp", geometry.reachesB(HL()) ? 0 : 1, 1);
-   }
-
-   // $CDCA: RECEIVER_SLOT = 3 bits de R, distinto del anterior.
-   // Evidencia: 2 corridas en r4.
-   // @abstraccion IA.Perseguidor
-   public void pickRandomReceiverSlot() {
-      restart.nextSlot();
    }
 
    // $D188: fase 0xFF: espera el fin del salto.
@@ -16951,13 +16594,6 @@ public class Emlyn extends MiniZX {
       if(!returned(var1)) {
          pc(53794, 1, 10);
       }
-   }
-
-   // $D3CD: DE = 0 a 3: bit 1 = lado del ultimo toque, bit 0 = mitad de abajo (BALL_OUT_Y 114 o mas). Indice de las tablas de reanudacion.
-   // @abstraccion Reanudacion
-   public void restartQuadrant() {
-      code.enter(0xD3CD);
-      DE(restart.quadrant());
    }
 
    // $D40B: POSITION_B = centro del arco rival.
@@ -19835,334 +19471,6 @@ public class Emlyn extends MiniZX {
          return 0;
       } else {
          return 3;
-      }
-   }
-
-   private int $93CB_5() {
-      while(true) {
-         pc(50263, 1, 7);
-         int var77 = mem(HL(), 50263);
-         int var78 = A();
-         alu("cp", var78, var77);
-         pc(50264, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-         } else {
-            pc(50266, 1, 7);
-            E(mem(HL(), 50266));
-            pc(50267, 1, 4);
-            int var79 = E();
-            E(alu("dec", var79));
-            pc(50268, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               pc(50270, 1, 7);
-               player(HL()).set(0, D());
-            }
-         }
-
-         pc(50271, 1, 6);
-         HL(dec16(HL()));
-         pc(50272, 1, 8);
-         B(B() - 1 & 255);
-         if(B() == 0) {
-            pc(50274, 1, 4);
-            int var81 = A();
-            int var82 = A();
-            A(alu("and", var82, var81));
-            pc(50275, 1, 10);
-            if(!flag(64, true)) {
-               clearRunTargets();
-
-               while(true) {
-                  pc(50283, 1, 7);
-                  player(HL()).set(0, A());
-                  pc(50284, 1, 6);
-                  HL(dec16(HL()));
-                  pc(50285, 1, 8);
-                  B(B() - 1 & 255);
-                  if(B() == 0) {
-                     testBallOutFlags();
-                     pc(50291, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        label251: {
-                           pc(50293, 1, 10);
-                           if(flag(128, true)) {
-                              resetOutRecheck();
-                           } else {
-                              countOutRecheck();
-                              pc(50303, 1, 7);
-                              if(flag(64, false)) {
-                                 tstates(5);
-                                 break label251;
-                              }
-
-                              pc(50305, 1, 12);
-                           }
-
-                           pc(50312, 1, 10);
-                           break;
-                        }
-                     }
-
-                     label214: {
-                        label268: {
-                           decideRestart();
-                           pc(50320, 1, 10);
-                           if(flag(64, false)) {
-                              awardFoul();
-                              pc(50596, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                              } else {
-                                 testFoulByDefendingSide();
-                                 pc(50609, 1, 10);
-                                 if(!flag(128, true)) {
-                                    findPenaltyTaker();
-
-                                    while(true) {
-                                       while(true) {
-                                          testPenaltyTakerCandidate();
-                                          pc(50624, 1, 10);
-                                          if(!flag(128, true)) {
-                                             testPenaltyTakerControlled();
-                                             pc(50632, 1, 7);
-                                             if(!flag(64, false)) {
-                                                awardPenalty();
-                                                pc(50651, 1, 7);
-                                                if(flag(1, false)) {
-                                                   tstates(5);
-                                                } else {
-                                                   selectLeftPenaltySpot();
-                                                }
-
-                                                storePenaltySpot();
-                                                break label268;
-                                             }
-
-                                             tstates(5);
-                                          }
-                                       }
-                                    }
-                                 }
-                              }
-
-                              awardFreeKick();
-                              pc(50676, 1, 7);
-                              if(flag(1, false)) {
-                                 tstates(5);
-                              } else {
-                                 clampFreeKickTop();
-                              }
-
-                              testFreeKickBottom();
-                              pc(50684, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                              } else {
-                                 clampFreeKickBottom();
-                              }
-
-                              adjustFreeKickX();
-                              pc(50700, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                              } else {
-                                 storeFreeKickX();
-                              }
-
-                              pc(50705, 1, 10);
-                           } else {
-                              label209: {
-                                 testOutOverTouchline();
-                                 pc(50328, 1, 10);
-                                 if(!flag(1, false)) {
-                                    pc(50331, 1, 7);
-                                    int var175 = A();
-                                    alu("cp", var175, 166);
-                                    pc(50333, 1, 10);
-                                    if(!flag(1, true)) {
-                                       pc(50336, 1, 7);
-                                       int var176 = A();
-                                       alu("cp", var176, 94);
-                                       pc(50338, 1, 7);
-                                       if(flag(1, false)) {
-                                          tstates(5);
-                                       } else {
-                                          pc(50340, 1, 7);
-                                          int var177 = A();
-                                          alu("cp", var177, 129);
-                                          pc(50342, 1, 7);
-                                          if(flag(1, true)) {
-                                             tstates(5);
-                                          } else {
-                                             testOutThroughGoalMouth();
-                                             pc(50349, 1, 7);
-                                             if(flag(1, true)) {
-                                                tstates(5);
-                                             } else {
-                                                testGoalAlreadyCounted();
-                                                pc(50355, 1, 10);
-                                                if(flag(64, true)) {
-                                                   break;
-                                                }
-                                             }
-                                          }
-                                       }
-
-                                       label247: {
-                                          testLastTouchSideAtGoalLine();
-                                          pc(50362, 1, 7);
-                                          if(flag(1, true)) {
-                                             tstates(5);
-                                             testRightEndForSideA();
-                                             pc(50376, 1, 7);
-                                             if(flag(64, false)) {
-                                                tstates(5);
-                                                break label247;
-                                             }
-                                          } else {
-                                             testRightEndForSideB();
-                                             pc(50368, 1, 7);
-                                             if(flag(64, true)) {
-                                                tstates(5);
-                                                break label247;
-                                             }
-
-                                             pc(50370, 1, 12);
-                                          }
-
-                                          awardGoalKick();
-
-                                          while(true) {
-                                             findKeeperEntity();
-                                             pc(50392, 1, 7);
-                                             if(flag(64, false)) {
-                                                tstates(5);
-                                                placeGoalKick();
-                                                break label214;
-                                             }
-
-                                             pc(50394, 2, 10);
-                                             IY(dec16(IY()));
-                                             pc(50396, 1, 8);
-                                             B(B() - 1 & 255);
-                                             if(B() == 0) {
-                                                pc(50398, 1, 10);
-                                                return 4;
-                                             }
-
-                                             tstates(5);
-                                          }
-                                       }
-
-                                       awardCorner();
-                                       pc(50438, 1, 7);
-                                       if(flag(1, true)) {
-                                          tstates(5);
-                                          selectBottomCorner();
-                                          pc(50460, 1, 7);
-                                          if(flag(64, false)) {
-                                             tstates(5);
-                                          } else {
-                                             selectBottomRightCorner();
-                                          }
-                                       } else {
-                                          selectTopCorner();
-                                          pc(50447, 1, 7);
-                                          if(flag(64, false)) {
-                                             tstates(5);
-                                          } else {
-                                             pc(50449, 1, 7);
-                                             B(39);
-                                             pc(50451, 1, 12);
-                                          }
-                                       }
-
-                                       storeCornerSpot();
-                                       break label209;
-                                    }
-                                 }
-
-                                 pc(50480, 1, 7);
-                                 A(197);
-                              }
-
-                              storeRestartState();
-                              pc(50492, 1, 7);
-                              if(flag(1, false)) {
-                                 tstates(5);
-                              } else {
-                                 pc(50494, 1, 7);
-                                 A(167);
-                              }
-
-                              storeRestartLineY();
-                           }
-
-                           findRestartTaker();
-
-                           while(true) {
-                              testRestartTakerCandidate();
-                              pc(50514, 1, 10);
-                              if(!flag(128, true)) {
-                                 pc(50517, 1, 7);
-                                 int var174 = A();
-                                 A(alu("and", var174, 127));
-                                 pc(50519, 1, 7);
-                                 if(flag(64, false)) {
-                                    tstates(5);
-                                 } else {
-                                    testCandidateNotHuman();
-                                    pc(50525, 1, 7);
-                                    if(flag(64, false)) {
-                                       tstates(5);
-                                       break;
-                                    }
-                                 }
-                              }
-
-                              pc(50527, 2, 10);
-                              IY(dec16(IY()));
-                              pc(50529, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 pc(50531, 1, 10);
-                                 return 4;
-                              }
-
-                              tstates(5);
-                           }
-                        }
-
-                        assignRestartRole();
-                     }
-
-                     handBallToOtherTeam();
-                     pc(50572, 1, 7);
-                     if(flag(1, false)) {
-                        tstates(5);
-                     } else {
-                        freeBallForRestart();
-                     }
-
-                     pc(50583, 1, 10);
-                     break;
-                  }
-
-                  tstates(5);
-               }
-            }
-
-            assignSupportRoles();
-
-            return 3;
-         }
-
-         tstates(5);
       }
    }
 

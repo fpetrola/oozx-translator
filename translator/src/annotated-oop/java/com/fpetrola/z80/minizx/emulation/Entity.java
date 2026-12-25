@@ -244,6 +244,15 @@ class Entity {
       set(Emlyn.ENTITY_HEIGHT, height);
    }
 
+   /** El rol, sin aviso al reloj: se accede con HL. */
+   Role role() {
+      return new Role(game.cells.value(base + Emlyn.ENTITY_STATE));
+   }
+
+   void role(Role role) {
+      game.cells.store(base + Emlyn.ENTITY_STATE, role.code());
+   }
+
    Role role(int at) {
       code.at(at);
       return new Role(get(Emlyn.ENTITY_STATE));

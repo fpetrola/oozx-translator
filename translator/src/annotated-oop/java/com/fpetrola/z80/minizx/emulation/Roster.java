@@ -1,5 +1,6 @@
 package com.fpetrola.z80.minizx.emulation;
 
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
@@ -24,5 +25,14 @@ class Roster {
          game.code.djnz(left, next + 2, loop);
       }
       return null;
+   }
+
+   /** Los siete, del 6 al 0, que el original recorre con HL. */
+   void each(int loop, int djnz, Consumer<Player> visit) {
+      for (int left = 7; left > 0; left--) {
+         game.code.at(loop);
+         visit.accept(game.player(Emlyn.ENTITIES + left - 1));
+         game.code.djnz(left, djnz, loop);
+      }
    }
 }

@@ -109,7 +109,7 @@ class Ai {
          code.callTaken(game.keeper::tryToSave);
       }
       game.cells.set(Emlyn.ATTACKING_SIDE, game.ball.lastTouch(0xC42A).teamBit());
-      if ((code.branch(0xC436, game.cells.get(Emlyn.ROLES_STALE) != 0) || code.branch(0xC43D, game.match.everyTicks(7)) || !code.branch(0xC443, !game.ball.outOfPlay())) && !game.referee())
+      if ((code.branch(0xC436, game.cells.get(Emlyn.ROLES_STALE) != 0) || code.branch(0xC43D, game.match.everyTicks(7)) || !code.branch(0xC443, !game.ball.outOfPlay())) && !referee())
          return false;
       code.enter(0xC673);
       code.at(0xC673);
@@ -118,6 +118,28 @@ class Ai {
       do
          game.asIY(0xC67D, entityInTurn());
       while (!decides(game.iy()));
+      return true;
+   }
+
+   /** $C446: nadie sigue con el rol de una reanudacion anterior; si no hay una en curso, los humanos recuperan el mando y se mira si salio la pelota. Despues reparte los roles; false si falta el que saca. */
+   private boolean referee() {
+      game.cells.set(Emlyn.ROLES_STALE, 0);
+      Entity.Role taker = game.match.state(0xC44B).taker();
+      game.roster.each(0xC457, 0xC460, player -> {
+         if (code.branch(0xC458, player.role().equals(taker)))
+            return;
+         code.at(0xC45A);
+         if (!code.branch(0xC45C, player.role().equals(Entity.Role.CHASER))) {
+            code.at(0xC45E);
+            player.role(Entity.Role.FREE);
+         }
+      });
+      if (!code.branch(0xC463, !taker.equals(Entity.Role.FREE))) {
+         game.roster.each(0xC46B, 0xC46D, Player::thaw);
+         if (!game.restart.judge())
+            return false;
+      }
+      assignRoles();
       return true;
    }
 

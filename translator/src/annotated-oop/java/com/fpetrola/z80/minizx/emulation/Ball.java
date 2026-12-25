@@ -90,7 +90,7 @@ class Ball extends Entity {
       game.cells.set(Emlyn.BALL_OWNER, owner);
    }
 
-   private Out out() {
+   Out out() {
       return new Out(game.cells.get(Emlyn.BALL_OUT));
    }
 
@@ -144,6 +144,18 @@ class Ball extends Entity {
       return game.cells.get(Emlyn.BALL_OUT_Y);
    }
 
+   void outY(int y) {
+      game.cells.set(Emlyn.BALL_OUT_Y, y);
+   }
+
+   boolean outOnRight() {
+      return game.cells.get(Emlyn.BALL_OUT_X + 1) != 0;
+   }
+
+   int outHeight() {
+      return game.cells.get(Emlyn.BALL_OUT_HEIGHT);
+   }
+
    void placeWhereOut() {
       y(outY());
       xLow(game.cells.get(Emlyn.BALL_OUT_X));
@@ -153,7 +165,7 @@ class Ball extends Entity {
    /** Una falta en x, y: sin dueño (en ownerAt) hasta que se cobre. */
    void dieAt(int x, int y, int ownerAt) {
       outX(x);
-      game.cells.set(Emlyn.BALL_OUT_Y, y);
+      outY(y);
       out(Out.FOUL);
       owner(ownerAt, 0x81);
    }
