@@ -2,10 +2,10 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** Vista del partido: estado, turno, temporizador general y opciones, sobre sus celdas. */
 class Match {
-   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510, TASK_TIMING = 0x94DF;
+   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510, TASK_TIMING = 0x94DF, PHASES = 0xB74C, PHASE_ROUTINES = 0xB752;
    private final Emlyn game;
    private final Z80Code code;
-   private final Runnable[] tasks;
+   private final Runnable[] tasks, phases;
    private boolean over;
 
    /** Sus celdas en campos (Emlyn.cells): el marcador y el reloj (SCORE, la copia en pantalla, el tick del ultimo segundo, la duracion del tiempo, minutos y segundos), MATCH_STATE, TIMER_START, el lado que saca del medio, el lado del primer equipo, el alargue, el plantel, el cartel, la pausa y la salida, los ticks, la tarea en curso, los controles leidos. */
@@ -17,7 +17,9 @@ class Match {
    Match(Emlyn game) {
       this.game = game;
       code = game.code;
-      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndReferee};
+      tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndStep};
+      phases = new Runnable[] {game::awaitKickOff, game::halfEnd, game::awaitKickOff, this::afterGoal, () -> {
+      }, game::inPlay};
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
@@ -250,9 +252,47 @@ class Match {
       return true;
    }
 
-   private void collisionsAndReferee() {
+   private void collisionsAndStep() {
       collisions();
-      game.refereeTask();
+      step();
+   }
+
+   /** $B710: el publico, al azar y pocas veces, y lo que toca segun MATCH_STATE. En la tabla estan los cinco estados con la pelota detenida y el juego abierto; las reanudaciones, que no estan, van con el juego. */
+   private void step() {
+      code.enter(0xB710);
+      if (!code.branch(0xB715, game.cells.get(Emlyn.TICKS) >= 8)) {
+         code.at(0xB717);
+         int chance = game.R();
+         if (!code.branch(0xB71C, (chance & 7) != 0))
+            game.cells.set(Emlyn.SOUND_TRIGGERS + (code.branch(0xB723, (chance & 0x10) == 0) ? 3 : 4), 1);
+      }
+      State state = state(0xB72D);
+      int phase = phases.length - 1;
+      while (!code.branch(0xB737, state.code() == game.mem(PHASES + phase)))
+         if (!code.branch(0xB73B, --phase >= 0)) {
+            code.jump(0xB73E, 0xB973);
+            game.inPlay();
+            return;
+         }
+      code.jump(0xB74B, game.mem16(PHASE_ROUTINES + 2 * phase, 0));
+      phases[phase].run();
+   }
+
+   /** $BA29: 125 ticks despues del gol, al medio; saca el que lo recibio. */
+   private void afterGoal() {
+      game.cells.set(Emlyn.SOUND_TRIGGERS + 2, 125);
+      if (!code.branch(0xBA31, timerLeft(0xBA2E, 125) > 0)) {
+         code.at(0xBA33);
+         code.call(game.ball::toCentre);
+         state(0xBA38, State.BACK_TO_CENTRE);
+         game.cells.set(Emlyn.KICKOFF_SIDE, code.branch(0xBA3F, !rightEndInView()) ? 0 : 0x80);
+      }
+      code.exit(0xBA46);
+   }
+
+   private int timerLeft(int call, int ticks) {
+      code.at(call);
+      return code.call(0xB6FA, () -> timerLeft(ticks));
    }
 
    /** $943E: lo que baja la energia: con las habilidades de cada uno, la palabra de ENERGY_DRAIN_TABLE (640 a 14) que toca a la duracion del tiempo (tabla $94FF, justo antes); si no, el 0 del final. */

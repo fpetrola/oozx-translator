@@ -6165,14 +6165,432 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   // $B710: segunda parte de la tarea 7 (periodo 6): el paso del partido: publico, saque del medio, fin del tiempo, gol.
-   // @abstraccion Planificador
-   void refereeTask() {
-      refereeStep();
-      switch($93CB_1()) {
-      case 5 -> match.leave();
-      case 6 -> match.begin();
+   /** $B7C7 */
+   void awaitKickOff() {
+      // MATCH_STATE 0 y 2: espera del saque del medio
+      pc(47047, 1, 13);
+      A(cells.get(TIMER_START));
+      pc(47050, 1, 4);
+      int var33 = A();
+      int var34 = A();
+      A(alu("and", var34, var33));
+      pc(47051, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
+         waitKickoffCountdown();
+         pc(47142, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            startPlay();
+
+            while(true) {
+               label291: {
+                  assignKickoffControl();
+                  pc(47200, 1, 7);
+                  if(flag(64, true)) {
+                     tstates(5);
+                     pc(47207, 1, 7);
+                     int var36 = A();
+                     alu("cp", var36, 9);
+                     pc(47209, 1, 7);
+                     if(flag(64, true)) {
+                        tstates(5);
+                        pc(47216, 1, 7);
+                        int var37 = A();
+                        alu("cp", var37, 137);
+                        pc(47218, 1, 7);
+                        if(flag(64, true)) {
+                           tstates(5);
+                           testKickoffTaker();
+                           pc(47236, 1, 7);
+                           if(flag(64, true)) {
+                              tstates(5);
+                           } else {
+                              giveBallToKickoffTaker();
+                           }
+                           break label291;
+                        }
+
+                        loadControlOfSecondTeam9();
+                     } else {
+                        loadControlOfFirstTeam9();
+                     }
+                  } else {
+                     loadControlOfFirstTeam8();
+                  }
+
+                  storeKickoffControl();
+               }
+
+               pc(47252, 2, 10);
+               IY(dec16(IY()));
+               pc(47254, 1, 8);
+               B(B() - 1 & 255);
+               if(B() == 0) {
+                  aimKickoffPass();
+                  pc(47267, 1, 7);
+                  if(flag(1, true)) {
+                     tstates(5);
+                  } else {
+                     pc(47269, 1, 7);
+                     E(88);
+                  }
+
+                  storeKickoffAim();
+                  pc(47288, 1, 10);
+ return;
+               }
+
+               tstates(5);
+            }
+         }
+
+         pc(47144, 1, 7);
+         int var35 = A();
+         alu("cp", var35, 23);
+         pc(47146, 1, 7);
+         if(flag(1, false)) {
+            tstates(5);
+         } else {
+            blowKickoffWhistle();
+         }
+      } else {
+         testSpaceKey();
+         pc(47060, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            skipTeamsEntry();
+            pc(46960, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+            } else {
+               selectKickoffLineupB();
+            }
+
+            while(true) {
+               placeEntityForKickoff();
+               pc(46972, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  pc(46974, 1, 7);
+                  E(96);
+               }
+
+               resetPlacedEntity();
+               pc(47015, 1, 8);
+               B(B() - 1 & 255);
+               if(B() == 0) {
+                  markAllPlayersEntered();
+                  return;
+               }
+
+               tstates(5);
+            }
+         }
+
+         testTeamsReadyForKickoff();
+
+         while(true) {
+            testEntityStopped();
+            pc(47073, 1, 7);
+            if(flag(1, true)) {
+               tstates(5);
+               break;
+            }
+
+            testEntityOnPitch();
+            pc(47080, 1, 7);
+            if(flag(1, false)) {
+               tstates(5);
+               break;
+            }
+
+            testEntityJoystickIdle();
+            pc(47086, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               break;
+            }
+
+            pc(47088, 2, 10);
+            IY(dec16(IY()));
+            pc(47090, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
+               testCameraArrived();
+               pc(47102, 1, 7);
+               if(flag(64, true)) {
+                  tstates(5);
+               } else {
+                  startKickoffCountdown();
+               }
+               break;
+            }
+
+            tstates(5);
+         }
       }
+
+      pc(47110, 1, 10);
+      return;
+   }
+
+   /** $B8C7 */
+   void halfEnd() {
+      // MATCH_STATE 1: fin del tiempo, los equipos salen y se cambia de lado
+      pc(47303, 1, 16);
+      HL(mem16(CAMERA_X, 47303));
+      testCameraArrivedAtHalfEnd();
+      pc(47313, 1, 7);
+      if(flag(64, true)) {
+         tstates(5);
+      } else {
+         freezeRosterAtHalfEnd();
+      }
+
+      testSpaceKeyBeforeSideSwap();
+      pc(47326, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
+      } else {
+         waitTeamsLeftPitch();
+
+         while(true) {
+            pc(47335, 1, 7);
+            int var38 = mem(HL(), 47335);
+            int var39 = A();
+            alu("cp", var39, var38);
+            pc(47336, 1, 7);
+            if(flag(64, true)) {
+               tstates(5);
+               pc(47288, 1, 10);
+ return;
+            }
+
+            pc(47338, 1, 6);
+            HL(inc16(HL()));
+            pc(47339, 1, 8);
+            B(B() - 1 & 255);
+            if(B() == 0) {
+               break;
+            }
+
+            tstates(5);
+         }
+      }
+
+      swapSides();
+      pc(47359, 1, 7);
+      if(flag(1, false)) {
+         tstates(5);
+      } else {
+         testExtraTimePlayed();
+         pc(47365, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            fullTime();
+ return;
+         }
+
+         testExtraTimeOption();
+         pc(47371, 1, 7);
+         if(flag(64, false)) {
+            tstates(5);
+            fullTime();
+ return;
+         }
+
+         pc(47373, 1, 4);
+         A(L());
+         pc(47374, 1, 4);
+         int var40 = H();
+         int var41 = A();
+         alu("cp", var41, var40);
+         pc(47375, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+            fullTime();
+ return;
+         }
+
+         computeExtraTimeLength();
+
+         while(true) {
+            divideByThree();
+            pc(47387, 1, 7);
+            if(!flag(1, true)) {
+               startExtraTime();
+               break;
+            }
+
+            tstates(5);
+         }
+      }
+
+      clearPlayersEntered();
+
+      while(true) {
+         pc(47428, 1, 7);
+         int var42 = A();
+         wMem(HL(), var42, 47428);
+         pc(47429, 1, 6);
+         HL(inc16(HL()));
+         pc(47430, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            clearEntitiesForNewHalf();
+
+            while(true) {
+               clearEntityForNewHalf();
+               pc(47455, 1, 8);
+               B(B() - 1 & 255);
+               if(B() == 0) {
+                  resetStateForNewHalf();
+                  return;
+               }
+
+               tstates(5);
+            }
+         }
+
+         tstates(5);
+      }
+   }
+
+   private void fullTime() {
+      endMatch();
+      pc(47403, 1, 7);
+      if(flag(1, false)) {
+         tstates(5);
+         returnFinalScore();
+         match.leave();
+      } else {
+         restartMatchWithoutMenu();
+         match.begin();
+      }
+   }
+
+   /** $B973 */
+   void inPlay() {
+      // MATCH_STATE 0xC0 y reanudaciones: fin del tiempo y gol
+      pc(47475, 1, 13);
+      A(cells.get(TIMER_START));
+      pc(47478, 1, 4);
+      int var29 = A();
+      int var30 = A();
+      A(alu("and", var30, var29));
+      pc(47479, 1, 7);
+      if(flag(64, false)) {
+         tstates(5);
+      } else {
+         testRestartStillWaiting();
+         pc(47486, 1, 7);
+         if(!flag(1, true)) {
+            pc(47488, 1, 10);
+            return;
+         }
+
+         tstates(5);
+      }
+
+      label235: {
+         testHalfTimeSeconds();
+         pc(47495, 1, 7);
+         if(flag(64, true)) {
+            tstates(5);
+         } else {
+            testHalfTimeMinutes();
+            pc(47505, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+               endHalf();
+               break label235;
+            }
+         }
+
+         gotoGoalCheck();
+         pc(47538, 1, 10);
+         if(!flag(128, true)) {
+            pc(47541, 1, 7);
+            int var31 = A();
+            alu("cp", var31, 129);
+            pc(47543, 1, 7);
+            if(flag(64, false)) {
+               tstates(5);
+            } else {
+               testGoalHeight();
+               pc(47550, 1, 7);
+               if(flag(1, true)) {
+                  tstates(5);
+               } else {
+                  testGoalMouthTop();
+                  pc(47557, 1, 7);
+                  if(flag(1, false)) {
+                     tstates(5);
+                  } else {
+                     pc(47559, 1, 7);
+                     int var32 = A();
+                     alu("cp", var32, 129);
+                     pc(47561, 1, 7);
+                     if(flag(1, true)) {
+                        tstates(5);
+                     } else {
+                        testGoalOnlyInPlay();
+                        pc(47568, 1, 7);
+                        if(!flag(64, true)) {
+                           scoreGoal();
+                           pc(47577, 1, 7);
+                           if(flag(64, true)) {
+                              tstates(5);
+                           } else {
+                              pc(47579, 1, 6);
+                              HL(inc16(HL()));
+                           }
+
+                           label221: {
+                              incrementScore();
+                              pc(47608, 1, 10);
+                              if(!flag(128, false)) {
+                                 findScorerOnScreen();
+
+                                 while(true) {
+                                    testEntityIsScorer();
+                                    pc(47626, 1, 7);
+                                    if(flag(64, false)) {
+                                       tstates(5);
+                                       startGoalCelebration();
+                                       break label221;
+                                    }
+
+                                    pc(47628, 2, 10);
+                                    IX(dec16(IX()));
+                                    pc(47630, 1, 8);
+                                    B(B() - 1 & 255);
+                                    if(B() == 0) {
+                                       break;
+                                    }
+
+                                    tstates(5);
+                                 }
+                              }
+
+                              startGoalPause();
+                           }
+
+                           storeGoalState();
+                           return;
+                        }
+
+                        tstates(5);
+                     }
+                  }
+               }
+            }
+         }
+      }
+
+      pc(47531, 1, 10);
    }
 
    // $93CB: entrada al partido: pila en $0000, guarda I y IY del menu ($9544, $954B), arma la tabla de vectores IM 2 en $FE00 (257 bytes $FC -> salta a $FCFC -> ISR), borra los pixeles de pantalla, pinta los atributos y arma el marcador.
@@ -13288,93 +13706,6 @@ public class Emlyn extends MiniZX {
       alu("ccf", A());
    }
 
-   // $B710: paso del arbitro, al final de la tarea de choques ($BF2B, periodo 6): despacha por MATCH_STATE con las tablas $B74C (valores 0, 1, 2, 3, 4, 0xC0) y $B752 (rutinas).
-   // 0 y 2 -> $B7C7 espera del saque del medio; 1 -> $B8C7 fin del tiempo; 3 -> $BA29 festejo del gol; 4 -> nada (el goleador festeja, rutina $D178); 0xC0 y cualquier otro -> $B973 fin del tiempo y gol.
-   // Antes, cuando TICKS acaba de dar la vuelta (menor que 8) y sale 1 de cada 8 del registro R, dispara un sonido de publico (canal 3 o 4).
-   // Evidencia: MATCH_STATE en r4: 0 -> 0xC0 ($B83E, 6 saques), 0xC0 -> 3 o 4 ($BA1E, 4 goles), 3 -> 2 ($BA38), 0xC0 -> 1 ($B99C, cuadro 19625), 1 -> 0 ($B964).
-   // @abstraccion Arbitro
-   public void refereeStep() {
-      pc(46864, 1, 13);
-      A(cells.get(TICKS));
-      pc(46867, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 8);
-   }
-
-   // $B717: azar del publico: R & 7 distinto de 0 = nada.
-   // @abstraccion Arbitro
-   public void rollCrowdNoise() {
-      pc(46871, 2, 9);
-      A(ldAR());
-      pc(46873, 1, 4);
-      E(A());
-      pc(46874, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 7));
-   }
-
-   // $B71E: el bit 4 de R elige el canal de sonido 3 o 4.
-   // @abstraccion Arbitro
-   public void chooseCrowdSound() {
-      pc(46878, 1, 4);
-      A(E());
-      pc(46879, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 16));
-      pc(46881, 1, 7);
-      A(1);
-   }
-
-   // $B725: SOUND_TRIGGERS + 4 = 1.
-   // @abstraccion Arbitro
-   public void triggerCrowdSound4() {
-      pc(46885, 1, 13);
-      int var1 = A();
-      wMem(SOUND_TRIGGERS + 4, var1, 46885);
-      pc(46888, 1, 12);
-   }
-
-   // $B72A: SOUND_TRIGGERS + 3 = 1.
-   // @abstraccion Arbitro
-   public void triggerCrowdSound3() {
-      pc(46890, 1, 13);
-      int var1 = A();
-      wMem(SOUND_TRIGGERS + 3, var1, 46890);
-   }
-
-   // $B72D: busca MATCH_STATE en los 6 valores de $B74C (de atras para adelante); si no esta sigue en la rutina de pelota en juego ($B973).
-   // @abstraccion Arbitro
-   public void dispatchMatchState() {
-      pc(46893, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(46896, 1, 10);
-      HL(46929);
-      pc(46899, 1, 10);
-      BC(5);
-   }
-
-   // $B741: HL = rutina del estado, de la tabla $B752; el JP (HL) que sigue entra.
-   // @abstraccion Arbitro
-   public void loadMatchStateHandler() {
-      pc(46913, 2, 8);
-      int var1 = C();
-      C(alu("sla", var1));
-      pc(46915, 1, 10);
-      HL(46930);
-      pc(46918, 1, 11);
-      int var2 = BC();
-      int var3 = HL();
-      HL(alu("add16", var3, var2));
-      pc(46919, 1, 7);
-      A(mem(HL(), 46919));
-      pc(46920, 1, 6);
-      HL(inc16(HL()));
-      pc(46921, 1, 7);
-      H(mem(HL(), 46921));
-      pc(46922, 1, 4);
-      L(A());
-   }
-
    // $B75E: Space antes del saque: ROSTER_FROZEN = 0x80 y las 7 entidades aparecen de golpe en su lugar de formacion, mirando a la derecha o a la izquierda segun su lado, sin esperar a que entren caminando.
    // Los numeros que quedan en pantalla salen de la lista $B7B9 o $B7C0 segun KICKOFF_SIDE. Termina en markAllPlayersEntered.
    // Evidencia: 53 corridas (cuadros 8692 a 45044); llega desde testSpaceKey.
@@ -14243,51 +14574,6 @@ public class Emlyn extends MiniZX {
       pc(47651, 1, 13);
       cells.set(BALL_PLACED, A());
       pc(47654, 1, 10);
-   }
-
-   // $BA2B: MATCH_STATE 3: sonido de publico (canal 2 = 125) y espera de 125 ticks.
-   // @abstraccion Arbitro
-   public void waitAfterGoal() {
-      pc(47659, 1, 13);
-      int var1 = A();
-      wMem(SOUND_TRIGGERS + 2, var1, 47659);
-      pc(47662, 1, 17);
-      push(47665);
-      int var2 = SP();
-      testTimerElapsed();
-      if(!returned(var2)) {
-         ;
-      }
-   }
-
-   // $BA33: pelota al centro y MATCH_STATE = 2 (vuelta al medio); KICKOFF_SIDE = 0x80 si la camara esta en la mitad derecha: saca el equipo que recibio el gol.
-   // Evidencia: $BA38 escribe 2 en los cuadros 12062, 14801 y 17029.
-   // @abstraccion Arbitro
-   public void returnToCentreAfterGoal() {
-      pc(47667, 1, 17);
-      push(47670);
-      int var1 = SP();
-      ball.toCentre();
-      if(!returned(var1)) {
-         pc(47670, 1, 7);
-         A(2);
-         pc(47672, 1, 13);
-         int var2 = A();
-         cells.set(MATCH_STATE, var2);
-         pc(47675, 1, 13);
-         A(mem(37454, 47675));
-         pc(47678, 1, 4);
-         int var3 = A();
-         int var4 = A();
-         A(alu("and", var4, var3));
-      }
-   }
-
-   // $BA43: guarda KICKOFF_SIDE.
-   // @abstraccion Arbitro
-   public void storeKickoffSide() {
-      pc(47683, 1, 13);
-      cells.set(KICKOFF_SIDE, A());
    }
 
    // $BACE: IY = ENTITIES + (A & 7).
@@ -17235,513 +17521,6 @@ public class Emlyn extends MiniZX {
       }
    }
 
-   private int $93CB_1() {
-      pc(46869, 1, 7);
-      if(flag(1, true)) {
-         tstates(5);
-      } else {
-         rollCrowdNoise();
-         pc(46876, 1, 7);
-         if(flag(64, true)) {
-            tstates(5);
-         } else {
-            chooseCrowdSound();
-            pc(46883, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-               triggerCrowdSound3();
-            } else {
-               triggerCrowdSound4();
-            }
-         }
-      }
-
-      dispatchMatchState();
-
-      label335: {
-         while(true) {
-            pc(46902, 1, 7);
-            int var26 = mem(HL(), 46902);
-            int var27 = A();
-            alu("cp", var27, var26);
-            pc(46903, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-               loadMatchStateHandler();
-               pc(46923, 1, 4);
-               if(HL() != 47475) {
-                  if(HL() == 47047) {
-                     label315: {
-                        // MATCH_STATE 0 y 2: espera del saque del medio
-                        pc(47047, 1, 13);
-                        A(cells.get(TIMER_START));
-                        pc(47050, 1, 4);
-                        int var33 = A();
-                        int var34 = A();
-                        A(alu("and", var34, var33));
-                        pc(47051, 1, 7);
-                        if(flag(64, true)) {
-                           tstates(5);
-                           waitKickoffCountdown();
-                           pc(47142, 1, 7);
-                           if(flag(64, false)) {
-                              tstates(5);
-                              startPlay();
-
-                              while(true) {
-                                 label291: {
-                                    assignKickoffControl();
-                                    pc(47200, 1, 7);
-                                    if(flag(64, true)) {
-                                       tstates(5);
-                                       pc(47207, 1, 7);
-                                       int var36 = A();
-                                       alu("cp", var36, 9);
-                                       pc(47209, 1, 7);
-                                       if(flag(64, true)) {
-                                          tstates(5);
-                                          pc(47216, 1, 7);
-                                          int var37 = A();
-                                          alu("cp", var37, 137);
-                                          pc(47218, 1, 7);
-                                          if(flag(64, true)) {
-                                             tstates(5);
-                                             testKickoffTaker();
-                                             pc(47236, 1, 7);
-                                             if(flag(64, true)) {
-                                                tstates(5);
-                                             } else {
-                                                giveBallToKickoffTaker();
-                                             }
-                                             break label291;
-                                          }
-
-                                          loadControlOfSecondTeam9();
-                                       } else {
-                                          loadControlOfFirstTeam9();
-                                       }
-                                    } else {
-                                       loadControlOfFirstTeam8();
-                                    }
-
-                                    storeKickoffControl();
-                                 }
-
-                                 pc(47252, 2, 10);
-                                 IY(dec16(IY()));
-                                 pc(47254, 1, 8);
-                                 B(B() - 1 & 255);
-                                 if(B() == 0) {
-                                    aimKickoffPass();
-                                    pc(47267, 1, 7);
-                                    if(flag(1, true)) {
-                                       tstates(5);
-                                    } else {
-                                       pc(47269, 1, 7);
-                                       E(88);
-                                    }
-
-                                    storeKickoffAim();
-                                    break label315;
-                                 }
-
-                                 tstates(5);
-                              }
-                           }
-
-                           pc(47144, 1, 7);
-                           int var35 = A();
-                           alu("cp", var35, 23);
-                           pc(47146, 1, 7);
-                           if(flag(1, false)) {
-                              tstates(5);
-                           } else {
-                              blowKickoffWhistle();
-                           }
-                        } else {
-                           testSpaceKey();
-                           pc(47060, 1, 7);
-                           if(flag(64, false)) {
-                              tstates(5);
-                              skipTeamsEntry();
-                              pc(46960, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                              } else {
-                                 selectKickoffLineupB();
-                              }
-
-                              while(true) {
-                                 placeEntityForKickoff();
-                                 pc(46972, 1, 7);
-                                 if(flag(1, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(46974, 1, 7);
-                                    E(96);
-                                 }
-
-                                 resetPlacedEntity();
-                                 pc(47015, 1, 8);
-                                 B(B() - 1 & 255);
-                                 if(B() == 0) {
-                                    markAllPlayersEntered();
-                                    return 2;
-                                 }
-
-                                 tstates(5);
-                              }
-                           }
-
-                           testTeamsReadyForKickoff();
-
-                           while(true) {
-                              testEntityStopped();
-                              pc(47073, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                                 break;
-                              }
-
-                              testEntityOnPitch();
-                              pc(47080, 1, 7);
-                              if(flag(1, false)) {
-                                 tstates(5);
-                                 break;
-                              }
-
-                              testEntityJoystickIdle();
-                              pc(47086, 1, 7);
-                              if(flag(64, true)) {
-                                 tstates(5);
-                                 break;
-                              }
-
-                              pc(47088, 2, 10);
-                              IY(dec16(IY()));
-                              pc(47090, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 testCameraArrived();
-                                 pc(47102, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                 } else {
-                                    startKickoffCountdown();
-                                 }
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-                        }
-
-                        pc(47110, 1, 10);
-                        break;
-                     }
-                  } else {
-                     label355: {
-                        if(HL() != 47303) {
-                           if(HL() != 47657) {
-                              if(HL() != 38058) {
-                                 jump(HL());
-                                 return 1;
-                              }
-                           } else {
-                              // MATCH_STATE 3: espera despues del gol
-                              pc(47657, 1, 7);
-                              A(125);
-                              waitAfterGoal();
-                              pc(47665, 1, 7);
-                              if(flag(64, true)) {
-                                 tstates(5);
-                              } else {
-                                 returnToCentreAfterGoal();
-                                 pc(47679, 1, 7);
-                                 if(flag(64, false)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(47681, 1, 7);
-                                    A(128);
-                                 }
-
-                                 storeKickoffSide();
-                              }
-
-                              pc(47686, 1, 10);
-                           }
-                           break;
-                        }
-
-                        // MATCH_STATE 1: fin del tiempo, los equipos salen y se cambia de lado
-                        pc(47303, 1, 16);
-                        HL(mem16(CAMERA_X, 47303));
-                        testCameraArrivedAtHalfEnd();
-                        pc(47313, 1, 7);
-                        if(flag(64, true)) {
-                           tstates(5);
-                        } else {
-                           freezeRosterAtHalfEnd();
-                        }
-
-                        testSpaceKeyBeforeSideSwap();
-                        pc(47326, 1, 7);
-                        if(flag(64, false)) {
-                           tstates(5);
-                        } else {
-                           waitTeamsLeftPitch();
-
-                           while(true) {
-                              pc(47335, 1, 7);
-                              int var38 = mem(HL(), 47335);
-                              int var39 = A();
-                              alu("cp", var39, var38);
-                              pc(47336, 1, 7);
-                              if(flag(64, true)) {
-                                 tstates(5);
-                                 break label355;
-                              }
-
-                              pc(47338, 1, 6);
-                              HL(inc16(HL()));
-                              pc(47339, 1, 8);
-                              B(B() - 1 & 255);
-                              if(B() == 0) {
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-                        }
-
-                        swapSides();
-                        pc(47359, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                        } else {
-                           testExtraTimePlayed();
-                           pc(47365, 1, 7);
-                           if(flag(64, true)) {
-                              tstates(5);
-                              break label335;
-                           }
-
-                           testExtraTimeOption();
-                           pc(47371, 1, 7);
-                           if(flag(64, false)) {
-                              tstates(5);
-                              break label335;
-                           }
-
-                           pc(47373, 1, 4);
-                           A(L());
-                           pc(47374, 1, 4);
-                           int var40 = H();
-                           int var41 = A();
-                           alu("cp", var41, var40);
-                           pc(47375, 1, 7);
-                           if(flag(64, true)) {
-                              tstates(5);
-                              break label335;
-                           }
-
-                           computeExtraTimeLength();
-
-                           while(true) {
-                              divideByThree();
-                              pc(47387, 1, 7);
-                              if(!flag(1, true)) {
-                                 startExtraTime();
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-                        }
-
-                        clearPlayersEntered();
-
-                        while(true) {
-                           pc(47428, 1, 7);
-                           int var42 = A();
-                           wMem(HL(), var42, 47428);
-                           pc(47429, 1, 6);
-                           HL(inc16(HL()));
-                           pc(47430, 1, 8);
-                           B(B() - 1 & 255);
-                           if(B() == 0) {
-                              clearEntitiesForNewHalf();
-
-                              while(true) {
-                                 clearEntityForNewHalf();
-                                 pc(47455, 1, 8);
-                                 B(B() - 1 & 255);
-                                 if(B() == 0) {
-                                    resetStateForNewHalf();
-                                    return 2;
-                                 }
-
-                                 tstates(5);
-                              }
-                           }
-
-                           tstates(5);
-                        }
-                     }
-                  }
-
-                  pc(47288, 1, 10);
-                  break;
-               }
-            } else {
-               pc(46905, 1, 6);
-               HL(dec16(HL()));
-               pc(46906, 1, 4);
-               int var28 = C();
-               C(alu("dec", var28));
-               pc(46907, 1, 10);
-               if(flag(128, true)) {
-                  continue;
-               }
-
-               pc(46910, 1, 10);
-            }
-
-            // MATCH_STATE 0xC0 y reanudaciones: fin del tiempo y gol
-            pc(47475, 1, 13);
-            A(cells.get(TIMER_START));
-            pc(47478, 1, 4);
-            int var29 = A();
-            int var30 = A();
-            A(alu("and", var30, var29));
-            pc(47479, 1, 7);
-            if(flag(64, false)) {
-               tstates(5);
-            } else {
-               testRestartStillWaiting();
-               pc(47486, 1, 7);
-               if(!flag(1, true)) {
-                  pc(47488, 1, 10);
-                  break;
-               }
-
-               tstates(5);
-            }
-
-            label235: {
-               testHalfTimeSeconds();
-               pc(47495, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  testHalfTimeMinutes();
-                  pc(47505, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                     endHalf();
-                     break label235;
-                  }
-               }
-
-               gotoGoalCheck();
-               pc(47538, 1, 10);
-               if(!flag(128, true)) {
-                  pc(47541, 1, 7);
-                  int var31 = A();
-                  alu("cp", var31, 129);
-                  pc(47543, 1, 7);
-                  if(flag(64, false)) {
-                     tstates(5);
-                  } else {
-                     testGoalHeight();
-                     pc(47550, 1, 7);
-                     if(flag(1, true)) {
-                        tstates(5);
-                     } else {
-                        testGoalMouthTop();
-                        pc(47557, 1, 7);
-                        if(flag(1, false)) {
-                           tstates(5);
-                        } else {
-                           pc(47559, 1, 7);
-                           int var32 = A();
-                           alu("cp", var32, 129);
-                           pc(47561, 1, 7);
-                           if(flag(1, true)) {
-                              tstates(5);
-                           } else {
-                              testGoalOnlyInPlay();
-                              pc(47568, 1, 7);
-                              if(!flag(64, true)) {
-                                 scoreGoal();
-                                 pc(47577, 1, 7);
-                                 if(flag(64, true)) {
-                                    tstates(5);
-                                 } else {
-                                    pc(47579, 1, 6);
-                                    HL(inc16(HL()));
-                                 }
-
-                                 label221: {
-                                    incrementScore();
-                                    pc(47608, 1, 10);
-                                    if(!flag(128, false)) {
-                                       findScorerOnScreen();
-
-                                       while(true) {
-                                          testEntityIsScorer();
-                                          pc(47626, 1, 7);
-                                          if(flag(64, false)) {
-                                             tstates(5);
-                                             startGoalCelebration();
-                                             break label221;
-                                          }
-
-                                          pc(47628, 2, 10);
-                                          IX(dec16(IX()));
-                                          pc(47630, 1, 8);
-                                          B(B() - 1 & 255);
-                                          if(B() == 0) {
-                                             break;
-                                          }
-
-                                          tstates(5);
-                                       }
-                                    }
-
-                                    startGoalPause();
-                                 }
-
-                                 storeGoalState();
-                                 break;
-                              }
-
-                              tstates(5);
-                           }
-                        }
-                     }
-                  }
-               }
-            }
-
-            pc(47531, 1, 10);
-            break;
-         }
-
-         return 2;
-      }
-
-      endMatch();
-      pc(47403, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         returnFinalScore();
-         return 5;
-      } else {
-         restartMatchWithoutMenu();
-         return 6;
-      }
-   }
 
 
    private int $93CB_4() {
