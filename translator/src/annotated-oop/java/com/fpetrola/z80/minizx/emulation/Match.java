@@ -19,7 +19,7 @@ class Match {
       code = game.code;
       tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndStep};
       phases = new Runnable[] {game::awaitKickOff, game::halfEnd, game::awaitKickOff, this::afterGoal, () -> {
-      }, game::inPlay};
+      }, this::inPlay};
    }
 
    /** MATCH_STATE: bit 7 se puede disputar la pelota, bit 6 la camara la sigue, nibble bajo el rol del que ejecuta la reanudacion. */
@@ -272,11 +272,74 @@ class Match {
       while (!code.branch(0xB737, state.code() == game.mem(PHASES + phase)))
          if (!code.branch(0xB73B, --phase >= 0)) {
             code.jump(0xB73E, 0xB973);
-            game.inPlay();
+            inPlay();
             return;
          }
       code.jump(0xB74B, game.mem16(PHASE_ROUTINES + 2 * phase, 0));
       phases[phase].run();
+   }
+
+   /** $B973: con la pelota en juego: se cumple el tiempo, o entra un gol. */
+   private void inPlay() {
+      if (!code.branch(0xB977, !timerStarted()) && !code.branch(0xB97E, State.PLAY.before(state(0xB979)))) {
+         code.exit(0xB980);
+         return;
+      }
+      if (!code.branch(0xB987, game.cells.get(Emlyn.CLOCK_SECONDS) != 0) && code.branch(0xB991, game.cells.get(Emlyn.CLOCK_MINUTES) == game.cells.get(Emlyn.HALF_MINUTES)))
+         endHalf();
+      else if (isGoal())
+         goal();
+      else
+         code.exit(0xB9AB);
+   }
+
+   private void endHalf() {
+      stopTimer();
+      state(0xB99C, State.HALF_END);
+      game.cells.set(Emlyn.SOUND_TRIGGERS + 1, 1);
+      code.at(0xB9A2);
+      code.call(this::releasePlayers);
+      code.at(0xB9A5);
+      code.call(game.ball::toCentre);
+      code.at(0xB9A8);
+      code.call(game::clearBanner);
+      code.exit(0xB9AB);
+   }
+
+   /** $B9AE: salio, no por una falta, entre los palos y bajo el travesaño, sin una reanudacion en curso. */
+   private boolean isGoal() {
+      Ball.Out out = game.ball.out();
+      if (code.branch(0xB9B2, !out.isPending()) || code.branch(0xB9B7, out.equals(Ball.Out.FOUL)) || code.branch(0xB9BE, game.ball.outHeight() >= 0x1E))
+         return false;
+      int y = game.ball.outY();
+      return !code.branch(0xB9C5, y < 0x5E) && !code.branch(0xB9C9, y >= 0x81) && !code.branch(0xB9D0, !state(0xB9CB).taker().equals(Entity.Role.FREE));
+   }
+
+   /** $B9D2: suma en el arco donde entro. Si no fue en contra y el goleador esta en pantalla, lo festeja. */
+   private void goal() {
+      int score = Emlyn.SCORE + (code.branch(0xB9D9, game.ball.outOnRight()) ? 0 : 1);
+      code.at(0xB9DC);
+      game.cells.store(score, game.cells.value(score) + 1 & 0xFF);
+      game.cells.set(Emlyn.SOUND_TRIGGERS, 1);
+      game.ball.attendOut();
+      code.at(0xB9EA);
+      code.call(this::releasePlayers);
+      Player scorer = null;
+      if (!code.branch(0xB9F8, game.ball.lastKicker(0xB9ED).isLeft() == game.ball.outOnRight())) {
+         code.at(0xB9FD);
+         game.IX(Emlyn.ENTITIES + 6);
+         Entity.Identity kicker = game.ball.lastKicker(0xBA01);
+         game.ball.lastTouch(0xBA04, kicker);
+         scorer = game.roster.first(game::IX, 0xBA07, 0xBA0C, player -> code.branch(0xBA0A, player.identity(0xBA07).equals(kicker)));
+      }
+      if (scorer == null) {
+         code.at(0xBA10);
+         code.call(this::startTimer);
+      } else
+         game.cells.set(Emlyn.ROSTER_FROZEN, 0xFF);
+      state(0xBA1E, scorer == null ? State.GOAL_PAUSE : State.GOAL_CELEBRATION);
+      game.restart.step(0);
+      code.exit(0xBA26);
    }
 
    /** $BA29: 125 ticks despues del gol, al medio; saca el que lo recibio. */
