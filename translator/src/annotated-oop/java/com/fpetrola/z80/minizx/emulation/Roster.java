@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 
 /** Los siete lugares de la cancha: que jugador de los 22 ocupa cada uno y donde se para. No va en Match ni en Ai: los usan los dos, y las reanudaciones. */
 class Roster {
+   static final int[] CELLS = {Emlyn.ROSTER_FROZEN, Emlyn.ENTRY_LAST_TICK};
    private static final int RIVALS = Emlyn.TEAM_COUNTS + 1, SPARE_MATES = Emlyn.TEAM_COUNTS + 2, SPARE_RIVALS = Emlyn.TEAM_COUNTS + 3;
 
    /** A costa de quien entra el arquero. */
@@ -43,6 +44,61 @@ class Roster {
          visit.accept(game.player(Emlyn.ENTITIES + left - 1));
          code.djnz(left, djnz, loop);
       }
+   }
+
+   /** $ABBC: tarea 5: antes del saque hace entrar a los que faltan; en juego recicla un lugar que no se ve por el que corresponde a la zona. */
+   void rotate() {
+      code.enter(0xABBC);
+      if (code.branch(0xABC0, game.cells.get(Emlyn.ROSTER_FROZEN) >= 0x80)) {
+         code.exit(0xAC00);
+         return;
+      }
+      code.at(0xABC3);
+      Player changed = first(game::IY, 0xABC9, 0xABE1, place -> {
+         if (code.branch(0xABCE, !place.control(0xABC9).isUncontrolled()) || place.takesRestart(0xABD0) || !code.branch(0xABDE, game.camera.hides(0xABDB, place)))
+            return false;
+         if (code.branch(0xACA0, !game.match.state(0xAC9C).equals(Match.State.KICKOFF)))
+            return replace(place);
+         enter(place);
+         return true;
+      });
+      if (changed == null)
+         bringKeeper();
+   }
+
+   /** $ACA2: cada 30 ticks sale del tunel, corriendo hacia abajo, el siguiente de los 22 que no entro. */
+   private void enter(Player place) {
+      int last = game.cells.get(Emlyn.ENTRY_LAST_TICK);
+      if (!code.branch(0xACAC, (game.cells.get(Emlyn.TICKS) - last & 0xFF) < 30)) {
+         int now = game.cells.get(Emlyn.TICKS);
+         game.cells.set(Emlyn.ENTRY_LAST_TICK, now);
+         int next = nextToEnter();
+         if (next < 22) {
+            code.at(0xACC7);
+            game.wMem(Emlyn.PLAYERS_ENTERED + next, 0xFF);
+            place.set(Emlyn.ENTITY_IDENTITY, (next >> 1 | next << 7) & 0xFF);
+            place.direction(Entity.HALF_TURN);
+            place.xLow(0x32);
+            place.xHigh(1);
+            place.set(Emlyn.ENTITY_JOYSTICK, 2);
+            place.y(25);
+            place.speed(0x70);
+            code.jump(0xACE5, 0xAC93);
+         } else
+            code.jump(0xACC4, 0xAC93);
+      }
+      code.exit(0xAC93);
+   }
+
+   private int nextToEnter() {
+      int next = 0;
+      do {
+         code.at(0xACB9);
+         if (code.branch(0xACBB, game.mem(Emlyn.PLAYERS_ENTERED + next) == 0))
+            return next;
+         next++;
+      } while (code.branch(0xACC2, next < 22));
+      return next;
    }
 
    /** $ABE5: con la ventana cerca de un fondo y sin arqueros en los lugares, entra el que ataja ahi. Sale uno que no se vea: un rival si son 4 o mas, si no uno de su equipo; si no hay, uno de su equipo aunque se vea. */

@@ -22,9 +22,9 @@ import com.fpetrola.z80.minizx.MiniZX;
 public class Emlyn extends MiniZX {
    final Z80Code code = new Z80Code(this);
    final Ball ball = new Ball(this);
-   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Command.CELLS, Keeper.CELLS);
-   final Match match = new Match(this);
+   final Cells cells = new Cells(this, Entity.CELLS, Match.CELLS, Ball.CELLS, Restart.CELLS, Ai.CELLS, Command.CELLS, Roster.CELLS, Keeper.CELLS);
    final Roster roster = new Roster(this);
+   final Match match = new Match(this);
    final Restart restart = new Restart(this);
    final Camera camera = new Camera(this);
    final Screen screen = new Screen(this);
@@ -6108,10 +6108,6 @@ public class Emlyn extends MiniZX {
       }
 
       pc(32327, 1, 10);
-   }
-
-   void rosterTask() {
-      $93CB_4();
    }
 
    /** $B75E: con Space aparecen todos formados. */
@@ -12528,139 +12524,6 @@ public class Emlyn extends MiniZX {
       pc(43961, 1, 10);
    }
 
-   // $ABC3: tarea del plantel (entrada $ABBC del planificador, periodo 3): recorre las 7 entidades buscando una que se pueda reciclar.
-   // Las 7 entidades son una ventana sobre los 22 jugadores: la que queda fuera de la camara, no es de un humano y esta en un estado libre se reasigna a otro jugador que corresponda a la zona que se esta viendo.
-   // Evidencia: 4003 corridas; ENTITY_IDENTITY cambia 13 a 38 veces por entidad en r4.
-   // @abstraccion Plantel
-   public void beginRosterScan() {
-      pc(43971, 2, 14);
-      IY(37729);
-      pc(43975, 1, 7);
-      B(7);
-   }
-
-   // $ABC9: reciclable = sin control humano (ENTITY_CONTROL & 0xC0 = 0), estado menor que 5 o con bit 7, y fuera de la camara.
-   // @abstraccion Plantel
-   public void testEntityRecyclable() {
-      pc(43977, 2, 19);
-      A(mem(IY() + ENTITY_CONTROL, 43977));
-      pc(43980, 1, 7);
-      int var1 = A();
-      A(alu("and", var1, 192));
-   }
-
-   // $ABD0: reciclable: ENTITY_STATE menor que 5 o con el bit 7.
-   // @abstraccion Plantel
-   public void testRecyclableState() {
-      pc(43984, 2, 19);
-      A(mem(IY() + ENTITY_STATE, 43984));
-      pc(43987, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $ABDB: y fuera de la camara (testEntityOutsideCamera): sigue en testTeamsEntering.
-   // @abstraccion Plantel
-   public void testRecyclableOffCamera() {
-      pc(43995, 1, 17);
-      push(43998);
-      int var1 = SP();
-      testEntityOutsideCamera();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $AC9C: hay una entidad reciclable: con MATCH_STATE 0 (antes del saque inicial) los jugadores entran a la cancha de a uno.
-   // @abstraccion Plantel
-   public void testTeamsEntering() {
-      pc(44188, 1, 13);
-      A(cells.get(MATCH_STATE));
-      pc(44191, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $ACA2: entra un jugador cada 30 ticks (ENTRY_LAST_TICK).
-   // @abstraccion Plantel
-   public void testEntryInterval() {
-      pc(44194, 1, 13);
-      A(cells.get(ENTRY_LAST_TICK));
-      pc(44197, 1, 4);
-      E(A());
-      pc(44198, 1, 13);
-      A(cells.get(TICKS));
-      pc(44201, 1, 4);
-      int var1 = E();
-      int var2 = A();
-      A(alu("sub", var2, var1));
-      pc(44202, 1, 7);
-      int var3 = A();
-      alu("cp", var3, 30);
-   }
-
-   // $ACAE: busca en PLAYERS_ENTERED el primero de los 22 que todavia vale 0.
-   // @abstraccion Plantel
-   public void findPlayerNotEntered() {
-      pc(44206, 1, 13);
-      A(cells.get(TICKS));
-      pc(44209, 1, 13);
-      cells.set(ENTRY_LAST_TICK, A());
-      pc(44212, 1, 7);
-      C(0);
-      pc(44214, 1, 10);
-      HL(PLAYERS_ENTERED);
-   }
-
-   // $ACBD: siguiente de los 22 de PLAYERS_ENTERED.
-   // @abstraccion Plantel
-   public void nextPlayerNotEntered() {
-      pc(44221, 1, 6);
-      HL(inc16(HL()));
-      pc(44222, 1, 4);
-      int var1 = C();
-      C(alu("inc", var1));
-      pc(44223, 1, 4);
-      A(C());
-      pc(44224, 1, 7);
-      int var2 = A();
-      alu("cp", var2, 22);
-   }
-
-   // $ACC6: lo marca (0xFF) y le da la entidad: identidad = indice / 2 con el equipo en el bit 7 (indice = numero * 2 + equipo), X = 306, Y = 25 (arriba de la cancha), direccion 0x40 y joystick abajo, velocidad 112: entra caminando.
-   // Evidencia: 14 corridas en r4 y PLAYERS_ENTERED + n pasa de 0 a 0xFF de a uno; el informe de octubre tenia los valores al reves.
-   // @abstraccion Plantel
-   public void sendPlayerOntoPitch() {
-      pc(44230, 1, 4);
-      int var1 = A();
-      A(alu("dec", var1));
-      pc(44231, 1, 7);
-      int var2 = A();
-      wMem(HL(), var2, 44231);
-      pc(44232, 1, 4);
-      A(C());
-      pc(44233, 1, 4);
-      int var3 = A();
-      A(alu("rrca", var3));
-      pc(44234, 2, 19);
-      iy().set(ENTITY_IDENTITY, A());
-      pc(44237, 2, 19);
-      iy().set(ENTITY_DIRECTION, 64);
-      pc(44241, 2, 19);
-      iy().set(ENTITY_X_LOW, 50);
-      pc(44245, 2, 19);
-      iy().set(ENTITY_X_HIGH, 1);
-      pc(44249, 2, 19);
-      iy().set(ENTITY_JOYSTICK, 2);
-      pc(44253, 2, 19);
-      iy().set(ENTITY_Y, 25);
-      pc(44257, 2, 19);
-      iy().set(ENTITY_SPEED, 112);
-      pc(44261, 1, 12);
-   }
-
    // $B3DF: fin del tiempo: anota al jugador como salido en PLAYERS_ENTERED y busca otro que siga adentro.
    // INCIERTO: no corrio en r4; descrito solo por lectura del codigo.
    // @abstraccion Partido
@@ -12758,14 +12621,6 @@ public class Emlyn extends MiniZX {
    // @abstraccion Plantel
    public void loadFormationPosition() {
       roster.formationPlace(iy());
-   }
-
-   // $B69F: carry = la entidad IY esta fuera de la ventana de la camara (X menor que CAMERA_X o a 112 o mas).
-   // Evidencia: 41788 corridas.
-   // @abstraccion Geometria
-   // @abstraccion Camara
-   public void testEntityOutsideCamera() {
-      alu("cp", camera.hides(iy()) ? 0 : 1, 1);
    }
 
    // $B6EF: $92C4 = TICKS (o 0xFF si es 0): arranca el temporizador general.
@@ -16070,114 +15925,6 @@ public class Emlyn extends MiniZX {
    }
 
 
-
-   private int $93CB_4() {
-      label249: {
-         label288: {
-            // tarea 5 (periodo 3): plantel; con ROSTER_FROZEN no hace nada
-            pc(43964, 1, 13);
-            A(cells.get(ROSTER_FROZEN));
-            pc(43967, 1, 4);
-            int var196 = A();
-            int var197 = A();
-            A(alu("and", var197, var196));
-            pc(43968, 1, 10);
-            if(!flag(128, false)) {
-               label289: {
-                  beginRosterScan();
-
-                  label244:
-                  while(true) {
-                     testEntityRecyclable();
-                     pc(43982, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                     } else {
-                        label241: {
-                           testRecyclableState();
-                           pc(43988, 1, 10);
-                           if(!flag(128, false)) {
-                              pc(43991, 1, 7);
-                              int var198 = A();
-                              alu("cp", var198, 5);
-                              pc(43993, 1, 7);
-                              if(flag(1, true)) {
-                                 tstates(5);
-                                 break label241;
-                              }
-                           }
-
-                           testRecyclableOffCamera();
-                           pc(43998, 1, 10);
-                           if(flag(1, false)) {
-                              testTeamsEntering();
-                              pc(44192, 1, 7);
-                              if(!flag(64, true)) {
-                                 testEntryInterval();
-                                 pc(44204, 1, 7);
-                                 if(flag(1, false)) {
-                                    tstates(5);
-                                    break;
-                                 } else {
-                                    findPlayerNotEntered();
-
-                                    while(true) {
-                                       pc(44217, 1, 7);
-                                       A(mem(HL(), 44217));
-                                       pc(44218, 1, 4);
-                                       int var204 = A();
-                                       int var205 = A();
-                                       A(alu("and", var205, var204));
-                                       pc(44219, 1, 7);
-                                       if(flag(64, false)) {
-                                          tstates(5);
-                                          sendPlayerOntoPitch();
-                                          break label244;
-                                       }
-
-                                       nextPlayerNotEntered();
-                                       pc(44226, 1, 7);
-                                       if(!flag(1, false)) {
-                                          pc(44228, 1, 12);
-                                          break label244;
-                                       }
-
-                                       tstates(5);
-                                    }
-                                 }
-                              }
-
-                              tstates(5);
-                              if(roster.replace(iy())) {
-                                 return 2;
-                              }
-                           }
-                        }
-                     }
-
-                     pc(44001, 2, 10);
-                     IY(dec16(IY()));
-                     pc(44003, 1, 8);
-                     B(B() - 1 & 255);
-                     if(B() == 0) {
-                        roster.bringKeeper();
-                        return 2;
-                     }
-
-                     tstates(5);
-                  }
-
-                  pc(44179, 1, 10);
-                  return 2;
-               }
-            }
-
-            pc(44032, 1, 10);
-            return 2;
-         }
-
-      }
-   }
 
    void bannerTask() {
       // tarea 3 (periodo 12): cartel de abajo
