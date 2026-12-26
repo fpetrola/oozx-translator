@@ -30,7 +30,7 @@ class Command {
       if (code.branch(0xB133, !canTake(0xB130, ballHolder, ballHolder)))
          return false;
       game.ball.kickPower(0);
-      code.at(0xB13E);
+      code.at(0xB13A);
       Player holder = game.roster.first(game::IY, 0xB140, 0xB151, mate -> !code.branch(0xB146, !mate.identity(0xB140).sameTeam(ballHolder.identity(0xB143)))
             && code.branch(0xB14E, !mate.control(0xB149).isUncontrolled()));
       if (holder == null)
@@ -95,7 +95,7 @@ class Command {
          code.jump(0xB29B, 0xB113);
          return;
       }
-      code.at(0xB2AD);
+      code.at(0xB2A9);
       game.roster.first(game::IX, 0xB2AF, 0xB2D9, mate -> {
          if (!code.branch(0xB2B4, mate == holder) && !code.branch(0xB2B9, !canTake(0xB2B6, mate, holder)) && visible(0xB2BB, mate, holder)) {
             game.geometry.measureDeltas(0xB2CC);

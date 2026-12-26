@@ -210,6 +210,7 @@ class Match {
    /** $BA95: para reanudar, los siete quedan sin mando ni rol y nadie tiene la pelota. */
    void releasePlayers() {
       code.enter(0xBA95);
+      code.at(0xBA97);
       game.roster.first(game::IY, 0xBA9B, 0xBABB, player -> {
          player.release();
          return false;
