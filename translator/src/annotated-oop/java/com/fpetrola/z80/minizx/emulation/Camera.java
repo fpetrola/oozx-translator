@@ -9,7 +9,7 @@ class Camera {
    private static final int LEADS_LEFT = 0x80;
    private final Emlyn game;
    private final Z80Code code;
-   private int x, target, lead;
+   private int x, target, lead, edge;
 
    Camera(Emlyn game) {
       this.game = game;
@@ -144,6 +144,11 @@ class Camera {
       return zone & 0xFF;
    }
 
+   /** El byte bajo del borde que comparo la ultima vez hides: $B69F lo deja en E y $AD1D lo usa de moneda. */
+   int edge() {
+      return edge;
+   }
+
    boolean hides(int call, Entity entity) {
       code.at(call);
       return code.call(0xB69F, () -> hides(entity));
@@ -159,7 +164,7 @@ class Camera {
          left = x;
       } while (code.branch(0xB6AB, game.cells.get(Emlyn.TICKS) != ticks));
       int offset = game.geometry.aX() - left;
-      game.DE(offset < 0 ? left : 112); // la tarea del plantel lee E en $AD1D
+      edge = offset < 0 ? left & 0xFF : 112;
       boolean hidden = code.branch(0xB6B3, offset < 0) || code.branch(0xB6BA, offset >= 112);
       code.exit(hidden ? 0xB6BF : 0xB6BD);
       return hidden;

@@ -135,6 +135,11 @@ class Entity {
          return code & 0x80;
       }
 
+      /** Desde un byte de equipo: su jugador con ese numero. */
+      Identity player(int number) {
+         return new Identity(code | number);
+      }
+
       boolean sameTeam(Identity other) {
          return ((code ^ other.code) & 0x80) == 0;
       }

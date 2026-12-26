@@ -119,6 +119,69 @@ class Roster {
       return code.branch(0xAC8D, game.camera.hides(0xAC8A, place));
    }
 
+   /** $ACE7: el que no es de la zona a la vista deja el lugar a uno que si; en juego, el delantero que si lo es, al 7 cuando se ve el medio y falta. Devuelve si hubo cambio. */
+   boolean replace(Player place) {
+      code.enter(0xACE7);
+      if (code.branch(0xACEA, !inZone(0xACE7, place))) {
+         assign(place, missingInZone());
+         return true;
+      }
+      if (!code.branch(0xACF0, !game.match.state(0xACEC).contested()) && code.branch(0xACF9, place.identity(0xACF2).number() >= 8)
+            && !code.branch(0xAD03, game.cells.get(Emlyn.CAMERA_ZONE) != 2)) {
+         Entity.Identity seven = game.match.team(0xAD05, Emlyn.ATTACKING_SIDE).player(7);
+         if (!hasPlace(seven, 0xAD10)) {
+            code.jump(0xAD1A, 0xAD6C);
+            assign(place, seven);
+            return true;
+         }
+      }
+      return code.no(0xACFB, 0xABE1);
+   }
+
+   /** $AD1D: de los 4 numeros de la zona a la vista, desde uno al azar, el primero que no esta en la cancha; si estan todos, los del otro equipo en esa zona. */
+   private Entity.Identity missingInZone() {
+      code.at(0xAD1D);
+      int start = 0;
+      if (!code.branch(0xAD1F, game.camera.edge() == 0)) {
+         code.at(0xAD21);
+         start = game.R() & 3;
+      }
+      while (true) {
+         int pick = start;
+         do {
+            int range = Emlyn.ZONE_NUMBER_RANGES + 2 * game.cells.get(Emlyn.CAMERA_ZONE), number = game.mem(range) + pick & 0xFF;
+            code.at(0xAD35);
+            if (code.branch(0xAD36, number < game.mem(range + 1))) {
+               game.cells.set(Emlyn.SCRATCH_ENTITY, number);
+               Entity.Identity identity = game.match.team(0xAD58, Emlyn.ATTACKING_SIDE).player(number);
+               if (!hasPlace(identity, 0xAD62))
+                  return identity;
+            }
+            pick = pick + 1 & 3;
+         } while (code.branch(0xAD3E, pick != start));
+         new Entity.Identity(game.match.team(0xAD40, Emlyn.ATTACKING_SIDE).code() ^ 0x80).store(game, Emlyn.ATTACKING_SIDE);
+         int zone = game.cells.get(Emlyn.CAMERA_ZONE);
+         game.cells.set(Emlyn.CAMERA_ZONE, 4 - zone & 0xFF);
+         code.jump(0xAD52, 0xAD27);
+      }
+   }
+
+   /** Desde loop: alguno de los siete es ese jugador. IX los recorre. */
+   private boolean hasPlace(Entity.Identity identity, int loop) {
+      code.at(loop - 6);
+      game.IX(Emlyn.ENTITIES + 6);
+      for (int left = 7; left > 0; left--) {
+         Player place = game.ix();
+         if (code.branch(loop + 3, place.identity(loop).equals(identity)))
+            return true;
+         code.at(loop + 5);
+         game.IX(place.base - 1);
+         code.branch(loop + 8, left > 1);
+      }
+      code.at(loop + 8);
+      return false;
+   }
+
    /** $AD6C: ese lugar pasa a ser ese jugador, quieto en su puesto; si el puesto esta a la vista, en el borde mas cercano de la ventana que no quede fuera de la cancha. */
    void assign(Player place, Entity.Identity identity) {
       code.enter(0xAD6C);
