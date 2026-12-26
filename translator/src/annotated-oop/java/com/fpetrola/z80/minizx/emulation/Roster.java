@@ -6,6 +6,13 @@ import java.util.function.Predicate;
 
 /** Los siete lugares de la cancha: que jugador de los 22 ocupa cada uno y donde se para. No va en Match ni en Ai: los usan los dos, y las reanudaciones. */
 class Roster {
+   private static final int RIVALS = Emlyn.TEAM_COUNTS + 1, SPARE_MATES = Emlyn.TEAM_COUNTS + 2, SPARE_RIVALS = Emlyn.TEAM_COUNTS + 3;
+
+   /** A costa de quien entra el arquero. */
+   private enum Leaver {
+      RIVAL, MATE, VISIBLE_MATE
+   }
+
    private final Emlyn game;
    private final Z80Code code;
 
@@ -36,6 +43,80 @@ class Roster {
          visit.accept(game.player(Emlyn.ENTITIES + left - 1));
          code.djnz(left, djnz, loop);
       }
+   }
+
+   /** $ABE5: con la ventana cerca de un fondo y sin arqueros en los lugares, entra el que ataja ahi. Sale uno que no se vea: un rival si son 4 o mas, si no uno de su equipo; si no hay, uno de su equipo aunque se vea. */
+   void bringKeeper() {
+      code.enter(0xABE5);
+      int x = game.camera.left(0xABE5);
+      new Entity.Identity(x >= 0x100 ? 0x80 : 0).store(game, Emlyn.ATTACKING_SIDE);
+      if (!code.branch(0xABF7, x < 40) && !code.branch(0xABFE, x >= 462) || countTeams()) {
+         code.exit(0xAC00);
+         return;
+      }
+      code.at(0xAC47);
+      game.IY(Emlyn.ENTITIES + 6);
+      Leaver leaver = leaver();
+      Player place = first(game::IY, 0xAC6C, 0xAC8F, candidate -> leaves(candidate, leaver));
+      if (place == null)
+         code.exit(0xAC93);
+      else {
+         Entity.Identity keeper = game.match.team(0xAC96, Emlyn.ATTACKING_SIDE);
+         code.jump(0xAC99, 0xAD6C);
+         assign(place, keeper);
+      }
+   }
+
+   /** $AC03: TEAM_COUNTS = los del equipo de ese arco y los rivales, y de cada uno los que pueden salir. Devuelve true si ya hay un arquero. */
+   private boolean countTeams() {
+      game.cells.set16(Emlyn.TEAM_COUNTS, 0);
+      game.cells.set16(Emlyn.TEAM_COUNTS + 2, 0);
+      code.at(0xAC10);
+      return first(game::IY, 0xAC14, 0xAC43, place -> {
+         code.at(0xAC14);
+         game.IX(Emlyn.TEAM_COUNTS);
+         Entity.Identity side = game.match.team(0xAC18, Emlyn.ATTACKING_SIDE), identity = place.identity(0xAC1B);
+         if (code.branch(0xAC20, identity.isKeeper()))
+            return true;
+         int counts = Emlyn.TEAM_COUNTS;
+         if (!code.branch(0xAC22, identity.sameTeam(side))) {
+            code.at(0xAC24);
+            game.IX(++counts);
+         }
+         countOne(counts);
+         if (!place.takesRestart(0xAC29) && !code.branch(0xAC37, !game.camera.hides(0xAC34, place)) && !code.branch(0xAC3E, !place.control(0xAC39).isUncontrolled()))
+            countOne(counts + 2);
+         return false;
+      }) != null;
+   }
+
+   private void countOne(int cell) {
+      int players = game.cells.get(cell);
+      game.cells.set(cell, players + 1 & 0xFF);
+   }
+
+   private Leaver leaver() {
+      if (!code.branch(0xAC54, game.cells.get(RIVALS) < 4) && code.branch(0xAC5A, game.cells.get(SPARE_RIVALS) != 0))
+         return Leaver.RIVAL;
+      if (code.branch(0xAC61, game.cells.get(SPARE_MATES) != 0))
+         return Leaver.MATE;
+      return code.branch(0xAC68, game.cells.get(SPARE_RIVALS) != 0) ? Leaver.RIVAL : Leaver.VISIBLE_MATE;
+   }
+
+   private boolean leaves(Player place, Leaver leaver) {
+      if (code.branch(0xAC71, !place.control(0xAC6C).isUncontrolled()))
+         return false;
+      if (code.branch(0xAC79, game.match.team(0xAC73, Emlyn.ATTACKING_SIDE).sameTeam(place.identity(0xAC76)))) {
+         if (code.branch(0xAC85, leaver == Leaver.RIVAL))
+            return false;
+         if (code.branch(0xAC88, leaver == Leaver.VISIBLE_MATE))
+            return true;
+      } else {
+         if (code.branch(0xAC7E, leaver != Leaver.RIVAL))
+            return false;
+         code.jump(0xAC81, 0xAC8A);
+      }
+      return code.branch(0xAC8D, game.camera.hides(0xAC8A, place));
    }
 
    /** $AD6C: ese lugar pasa a ser ese jugador, quieto en su puesto; si el puesto esta a la vista, en el borde mas cercano de la ventana que no quede fuera de la cancha. */
