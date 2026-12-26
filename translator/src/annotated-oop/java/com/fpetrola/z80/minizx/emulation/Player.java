@@ -1560,6 +1560,11 @@ class Player extends Entity {
       return (beyond ? code.branch(0xD20B, left) : code.branch(0xD206, !left)) || code.branch(0xD212, geometry.aY() < 0x58);
    }
 
+   /** $B7DC: parado y sin ordenes, adentro de la cancha. */
+   boolean settled() {
+      return !code.branch(0xB7E1, speed() >= 0x10) && !code.branch(0xB7E8, y() < 0x41) && !code.branch(0xB7EE, !joystick(0xB7EA).isIdle());
+   }
+
    void fall() {
       action(Action.FOULED);
       actionTimer(20);

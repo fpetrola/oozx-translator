@@ -2,7 +2,7 @@ package com.fpetrola.z80.minizx.emulation;
 
 /** Vista del partido: estado, turno, temporizador general y opciones, sobre sus celdas. */
 class Match {
-   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510, TASK_TIMING = 0x94DF, PHASES = 0xB74C, PHASE_ROUTINES = 0xB752;
+   private static final int RIGHT_END_IN_VIEW = 0x924E, ENERGY_DRAIN_TABLE = 0x9510, TASK_TIMING = 0x94DF, PHASES = 0xB74C, PHASE_ROUTINES = 0xB752, KICKOFF_CONTROLS = 0xB8BB;
    private final Emlyn game;
    private final Z80Code code;
    private final Runnable[] tasks, phases;
@@ -18,7 +18,7 @@ class Match {
       this.game = game;
       code = game.code;
       tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game::rosterTask, () -> game.ai.turn(), this::collisionsAndStep};
-      phases = new Runnable[] {game::awaitKickOff, game::halfEnd, game::awaitKickOff, this::afterGoal, () -> {
+      phases = new Runnable[] {this::awaitKickOff, game::halfEnd, this::awaitKickOff, this::afterGoal, () -> {
       }, this::inPlay};
    }
 
@@ -277,6 +277,88 @@ class Match {
          }
       code.jump(0xB74B, game.mem16(PHASE_ROUTINES + 2 * phase, 0));
       phases[phase].run();
+   }
+
+   /** $B7C7: antes del saque del medio: cuando todos estan en su lugar y la camara llego, 50 ticks. */
+   private void awaitKickOff() {
+      if (code.branch(0xB7CB, timerStarted())) {
+         countDown();
+         return;
+      }
+      code.at(0xB7D1);
+      if (code.branch(0xB7D4, code.call(0xBF0D, () -> {
+         boolean pressed = spacePressed(0xBF0D);
+         code.exit(0xBF10);
+         return pressed;
+      }))) {
+         game.appear();
+         return;
+      }
+      code.at(0xB7D8);
+      if (game.roster.first(game::IY, 0xB7DC, 0xB7F0, player -> !player.settled()) == null && !code.branch(0xB7FE, !game.camera.arrived(0xB7F4))) {
+         code.at(0xB800);
+         code.call(game::clearBanner);
+         code.at(0xB803);
+         code.call(this::startTimer);
+      }
+      code.exit(0xB806);
+   }
+
+   private boolean spacePressed(int at) {
+      code.at(at);
+      return (game.in(0x7FFE, at) & 1) == 0;
+   }
+
+   /** $B821: el silbato suena de los 23 ticks en adelante, con el reloj detenido. */
+   private void countDown() {
+      int left = timerLeft(0xB823, 50), elapsed = 50 - left;
+      if (code.branch(0xB826, left <= 0)) {
+         kickOff();
+         return;
+      }
+      if (!code.branch(0xB82A, elapsed < 23)) {
+         game.cells.set(Emlyn.SOUND_TRIGGERS, elapsed);
+         game.cells.set(Emlyn.CLOCK_LAST_SECOND_TICK, game.cells.get(Emlyn.TICKS));
+      }
+      code.exit(0xB806);
+   }
+
+   /** $B837: empieza el juego: saca el 7 del equipo de KICKOFF_SIDE, hacia atras. */
+   private void kickOff() {
+      game.cells.set(Emlyn.ROSTER_FROZEN, 0);
+      state(0xB83E, State.PLAY);
+      code.at(0xB843);
+      game.roster.first(game::IY, 0xB847, 0xB894, player -> {
+         kickOff(player);
+         return false;
+      });
+      game.ball.kickerLockout(0xFF);
+      game.ai.aimKick(code.branch(0xB8A3, game.cells.get(Emlyn.KICKOFF_SIDE) < 0x80) ? 0x28 : 0x58);
+      game.ball.kickType(1);
+      game.ball.kickPower(1);
+      game.cells.set(Emlyn.PITCH_TOP_LIMIT, 0x3F);
+      code.exit(0xB8B8);
+   }
+
+   /** $B847: el mando del 8 y el 9 del primer equipo y del 9 del otro sale de una tabla por modo; el 7 que saca se queda con la pelota. IX apunta a la tabla como en el original. */
+   private void kickOff(Player player) {
+      code.at(0xB847);
+      code.call(player::refreshFitness);
+      int controls = KICKOFF_CONTROLS + game.cells.get(Emlyn.OPTION_GAME_MODE);
+      code.at(0xB855);
+      game.push(controls);
+      code.at(0xB856);
+      game.IX(game.pop());
+      int first = firstTeam().code() ^ player.identity(0xB85B).code();
+      int group = !code.branch(0xB860, first != 8) ? 0 : !code.branch(0xB869, first != 9) ? 4 : !code.branch(0xB872, first != 0x89) ? 8 : -1;
+      if (group >= 0)
+         player.control(0xB877, new Entity.Control(game.mem(controls + group)));
+      else if (!code.branch(0xB884, (game.cells.get(Emlyn.KICKOFF_SIDE) ^ player.identity(0xB87F).code()) != 7)) {
+         Entity.Identity kicker = player.identity(0xB886);
+         game.ball.lastTouch(0xB889, kicker);
+         game.ball.lastKicker(kicker);
+         game.ball.heldBy(0xB891, player);
+      }
    }
 
    /** $B973: con la pelota en juego: se cumple el tiempo, o entra un gol. */

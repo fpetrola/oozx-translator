@@ -6114,175 +6114,36 @@ public class Emlyn extends MiniZX {
       $93CB_4();
    }
 
-   /** $B7C7 */
-   void awaitKickOff() {
-      // MATCH_STATE 0 y 2: espera del saque del medio
-      pc(47047, 1, 13);
-      A(cells.get(TIMER_START));
-      pc(47050, 1, 4);
-      int var33 = A();
-      int var34 = A();
-      A(alu("and", var34, var33));
-      pc(47051, 1, 7);
-      if(flag(64, true)) {
+   /** $B75E: con Space aparecen todos formados. */
+   void appear() {
+      skipTeamsEntry();
+      pc(46960, 1, 7);
+      if(flag(1, true)) {
          tstates(5);
-         waitKickoffCountdown();
-         pc(47142, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            startPlay();
-
-            while(true) {
-               label291: {
-                  assignKickoffControl();
-                  pc(47200, 1, 7);
-                  if(flag(64, true)) {
-                     tstates(5);
-                     pc(47207, 1, 7);
-                     int var36 = A();
-                     alu("cp", var36, 9);
-                     pc(47209, 1, 7);
-                     if(flag(64, true)) {
-                        tstates(5);
-                        pc(47216, 1, 7);
-                        int var37 = A();
-                        alu("cp", var37, 137);
-                        pc(47218, 1, 7);
-                        if(flag(64, true)) {
-                           tstates(5);
-                           testKickoffTaker();
-                           pc(47236, 1, 7);
-                           if(flag(64, true)) {
-                              tstates(5);
-                           } else {
-                              giveBallToKickoffTaker();
-                           }
-                           break label291;
-                        }
-
-                        loadControlOfSecondTeam9();
-                     } else {
-                        loadControlOfFirstTeam9();
-                     }
-                  } else {
-                     loadControlOfFirstTeam8();
-                  }
-
-                  storeKickoffControl();
-               }
-
-               pc(47252, 2, 10);
-               IY(dec16(IY()));
-               pc(47254, 1, 8);
-               B(B() - 1 & 255);
-               if(B() == 0) {
-                  aimKickoffPass();
-                  pc(47267, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     pc(47269, 1, 7);
-                     E(88);
-                  }
-
-                  storeKickoffAim();
-                  pc(47288, 1, 10);
- return;
-               }
-
-               tstates(5);
-            }
-         }
-
-         pc(47144, 1, 7);
-         int var35 = A();
-         alu("cp", var35, 23);
-         pc(47146, 1, 7);
-         if(flag(1, false)) {
-            tstates(5);
-         } else {
-            blowKickoffWhistle();
-         }
       } else {
-         testSpaceKey();
-         pc(47060, 1, 7);
-         if(flag(64, false)) {
-            tstates(5);
-            skipTeamsEntry();
-            pc(46960, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-            } else {
-               selectKickoffLineupB();
-            }
-
-            while(true) {
-               placeEntityForKickoff();
-               pc(46972, 1, 7);
-               if(flag(1, true)) {
-                  tstates(5);
-               } else {
-                  pc(46974, 1, 7);
-                  E(96);
-               }
-
-               resetPlacedEntity();
-               pc(47015, 1, 8);
-               B(B() - 1 & 255);
-               if(B() == 0) {
-                  markAllPlayersEntered();
-                  return;
-               }
-
-               tstates(5);
-            }
-         }
-
-         testTeamsReadyForKickoff();
-
-         while(true) {
-            testEntityStopped();
-            pc(47073, 1, 7);
-            if(flag(1, true)) {
-               tstates(5);
-               break;
-            }
-
-            testEntityOnPitch();
-            pc(47080, 1, 7);
-            if(flag(1, false)) {
-               tstates(5);
-               break;
-            }
-
-            testEntityJoystickIdle();
-            pc(47086, 1, 7);
-            if(flag(64, true)) {
-               tstates(5);
-               break;
-            }
-
-            pc(47088, 2, 10);
-            IY(dec16(IY()));
-            pc(47090, 1, 8);
-            B(B() - 1 & 255);
-            if(B() == 0) {
-               testCameraArrived();
-               pc(47102, 1, 7);
-               if(flag(64, true)) {
-                  tstates(5);
-               } else {
-                  startKickoffCountdown();
-               }
-               break;
-            }
-
-            tstates(5);
-         }
+         selectKickoffLineupB();
       }
 
-      pc(47110, 1, 10);
-      return;
+      while(true) {
+         placeEntityForKickoff();
+         pc(46972, 1, 7);
+         if(flag(1, true)) {
+            tstates(5);
+         } else {
+            pc(46974, 1, 7);
+            E(96);
+         }
+
+         resetPlacedEntity();
+         pc(47015, 1, 8);
+         B(B() - 1 & 255);
+         if(B() == 0) {
+            markAllPlayersEntered();
+            return;
+         }
+
+         tstates(5);
+      }
    }
 
    /** $B8C7 */
@@ -13130,15 +12991,6 @@ public class Emlyn extends MiniZX {
       match.startTimer();
    }
 
-   // $B6FA: carry = pasaron A ticks desde startTimer; al cumplirse borra $92C4.
-   // @abstraccion Partido
-   public void testTimerElapsed() {
-      int ticks = A(), left = match.timerLeft(ticks);
-      A(left > 0 ? ticks - left : 0);
-      alu(left > 0 ? "cp" : "and", A(), ticks);
-      alu("ccf", A());
-   }
-
    // $B75E: Space antes del saque: ROSTER_FROZEN = 0x80 y las 7 entidades aparecen de golpe en su lugar de formacion, mirando a la derecha o a la izquierda segun su lado, sin esperar a que entren caminando.
    // Los numeros que quedan en pantalla salen de la lista $B7B9 o $B7C0 segun KICKOFF_SIDE. Termina en markAllPlayersEntered.
    // Evidencia: 53 corridas (cuadros 8692 a 45044); llega desde testSpaceKey.
@@ -13238,99 +13090,6 @@ public class Emlyn extends MiniZX {
       pc(47030, 1, 10);
    }
 
-   // $B7CD: pregunta por la tecla Space (semifila 0x7F, bit 0) con testKeyRow.
-   // Fase 4e: antes del saque del medio, Space saltea la entrada de los equipos (skipTeamsEntry).
-   // Evidencia: A = 0x7F, E = 1; 311 corridas.
-   // @abstraccion Control
-   public void testSpaceKey() {
-      pc(47053, 1, 7);
-      A(127);
-      pc(47055, 1, 7);
-      E(1);
-      pc(47057, 1, 17);
-      push(47060);
-      int var1 = SP();
-      testKeyRow();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B7D6: sin Space: recorre las 7 entidades; hasta que todas esten quietas (velocidad menor que 16), dentro de la cancha (Y 65 o mas) y sin joystick no hay saque.
-   // @abstraccion Partido
-   public void testTeamsReadyForKickoff() {
-      pc(47062, 1, 7);
-      B(7);
-      pc(47064, 2, 14);
-      IY(37729);
-   }
-
-   // $B7DC: bucle: velocidad de la entidad menor que 16.
-   // @abstraccion Partido
-   public void testEntityStopped() {
-      pc(47068, 2, 19);
-      A(mem(IY() + ENTITY_SPEED, 47068));
-      pc(47071, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 16);
-   }
-
-   // $B7E3: bucle: ENTITY_Y 65 o mas.
-   // @abstraccion Partido
-   public void testEntityOnPitch() {
-      pc(47075, 2, 19);
-      A(mem(IY() + ENTITY_Y, 47075));
-      pc(47078, 1, 7);
-      int var1 = A();
-      alu("cp", var1, 65);
-   }
-
-   // $B7EA: bucle: joystick de la entidad en 0.
-   // @abstraccion Partido
-   public void testEntityJoystickIdle() {
-      pc(47082, 2, 19);
-      A(mem(IY() + ENTITY_JOYSTICK, 47082));
-      pc(47085, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-   }
-
-   // $B7F4: la camara tiene que haber llegado a CAMERA_TARGET_X.
-   // @abstraccion Partido
-   public void testCameraArrived() {
-      pc(47092, 1, 16);
-      HL(mem16(CAMERA_X, 47092));
-      pc(47095, 2, 20);
-      DE(mem16(CAMERA_TARGET_X, 47095));
-      pc(47099, 1, 4);
-      int var1 = A();
-      int var2 = A();
-      A(alu("and", var2, var1));
-      pc(47100, 2, 15);
-      int var3 = DE();
-      int var4 = HL();
-      HL(alu("sbc16", var4, var3));
-   }
-
-   // $B800: todo listo: borra el cartel de abajo y arranca el temporizador (startTimer); el saque se habilita 50 ticks despues.
-   // @abstraccion Partido
-   public void startKickoffCountdown() {
-      pc(47104, 1, 17);
-      push(47107);
-      int var1 = SP();
-      clearBanner();
-      if(!returned(var1)) {
-         pc(47107, 1, 17);
-         push(47110);
-         int var2 = SP();
-         startTimer();
-         if(!returned(var2)) {
-            ;
-         }
-      }
-   }
-
    // $B809: borra el cartel de abajo: 31 espacios en BANNER_TEXT ($FF01) y los dibuja en $47A1 con drawText.
    // @abstraccion Cartel
    public void clearBanner() {
@@ -13352,195 +13111,6 @@ public class Emlyn extends MiniZX {
       B(31);
       pc(47134, 1, 10);
       drawText();
-   }
-
-   // $B821: con el temporizador andando: espera 50 ticks (testTimerElapsed); a los 23 suena el silbato.
-   // @abstraccion Partido
-   public void waitKickoffCountdown() {
-      pc(47137, 1, 7);
-      A(50);
-      pc(47139, 1, 17);
-      push(47142);
-      int var1 = SP();
-      testTimerElapsed();
-      if(!returned(var1)) {
-         ;
-      }
-   }
-
-   // $B82C: silbato del saque (SOUND_TRIGGERS + 0) y CLOCK_LAST_SECOND_TICK = TICKS: el reloj empieza a contar desde aca.
-   // @abstraccion Partido
-   public void blowKickoffWhistle() {
-      pc(47148, 1, 13);
-      int var1 = A();
-      wMem(SOUND_TRIGGERS, var1, 47148);
-      pc(47151, 1, 13);
-      A(cells.get(TICKS));
-      pc(47154, 1, 13);
-      int var2 = A();
-      cells.set(CLOCK_LAST_SECOND_TICK, var2);
-      pc(47157, 1, 12);
-   }
-
-   // $B837: saque del medio: ROSTER_FROZEN = 0, MATCH_STATE = 0xC0 (en juego) y un bucle sobre las 7 entidades que refresca su estado fisico, reparte el control humano y le da la pelota al numero 7 del equipo que saca.
-   // Evidencia: $B83E escribe 0xC0 6 veces en r4 (cuadros 8792, 12677, 15278, 17513, 35650, 45153).
-   // @abstraccion Partido
-   public void startPlay() {
-      pc(47159, 1, 7);
-      A(0);
-      pc(47161, 1, 13);
-      cells.set(ROSTER_FROZEN, A());
-      pc(47164, 1, 7);
-      A(192);
-      pc(47166, 1, 13);
-      int var2 = A();
-      cells.set(MATCH_STATE, var2);
-      pc(47169, 1, 7);
-      B(7);
-      pc(47171, 2, 14);
-      IY(37729);
-   }
-
-   // $B847: bucle del saque: refreshEntityFitness y control segun OPTION_GAME_MODE con la tabla $B8BB (3 filas de 4): los numeros 8 y 9 del primer equipo y el 9 del segundo reciben su byte de ENTITY_CONTROL.
-   // Modo 0: 0, 0x80, 0xC1 (un humano contra la computadora); modo 1: 0, 0x80, 0x81 (dos humanos enfrentados); modo 2: 0x81, 0x80, 0x40 (dos humanos en el mismo equipo); modo 3: 0, 0xC0, 0xC1 (nadie: demostracion).
-   // INCIERTO: el bit 6 de ENTITY_CONTROL: por esta tabla seria "jugador activo que maneja la computadora" (pista para la fase 4h). En r4 el modo es 0.
-   // @abstraccion Partido
-   // @abstraccion IA
-   public void assignKickoffControl() {
-      pc(47175, 1, 17);
-      push(47178);
-      int var1 = SP();
-      iy().refreshFitness();
-      if(!returned(var1)) {
-         pc(47178, 1, 13);
-         A(mem(OPTION_GAME_MODE, 47178));
-         pc(47181, 1, 7);
-         int var2 = A();
-         A(alu("add", var2, 187));
-         pc(47183, 1, 4);
-         L(A());
-         pc(47184, 1, 7);
-         A(184);
-         pc(47186, 1, 7);
-         int var3 = A();
-         A(alu("adc", var3, 0));
-         pc(47188, 1, 4);
-         H(A());
-         pc(47189, 1, 11);
-         push(HL());
-         pc(47190, 2, 14);
-         IX(pop());
-         pc(47192, 1, 13);
-         A(cells.get(FIRST_TEAM_SIDE));
-         pc(47195, 2, 19);
-         int var4 = mem(IY() + ENTITY_IDENTITY, 47195);
-         int var5 = A();
-         A(alu("xor", var5, var4));
-         pc(47198, 1, 7);
-         int var6 = A();
-         alu("cp", var6, 8);
-      }
-   }
-
-   // $B862: control del numero 8 del primer equipo.
-   // @abstraccion Partido
-   public void loadControlOfFirstTeam8() {
-      pc(47202, 2, 19);
-      A(mem(IX() + 0, 47202));
-      pc(47205, 1, 12);
-   }
-
-   // $B86B: control del numero 9 del primer equipo.
-   // @abstraccion Partido
-   public void loadControlOfFirstTeam9() {
-      pc(47211, 2, 19);
-      A(mem(IX() + 4, 47211));
-      pc(47214, 1, 12);
-   }
-
-   // $B874: control del numero 9 del segundo equipo.
-   // @abstraccion Partido
-   public void loadControlOfSecondTeam9() {
-      pc(47220, 2, 19);
-      A(mem(IX() + 8, 47220));
-   }
-
-   // $B877: ENTITY_CONTROL = A.
-   // @abstraccion Partido
-   public void storeKickoffControl() {
-      pc(47223, 2, 19);
-      iy().set(ENTITY_CONTROL, A());
-      pc(47226, 1, 12);
-   }
-
-   // $B87C: el numero 7 del equipo de KICKOFF_SIDE es el que saca.
-   // @abstraccion Partido
-   public void testKickoffTaker() {
-      pc(47228, 1, 13);
-      A(cells.get(KICKOFF_SIDE));
-      pc(47231, 2, 19);
-      int var1 = mem(IY() + ENTITY_IDENTITY, 47231);
-      int var2 = A();
-      A(alu("xor", var2, var1));
-      pc(47234, 1, 7);
-      int var3 = A();
-      alu("cp", var3, 7);
-   }
-
-   // $B886: LAST_TOUCH_IDENTITY y LAST_KICKER_IDENTITY = su identidad; BALL_OWNER = su entidad.
-   // Evidencia: $B891 escribe BALL_OWNER 6 veces en r4.
-   // @abstraccion Partido
-   public void giveBallToKickoffTaker() {
-      pc(47238, 2, 19);
-      A(mem(IY() + ENTITY_IDENTITY, 47238));
-      pc(47241, 1, 13);
-      cells.set(LAST_TOUCH_IDENTITY, A());
-      pc(47244, 1, 13);
-      cells.set(LAST_KICKER_IDENTITY, A());
-      pc(47247, 1, 4);
-      A(B());
-      pc(47248, 1, 4);
-      int var3 = A();
-      A(alu("dec", var3));
-      pc(47249, 1, 13);
-      int var4 = A();
-      cells.set(BALL_OWNER, var4);
-   }
-
-   // $B898: despues del bucle: $92CD = 0xFF, COMPUTER_KICK_DIRECTION = 0x28 o 0x58 segun el lado, KICK_TYPE = KICK_POWER = 1 y PITCH_TOP_LIMIT = 63.
-   // INCIERTO: $92CD (lo leen rutinas de la IA).
-   // @abstraccion Partido
-   public void aimKickoffPass() {
-      pc(47256, 1, 7);
-      A(255);
-      pc(47258, 1, 13);
-      cells.set(KICKER_LOCKOUT, A());
-      pc(47261, 1, 7);
-      E(40);
-      pc(47263, 1, 13);
-      A(cells.get(KICKOFF_SIDE));
-      pc(47266, 1, 4);
-      int var2 = A();
-      A(alu("rlca", var2));
-   }
-
-   // $B8A7: guarda la direccion del saque y el resto.
-   // @abstraccion Partido
-   public void storeKickoffAim() {
-      pc(47271, 1, 4);
-      A(E());
-      pc(47272, 1, 13);
-      cells.set(COMPUTER_KICK_DIRECTION, A());
-      pc(47275, 1, 7);
-      A(1);
-      pc(47277, 1, 13);
-      cells.set(KICK_TYPE, A());
-      pc(47280, 1, 13);
-      cells.set(KICK_POWER, A());
-      pc(47283, 1, 7);
-      A(63);
-      pc(47285, 1, 13);
-      cells.set(PITCH_TOP_LIMIT, A());
    }
 
    // $B8CA: fin del tiempo (MATCH_STATE 1): cuando la camara llego al centro ROSTER_FROZEN = 0xFF.

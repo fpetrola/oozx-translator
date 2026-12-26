@@ -188,6 +188,13 @@ class Camera {
       game.wMem16(Emlyn.CAMERA_X, x, 0);
    }
 
+   boolean arrived(int at) {
+      code.at(at);
+      int here = x;
+      code.at(at + 3);
+      return here == target;
+   }
+
    void target(int target) {
       this.target = target;
       game.wMem16(Emlyn.CAMERA_TARGET_X, target, 0);
