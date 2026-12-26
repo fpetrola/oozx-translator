@@ -1565,6 +1565,15 @@ class Player extends Entity {
       return !code.branch(0xB7E1, speed() >= 0x10) && !code.branch(0xB7E8, y() < 0x41) && !code.branch(0xB7EE, !joystick(0xB7EA).isIdle());
    }
 
+   /** $B94E: fuera de la cancha y sin rol, para volver a entrar. */
+   void vanish() {
+      action(Action.RUN);
+      y(0);
+      xLow(0);
+      xHigh(0);
+      role(0xB95A, Role.FREE);
+   }
+
    void fall() {
       action(Action.FOULED);
       actionTimer(20);

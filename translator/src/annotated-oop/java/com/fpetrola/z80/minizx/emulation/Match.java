@@ -18,7 +18,7 @@ class Match {
       this.game = game;
       code = game.code;
       tasks = new Runnable[] {game::drawOrderTask, this::contestBall, this::orders, game::bannerTask, game::scoreboardTask, game.roster::rotate, () -> game.ai.turn(), this::collisionsAndStep};
-      phases = new Runnable[] {this::awaitKickOff, game::halfEnd, this::awaitKickOff, this::afterGoal, () -> {
+      phases = new Runnable[] {this::awaitKickOff, this::halfEnd, this::awaitKickOff, this::afterGoal, () -> {
       }, this::inPlay};
    }
 
@@ -359,6 +359,87 @@ class Match {
          game.ball.lastKicker(kicker);
          game.ball.heldBy(0xB891, player);
       }
+   }
+
+   /** $B8C7: fin del tiempo: cuando salieron todos, o con Space, cambian de lado. */
+   private void halfEnd() {
+      if (!code.branch(0xB8D1, !game.camera.arrived(0xB8C7)))
+         game.cells.set(Emlyn.ROSTER_FROZEN, 0xFF);
+      if (!code.branch(0xB8DE, spacePressed(0xB8DA)) && !everyoneLeft()) {
+         code.exit(0xB8B8);
+         return;
+      }
+      int score = game.cells.get16(Emlyn.SCORE);
+      game.cells.set16(Emlyn.SCORE, (score & 0xFF) << 8 | score >> 8);
+      Entity.Identity first = new Entity.Identity(firstTeam().code() ^ 0x80);
+      first.store(game, Emlyn.FIRST_TEAM_SIDE);
+      if (code.branch(0xB8FF, first.isLeft()) || extraTime((score & 0xFF) == score >> 8))
+         newHalf();
+      else
+         finish();
+   }
+
+   private boolean everyoneLeft() {
+      code.at(0xB8E0);
+      for (int left = 22; left > 0; left--) {
+         code.at(0xB8E7);
+         if (code.branch(0xB8E8, game.mem(Emlyn.PLAYERS_ENTERED + 22 - left) != 0))
+            return false;
+         code.djnz(left, 0xB8EB, 0xB8E7);
+      }
+      return true;
+   }
+
+   /** $B901: empatados, con la opcion y una sola vez: dos tiempos mas, de un tercio. */
+   private boolean extraTime(boolean draw) {
+      if (code.branch(0xB905, game.cells.get(Emlyn.EXTRA_TIME) != 0) || code.branch(0xB90B, game.cells.get(Emlyn.OPTION_EXTRA_TIME) == 0) || code.branch(0xB90F, !draw))
+         return false;
+      int left = game.cells.get(Emlyn.OPTION_HALF_LENGTH) + 2 & 0xFF, third = -1;
+      do {
+         third++;
+         left -= 3;
+      } while (code.branch(0xB91B, left >= 0));
+      game.cells.set(Emlyn.HALF_MINUTES, third);
+      game.cells.set(Emlyn.EXTRA_TIME, third);
+      return true;
+   }
+
+   /** $B926: al menu con los goles; si no se entro desde el, otro partido. */
+   private void finish() {
+      if (code.branch(0xB92B, game.cells.get(Emlyn.MENU_RETURN_ADDRESS + 1) < 0x78)) {
+         game.E(0);
+         game.BC(game.cells.get16(Emlyn.SCORE));
+         code.jump(0xB93A, 0x9534);
+         leave();
+      } else {
+         code.at(0xB92D);
+         game.di();
+         code.at(0xB92E);
+         code.call(game::swapTeamBadges);
+         code.jump(0xB931, 0x93CB);
+         begin();
+      }
+   }
+
+   private void newHalf() {
+      code.at(0xB93D);
+      for (int player = 0; player < 22; player++) {
+         code.at(0xB944);
+         game.wMem(Emlyn.PLAYERS_ENTERED + player, 0);
+         code.djnz(22 - player, 0xB946, 0xB944);
+      }
+      code.at(0xB948);
+      game.roster.first(game::IY, 0xB94E, 0xB95D, player -> {
+         player.vanish();
+         return false;
+      });
+      game.cells.set(Emlyn.KICKOFF_SIDE, 0);
+      state(0xB964, State.KICKOFF);
+      game.cells.set(Emlyn.ROSTER_FROZEN, 0);
+      game.cells.set(Emlyn.CLOCK_MINUTES, 0);
+      code.at(0xB96D);
+      code.call(game::drawTeamNames);
+      code.exit(0xB970);
    }
 
    /** $B973: con la pelota en juego: se cumple el tiempo, o entra un gol. */
