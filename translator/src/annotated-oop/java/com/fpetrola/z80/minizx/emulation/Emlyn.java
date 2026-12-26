@@ -6110,59 +6110,8 @@ public class Emlyn extends MiniZX {
       pc(32327, 1, 10);
    }
 
-   // $ABBC: tarea 5 (periodo 3): que jugador ocupa cada lugar de pantalla.
-   // @abstraccion Planificador
    void rosterTask() {
-      switch($93CB_4()) {
-      case 2:
-         return;
-      case 3:
-         testFormationRightOfCamera();
-         pc(44421, 1, 7);
-         if(flag(1, true)) {
-            tstates(5);
-         } else {
-            label758: {
-               label757: {
-                  testFormationInLeftHalfOfWindow();
-                  pc(44429, 1, 7);
-                  if(flag(1, true)) {
-                     tstates(5);
-                  } else {
-                     testLeftEdgeInsidePitch();
-                     pc(44447, 1, 7);
-                     if(!flag(1, false)) {
-                        break label757;
-                     }
-
-                     tstates(5);
-                  }
-
-                  while(true) {
-                     testRightEdgeInsidePitch();
-                     pc(44475, 1, 7);
-                     if(!flag(1, false)) {
-                        placeAtRightCameraEdge();
-                        break label758;
-                     }
-
-                     tstates(5);
-                     testLeftEdgeInsidePitch();
-                     pc(44447, 1, 7);
-                     if(!flag(1, false)) {
-                        break;
-                     }
-
-                     tstates(5);
-                  }
-               }
-
-               placeAtLeftCameraEdge();
-            }
-         }
-      default:
-         placeEntityAtFormationPosition();
-      }
+      $93CB_4();
    }
 
    /** $B7C7 */
@@ -13405,182 +13354,13 @@ public class Emlyn extends MiniZX {
       E(alu("dec", var1));
    }
 
-   // $AD6C: ENTITY_IDENTITY = A y carga su posicion de formacion (loadFormationPosition). Si cae dentro de la ventana de la camara se la corre al borde, para que el jugador aparezca desde afuera.
-   // @abstraccion Plantel
-   public void assignPlayerToEntity() {
-      pc(44396, 2, 19);
-      iy().set(ENTITY_IDENTITY, A());
-      pc(44399, 1, 17);
-      push(44402);
-      int var3 = SP();
-      loadFormationPosition();
-      if(!returned(var3)) {
-         pc(44402, 1, 16);
-         HL(mem16(POSITION_B, 44402));
-         pc(44405, 2, 20);
-         BC(mem16(CAMERA_X, 44405));
-         pc(44409, 1, 4);
-         int var4 = A();
-         int var5 = A();
-         A(alu("and", var5, var4));
-         pc(44410, 2, 15);
-         int var6 = BC();
-         int var7 = HL();
-         HL(alu("sbc16", var7, var6));
-      }
-   }
-
-   // $AD7E: posicion de formacion a 112 o mas de CAMERA_X: queda a la derecha de la ventana y sirve como esta.
-   // @abstraccion Plantel
-   public void testFormationRightOfCamera() {
-      pc(44414, 1, 4);
-      D(H());
-      pc(44415, 1, 4);
-      E(L());
-      pc(44416, 1, 10);
-      BC(112);
-      pc(44419, 2, 15);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("sbc16", var2, var1));
-   }
-
-   // $AD87: cae dentro de la ventana: no puede aparecer a la vista; a menos de 55 prueba primero el borde izquierdo.
-   // @abstraccion Plantel
-   public void testFormationInLeftHalfOfWindow() {
-      pc(44423, 1, 4);
-      exHLDE();
-      pc(44424, 1, 10);
-      BC(55);
-      pc(44427, 2, 15);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("sbc16", var2, var1));
-   }
-
-   // $AD8F: el borde izquierdo de la camara esta dentro de la cancha (CAMERA_X + Y / 2 de 97 en adelante).
-   // @abstraccion Plantel
-   public void testLeftEdgeInsidePitch() {
-      pc(44431, 1, 13);
-      A(mem(POSITION_B + 2, 44431));
-      pc(44434, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(44436, 1, 4);
-      C(A());
-      pc(44437, 1, 7);
-      B(0);
-      pc(44439, 1, 16);
-      HL(mem16(CAMERA_X, 44439));
-      pc(44442, 1, 11);
-      int var2 = BC();
-      int var3 = HL();
-      HL(alu("add16", var3, var2));
-      pc(44443, 1, 7);
-      C(97);
-      pc(44445, 2, 15);
-      int var4 = BC();
-      int var5 = HL();
-      HL(alu("sbc16", var5, var4));
-   }
-
-   // $ADA1: POSITION_B.x = CAMERA_X.
-   // @abstraccion Plantel
-   public void placeAtLeftCameraEdge() {
-      pc(44449, 1, 16);
-      HL(mem16(CAMERA_X, 44449));
-      pc(44452, 1, 16);
-      int var1 = HL();
-      wMem16(POSITION_B, var1, 44452);
-      pc(44455, 1, 12);
-   }
-
-   // $ADA9: el borde derecho esta dentro de la cancha (CAMERA_X hasta 423 + Y / 2).
-   // @abstraccion Plantel
-   public void testRightEdgeInsidePitch() {
-      pc(44457, 1, 13);
-      A(mem(POSITION_B + 2, 44457));
-      pc(44460, 2, 8);
-      int var1 = A();
-      A(alu("srl", var1));
-      pc(44462, 1, 4);
-      C(A());
-      pc(44463, 1, 7);
-      B(0);
-      pc(44465, 1, 10);
-      HL(423);
-      pc(44468, 1, 11);
-      int var2 = BC();
-      int var3 = HL();
-      HL(alu("add16", var3, var2));
-      pc(44469, 2, 20);
-      BC(mem16(CAMERA_X, 44469));
-      pc(44473, 2, 15);
-      int var4 = BC();
-      int var5 = HL();
-      HL(alu("sbc16", var5, var4));
-   }
-
-   // $ADBD: POSITION_B.x = CAMERA_X + 112.
-   // @abstraccion Plantel
-   public void placeAtRightCameraEdge() {
-      pc(44477, 1, 16);
-      HL(mem16(CAMERA_X, 44477));
-      pc(44480, 1, 10);
-      BC(112);
-      pc(44483, 1, 11);
-      int var1 = BC();
-      int var2 = HL();
-      HL(alu("add16", var2, var1));
-      pc(44484, 1, 16);
-      int var3 = HL();
-      wMem16(POSITION_B, var3, 44484);
-   }
-
-   // $ADC7: copia POSITION_B a la entidad, la deja quieta (joystick, velocidad, temporizador y accion en 0) y recalcula su cansancio (refreshEntityFitness).
-   // Evidencia: 123 corridas: 123 reasignaciones en r4.
-   // @abstraccion Plantel
-   public void placeEntityAtFormationPosition() {
-      pc(44487, 1, 13);
-      A(mem(POSITION_B, 44487));
-      pc(44490, 2, 19);
-      iy().set(ENTITY_X_LOW, A());
-      pc(44493, 1, 13);
-      A(mem(POSITION_B + 1, 44493));
-      pc(44496, 2, 19);
-      iy().set(ENTITY_X_HIGH, A());
-      pc(44499, 1, 13);
-      A(mem(POSITION_B + 2, 44499));
-      pc(44502, 2, 19);
-      iy().set(ENTITY_Y, A());
-      pc(44505, 1, 13);
-      cells.set(ROLES_STALE, A());
-      pc(44508, 1, 7);
-      A(0);
-      pc(44510, 2, 19);
-      iy().set(ENTITY_JOYSTICK, A());
-      pc(44513, 2, 19);
-      iy().set(ENTITY_SPEED, A());
-      pc(44516, 2, 19);
-      iy().set(ENTITY_ACTION_TIMER, A());
-      pc(44519, 2, 19);
-      iy().set(ENTITY_ACTION, A());
-      pc(44522, 1, 17);
-      push(44525);
-      int var16 = SP();
-      iy().refreshFitness();
-      if(!returned(var16)) {
-         pc(44525, 1, 10);
-      }
-   }
-
    // $ADF0: CAMERA_ZONE = zona de la cancha donde esta la camara (0 a 4 por CAMERA_ZONE_LIMITS: 109, 187, 305, 383), espejada para el equipo del bit 7; ATTACKING_SIDE = equipo de la entidad IY. Z = el numero del jugador esta en el rango de la zona.
    // Rangos (ZONE_NUMBER_RANGES): zona 0 numeros 0-3, zona 1 4-7, zona 2 7-10, zonas 3 y 4 8-10: es la formacion (defensa, medio, ataque) por numero de camiseta.
    // Evidencia: 37720 corridas.
    // @abstraccion Plantel
    // @abstraccion IA
    public void classifyCameraZone() {
-      int outside = ai.inZone(iy()) ? 0 : 1;
+      int outside = roster.inZone(iy()) ? 0 : 1;
       A(alu("and", outside, outside));
    }
 
@@ -13680,7 +13460,7 @@ public class Emlyn extends MiniZX {
    // Evidencia: 8697 corridas.
    // @abstraccion Plantel
    public void loadFormationPosition() {
-      ai.formationPlace(iy());
+      roster.formationPlace(iy());
    }
 
    // $B69F: carry = la entidad IY esta fuera de la ventana de la camara (X menor que CAMERA_X o a 112 o mas).
@@ -17881,14 +17661,8 @@ public class Emlyn extends MiniZX {
          reassignToAttackingSide();
       }
 
-      assignPlayerToEntity();
-      pc(44412, 1, 7);
-      if(flag(1, false)) {
-         tstates(5);
-         return 0;
-      } else {
-         return 3;
-      }
+      roster.assign(iy(), new Entity.Identity(A()));
+      return 2;
    }
 
    void bannerTask() {

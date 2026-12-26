@@ -16,6 +16,11 @@ class Camera {
       code = game.code;
    }
 
+   int left(int at) {
+      code.at(at);
+      return x;
+   }
+
    void follow(Ball ball) {
       if (game.match.state(0xA594).cameraFollowsBall())
          aim(ball);

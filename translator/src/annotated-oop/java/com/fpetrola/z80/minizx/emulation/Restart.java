@@ -595,7 +595,7 @@ class Restart {
    private void aimFreeKick(Player taker) {
       code.at(0xCBB2);
       if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
-         game.ai.inZone(0xCBB7, taker);
+         game.roster.inZone(0xCBB7, taker);
          if (!code.branch(0xCBBF, game.cells.get(Emlyn.CAMERA_ZONE) != 4)) {
             taker.aimAtGoal(0xCBC1);
             code.at(0xCBCD);
