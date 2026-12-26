@@ -135,6 +135,11 @@ class Entity {
          return code & 0x80;
       }
 
+      /** Desde un byte de equipo: su jugador con ese numero. */
+      Identity player(int number) {
+         return new Identity(code | number);
+      }
+
       boolean sameTeam(Identity other) {
          return ((code ^ other.code) & 0x80) == 0;
       }
@@ -244,6 +249,15 @@ class Entity {
       set(Emlyn.ENTITY_HEIGHT, height);
    }
 
+   /** El rol, sin aviso al reloj: se accede con HL. */
+   Role role() {
+      return new Role(game.cells.value(base + Emlyn.ENTITY_STATE));
+   }
+
+   void role(Role role) {
+      game.cells.store(base + Emlyn.ENTITY_STATE, role.code());
+   }
+
    Role role(int at) {
       code.at(at);
       return new Role(get(Emlyn.ENTITY_STATE));
@@ -350,6 +364,14 @@ class Entity {
    }
 
    /** El resto del juego recibe "la entidad" en IY (o IX): asi se la pasa quien llama a sus rutinas. */
+   void targetSelf(int at) {
+      code.at(at);
+      game.push(game.IY());
+      code.at(at + 2);
+      game.IX(game.pop());
+      game.geometry.copyB(at + 4, this);
+   }
+
    void asIY() {
       game.IY(base);
    }

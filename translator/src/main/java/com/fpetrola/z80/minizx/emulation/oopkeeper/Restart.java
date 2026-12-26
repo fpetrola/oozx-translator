@@ -7,9 +7,9 @@ import java.util.OptionalInt;
  * cualquier rol en una reanudacion ($C911-$C9BD): salir del area, alejarse de la pelota del rival y tomar o devolver el mando de un humano.
  */
 class Restart {
-   /** Sus celdas en campos (Emlyn.cells): hacia donde mira el del corner, si ya se puede patear, cuantas veces se coloco la pelota, la espera al azar y el puesto del que recibe. */
-   static final int[] CELLS = {Emlyn.CORNER_AIM_DIRECTION, Emlyn.RESTART_KICK_READY, Emlyn.BALL_PLACED, Emlyn.RANDOM_DELAY, Emlyn.RECEIVER_SLOT};
-   private static final int GOAL_KICK_SPOTS = 0xCC8A;
+   /** Sus celdas en campos (Emlyn.cells): hacia donde mira el del corner, si ya se puede patear, cuantas veces se coloco la pelota, la espera al azar, el puesto del que recibe y la espera para volver a mirar una salida. */
+   static final int[] CELLS = {Emlyn.CORNER_AIM_DIRECTION, Emlyn.RESTART_KICK_READY, Emlyn.BALL_PLACED, Emlyn.RANDOM_DELAY, Emlyn.RECEIVER_SLOT, Emlyn.OUT_RECHECK_COUNTDOWN};
+   private static final int GOAL_KICK_PLACES = 0xCC7E, GOAL_KICK_SPOTS = GOAL_KICK_PLACES + 12;
    private static final int FREE_KICK_AIM_OPERAND = 0xCBA0;
    private static final int PENALTY_KICKS = 0xD396;
    private final Emlyn game;
@@ -20,9 +20,203 @@ class Restart {
       code = game.code;
    }
 
+   void ballIn() {
+      game.cells.set(Emlyn.OUT_RECHECK_COUNTDOWN, 10);
+   }
+
+   /** $C46F: si la pelota salio o hubo una falta, dice como sigue el juego y quien saca. false si el que tiene que sacar no esta en pantalla: se prueba en la pasada siguiente. */
+   boolean judge() {
+      if (!code.branch(0xC473, game.ball.outOfPlay())) {
+         code.jump(0xC475, 0xC483);
+         ballIn();
+         code.jump(0xC488, 0xC614);
+         return true;
+      }
+      boolean appointed;
+      if (code.branch(0xC490, game.ball.out().equals(Ball.Out.FOUL)))
+         appointed = awardFoul();
+      else {
+         int y = game.ball.outY();
+         if (code.branch(0xC498, y < 0x41) || code.branch(0xC49D, y >= 0xA6))
+            appointed = awardAtLine(Entity.Role.THROW_IN);
+         else if (isGoal(y))
+            return true;
+         else
+            appointed = lastTouchedByDefenders() ? awardCorner() : awardGoalKick();
+      }
+      if (appointed)
+         handOver();
+      return appointed;
+   }
+
+   /** Entre los palos y bajo el travesaño: lo cobra el partido. */
+   private boolean isGoal(int y) {
+      return !code.branch(0xC4A2, y < 0x5E) && !code.branch(0xC4A6, y >= 0x81) && !code.branch(0xC4AD, game.ball.outHeight() >= 0x1E)
+            && code.branch(0xC4B3, game.cells.get(Emlyn.OUT_RECHECK_COUNTDOWN) != 0);
+   }
+
+   private boolean lastTouchedByDefenders() {
+      if (code.branch(0xC4BA, !game.ball.lastTouch(0xC4B6).isLeft()))
+         return code.branch(0xC4C8, !game.ball.outOnRight());
+      return code.branch(0xC4C0, game.ball.outOnRight());
+   }
+
+   /** $C59A: penal si fue en el area del que la hizo; si no, tiro libre. */
+   private boolean awardFoul() {
+      code.at(0xC59A);
+      code.call(game.match::startTimer);
+      code.at(0xC59D);
+      game.ball.asIY();
+      if (code.branch(0xC5A4, insideArea(0xC5A1, game.ball, false).isEmpty()) || code.branch(0xC5B1, game.ball.outOnRight() != game.ball.lastTouch(0xC5AB).isLeft()))
+         return awardFreeKick();
+      awardPenalty();
+      return true;
+   }
+
+   /** $C5B4: patea el ultimo del otro equipo con el mando; lo busca sin tope. */
+   private void awardPenalty() {
+      code.at(0xC5B4);
+      game.ball.asIY();
+      Player kicker;
+      do {
+         code.at(0xC5B8);
+         game.IY(game.IY() - 1 & 0xFFFF);
+         kicker = game.iy();
+      } while (code.branch(0xC5C0, game.ball.lastTouch(0xC5BA).sameTeam(kicker.identity(0xC5BD))) || code.branch(0xC5C8, kicker.control(0xC5C3).isUncontrolled()));
+      game.match.state(0xC5CC, Match.State.PENALTY);
+      game.ball.outY(0x6F);
+      game.ball.outX(code.branch(0xC5DB, game.ball.lastTouch(0xC5D7).isLeft()) ? 0x210 : 0x54);
+      code.jump(0xC5E3, 0xC566);
+      appoint(kicker);
+   }
+
+   /** $C5E5: desde donde fue, sin acercarse a las lineas de la cancha. */
+   private boolean awardFreeKick() {
+      game.match.state(0xC5E7, Match.State.FREE_KICK);
+      int y = game.ball.outY();
+      game.geometry.bY(y);
+      if (!code.branch(0xC5F4, y > 0x45))
+         game.ball.outY(0x45);
+      if (!code.branch(0xC5FC, y <= 0xA2))
+         game.ball.outY(0xA2);
+      game.geometry.bX(game.ball.outX());
+      OptionalInt line = game.geometry.goalLineBeforeB(0xC609, 4);
+      if (!code.branch(0xC60C, line.isEmpty()))
+         game.ball.outX(line.getAsInt());
+      code.jump(0xC611, 0xC546);
+      return appointTaker();
+   }
+
+   /** $DDFA: la opcion $7FEA, pausa mas B: falta del otro equipo contra el que la tiene. */
+   void foulHolder() {
+      code.enter(0xDDFA);
+      int holder = game.ball.owner();
+      if (holder >= 0x80) {
+         code.exit(0xDDFE);
+         return;
+      }
+      game.asIY(0xDE01, holder);
+      Player victim = game.iy();
+      int x = game.ball.x(0xDE04, 0xDE08);
+      game.ball.outY(game.ball.y());
+      game.ball.outX(x);
+      victim.fall();
+      game.ball.lastTouch(0xDE22, new Entity.Identity(victim.identity(0xDE1D).code() ^ 0x80));
+      game.ball.die(0xDE2A);
+      code.exit(0xDE2D);
+   }
+
+   /** $C4CA: el arquero la coloca en la esquina del area chica del lado por donde salio. */
+   private boolean awardGoalKick() {
+      code.at(0xC4CA);
+      code.call(game.match::startTimer);
+      code.at(0xC4CD);
+      Player keeper = game.roster.first(game::IY, 0xC4D3, 0xC4DA, player -> code.branch(0xC4D8, player.identity(0xC4D3).isKeeper()));
+      if (keeper == null) {
+         code.exit(0xC4DE);
+         return false;
+      }
+      keeper.role(0xC4E1, Entity.Role.PLACE_BALL);
+      code.at(0xC4E5);
+      int place = GOAL_KICK_PLACES + code.call(0xD3CD, this::quadrant);
+      game.ball.outX(game.mem(place) | game.mem(place + 4) << 8);
+      game.ball.outY(game.mem(place + 8));
+      game.match.state(0xC4FC, Match.State.PLACE_BALL);
+      return true;
+   }
+
+   /** $C501 */
+   private boolean awardCorner() {
+      boolean below = code.branch(0xC506, game.ball.outY() >= 0x72), right = game.ball.outOnRight();
+      code.branch(below ? 0xC51C : 0xC50F, !right);
+      game.ball.outXLow(below ? right ? 0x59 : 0x0B : right ? 0x27 : 0x3D);
+      game.cells.set(Emlyn.CORNER_AIM_DIRECTION, below ? right ? 0x70 : 0x10 : 0x40);
+      code.at(0xC529);
+      code.call(game.match::startTimer);
+      return awardAtLine(Entity.Role.CORNER);
+   }
+
+   /** $C532: se saca desde la linea de Y mas cercana. */
+   private boolean awardAtLine(Entity.Role taker) {
+      game.match.state(0xC532, taker.restart());
+      game.ball.outY(code.branch(0xC53C, game.ball.outY() < 0x72) ? 0x40 : 0xA7);
+      code.at(0xC543);
+      code.call(this::nextSlot);
+      return appointTaker();
+   }
+
+   /** $C546: saca el primero del equipo que no la toco, sin mando y que no sea el arquero (el numero 0, como el de ATTACKING_SIDE). */
+   private boolean appointTaker() {
+      code.at(0xC546);
+      Player taker = game.roster.first(game::IY, 0xC54C, 0xC55F, player -> {
+         Entity.Identity side = game.match.team(0xC54C, Emlyn.ATTACKING_SIDE), identity = player.identity(0xC54F);
+         return !code.branch(0xC552, side.sameTeam(identity)) && !code.branch(0xC557, identity.number() == side.number()) && code.branch(0xC55D, player.control(0xC559).equals(Entity.Control.NONE));
+      });
+      if (taker == null) {
+         code.exit(0xC563);
+         return false;
+      }
+      appoint(taker);
+      return true;
+   }
+
+   /** $C566 */
+   private void appoint(Player taker) {
+      taker.role(0xC56B, game.match.state(0xC566).taker());
+      step(0);
+      game.cells.set(Emlyn.RESTART_KICK_READY, 0);
+   }
+
+   /** $C576: el ultimo toque pasa al equipo que saca, suena el silbato y nadie tiene la pelota. */
+   private void handOver() {
+      Entity.Identity taking = new Entity.Identity(game.ball.lastTouch(0xC576).code() ^ 0x90);
+      game.ball.lastTouch(0xC57B, taking);
+      game.cells.set(Emlyn.ATTACKING_SIDE, taking.teamBit());
+      game.cells.set(Emlyn.SOUND_TRIGGERS, 1);
+      if (!code.branch(0xC58C, game.ball.isLoose())) {
+         game.ball.setLoose(0xC590);
+         game.ball.speed(0);
+      }
+      code.jump(0xC597, 0xC614);
+   }
+
    /** BALL_PLACED: el paso de la reanudacion en curso (0 sin colocar la pelota; el penal sigue con 1 al punto, 2 espera, 3 elige y 4 patea). */
+   int step() {
+      return game.cells.get(Emlyn.BALL_PLACED);
+   }
+
+   void step(int step) {
+      game.cells.set(Emlyn.BALL_PLACED, step);
+   }
+
    boolean stepAtLeast(int step) {
-      return game.cells.get(Emlyn.BALL_PLACED) >= step;
+      return step() >= step;
+   }
+
+   /** El paso siguiente, con HL en at. */
+   void nextStep(int at) {
+      code.at(at);
+      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
    }
 
    boolean receiverSlotBelow(int slot) {
@@ -314,8 +508,8 @@ class Restart {
             return;
          }
          game.ball.placeWhereOut();
-         int placed = game.cells.get(Emlyn.BALL_PLACED);
-         game.cells.set(Emlyn.BALL_PLACED, placed + 1 & 0xFF);
+         int placed = step();
+         step(placed + 1 & 0xFF);
          taker.releaseJoystick();
          game.ball.speed(0);
          if (!game.match.state(0xCC3B).equals(Match.State.PLACE_BALL)) {
@@ -354,7 +548,7 @@ class Restart {
     */
    void freeKick(Player taker) {
       Geometry geometry = game.geometry;
-      if (code.branch(0xCB5C, game.cells.get(Emlyn.BALL_PLACED) == 0)) {
+      if (code.branch(0xCB5C, step() == 0)) {
          placeBall(taker);
          return;
       }
@@ -401,7 +595,7 @@ class Restart {
    private void aimFreeKick(Player taker) {
       code.at(0xCBB2);
       if (!code.branch(0xCBB5, (game.R() & 1) != 0)) {
-         game.ai.inZone(0xCBB7, taker);
+         game.roster.inZone(0xCBB7, taker);
          if (!code.branch(0xCBBF, game.cells.get(Emlyn.CAMERA_ZONE) != 4)) {
             taker.aimAtGoal(0xCBC1);
             code.at(0xCBCD);
@@ -423,7 +617,7 @@ class Restart {
       if (taker.isHuman(0xD2EB)) {
          taker.set(Emlyn.ENTITY_FROZEN, 0x80);
       }
-      int placed = game.cells.get(Emlyn.BALL_PLACED);
+      int placed = step();
       if (code.branch(0xD2F7, placed == 0)) {
          placeBall(taker);
          return;
@@ -473,8 +667,7 @@ class Restart {
          return;
       code.at(0xD325);
       taker.releaseJoystick();
-      code.at(0xD32C);
-      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      nextStep(0xD32C);
       code.at(0xD32D);
       code.call(game.match::startTimer);
       game.ai.endTurn(0xD330);
@@ -507,19 +700,18 @@ class Restart {
 
    /** $D346: BALL_PLACED++ y termina el turno. */
    private void nextPenaltyPhase() {
-      code.at(0xD349);
-      game.cells.store(Emlyn.BALL_PLACED, game.cells.value(Emlyn.BALL_PLACED) + 1 & 0xFF);
+      nextStep(0xD349);
       code.jump(0xD34A, 0xD330);
       game.ai.endTurn(0xD330);
    }
 
-   OptionalInt insideArea(int call, Player player, boolean withArc) {
+   OptionalInt insideArea(int call, Entity player, boolean withArc) {
       code.at(call);
       return code.call(withArc ? 0xD67A : 0xD67E, () -> insideArea(player, withArc));
    }
 
    /** $D67A con la medialuna, $D67E sin: la X de la linea que cruzo el jugador (en IY; queda en IX y en POSITION_B) si esta adentro del area. */
-   OptionalInt insideArea(Player player, boolean withArc) {
+   OptionalInt insideArea(Entity player, boolean withArc) {
       Geometry geometry = game.geometry;
       code.enter(withArc ? 0xD67A : 0xD67E);
       game.cells.set(Emlyn.SCRATCH_VALUE, withArc ? 0xFF : 0);

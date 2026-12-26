@@ -34,6 +34,11 @@ class Ai {
       game.cells.set(Emlyn.COMPUTER_KICK_DIRECTION, direction);
    }
 
+   /** ROLES_STALE: con algo distinto de 0 el proximo turno los vuelve a repartir. */
+   void staleRoles(int mark) {
+      game.cells.set(Emlyn.ROLES_STALE, mark);
+   }
+
    /** PASS_TARGET: el companero elegido para el pase, con el bit 7; 0 si no hay. */
    int passTarget() {
       return game.cells.get(Emlyn.PASS_TARGET);
@@ -91,14 +96,14 @@ class Ai {
    private void offPlay(Player player, Match.State state) {
       if (code.branch(0xB465, state.equals(Match.State.KICKOFF)) || !code.branch(0xB468, state.equals(Match.State.HALF_END)) && code.branch(0xB46B, state.equals(Match.State.BACK_TO_CENTRE))) {
          code.at(0xB4AC);
-         code.call(() -> formationPlace(player));
+         code.call(() -> game.roster.formationPlace(player));
          player.steer();
       } else if (state.equals(Match.State.HALF_END))
          player.walkOff();
       else if (code.branch(0xB46E, state.equals(Match.State.GOAL_PAUSE)) || code.branch(0xB476, !game.ball.lastKicker(0xB470).equals(player.identity(0xB473))))
          player.standStill(0xB4A2);
       else
-         game.celebrateGoal();
+         player.celebrate();
    }
 
    /** $C41C: con la pelota en juego: la atajada del arquero, cada 8 ticks (o con algo pendiente) el arbitro y los roles, y despues decide alguien. false si el arbitro corta la tarea. */
@@ -109,7 +114,7 @@ class Ai {
          code.callTaken(game.keeper::tryToSave);
       }
       game.cells.set(Emlyn.ATTACKING_SIDE, game.ball.lastTouch(0xC42A).teamBit());
-      if ((code.branch(0xC436, game.cells.get(Emlyn.ROLES_STALE) != 0) || code.branch(0xC43D, game.match.everyTicks(7)) || !code.branch(0xC443, !game.ball.outOfPlay())) && !game.referee())
+      if ((code.branch(0xC436, game.cells.get(Emlyn.ROLES_STALE) != 0) || code.branch(0xC43D, game.match.everyTicks(7)) || !code.branch(0xC443, !game.ball.outOfPlay())) && !referee())
          return false;
       code.enter(0xC673);
       code.at(0xC673);
@@ -118,6 +123,28 @@ class Ai {
       do
          game.asIY(0xC67D, entityInTurn());
       while (!decides(game.iy()));
+      return true;
+   }
+
+   /** $C446: nadie sigue con el rol de una reanudacion anterior; si no hay una en curso, los humanos recuperan el mando y se mira si salio la pelota. Despues reparte los roles; false si falta el que saca. */
+   private boolean referee() {
+      game.cells.set(Emlyn.ROLES_STALE, 0);
+      Entity.Role taker = game.match.state(0xC44B).taker();
+      game.roster.each(0xC457, 0xC460, player -> {
+         if (code.branch(0xC458, player.role().equals(taker)))
+            return;
+         code.at(0xC45A);
+         if (!code.branch(0xC45C, player.role().equals(Entity.Role.CHASER))) {
+            code.at(0xC45E);
+            player.role(Entity.Role.FREE);
+         }
+      });
+      if (!code.branch(0xC463, !taker.equals(Entity.Role.FREE))) {
+         game.roster.each(0xC46B, 0xC46D, Player::thaw);
+         if (!game.restart.judge())
+            return false;
+      }
+      assignRoles();
       return true;
    }
 
@@ -190,7 +217,7 @@ class Ai {
             return chaserDecides(player);
       }
       period.store(game, Emlyn.PERIOD_INDEX_OPERAND);
-      if (code.branch(0xC73F, !inZone(0xC73C, player))) {
+      if (code.branch(0xC73F, !game.roster.inZone(0xC73C, player))) {
          formation(player);
          return true;
       }
@@ -336,7 +363,7 @@ class Ai {
             return;
          }
       }
-      if (code.branch(0xC7C1, inZone(0xC7BE, marker))) {
+      if (code.branch(0xC7C1, game.roster.inZone(0xC7BE, marker))) {
          markInRestart(marker);
          return;
       }
@@ -375,83 +402,12 @@ class Ai {
          markTarget(marker);
    }
 
-   boolean inZone(int call, Player player) {
-      code.at(call);
-      return code.call(0xADF0, () -> inZone(player));
-   }
-
-   /** $ADF0: CAMERA_ZONE = la zona de la camara desde el arco propio, ATTACKING_SIDE = el equipo del jugador. Devuelve si por su numero le toca esa zona; en la vuelta al medio, siempre al 7 rival del que saca. */
-   boolean inZone(Player player) {
-      code.enter(0xADF0);
-      code.push(0xADF0);
-      code.push(0xADF1);
-      code.push(0xADF2);
-      int zone = game.camera.zone();
-      Entity.Identity identity = player.identity(0xAE08);
-      code.push(0xAE0B);
-      game.cells.set(Emlyn.SCRATCH_ENTITY, identity.number());
-      code.pop(0xAE11);
-      game.cells.set(Emlyn.ATTACKING_SIDE, identity.teamBit());
-      if (!code.branch(0xAE18, !identity.isLeft()))
-         zone = 4 - zone & 0xFF;
-      game.cells.set(Emlyn.CAMERA_ZONE, zone);
-      boolean outside = false;
-      if (!code.branch(0xAE27, !game.match.state(0xAE22).equals(Match.State.BACK_TO_CENTRE)))
-         outside = code.branch(0xAE31, (game.cells.get(Emlyn.KICKOFF_SIDE) ^ player.identity(0xAE2C).code()) == 0x87);
-      if (!outside) {
-         int number = game.cells.get(Emlyn.SCRATCH_ENTITY), range = Emlyn.ZONE_NUMBER_RANGES + 2 * zone;
-         code.at(0xAE3D);
-         outside = code.branch(0xAE3E, number < game.mem(range));
-         if (!outside) {
-            code.at(0xAE41);
-            outside = code.branch(0xAE42, number >= game.mem(range + 1));
-         }
-      }
-      code.pop(0xAE4A);
-      code.pop(0xAE4B);
-      code.pop(0xAE4C);
-      code.exit(0xAE4E);
-      return !outside;
-   }
-
    /** $C83B: va a su lugar en la formacion. */
    void formation(Player player) {
       code.enter(0xC83B);
       code.at(0xC83B);
-      code.call(() -> formationPlace(player));
+      code.call(() -> game.roster.formationPlace(player));
       player.steer(0xC83E);
-   }
-
-   /** $B641: POSITION_B = su lugar en la formacion; antes del saque el 7 y el 9 del que saca van a la pelota, en el centro. */
-   void formationPlace(Player player) {
-      Geometry geometry = game.geometry;
-      code.enter(0xB641);
-      code.push(0xB641);
-      Entity.Identity identity = player.identity(0xB642);
-      code.push(0xB645);
-      code.at(0xB64F);
-      int y = game.mem(Emlyn.FORMATION_Y + identity.number());
-      geometry.bY(y);
-      code.pop(0xB653);
-      int place = Emlyn.FORMATION_X + 2 * identity.number();
-      if (!code.branch(0xB65B, !identity.isLeft()))
-         place += 22;
-      code.at(0xB660);
-      int low = game.mem(place);
-      geometry.bXLow(low);
-      code.at(0xB665);
-      int high = game.mem(place + 1);
-      game.cells.set(Emlyn.POSITION_B + 1, high);
-      if (!code.branch(0xB66D, game.match.state(0xB669).contested())) {
-         int fromKicker = game.cells.get(Emlyn.KICKOFF_SIDE) ^ player.identity(0xB672).code();
-         if (!code.branch(0xB677, fromKicker != 7)) {
-            geometry.bY(0x6C);
-            geometry.bX(code.branch(0xB685, game.cells.get(Emlyn.KICKOFF_SIDE) < 0x80) ? 0x12E : 0x136);
-         } else if (!code.branch(0xB68D, fromKicker != 0x89))
-            geometry.bX(code.branch(0xB696, game.cells.get(Emlyn.KICKOFF_SIDE) >= 0x80) ? 0x10D : 0x156);
-      }
-      code.pop(0xB69D);
-      code.exit(0xB69E);
    }
 
    /**

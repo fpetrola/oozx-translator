@@ -85,7 +85,7 @@ class Chaser {
          return;
       }
       code.branch(0xCD1E, !type.before(Entity.Role.FREE_KICK));
-      game.ai.inZone(0xCD24, chaser);
+      game.roster.inZone(0xCD24, chaser);
       int zone = game.cells.get(Emlyn.CAMERA_ZONE);
       boolean throwIn = zone != 0 && zone != 4;
       if (!code.branch(0xCD2F, throwIn)) {
@@ -356,7 +356,7 @@ class Chaser {
          game.ai.endTurn(0xCF5E);
          return;
       }
-      game.ai.inZone(0xCF67, chaser);
+      game.roster.inZone(0xCF67, chaser);
       if (code.branch(0xCF6E, game.cells.get(Emlyn.CAMERA_ZONE) != 0)) {
          attack(chaser);
          return;

@@ -15,6 +15,23 @@ class Player extends Entity {
       geometry = game.geometry;
    }
 
+   /** ENTITY_ORDER: con el bit 7, la direccion que pidio al soltar el disparo sin la pelota. */
+   private record Order(int code) implements Cell {
+      static final Order NONE = new Order(0);
+
+      boolean isPending() {
+         return code >= 0x80;
+      }
+
+      Joystick joystick() {
+         return new Joystick(code & 0x0F);
+      }
+
+      Order older() {
+         return new Order(code + 0x10 & 0xFF);
+      }
+   }
+
    /** ENTITY_QUICK_TURN, el paso al costado: activo (bit 7) guarda el rumbo al que vuelve y el cuadro de animacion en que vuelve; pendiente guarda los toques y el rumbo pedido. */
    private record QuickTurn(int code) implements Cell {
       static final QuickTurn NONE = new QuickTurn(0);
@@ -46,9 +63,13 @@ class Player extends Entity {
       set(Emlyn.ENTITY_QUICK_TURN, value);
    }
 
-   private boolean orderPending(int at) {
+   private Order order(int at) {
       code.at(at);
-      return (get(Emlyn.ENTITY_ORDER) & 0x80) != 0;
+      return new Order(get(Emlyn.ENTITY_ORDER));
+   }
+
+   void dropOrder() {
+      set(Emlyn.ENTITY_ORDER, Order.NONE);
    }
 
    private int turnCooldown() {
@@ -126,7 +147,7 @@ class Player extends Entity {
          return;
       if (code.branch(0x9E83, ball.isHeldBy(0x9E7F, this)))
          return;
-      if (code.branch(0x9E89, orderPending(0x9E85)))
+      if (code.branch(0x9E89, order(0x9E85).isPending()))
          return;
       Joystick joystick = joystick(0x9E8B);
       if (code.branch(0x9E90, joystick.isFire()))
@@ -425,10 +446,10 @@ class Player extends Entity {
 
    /** Gasta su orden pendiente si es un disparo sin direccion. */
    boolean takeFireOrder() {
-      int order = get(Emlyn.ENTITY_ORDER);
-      if (code.branch(0xD6D1, order < 0x80) || !code.branch(0xD6D5, (order & 0x0F) == 0))
+      Order order = order(0xD6CD);
+      if (code.branch(0xD6D1, !order.isPending()) || !code.branch(0xD6D5, order.joystick().isIdle()))
          return false;
-      set(Emlyn.ENTITY_ORDER, 0);
+      dropOrder();
       return true;
    }
 
@@ -786,6 +807,76 @@ class Player extends Entity {
       return !code.branch(at + 4, role.isMarker()) && code.branch(at + 9, role.takesRestart());
    }
 
+   /** $B0FC: la orden pendiente, el disparo que solto sin la pelota: cerca de ella la juega; lejos pide pasarle el mando a otro. Sin orden, si tiene el mando y salio de la ventana, lo pasa. */
+   void obey() {
+      Order next = Order.NONE;
+      if (!code.branch(0xB100, frozen())) {
+         code.at(0xB102);
+         ball.asIX();
+         geometry.copyB(0xB106, ball);
+         if (code.branch(0xB10D, order(0xB109).isPending()))
+            next = carryOut();
+         else {
+            code.jump(0xB110, 0xB29E);
+            game.command.passIfHidden(this);
+         }
+      }
+      code.at(0xB115);
+      set(Emlyn.ENTITY_ORDER, next);
+   }
+
+   /** Devuelve la orden que queda: sin direccion espera, de a 0x10, hasta vencer sola. */
+   private Order carryOut() {
+      if (code.branch(0xB160, ball.isHeldBy(0xB158, this)))
+         return Order.NONE;
+      Joystick wanted = order(0xB162).joystick();
+      if (!code.branch(0xB167, !wanted.isIdle())) {
+         Order older = order(0xB169).older();
+         code.jump(0xB16E, 0xB115);
+         return older;
+      }
+      int direction = wanted.direction(game, 0xB177);
+      geometry.workDirection(direction);
+      if (code.branch(0xB17C, direction >= 0x80))
+         return Order.NONE;
+      geometry.copyA(0xB17F, this);
+      geometry.measureDeltas(0xB182);
+      geometry.measureDistance(0xB185);
+      if (code.branch(0xB18C, geometry.distanceHigh() != 0) || code.branch(0xB193, geometry.distanceLow() >= 40))
+         game.command.pass(this);
+      else {
+         challengeBall();
+         code.jump(0xB1D4, 0xB113);
+      }
+      return Order.NONE;
+   }
+
+   /** $B195: cabecea la que viene alta, se barre a la baja si corre, y a media altura la empalma; estas dos si no fue el ultimo que la toco. */
+   private void challengeBall() {
+      if (code.branch(0xB199, actionCode() != 0))
+         return;
+      code.at(0xB19B);
+      int height = code.call(0xBD9E, ball::heightClass), cycles = 11;
+      Action challenge = Action.VOLLEY;
+      if (code.branch(0xB19E, height == 0xFF)) {
+         if (code.branch(0xB1BC, speed() < 0x20))
+            return;
+         challenge = Action.SLIDE;
+         code.jump(0xB1C0, 0xB1C4);
+      } else if (code.branch(0xB1A7, !ball.isLoose(0xB1A2)))
+         return;
+      else if (!code.branch(0xB1AA, height != 0)) {
+         challenge = Action.HEADER;
+         cycles = 16;
+         jumpPhase(13);
+         code.jump(0xB1B5, 0xB1CE);
+      }
+      if (challenge != Action.HEADER && code.branch(0xB1CA, ball.lastTouch(0xB1C4).equals(identity(0xB1C7))))
+         return;
+      actionTimer(cycles);
+      action(challenge);
+   }
+
    private int actionCode() {
       return get(Emlyn.ENTITY_ACTION);
    }
@@ -875,13 +966,15 @@ class Player extends Entity {
 
    /** $BFE7: falta: victim cae (accion 14 por 20 ciclos), la pelota queda muerta donde esta (BALL_OUT = BALL_OWNER = 0x81) y el ultimo toque es de este; decideRestart cobra tiro libre o penal. IX queda en la pelota. */
    private boolean foul(Player victim) {
-      victim.action(Action.FOULED);
-      victim.actionTimer(20);
+      victim.fall();
       ball.touchCooldown(20);
       code.at(0xBFF3);
       ball.asIX();
       geometry.copyB(0xBFF7, ball);
-      ball.dieAt(geometry.bX(), geometry.bY(), 0xC00B);
+      int x = geometry.bX(), y = geometry.bY();
+      ball.outX(x);
+      ball.outY(y);
+      ball.die(0xC00B);
       code.at(0xC00E);
       ball.kickSound(0x81);
       ball.lastTouch(0xC014, identity(0xC011));
@@ -1299,8 +1392,7 @@ class Player extends Entity {
          code.jump(0xB5A2, 0xB42A);
          return;
       }
-      code.at(0xB612);
-      if (!code.call(0xB69F, () -> game.camera.hides(this))) {
+      if (!game.camera.hides(0xB612, this)) {
          code.jump(0xB62E, 0xB42A);
          return;
       }
@@ -1377,14 +1469,6 @@ class Player extends Entity {
    }
 
    /** PUSH IY; POP IX; CALL $B2FE desde at: POSITION_B = la entidad en IY, con IX igual que en el original. */
-   void targetSelf(int at) {
-      code.at(at);
-      game.push(game.IY());
-      code.at(at + 2);
-      game.IX(game.pop());
-      geometry.copyB(at + 4, this);
-   }
-
    boolean stoppedAtTarget(int call) {
       code.at(call);
       return code.call(0xD3EC, this::stoppedAtTarget);
@@ -1412,6 +1496,92 @@ class Player extends Entity {
       code.enter(0xC90A);
       set(Emlyn.ENTITY_FROZEN, 0);
       steerFromA(0xC90E);
+   }
+
+   /** $D178: el que hizo el gol. Corre hasta pasar el borde del area (paso 0 de la reanudacion); de ahi hacia abajo, donde salta de cara a la tribuna (paso 1); al terminar, la pausa del gol (0xFF). */
+   void celebrate() {
+      code.jump(0xB478, 0xD178);
+      Identity scorer = identity(0xD178);
+      scorer.store(game, Emlyn.SCRATCH_ENTITY);
+      scorer.store(game, Emlyn.SOUND_TRIGGERS + 2);
+      int step = game.restart.step();
+      if (!code.branch(0xD185, step < 0x80)) {
+         if (!code.branch(0xD18C, actionTimer() != 0)) {
+            game.cells.set(Emlyn.ROSTER_FROZEN, 0);
+            game.match.state(0xD193, Match.State.GOAL_PAUSE);
+         }
+      } else if (code.branch(0xD199, step == 0)) {
+         if (!code.branch(0xD1E3, actionTimer() != 0)) {
+            if (code.branch(0xD1E8, !fireHeld(0xD1E5).isIdle()))
+               releaseJoystick();
+            else if (stillRuns()) {
+               geometry.attackedGoalAsB(0xD21F, this);
+               steerFromA(0xD222);
+               return;
+            } else {
+               actionTimer(40);
+               game.restart.nextStep(0xD21B);
+               code.jump(0xD21C, 0xB42A);
+               return;
+            }
+         }
+      } else if (!code.branch(0xD1A0, y() < 0xA6)) {
+         game.restart.step(0);
+         releaseJoystick();
+      } else {
+         boolean left = !code.branch(0xD1AD, !game.match.team(0xD1A6, Emlyn.SCRATCH_ENTITY).isLeft());
+         if (!code.branch(0xD1B6, actionTimer() == 0))
+            set(Emlyn.ENTITY_JOYSTICK, left ? 9 : 5);
+         else {
+            geometry.workDirection(left ? 0x10 : 0x70);
+            if (code.branch(0xD1C6, speed() >= 7)) {
+               arrived();
+               return;
+            }
+            code.at(0xD1C9);
+            code.call(game.match::startTimer);
+            actionTimer(20);
+            action(Action.CELEBRATE);
+            game.restart.step(0xFF);
+            releaseJoystick();
+         }
+      }
+      code.jump(0xD196, 0xB42A);
+   }
+
+   /** $D1EA: todavia no llego al costado del arco (X 0x3E o 0x226) o esta muy arriba. */
+   private boolean stillRuns() {
+      boolean left = game.match.team(0xD1ED, Emlyn.SCRATCH_ENTITY).isLeft();
+      code.push(0xD1F1);
+      geometry.bX(code.branch(0xD1F2, left) ? 0x3E : 0x226);
+      geometry.copyA(0xD1FA, this);
+      boolean beyond = code.branch(0xD203, geometry.reachesB(0xD200, geometry.aX()));
+      code.pop(beyond ? 0xD20A : 0xD205);
+      return (beyond ? code.branch(0xD20B, left) : code.branch(0xD206, !left)) || code.branch(0xD212, geometry.aY() < 0x58);
+   }
+
+   /** $B7DC: parado y sin ordenes, adentro de la cancha. */
+   boolean settled() {
+      return !code.branch(0xB7E1, speed() >= 0x10) && !code.branch(0xB7E8, y() < 0x41) && !code.branch(0xB7EE, !joystick(0xB7EA).isIdle());
+   }
+
+   /** $B94E: fuera de la cancha y sin rol, para volver a entrar. */
+   void vanish() {
+      action(Action.RUN);
+      y(0);
+      xLow(0);
+      xHigh(0);
+      role(0xB95A, Role.FREE);
+   }
+
+   void fall() {
+      action(Action.FOULED);
+      actionTimer(20);
+   }
+
+   /** ENTITY_FROZEN = 0, con HL: el humano recupera el mando. */
+   void thaw() {
+      game.cells.store(base + Emlyn.ENTITY_FROZEN, 0);
    }
 
    /** El joystick con el bit 4 o el disparo retenido (LD A,(IY-74) en at; OR (IY+7) en at + 3). */
